@@ -36,6 +36,11 @@
 	stroke-width: 3.5;
 }
 
+/* A fast answer shows no wait. The delay is no motion, so a visitor who asks for less motion has it too. */
+.is-late {
+	animation: appear 0s 0.3s backwards;
+}
+
 /* A motion plays once and is over in about a second. Only what waits for something repeats. */
 @media (prefers-reduced-motion: no-preference) {
 	/* The ring and then the check draw themselves. */
@@ -47,14 +52,14 @@
 		animation-delay: 0.45s;
 	}
 
-	/* A page waits for its data: the flame flickers. A fast answer shows none of it. */
+	/* A page waits for its data: the flame flickers. */
 	.is-loading .flame {
 		transform-box: fill-box;
 		transform-origin: 50% 100%;
 		animation: flicker 1.4s ease-in-out infinite;
 	}
 	.is-late {
-		animation: appear 0.3s 0.3s ease-out backwards;
+		animation-duration: 0.3s;
 	}
 
 	/* The opening screen: the tent draws itself, then the light in it comes on. No line is longer than 0.3

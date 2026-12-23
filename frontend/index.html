@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- Frappe renders this page with Jinja (www/camp_app.py). Vite leaves these expressions alone. -->
+<html lang="{{ frappe.lang }}" dir="{{ 'rtl' if is_rtl() else 'ltr' }}" style="--brand: {{ camp.color | e }}">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+		<title>{{ camp.name | e }}</title>
+		<meta name="theme-color" content="{{ camp.color | e }}" />
+		<link rel="icon" href="/assets/campit/images/campit-logo.svg" type="image/svg+xml" />
+		<script>
+			// The light or dark mode of the phone or computer, before anything shows.
+			const dark = matchMedia("(prefers-color-scheme: dark)");
+			const followSystem = () => (document.documentElement.dataset.theme = dark.matches ? "dark" : "light");
+			dark.addEventListener("change", followSystem);
+			followSystem();
+		</script>
+		<style>
+			@import "./src/opening.css";
+		</style>
+	</head>
+	<body>
+		<div id="app">
+			<!-- The opening screen, until the first page is there. vite.config.js puts the drawing here. -->
+			<div class="opening"><!-- tent.svg --></div>
+		</div>
+		<!-- stylesheet -->
+		<script type="module" src="/src/main.ts"></script>
+	</body>
+</html>

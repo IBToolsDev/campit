@@ -33,7 +33,7 @@ env.bak/
 venv.bak/
 
 # Dependency directories
-node_modules/
+node_modules
 jspm_packages/
 
 # IDEs and editors
@@ -53,3 +53,9 @@ jspm_packages/
 
 # Aider AI Chat
 .aider*
+
+# The web app (frontend/) builds these; bench build makes them on install and deploy.
+/campit/public/frontend
+/campit/www/camp_app.html
+# yarn writes an empty one, because package.json here only passes its commands on to frontend/.
+/yarn.lock
