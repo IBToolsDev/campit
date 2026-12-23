@@ -261,6 +261,7 @@ def add_sessions() -> None:
 		session = {
 			"doctype": "Cmp Session",
 			"title": title,
+			"description": _("A made-up camp week to try CampIT with. Nobody really goes."),
 			"session_type": "Resident Week",
 			"start_date": start,
 			"end_date": add_days(start, 5),
@@ -272,7 +273,11 @@ def add_sessions() -> None:
 		}
 		session = frappe.get_doc(session)
 		session.add_preset_rows()
-		session.insert(ignore_permissions=True)
+		frappe.flags.campit_sample = True
+		try:
+			session.insert(ignore_permissions=True)
+		finally:
+			frappe.flags.campit_sample = False
 
 
 def add_organization() -> None:

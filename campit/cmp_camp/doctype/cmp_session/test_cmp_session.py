@@ -12,6 +12,7 @@ from frappe.utils import add_days, nowdate
 from campit.cmp_camp.doctype.cmp_session.cmp_session import CmpSession, get_new_session_defaults
 from campit.tests.people import make_user
 
+CAN_SEND = "campit.cmp_camp.doctype.cmp_session.cmp_session.can_send_email"
 MONEY_TYPES = ("Currency", "Percent")
 
 
@@ -43,6 +44,17 @@ class TestCmpSession(IntegrationTestCase):
 		super().setUpClass()
 		# The rollback restores the database, not the cache.
 		cls.addClassCleanup(frappe.clear_document_cache, "Cmp Settings")
+		# A test site has no email account, and publishing asks for one.
+		cls.enterClassContext(patch(CAN_SEND, return_value=True))
+
+	def assert_refused(self, session, *words: str):
+		with self.assertRaises(frappe.ValidationError) as refusal:
+			session.save()
+		steps = refusal.exception.args[0]
+		steps = [steps] if isinstance(steps, str) else steps
+		self.assertEqual(len(steps), len(words), steps)
+		for step, word in zip(steps, words, strict=True):
+			self.assertIn(word, step)
 
 	def test_a_camp_of_one_day_needs_no_last_day(self):
 		session = make_session(end_date=None).insert()
@@ -97,6 +109,43 @@ class TestCmpSession(IntegrationTestCase):
 		session = make_session(selections=[{"selection": "Camper"}, {"selection": " camper "}])
 
 		self.assertRaises(frappe.ValidationError, session.insert)
+
+	def test_a_camp_week_with_nothing_missing_is_published(self):
+		make_session(publish=1, capacity=40).insert()
+
+	def test_each_missing_step_refuses_with_its_own_sentence_and_link(self):
+		yesterday = add_days(nowdate(), -1)
+		for values, word in (
+			({"capacity": 0}, "no Capacity"),
+			({"start_date": add_days(yesterday, -5), "end_date": yesterday}, "is over"),
+		):
+			session = make_session(**{"capacity": 40, **values}).insert()
+			session.publish = 1
+			with self.subTest(word):
+				self.assert_refused(session, word)
+
+		with patch(CAN_SEND, return_value=False):
+			self.assert_refused(make_session(publish=1, capacity=40), "/desk/email-account")
+		with self.change_settings("Cmp Settings", payment_mode="Online", payment_gateway=None):
+			self.assert_refused(make_session(publish=1, capacity=40), "/desk/cmp-settings")
+
+	def test_every_missing_step_is_named_at_once(self):
+		session = make_session(publish=1, title="<b>Week</b>")
+
+		with patch(CAN_SEND, return_value=False):
+			self.assert_refused(session, "Email Account", "&lt;b&gt;Week&lt;/b&gt;")
+
+	def test_a_published_week_can_change_and_only_publishing_is_checked(self):
+		session = make_session(publish=1, capacity=40).insert()
+
+		with patch(CAN_SEND, return_value=False):
+			session.capacity = 0
+			session.save()
+
+	def test_the_sample_camp_needs_no_email_account(self):
+		with patch(CAN_SEND, return_value=False), patch.dict(frappe.flags, {"campit_sample": True}):
+			make_session(publish=1, capacity=40).insert()
+			self.assert_refused(make_session(publish=1), "no Capacity")
 
 	def test_publishing_asks_the_check_before_opening(self):
 		session = make_session().insert()

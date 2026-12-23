@@ -6,7 +6,11 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import cint, escape_html, get_datetime, get_time, getdate
+from frappe.utils import cint, escape_html, get_datetime, get_link_to_form, get_time, getdate, nowdate
+from frappe.utils.data import get_url_to_list
+
+from campit.payment_mode import is_online
+from campit.public_pages import can_send_email
 
 SESSION_TYPE_OF_CAMP_TYPE = {
 	"Resident Camp": "Resident Week",
@@ -106,7 +110,37 @@ class CmpSession(Document):
 			seen.add(row.selection.casefold())
 
 	def check_before_opening(self):
-		"""What a camp week needs before families see it. Each later need is refused here."""
+		"""Refuse to publish a camp week that families could not register for, and name each missing step."""
+		steps = self.get_missing_steps()
+		if steps:
+			frappe.throw(steps, title=_("Before you publish"), as_list=True)
+
+	def get_missing_steps(self) -> list[str]:
+		"""One sentence for each step that is still to do, with a link to where it is done."""
+		# The week itself, which has no address before its first save.
+		title = escape_html(self.title)
+		week = frappe.bold(title) if self.is_new() else get_link_to_form(self.doctype, self.name, title)
+		steps = []
+		# The sample camp is a demonstration: nobody gets its email and nobody pays.
+		if not frappe.flags.campit_sample:
+			steps += get_missing_site_steps()
+		if not cint(self.capacity):
+			steps.append(_("{0} has no Capacity. Enter the most people who can register.").format(week))
+		if self.end_date and getdate(self.end_date) < getdate(nowdate()):
+			steps.append(_("{0} is over. Set dates that are still to come.").format(week))
+		return steps
+
+
+def get_missing_site_steps() -> list[str]:
+	"""What the whole camp still needs before it can take registrations."""
+	steps = []
+	if not can_send_email():
+		link = f'<a href="{get_url_to_list("Email Account")}">{_("Email Account")}</a>'
+		steps.append(_("Families get their news by email. Add an outgoing {0}.").format(link))
+	if is_online() and not frappe.get_cached_doc("Cmp Settings").payment_gateway:
+		link = get_link_to_form("Cmp Settings", "Cmp Settings", _("Camp Settings"))
+		steps.append(_("Families pay online. Choose a Payment Gateway in {0}.").format(link))
+	return steps
 
 
 def get_default_session_type() -> str | None:
