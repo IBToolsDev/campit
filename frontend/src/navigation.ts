@@ -13,6 +13,13 @@ export const pages = [
 /** The menu under the user's name. */
 export const userMenu: DropdownOption[] = [
 	{
+		label: __("Family"),
+		icon: "lucide-users",
+		// Not before the camp knows this user.
+		condition: () => boot.account.state === "ready",
+		route: "/family",
+	},
+	{
 		label: __("Office tools"),
 		icon: "lucide-layout-dashboard",
 		condition: () => boot.user.has_desk_access,

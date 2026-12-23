@@ -103,6 +103,7 @@ def get_family() -> dict:
 		"children": children,
 		"grades": get_grade_choices(),
 		"countries": frappe.get_all("Country", pluck="name", order_by="name") if can_edit else [],
+		"camp_country": frappe.db.get_single_value("System Settings", "country"),
 		"messages": get_messages(own),
 		"contact": get_contact(),
 	}
@@ -151,13 +152,12 @@ def add_person(
 
 
 def get_household_to_change() -> Document:
-	"""The household of the signed-in guardian, locked. An adult who is in none gets one of their own."""
-	own = get_own_person()
-	# The second read is under a lock, so that two taps at once make one household.
-	family = frappe.db.get_value("Cmp Person", own, "family") or frappe.db.get_value(
-		"Cmp Person", own, "family", for_update=True
-	)
-	if family:
+	"""The household of the signed-in guardian, locked. An adult who is in none gets one of their own.
+
+	Each read before the last lock is a locking one (see `get_own_person`).
+	"""
+	own = get_own_person(for_update=True)
+	if family := frappe.db.get_value("Cmp Person", own, "family", for_update=True):
 		household = frappe.get_doc("Cmp Household", family, for_update=True)
 		if any(row.member == own and row.is_guardian for row in household.members):
 			return household
@@ -220,7 +220,7 @@ def save_person(
 	"""Change the details of *person* that are given: the user, or a child whose guardian they are. An empty text or
 	a 0 clears a detail. The email address is no such detail: the camp knows by it whose account it is.
 	"""
-	check_can_edit(person)
+	check_can_edit(person, for_update=True)
 	values = get_tidy_values(
 		{
 			"first_name": first_name,
@@ -232,7 +232,7 @@ def save_person(
 			"primary_phone": primary_phone,
 		}
 	)
-	doc = frappe.get_doc("Cmp Person", person, for_update=True)
+	doc = frappe.get_doc("Cmp Person", person)
 	doc.update(values)
 	role = role_of(person)
 	check_person(doc, role)
@@ -279,7 +279,7 @@ def save_preferences(emails: dict[str, bool] | None = None, texts: bool | None =
 	"""Keep what the signed-in user, and nobody else, wants to hear from the camp: *emails* by purpose, and all
 	*texts*. An answer that they gave before is not written again.
 	"""
-	own = get_own_person()
+	own = get_own_person(for_update=True)
 	for purpose, is_on in (emails or {}).items():
 		if is_always_allowed(EMAIL, purpose) or not frappe.db.exists("Cmp Communication Purpose", purpose):
 			frappe.throw(_("You cannot change this message."))
@@ -313,7 +313,6 @@ def find_in_household(household: Document, person: Document) -> str | None:
 	"""The one in *household* whom the unsaved *person* describes too, or a refusal when the details differ."""
 	fields = ("nickname", "birth_date", "gender", "graduation_year", "primary_email", "primary_phone")
 	full_name = " ".join(filter(None, (person.first_name, person.last_name)))
-	# Under a lock, which also finds whom a first tap added a moment ago.
 	found = frappe.db.get_value(
 		"Cmp Person",
 		{
@@ -323,7 +322,6 @@ def find_in_household(household: Document, person: Document) -> str | None:
 		},
 		["name", *fields],
 		as_dict=True,
-		for_update=True,
 	)
 	if not found:
 		return None

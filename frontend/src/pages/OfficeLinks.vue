@@ -3,6 +3,7 @@
 	     itself. -->
 	<div class="page flex min-h-full flex-col px-5">
 		<EmptyState
+			is-page
 			drawing="postcard"
 			:title="__('The office will link your account')"
 			:body="
@@ -11,27 +12,18 @@
 				)
 			"
 		>
-			<p v-for="address in addresses" :key="address">
-				<a
-					class="inline-flex min-h-11 items-center text-lg-medium text-ink-gray-9 underline underline-offset-4"
-					:href="address"
-				>
-					<bdi>{{ address.replace(/^\w+:/, "") }}</bdi>
-				</a>
-			</p>
+			<ContactLinks :phone="phone" :email="email" />
 		</EmptyState>
 	</div>
 </template>
 
 <script setup lang="ts">
 import { boot, type OfficeLinks } from "@/boot";
+import ContactLinks from "@/components/ContactLinks.vue";
 import EmptyState from "@/components/EmptyState.vue";
 import { __ } from "@/translate";
 
 document.title = `${__("The office will link your account")} · ${boot.camp.name}`;
 
 const { email, phone } = boot.account as OfficeLinks;
-const addresses = [phone && `tel:${phone}`, email && `mailto:${email}`].filter(
-	Boolean
-) as string[];
 </script>

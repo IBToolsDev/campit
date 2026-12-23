@@ -17,6 +17,8 @@ Some of these arrive during the foundation work, so a path may not exist yet.
 | `campit/navigation.py` | The dock, sidebars and workspaces, and what Free mode hides. |
 | `campit/setup/` | The setup wizard, and sample data that removes itself fully. |
 | `campit/public_pages.py`, `accounts.py` | The pages under `/camp` for a guest, family accounts, and which person a login belongs to. |
+| `campit/family.py`, `photos.py` | What a family changes in the web app, and the photos of people. |
+| `campit/cmp_camp/consent.py` | Who may get which message, by email and by text. |
 | `campit/web_app.py`, `campit/www/`, `frontend/` | The web app at `/camp` (Vue and frappe-ui). |
 | `manual/`, `docs/build_manuals.py` | The user manual. The build writes the manual workspaces from it. |
 | `campit/tests/` | Tests that cover more than one doctype. The hygiene tests hold the rules below. |
@@ -53,6 +55,24 @@ of global search, Web Forms, public pages and the dashboards of people and house
 A role reads a sealed record, or a method returns the few fields that another role needs. `frappe.get_all`
 skips permissions, so a method names the fields that it returns. Delete sealed records with
 `delete_permanently=True`, or Frappe keeps a full copy in Deleted Document.
+
+## What a family changes
+
+A method takes the household from the signed-in user, never from the browser. Two parents can save at the same
+second, so a method that writes locks first (`household.get_own_person` or `check_can_edit` with
+`for_update=True`) and reads later, because a plain read answers from before the wait. The browser sends only
+the fields that changed, and a field that it leaves out keeps its value.
+
+Anyone can type any address for an adult in their household. So nobody becomes that person before they say
+that this is their family (`accounts.is_invitation`).
+
+A photo stays a private file. `photos.get_photo` shows it to those who may change the person.
+
+## Messages
+
+Ask `consent.allowed_people` before a message to many, and `consent.allowed` before any text. Only an email
+that answers what the person just did, such as a confirmation, needs neither. An answer is a new row and never
+a change of the last one.
 
 ## Desk navigation
 

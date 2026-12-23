@@ -7,6 +7,14 @@ export interface AboutYou {
 	text_terms: string;
 }
 
+/** Another family put this user's address on a person in their household, with these adults. */
+export interface Invitation {
+	state: "invited";
+	person: string;
+	family_name: string;
+	adults: string[];
+}
+
 /** The camp has to say who this user is. They can reach it here. */
 export interface OfficeLinks {
 	state: "office";
@@ -26,7 +34,7 @@ export interface Boot {
 	>;
 	user: { first_name: string; full_name: string; image: string | null; has_desk_access: boolean };
 	/** Whether the app opens, or what comes first (campit/accounts.py). */
-	account: { state: "ready" } | AboutYou | OfficeLinks;
+	account: { state: "ready" } | AboutYou | Invitation | OfficeLinks;
 	/** The user's Camp roles, such as "Camp Staff". */
 	roles: string[];
 	translations: Record<string, string>;

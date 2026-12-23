@@ -32,23 +32,25 @@ body {
 .main-action .truncate {
 	white-space: normal;
 }
-.main-action:is(:hover, :active) {
+/* :enabled, because Tailwind puts frappe-ui's own hover color after this one. */
+.main-action:is(:hover, :active):is(:enabled, a) {
 	background-color: color-mix(in oklab, var(--accent) 88%, var(--ink-gray-9));
 }
 
 /* The fields of a form, as on the sign-in page: tall enough for a finger, with a line that is easy to see, and
    with words so large that an iPhone does not zoom in. */
-input[data-slot="control"]:not([type="checkbox"]) {
-	height: 3rem;
+:is(input:not([type="checkbox"]), textarea)[data-slot="control"],
+[role="combobox"][data-slot="trigger"] {
+	min-height: 3rem;
 	border-color: var(--outline-gray-5);
 	border-radius: 0.625rem;
 	background-color: var(--surface-base);
 	font-size: 1rem;
 }
-input[data-slot="control"]:focus-visible {
+:is([data-slot="control"]:not([type="checkbox"]), [role="combobox"][data-slot="trigger"]):focus-visible {
 	outline: var(--focus-outline-default);
 }
-input[data-slot="control"][aria-invalid] {
+:is([data-slot="control"], [data-slot="trigger"])[aria-invalid] {
 	border-color: var(--ink-red-7);
 }
 [data-slot="label"] {
@@ -68,6 +70,14 @@ input[data-slot="control"][type="checkbox"] {
 [data-slot="description"] {
 	font-size: 0.875rem;
 	line-height: 1.5;
+}
+
+/* On in the accent, and off in a gray that is easy to see. frappe-ui's own colors have a rule for each state. */
+[data-slot="control"][role="switch"][data-state="checked"]:enabled {
+	background-color: var(--accent);
+}
+[data-slot="control"][role="switch"][data-state="unchecked"]:enabled {
+	background-color: var(--outline-gray-5);
 }
 
 /* The page the user is on has its icon in the accent. */
