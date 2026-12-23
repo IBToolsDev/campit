@@ -11,7 +11,7 @@ CampIT cannot yet make a camp week, take a sign-up, place campers in cabins, che
 
 ## Set up email
 
-CampIT sends email, and two-factor sign-in needs it. In the search bar, open **Email Account**, add your camp's account, tick **Enable Outgoing** and **Default Outgoing**, and save. Frappe tries to connect when you save, and says so if it cannot.
+CampIT sends email, and two-factor sign-in needs it. In the search bar, open **Email Account**, add your camp's account, tick **Enable Outgoing** and **Default Outgoing**, and save. Frappe tries to connect when you save, and says so if it cannot. Then open **Camp Setup** and choose **Send a Test Email**, which sends one to your own address.
 
 ## Answer the setup questions
 
