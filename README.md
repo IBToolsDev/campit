@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="./docs/campit-logo.svg" alt="Campit logo" width="128" height="128" />
+<img src="./docs/campit-logo.svg" alt="CampIT logo" width="128" height="128" />
 
-# Campit
+# CampIT
 
 **Run camp from registration to the closing service.**
 
@@ -11,35 +11,53 @@ Camp management · part of the [IBTools](https://github.com/IBToolsDev) suite of
 </div>
 
 > [!NOTE]
-> **Campit is planned: work on it has not started yet.** This repository holds its place in the IBTools
-> suite. If your ministry needs it, or you would like to help build it, please
-> [open an issue](https://github.com/IBToolsDev/campit/issues/new) and tell us.
+> **CampIT is in development and is not ready to use yet.** The app installs, but it has no screens. To help
+> build it, or to tell us what your camp needs, please
+> [open an issue](https://github.com/IBToolsDev/campit/issues/new).
 
 ## What it is for
 
-Camp management for Christian camps and retreat centers: registrations, cabins, counselors, schedules and the safety of every camper, in one place.
+CampIT will help a camp through its whole season: families sign up before camp, cabins and counselors are ready
+when campers arrive, and the camp knows who collected each child at the end.
 
 **Who it's for:** Christian camps, retreat centers and church camp weeks.
 
 ## What it will do
 
-- **Registration and payments**: Online registration for each camp week, with deposits, discounts and balances.
-- **Cabins and housing**: Cabin assignments that keep friends and age groups together.
+- **Registration**: Families sign up online for each camp week. Camp is free unless you turn payments on.
+- **Cabins and groups**: Cabin assignments that keep friends and age groups together.
 - **Staff and counselors**: Applications, background checks and assignments for the summer staff.
-- **Schedules and activities**: The daily schedule, services and activity rotations for each group.
+- **Schedules**: The daily schedule, services and activities for each group.
 - **Check-in, health forms and pickup**: Arrival check-in, health forms and allergies, and authorized pickup.
 
-## How it will be built
+CampIT works on its own. A camp needs no other IBTools app.
 
-Like every IBTools tool, Campit will be a [Frappe Framework](https://frappe.io/framework) v16 app: a desk
-for staff, a website and portal for members, roles and permissions, reports, email and a REST API come with it.
-It will share the IBTools core with the other tools, so a person, a church or a missionary is the same record in
-every tool a ministry installs.
+## Install
+
+CampIT is a [Frappe Framework](https://frappe.io/framework) app. It needs Frappe 16.50 or later and Frappe's
+[Payments](https://github.com/frappe/payments) app. On a live site, use Frappe 16.55 or later: before that, a page
+can show a server error when many people sign in at the same moment.
+
+```bash
+bench get-app payments --branch version-16
+bench get-app https://github.com/IBToolsDev/campit
+bench --site <site> install-app campit
+```
+
+## Contributing
+
+Code in CampIT never imports another IBTools app or names one of its functions, because a camp may not have that
+app. `campit/tests/test_standalone.py` checks this. Run the same checks as GitHub does:
+
+```bash
+pre-commit run --all-files                          # in apps/campit
+bench --site <test site> run-tests --app campit     # in the bench
+```
 
 ## The IBTools suite
 
-Churchit (church management) · Evangelizeit (personal evangelism) · Campit (camp management) · Missionsit
-(missionary tools) · Agencyit (missionary agencies) · Schoolit (school management) · Bibleit (Bible study tools)
+Churchit (church management) · EvangelizeIT (personal evangelism) · CampIT (camp management) · MissionsIT
+(missionary tools) · AgencyIT (missionary agencies) · SchoolIT (school management) · BibleIT (Bible study tools)
 
 ## License
 
