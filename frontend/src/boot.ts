@@ -1,3 +1,17 @@
+/** The camp does not know this user yet, whose account has these names. */
+export interface AboutYou {
+	state: "about_you";
+	first_name: string;
+	last_name: string | null;
+}
+
+/** The camp has to say who this user is. They can reach it here. */
+export interface OfficeLinks {
+	state: "office";
+	email: string | null;
+	phone: string | null;
+}
+
 /** What camp_app.py puts in the page as it loads (campit/web_app.py). */
 export interface Boot {
 	camp: { name: string; logo: string };
@@ -9,6 +23,8 @@ export interface Boot {
 		boolean
 	>;
 	user: { first_name: string; full_name: string; image: string | null; has_desk_access: boolean };
+	/** Whether the app opens, or what comes first (campit/accounts.py). */
+	account: { state: "ready" } | AboutYou | OfficeLinks;
 	/** The user's Camp roles, such as "Camp Staff". */
 	roles: string[];
 	translations: Record<string, string>;

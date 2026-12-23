@@ -12,6 +12,7 @@ from frappe.utils import set_request
 from frappe.website.path_resolver import resolve_path
 
 from campit.roles import grant_camp_access
+from campit.tests.people import make_user
 from campit.web_app import get_boot, get_camp
 from campit.www import camp_app
 
@@ -47,7 +48,9 @@ class TestWebApp(IntegrationTestCase):
 			with self.subTest(path=path), self.set_user("Guest"):
 				set_request(path=path, query_string=query)
 				self.assertRaises(frappe.Redirect, camp_app.get_context, frappe._dict())
-				self.assertEqual(frappe.local.flags.redirect_location, f"/login?redirect-to={after_login}")
+				self.assertEqual(
+					frappe.local.flags.redirect_location, f"/camp/sign-in?redirect-to={after_login}"
+				)
 
 	def test_the_page_of_a_user_never_enters_the_page_cache(self):
 		context = frappe._dict()
@@ -93,8 +96,16 @@ class TestWebApp(IntegrationTestCase):
 			self.assertEqual(get_camp()["color"], "#168A48")
 
 	def test_the_office_tools_are_for_a_user_who_may_open_them(self):
-		with self.set_user("Administrator"):
-			self.assertTrue(get_boot()["campit"]["user"]["has_desk_access"])
+		staff_of_another_app = make_user("Camp Family")
+		frappe.get_doc("User", staff_of_another_app).add_roles("Website Manager")
+		for user, is_open in (
+			("Administrator", True),
+			(make_user("Camp Nurse"), True),
+			(make_user("Camp Counselor"), False),
+			(staff_of_another_app, False),
+		):
+			with self.subTest(user), self.set_user(user):
+				self.assertIs(get_boot()["campit"]["user"]["has_desk_access"], is_open)
 
 	def test_the_page_escapes_the_camp_and_has_only_its_own_manifest(self):
 		"""Another app on the site puts its own manifest and worker in head_html."""
