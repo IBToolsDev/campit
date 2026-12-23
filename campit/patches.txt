@@ -2,3 +2,4 @@
 
 [post_model_sync]
 execute:from campit.cmp_camp.doctype.cmp_settings.cmp_settings import save_defaults; save_defaults()
+execute:from campit.cmp_camp.doctype.cmp_relation_type.cmp_relation_type import insert_starter_list; insert_starter_list()

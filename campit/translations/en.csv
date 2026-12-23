@@ -1,3 +1,7 @@
+Cmp Household,Household
+Cmp Household Member,Household Member
+Cmp Person,Person
+Cmp Relation Type,Relation Type
 Cmp Settings,Camp Settings
 Cmp Camp,Camp
 Cmp Health,Health

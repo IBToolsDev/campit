@@ -1,0 +1,159 @@
+{
+ "actions": [],
+ "allow_import": 1,
+ "allow_rename": 1,
+ "autoname": "CHH-.####",
+ "creation": "2026-12-23 14:00:02.688836",
+ "description": "People who live together, with their address. A child can be in two households.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "family_name",
+  "primary_contact",
+  "column_break_1",
+  "home_church_name",
+  "member_count",
+  "photo",
+  "members_section",
+  "members",
+  "address_section",
+  "address_line1",
+  "address_line2",
+  "city",
+  "column_break_2",
+  "state",
+  "pincode",
+  "country"
+ ],
+ "fields": [
+  {
+   "description": "Such as Smith, or Smith - Ruth when another household has the same name.",
+   "fieldname": "family_name",
+   "fieldtype": "Data",
+   "in_global_search": 1,
+   "in_standard_filter": 1,
+   "label": "Household Name",
+   "reqd": 1
+  },
+  {
+   "description": "The adult whom the camp calls first.",
+   "fieldname": "primary_contact",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Primary Contact",
+   "options": "Cmp Person"
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "home_church_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Home Church"
+  },
+  {
+   "fieldname": "member_count",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "People",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "photo",
+   "fieldtype": "Attach Image",
+   "label": "Photo"
+  },
+  {
+   "fieldname": "members_section",
+   "fieldtype": "Section Break",
+   "label": "People"
+  },
+  {
+   "fieldname": "members",
+   "fieldtype": "Table",
+   "options": "Cmp Household Member"
+  },
+  {
+   "fieldname": "address_section",
+   "fieldtype": "Section Break",
+   "label": "Address"
+  },
+  {
+   "fieldname": "address_line1",
+   "fieldtype": "Data",
+   "label": "Address Line 1"
+  },
+  {
+   "fieldname": "address_line2",
+   "fieldtype": "Data",
+   "label": "Address Line 2"
+  },
+  {
+   "fieldname": "city",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "City"
+  },
+  {
+   "fieldname": "column_break_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "state",
+   "fieldtype": "Data",
+   "label": "State"
+  },
+  {
+   "fieldname": "pincode",
+   "fieldtype": "Data",
+   "label": "Postal Code"
+  },
+  {
+   "fieldname": "country",
+   "fieldtype": "Link",
+   "label": "Country",
+   "options": "Country"
+  }
+ ],
+ "image_field": "photo",
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-23 14:03:49.555202",
+ "modified_by": "Administrator",
+ "module": "Cmp Camp",
+ "name": "Cmp Household",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Camp Manager",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Camp Finance"
+  },
+  {
+   "read": 1,
+   "role": "Camp Health"
+  }
+ ],
+ "row_format": "Dynamic",
+ "search_fields": "city, home_church_name",
+ "show_title_field_in_link": 1,
+ "sort_field": "family_name",
+ "sort_order": "ASC",
+ "states": [],
+ "title_field": "family_name",
+ "track_changes": 1
+}
