@@ -2,8 +2,12 @@ Cmp Camp,Camp
 Cmp Health,Health
 Cmp Staff,Staff
 Cmp Money,Money
+Cmp Answer,Answer
+Cmp Form Response,Form Response
 Cmp Household,Household
 Cmp Household Member,Household Member
 Cmp Person,Person
+Cmp Question,Question
+Cmp Question Set,Form
 Cmp Relation Type,Relation Type
 Cmp Settings,Camp Settings
