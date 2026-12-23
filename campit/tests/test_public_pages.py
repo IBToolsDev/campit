@@ -14,6 +14,7 @@ from frappe.website.path_resolver import resolve_path
 from frappe.website.serve import get_response
 
 from campit.public_pages import CALLS_FOR_ONE_EMAIL, get_camp_path, get_contact, limit_calls_for
+from campit.tests.people import fill_system_settings
 from campit.www import camp_sign_in
 
 SIGNPOSTS = (
@@ -105,9 +106,9 @@ class TestSignInPage(PageTestCase):
 					self.assertEqual("Send the link" in html, is_ready)
 
 	def test_frappes_own_page_shows_only_when_it_has_another_way_in(self):
-		settings = {"language": "en", "time_zone": "America/New_York"}
+		fill_system_settings()
 		for is_on in (0, 1):
-			with self.change_settings("System Settings", settings | {"login_with_email_link": is_on}):
+			with self.change_settings("System Settings", login_with_email_link=is_on):
 				with self.subTest(is_on=is_on):
 					self.assertEqual("/login?redirect-to=" in self.open_sign_in(), bool(is_on))
 

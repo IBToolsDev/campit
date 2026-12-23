@@ -115,11 +115,11 @@ class TestFirstSignIn(IntegrationTestCase):
 		with self.set_user(self.user):
 			camp_app.get_context(context)
 			self.assertTrue(frappe.local.flags.pop("commit", False))
-			before = frappe.get_doc("Cmp Person", person).as_dict()
+			before = frappe.db.get_value("Cmp Person", person, "*")
 
 			camp_app.get_context(context)
 			self.assertFalse(frappe.local.flags.commit)
-		self.assertEqual(frappe.get_doc("Cmp Person", person).as_dict(), before)
+		self.assertEqual(frappe.db.get_value("Cmp Person", person, "*"), before)
 		self.assertEqual(context.boot["campit"]["account"], {"state": "ready"})
 
 	def test_the_slower_of_two_loads_at_once_opens_again(self):

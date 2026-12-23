@@ -32,3 +32,10 @@ def make_household(family_name: str, roles: dict[str, str | None], **values) -> 
 	rows = [{"member": person, "household_role": role} for person, role in roles.items()]
 	household = {"doctype": "Cmp Household", "family_name": family_name, "members": rows, **values}
 	return frappe.get_doc(household).insert()
+
+
+def fill_system_settings():
+	"""Set what a new site must have before a test can save its System Settings."""
+	for field, value in {"language": "en", "time_zone": "America/New_York"}.items():
+		if not frappe.db.get_single_value("System Settings", field):
+			frappe.db.set_single_value("System Settings", field, value)
