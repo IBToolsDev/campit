@@ -15,6 +15,8 @@ after_install = [
 	"campit.cmp_camp.doctype.cmp_settings.cmp_settings.save_defaults",
 	"campit.cmp_camp.doctype.cmp_relation_type.cmp_relation_type.insert_starter_list",
 ]
+after_sync = ["campit.cmp_camp.data_import.allow_office_to_import"]
+after_migrate = ["campit.cmp_camp.data_import.allow_office_to_import"]
 
 fixtures = [
 	{"dt": "Role", "filters": [["name", "like", "Camp %"]]},

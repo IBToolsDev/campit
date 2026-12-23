@@ -119,7 +119,7 @@ class TestPrivacy(IntegrationTestCase):
 
 	def test_each_office_role_has_the_rights_of_its_job(self):
 		for profile, rights in (
-			("Camp Office", {"Cmp Person": "read write create", "Cmp Household": "read write create"}),
+			("Camp Office", dict.fromkeys(("Cmp Person", "Cmp Household"), "read write create import")),
 			("Camp Treasurer", {"Cmp Person": "read", "Cmp Household": "read"}),
 			("Camp Nurse", {"Cmp Person": "read", "Cmp Household": "read"}),
 			("Camp Counselor", {"Cmp Person": "", "Cmp Household": ""}),
