@@ -15,6 +15,19 @@ app_include_css = ["/assets/campit/css/desk.css"]
 
 after_install = ["campit.cmp_camp.doctype.cmp_settings.cmp_settings.save_defaults"]
 
+# The CampIT tile on the Apps screen. It opens the first entry of the dock that the user can open.
+add_to_apps_screen = [
+	{
+		"name": "campit",
+		"logo": "/assets/campit/images/campit-logo.svg",
+		"title": app_title,
+		"route": "/desk",
+		"has_permission": "campit.navigation.has_app_permission",
+	}
+]
+
+extend_bootinfo = ["campit.navigation.extend_bootinfo"]
+
 fixtures = [
 	{"dt": "Role", "filters": [["name", "like", "Camp %"]]},
 	{"dt": "Role Profile", "filters": [["name", "like", "Camp %"]]},

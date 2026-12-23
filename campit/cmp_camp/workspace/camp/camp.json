@@ -1,0 +1,54 @@
+{
+ "charts": [],
+ "content": "[{\"id\": \"camp-intro\", \"type\": \"paragraph\", \"data\": {\"text\": \"The people and households of your camp.\", \"col\": 12}}, {\"id\": \"camp-people\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"People\", \"col\": 3}}, {\"id\": \"camp-households\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Households\", \"col\": 3}}]",
+ "creation": "2026-12-23 14:01:37.988997",
+ "custom_blocks": [],
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "for_user": "",
+ "hide_custom": 0,
+ "icon": "tent",
+ "idx": 0,
+ "indicator_color": "",
+ "is_hidden": 0,
+ "label": "Camp",
+ "links": [],
+ "modified": "2026-12-23 14:01:37.988997",
+ "modified_by": "Administrator",
+ "module": "Cmp Camp",
+ "name": "Camp",
+ "number_cards": [],
+ "owner": "Administrator",
+ "parent_page": "",
+ "public": 1,
+ "quick_lists": [],
+ "roles": [
+  {
+   "role": "Camp Manager"
+  },
+  {
+   "role": "Camp Safeguarding"
+  },
+  {
+   "role": "System Manager"
+  }
+ ],
+ "sequence_id": 1.0,
+ "shortcuts": [
+  {
+   "color": "Grey",
+   "label": "People",
+   "link_to": "Cmp Person",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "label": "Households",
+   "link_to": "Cmp Household",
+   "type": "DocType"
+  }
+ ],
+ "standard": 1,
+ "title": "Camp",
+ "type": "Workspace"
+}

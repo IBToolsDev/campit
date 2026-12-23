@@ -1,0 +1,46 @@
+{
+ "app": "campit",
+ "creation": "2026-12-23 14:01:37.988997",
+ "docstatus": 0,
+ "doctype": "Dock",
+ "idx": 0,
+ "items": [
+  {
+   "added": 0,
+   "hidden": 0,
+   "icon": "tent",
+   "link_to": "Camp",
+   "link_type": "Sidebar",
+   "title": "Camp"
+  },
+  {
+   "added": 0,
+   "hidden": 0,
+   "icon": "heart-pulse",
+   "link_to": "Camp Health",
+   "link_type": "Sidebar",
+   "title": "Camp Health"
+  },
+  {
+   "added": 0,
+   "hidden": 0,
+   "icon": "id-card",
+   "link_to": "Camp Staff",
+   "link_type": "Sidebar",
+   "title": "Camp Staff"
+  },
+  {
+   "added": 0,
+   "hidden": 0,
+   "icon": "circle-dollar-sign",
+   "link_to": "Camp Money",
+   "link_type": "Sidebar",
+   "title": "Camp Money"
+  }
+ ],
+ "modified": "2026-12-23 14:01:37.988997",
+ "modified_by": "Administrator",
+ "name": "campit",
+ "owner": "Administrator",
+ "standard": 1
+}

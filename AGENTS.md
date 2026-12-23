@@ -53,6 +53,11 @@ A role reads a sealed record, or a method returns the few fields that another ro
 skips permissions, so a method names the fields that it returns. Delete sealed records with
 `delete_permanently=True`, or Frappe keeps a full copy in Deleted Document.
 
+## Desk navigation
+
+Each module has one sidebar and one workspace, both of the same name. `navigation.py` shows a user the dock
+entry of a module only when the user can open its workspace, so give a new workspace its roles.
+
 ## The payment switch
 
 Camp is free unless the camp turns payments on. Free mode shows no money at all. A money field has a
