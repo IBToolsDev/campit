@@ -16,3 +16,9 @@ website_route_rules = [
 	{"from_route": "/camp", "to_route": "camp_app"},
 	{"from_route": "/camp/<path:app_path>", "to_route": "camp_app"},
 ]
+
+# Payments replaces Frappe's save of a Web Form with an older copy that inserts any doctype that the browser
+# names. The last installed app wins, so this puts Frappe's own back.
+override_whitelisted_methods = {
+	"frappe.website.doctype.web_form.web_form.accept": "frappe.website.doctype.web_form.web_form.accept",
+}
