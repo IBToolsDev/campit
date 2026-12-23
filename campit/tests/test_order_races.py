@@ -19,6 +19,7 @@ from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
 	make_open_session,
 	make_registration,
 )
+from campit.cmp_camp.seats import promote_waitlist, refresh_waitlists
 from campit.orders import place_order
 from campit.setup.sample_data import delete_documents
 from campit.tests.people import make_household, make_person, make_user
@@ -126,6 +127,26 @@ class TestLastPlace(RaceTestCase):
 		self.assert_one_refused(
 			self.register_at_once(*((session, anna, {}) for session in sessions)), "another camp week"
 		)
+
+
+class TestWaitlist(RaceTestCase):
+	def test_one_free_place_goes_to_one_camper(self):
+		"""Two runs of the job at once, and two promotions as after two cancellations."""
+		for is_job in (True, False):
+			with self.subTest(is_job=is_job):
+				session = self.make_session(capacity=1)
+				people = self.make_people("Anna", "Ben", "Carl")
+				first, *waiting = (make_registration(session, person) for person in people)
+				first.delete()
+				self.enqueue.reset_mock()
+				frappe.db.commit()
+
+				promote = refresh_waitlists if is_job else partial(promote_waitlist, session.name)
+				self.assertEqual(run_at_once(promote, promote), [None, None])
+				frappe.db.rollback()
+				statuses = [registration.reload().status for registration in waiting]
+				self.assertEqual(statuses, ["Confirmed", "Waitlisted"])
+				self.enqueue.assert_called_once()
 
 
 class TestOrders(RaceTestCase):

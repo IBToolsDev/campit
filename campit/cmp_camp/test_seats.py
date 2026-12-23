@@ -3,15 +3,18 @@
 
 """Who gets a place, who waits, and what is left. Two orders at once are in tests/test_order_races.py."""
 
+from unittest.mock import patch
+
 import frappe
 from frappe.utils import add_days, add_to_date, now_datetime, nowdate
 
+from campit.cmp_camp.doctype.cmp_registration.cmp_registration import HOLD_OVER
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
 	RegistrationTestCase,
 	make_open_session,
 	make_registration,
 )
-from campit.cmp_camp.seats import FEW_LEFT, get_spots, promote_waitlist
+from campit.cmp_camp.seats import FEW_LEFT, get_spots, promote_waitlist, refresh_waitlists
 from campit.tests.people import make_person, make_user
 
 SELECTIONS = [
@@ -209,6 +212,73 @@ class TestWaitlist(SeatsTestCase):
 
 		first.reinstate()
 		self.assertEqual(first.status, "Waitlisted")
+
+
+class TestRefreshWaitlists(SeatsTestCase):
+	def setUp(self):
+		# The job looks at every camp week of the site.
+		frappe.db.delete("Cmp Registration")
+
+	def refresh(self):
+		"""Run the job, and return how often it stored its changes."""
+		with patch.object(frappe.db, "commit") as commit, patch.object(frappe.db, "rollback") as rollback:
+			refresh_waitlists()
+			rollback.assert_not_called()
+		return commit.call_count
+
+	def hold(self, registration, hours: int):
+		values = {"status": "Pending", "hold_expires_on": add_to_date(now_datetime(), hours=hours)}
+		registration.db_set(values)
+
+	def test_a_hold_that_ran_out_gives_its_place_to_the_waitlist(self):
+		session = make_open_session(capacity=2)
+		over, live, first, second = (self.register(session) for _number in range(4))
+		self.hold(over, hours=-1)
+		self.hold(live, hours=1)
+		for_office = self.register(make_open_session(sign_up_requires_approval=1))
+
+		self.assertEqual(self.refresh(), 1)
+		statuses = [registration.reload().status for registration in (over, live, first, second, for_office)]
+		self.assertEqual(statuses, ["Cancelled", "Pending", "Confirmed", "Waitlisted", "Pending"])
+		self.assertEqual((over.cancel_reason, over.hold_expires_on), (HOLD_OVER, None))
+		self.assertTrue(over.cancelled_on)
+
+	def test_a_deleted_registration_and_a_raised_capacity_free_places(self):
+		session = make_open_session(capacity=1)
+		first, *waiting = (self.register(session) for _number in range(4))
+		first.delete()
+		session.reload().capacity = 2
+		session.save()
+
+		self.refresh()
+		statuses = [registration.reload().status for registration in waiting]
+		self.assertEqual(statuses, ["Confirmed", "Confirmed", "Waitlisted"])
+
+	def test_a_camp_week_that_is_over_is_left_alone(self):
+		session = make_open_session(capacity=1)
+		self.register(session)
+		self.register(session)
+		frappe.db.set_value(
+			"Cmp Session", session.name, {"start_date": add_days(nowdate(), -1), "capacity": 2}
+		)
+		self.assertEqual(self.refresh(), 0)
+
+	def test_one_camp_week_that_fails_does_not_stop_the_others(self):
+		sessions = [make_open_session(capacity=1) for _number in range(2)]
+		for session in sessions:
+			for _number in range(2):
+				self.register(session)
+		for error, logs in ((frappe.QueryDeadlockError, 0), (ValueError, 1)):
+			with (
+				self.subTest(error=error.__name__),
+				patch.object(frappe.db, "commit") as commit,
+				patch.object(frappe.db, "rollback") as rollback,
+				patch.object(frappe, "log_error") as log_error,
+				patch("campit.cmp_camp.seats.promote_waitlist", side_effect=[error, None]),
+			):
+				refresh_waitlists()
+				counts = (commit.call_count, rollback.call_count, log_error.call_count)
+				self.assertEqual(counts, (1, 1, logs))
 
 
 class TestSpots(SeatsTestCase):
