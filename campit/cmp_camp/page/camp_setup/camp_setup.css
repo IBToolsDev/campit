@@ -1,0 +1,25 @@
+.camp-setup {
+	max-width: 640px;
+	margin: 0 auto;
+	padding: var(--padding-lg) var(--padding-md) var(--padding-2xl);
+}
+
+.camp-setup a {
+	text-decoration: underline;
+}
+
+/* The desk indents a form and gives a field half of its width. */
+.camp-setup .form-section,
+.camp-setup .form-column {
+	padding: 0;
+}
+
+.camp-setup .section-body {
+	margin: 0;
+	padding: var(--padding-md) 0;
+}
+
+.camp-setup .form-column.col-sm-12 > form > .input-max-width {
+	max-width: none;
+	padding-right: 0;
+}

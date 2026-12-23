@@ -16,6 +16,9 @@ after_install = [
 	"campit.cmp_camp.doctype.cmp_relation_type.cmp_relation_type.insert_starter_list",
 ]
 
+setup_wizard_requires = "/assets/campit/js/setup_wizard.js"
+setup_wizard_complete = "campit.setup.wizard.setup_wizard_complete"
+
 fixtures = [
 	{"dt": "Role", "filters": [["name", "like", "Camp %"]]},
 	{"dt": "Role Profile", "filters": [["name", "like", "Camp %"]]},
