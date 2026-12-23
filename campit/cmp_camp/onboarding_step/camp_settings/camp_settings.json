@@ -1,0 +1,22 @@
+{
+ "action": "Update Settings",
+ "action_label": "Open Camp Settings",
+ "creation": "2026-12-23 14:02:16.732916",
+ "description": "Add your logo and color, which families see in the camp app. Check your word for a cabin and the other choices, then save.",
+ "docstatus": 0,
+ "doctype": "Onboarding Step",
+ "field": "logo",
+ "idx": 0,
+ "is_complete": 0,
+ "is_single": 1,
+ "is_skipped": 0,
+ "modified": "2026-12-23 14:02:16.732916",
+ "modified_by": "Administrator",
+ "name": "Camp Settings",
+ "owner": "Administrator",
+ "reference_document": "Cmp Settings",
+ "show_form_tour": 0,
+ "show_full_form": 0,
+ "title": "Check your camp settings",
+ "validate_action": 0
+}
