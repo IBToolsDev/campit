@@ -1,0 +1,35 @@
+{% extends "campit/templates/camp/base.html" %}
+
+{% block main_class %}list{% endblock %}
+
+{% block content %}
+<h1>{{ _("Camp weeks") }}</h1>
+{% for month, sessions in groups %}
+{% if month %}<h2>{{ month | e }}</h2>{% endif %}
+<ul class="cards">
+	{% for session in sessions %}
+	<li>
+		<a class="card" href="{{ session.address | e }}">
+			{% if session.picture %}<img src="{{ session.picture | e }}" alt="" loading="lazy" />{% endif %}
+			<span class="card-title">{{ session.title | e }}</span>
+			<span>{{ session.dates | e }}</span>
+			{% if session.who %}<span class="quiet">{{ session.who | e }}</span>{% endif %}
+			{% if session.state %}<span class="badge">{{ session.state | e }}</span>{% endif %}
+		</a>
+	</li>
+	{% endfor %}
+</ul>
+{% else %}
+<section class="notice">
+	<!-- frontend/src/drawings/tent.svg -->
+	<svg class="drawing" width="128" viewBox="0 12 96 56" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+		<path pathLength="1" d="M12 62h74M20 62 48 15.3M68 62 40 15.3M77 28l-6.5 10H74l-5.5 9.5h17L80 38h3.5ZM77 47.5V62" />
+	<path class="light" fill="var(--accent, #168a48)" stroke="var(--accent, #168a48)" d="M44 40 36.5 62h15Z" />
+	</svg>
+	<p>{{ _("No camp week is open for registration yet. Please look again soon.") }}</p>
+</section>
+{% endfor %}
+{% if give_url %}
+<p class="give"><a class="link" href="{{ give_url | e }}">{{ _("Help another camper come to camp") }}</a></p>
+{% endif %}
+{% endblock %}

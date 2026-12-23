@@ -9,10 +9,9 @@ from frappe.model.document import Document
 from frappe.utils import cint, escape_html, get_datetime, get_link_to_form, get_time, getdate, nowdate
 from frappe.utils.data import get_url_to_list
 
+from campit.cmp_camp.doctype.cmp_registration.cmp_registration import refresh_titles
 from campit.payment_mode import is_online
 from campit.public_pages import can_send_email
-
-from campit.cmp_camp.doctype.cmp_registration.cmp_registration import refresh_titles
 
 SESSION_TYPE_OF_CAMP_TYPE = {
 	"Resident Camp": "Resident Week",
