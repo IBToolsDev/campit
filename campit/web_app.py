@@ -42,14 +42,17 @@ def get_boot() -> dict:
 
 
 def get_user() -> dict:
-	"""The signed-in user: names, photo, and whether the office pages are open to them."""
+	"""The signed-in user: names, photo, and whether they have work to do in the office pages.
+
+	Not every System User has: another app on the site can have its own staff, who are only parents here.
+	"""
 	user = frappe.session.user
-	values = frappe.get_cached_value("User", user, ("first_name", "user_image", "user_type"), as_dict=True)
+	values = frappe.get_cached_value("User", user, ("first_name", "user_image"), as_dict=True)
 	return {
 		"first_name": values.first_name,
 		"full_name": get_fullname(user),
 		"image": values.user_image,
-		"has_desk_access": values.user_type == "System User",
+		"has_desk_access": bool({*DESK_ROLES, "System Manager"} & set(frappe.get_roles())),
 	}
 
 
