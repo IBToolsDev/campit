@@ -1,0 +1,21 @@
+{
+ "action": "Go to Page",
+ "action_label": "Open Camp Setup",
+ "creation": "2026-12-23 14:02:16.732916",
+ "description": "Families and staff get their news by email. Under Security on Camp Setup, see whether this site has an email account, then send yourself a test email.",
+ "docstatus": 0,
+ "doctype": "Onboarding Step",
+ "idx": 0,
+ "is_complete": 0,
+ "is_single": 0,
+ "is_skipped": 0,
+ "modified": "2026-12-23 14:02:16.732916",
+ "modified_by": "Administrator",
+ "name": "Camp Test Email",
+ "owner": "Administrator",
+ "path": "camp-setup",
+ "show_form_tour": 0,
+ "show_full_form": 0,
+ "title": "Send a test email",
+ "validate_action": 0
+}
