@@ -46,6 +46,8 @@ bench --site <site> install-app campit
 
 ## Contributing
 
+Read [AGENTS.md](AGENTS.md) first: it holds the rules that a diff doesn't show.
+
 Code in CampIT never imports another IBTools app or names one of its functions, because a camp may not have that
 app. `campit/tests/test_standalone.py` checks this. Run the same checks as GitHub does:
 
