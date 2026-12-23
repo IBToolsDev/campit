@@ -16,6 +16,7 @@ Some of these arrive during the foundation work, so a path may not exist yet.
 | `campit/roles.py`, `payment_mode.py`, `sealed.py` | Roles, the payment switch, the sealed doctypes. |
 | `campit/navigation.py` | The dock, sidebars and workspaces, and what Free mode hides. |
 | `campit/setup/` | The setup wizard, and sample data that removes itself fully. |
+| `campit/public_pages.py`, `accounts.py` | The pages under `/camp` for a guest, family accounts, and which person a login belongs to. |
 | `campit/web_app.py`, `campit/www/`, `frontend/` | The web app at `/camp` (Vue and frappe-ui). |
 | `manual/`, `docs/build_manuals.py` | The user manual. The build writes the manual workspaces from it. |
 | `campit/tests/` | Tests that cover more than one doctype. The hygiene tests hold the rules below. |

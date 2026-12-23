@@ -27,7 +27,7 @@ After the password, CampIT sends the person an email with a link to a square cod
 
 ## Families and two-factor
 
-Families sign in with their email address and a password. They need no code while the role **All** is unticked and they have no role that has two-factor ticked. A person who forgot a password uses **Forgot Password?** on the sign-in page.
+Families sign in with their email address and a password. They need no code while the role **All** is unticked and they have no role that has two-factor ticked. A parent who forgot a password uses **Forgot password** on the camp's sign-in page. [Family accounts](family-accounts.md) says how they get an account.
 
 :::note
 An app that uses an API key or a sign-in token never asks for a code. See [Security and AI apps](security-and-ai-apps.md).
