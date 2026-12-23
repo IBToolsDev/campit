@@ -3,10 +3,12 @@
 
 """The Security card of camp-setup: each line on and off, who sees it, and that it changes no setting."""
 
+from pathlib import Path
 from unittest.mock import patch
 
 import frappe
 from frappe.core.doctype.system_settings.system_settings import clear_system_settings_cache
+from frappe.desk.utils import slug
 from frappe.tests import IntegrationTestCase
 
 from campit.setup.security import get_security, send_test_email
@@ -99,6 +101,12 @@ class TestSecurityCard(IntegrationTestCase):
 			lines = get_security()
 			self.assertEqual(len(lines), 6)
 			self.assertFalse(any(line["link"] for line in lines))
+
+	def test_the_manual_link_has_its_page(self):
+		script = Path(frappe.get_app_path("campit", "cmp_camp", "page", "camp_setup", "camp_setup.js"))
+		manual = frappe.get_doc("Workspace", "Camp Manual")
+		self.assertIn(f'href="/desk/{slug(manual.name)}"', script.read_text())
+		self.assertIn("Security and AI apps", manual.content)
 
 	def test_camp_staff_get_nothing(self):
 		with self.set_user(self.staff):
