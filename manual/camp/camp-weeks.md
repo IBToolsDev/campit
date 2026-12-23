@@ -1,0 +1,48 @@
+---
+title: Camp weeks
+emoji: 🏕️
+sidebar_position: 5
+---
+A camp week, a day, a weekend, a family camp or a retreat is one **Session**. The director or the office makes it. The nurse can open it but not change it.
+
+## Make a camp week
+
+In the search bar, open **Session** and choose **Add Session**. Give it a title that families will know, such as Junior Week 1, and set the **First Day**. Leave **Last Day** empty for a camp of one day.
+
+The **Type** starts as your camp's type, and it brings the selections that go with it. A selection is who can register, such as Camper or Counselor. Change them, remove them or add your own before you save.
+
+| Type | Selections | Extras |
+| --- | --- | --- |
+| Resident Week and Day | Camper, Counselor, Volunteer | None |
+| Day Camp Week | Camper, Counselor, Volunteer | Before Care, After Care |
+| Family Camp | Adult, Child, Infant | None |
+| Weekend and Retreat | None | None |
+
+## Places, ages and grades
+
+**Capacity** is the most people who can register. 0 means no limit. You can also set places for girls and women, for boys and men, and for each selection. None of them can be more than the capacity, except a selection marked **Staff**.
+
+Under **Ages and Grades**, set the youngest and oldest age, or the lowest and highest grade.
+
+## Publish it
+
+Tick **Publish** when the camp week is ready for families. The list shows where each one stands.
+
+| Status | Meaning |
+| --- | --- |
+| Draft | Not published |
+| Open | Published and taking registrations |
+| Closed | Published, but **Take Registrations** is off, or today is before **Registration Opens** or after **Registration Closes** |
+| Over | Its last day has passed |
+
+Choose **Calendar** at the top of the list to see the camp weeks on a calendar. To change a date, open the camp week.
+
+## Bring in a list from a spreadsheet
+
+You need the Camp Office or the Camp Director role profile. Type the address of your camp's site, then one of these after it. Your browser saves the file. Open it in your spreadsheet program, replace the example rows with your own, and save it as CSV.
+
+| File | Add to your site's address |
+| --- | --- |
+| Camp weeks | `/assets/campit/templates/camp-sessions.csv` |
+
+In the search bar, open **Data Import** and add one. Choose **Session** as the **Document Type** and **Insert New Records** as the **Import Type**, and save. Upload your file and start the import. Each camp week that you bring in gets the selections of its type, and none is published.

@@ -7,3 +7,8 @@ Cmp Household Member,Household Member
 Cmp Person,Person
 Cmp Relation Type,Relation Type
 Cmp Settings,Camp Settings
+Cmp Session,Session
+Cmp Session Discount,Session Discount
+Cmp Session Item,Session Extra
+Cmp Session Schedule,Session Schedule
+Cmp Session Selection,Session Selection

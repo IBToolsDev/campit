@@ -6,7 +6,7 @@ sidebar_position: 1
 This page lists what to do, in order, before your camp uses CampIT. It needs someone with the System Manager role, the person who looks after your website or server, for the first two steps.
 
 :::caution[What is not there yet]
-CampIT cannot yet make a camp week, take a sign-up, place campers in cabins, check them in or take payments. Do not give families the address for sign-ups yet.
+CampIT cannot yet take a sign-up, place campers in cabins, check them in or take payments. Do not give families the address for sign-ups yet.
 :::
 
 ## Set up email
@@ -45,4 +45,4 @@ A **Household** is one family and its address. A **Person** is each parent, chil
 
 ## Open a camp week
 
-Camp weeks are not in CampIT yet. This page will say how to add the first one when they are.
+Add each week of your season as [Camp weeks](camp-weeks.md) says.
