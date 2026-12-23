@@ -39,6 +39,23 @@ class CmpHousehold(Document):
 	def after_delete(self):
 		sync_people(row.member for row in self.members)
 
+	def after_rename(self, old: str, new: str, merge: bool = False):
+		"""A merge: take in the people of *old* who are not here yet. The others keep the role that they have here."""
+		if not merge:
+			return
+
+		doubled = frappe.get_doc("Cmp Household", old)
+		# Frappe has checked that the user may change both, and that is enough: no Camp role may delete a household.
+		doubled.delete(ignore_permissions=True)
+		here = {row.member for row in self.members}
+		for row in doubled.members:
+			if row.member not in here:
+				# Not their relationship: it is to the other household's primary contact.
+				values = {field: row.get(field) for field in ("member", "household_role", "is_guardian")}
+				self.append("members", values)
+		self.primary_contact = self.primary_contact or doubled.primary_contact
+		self.save(ignore_permissions=True)
+
 	@property
 	def adults(self) -> list[str]:
 		return [row.member for row in self.members if row.household_role != CHILD]

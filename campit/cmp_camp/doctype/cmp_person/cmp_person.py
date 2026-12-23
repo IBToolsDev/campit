@@ -4,9 +4,9 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import getdate
+from frappe.utils import escape_html, getdate
 
-from campit.cmp_camp.derived import get_derived_values
+from campit.cmp_camp.derived import CHILD, get_derived_values
 from campit.cmp_camp.household import role_of
 from campit.photos import refuse_public_photo
 
@@ -50,3 +50,61 @@ class CmpPerson(Document):
 			new.save(ignore_permissions=True)
 		# What the household just stored for this person.
 		self.update(frappe.db.get_value("Cmp Person", self.name, ["family", "life_stage"], as_dict=True))
+
+	def before_rename(self, old: str, new: str, merge: bool = False):
+		if merge:
+			self.refuse_two_logins(old, new)
+			self.prepare_rows(old, new)
+
+	def refuse_two_logins(self, old: str, new: str):
+		people = frappe.get_all(
+			"Cmp Person",
+			filters={"name": ("in", (old, new)), "user": ("is", "set")},
+			fields=["full_name", "user"],
+			order_by="name",
+		)
+		if len(people) == 2:
+			names = [f"{frappe.bold(escape_html(person.full_name))} ({person.user})" for person in people]
+			frappe.throw(
+				_(
+					"{0} and {1} both have a login, and one person can only keep one. Ask the family which one they use. Clear the field Login of the other person, and then merge again."
+				).format(*names)
+			)
+
+	def prepare_rows(self, old: str, new: str):
+		"""Refuse a merge that puts an adult in two households, and note which rows of *old* it leaves over.
+
+		Someone who is in a household twice keeps the role of *new*, the person who stays.
+		"""
+		rows = frappe.get_all(
+			"Cmp Household Member",
+			filters={"parenttype": "Cmp Household", "member": ("in", (old, new))},
+			fields=["name", "parent", "member", "household_role"],
+		)
+		if len({row.parent for row in rows}) > 1 and any(row.household_role != CHILD for row in rows):
+			frappe.throw(
+				_(
+					"These two people are in different households, and an adult can only be in one. First merge the two households, and then the two people."
+				)
+			)
+		homes = {row.parent for row in rows if row.member == new}
+		# Frappe hands this to after_rename, where the rows of both have the same name.
+		self._local = [row.name for row in rows if row.member == old and row.parent in homes]
+
+	def after_rename(self, old: str, new: str, merge: bool = False):
+		if not merge:
+			return
+
+		doubled = frappe.get_doc("Cmp Person", old)
+		# Frappe has checked that the user may change both, and that is enough: no Camp role may delete a person.
+		doubled.delete(ignore_permissions=True)
+		if doubled.user:
+			self.user = doubled.user
+			self.save(ignore_permissions=True)
+		homes = frappe.get_all(
+			"Cmp Household Member", filters={"parenttype": "Cmp Household", "member": new}, pluck="parent"
+		)
+		for home in set(homes):
+			household = frappe.get_doc("Cmp Household", home, for_update=True)
+			household.members = [row for row in household.members if row.name not in self._local]
+			household.save(ignore_permissions=True)

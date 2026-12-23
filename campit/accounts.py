@@ -11,14 +11,28 @@ from frappe.core.doctype.user.user import STANDARD_USERS, throttle_user_creation
 from frappe.rate_limiter import rate_limit
 from frappe.utils import EMAIL_MATCH_PATTERN, get_url
 
-from campit.public_pages import APP, CALLS_FROM_ONE_PLACE, HOUR, SIGN_IN, can_send_email, limit_calls_for
-from campit.roles import grant_camp_access
+from campit.cmp_camp.derived import ADULT, CHILD
+from campit.cmp_camp.household import get_person
+from campit.public_pages import (
+	APP,
+	CALLS_FROM_ONE_PLACE,
+	HOUR,
+	SIGN_IN,
+	can_send_email,
+	get_contact,
+	limit_calls_for,
+)
+from campit.roles import APP_ROLES, DESK_ROLES, grant_camp_access
 
 DAY = 24 * HOUR
 NAME_LENGTH = 80
 # What a name may have besides letters and their marks: curly apostrophes, the Catalan dot, and the two signs that
 # join letters in Persian and Indic scripts.
 NAME_SIGNS = " .,-'\u2018\u2019\u00b7\u200c\u200d"
+
+# What a user sees when they open the web app: the app itself, the screen About you, or "The office will link your
+# account".
+READY, ABOUT_YOU, OFFICE = "ready", "about_you", "office"
 
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])
@@ -114,3 +128,88 @@ def get_tidy_name(name: str) -> str:
 	if not all(sign in NAME_SIGNS or unicodedata.category(sign)[0] in "LM" for sign in name):
 		frappe.throw(_("Use only letters in your name."), frappe.InvalidNameError)
 	return name
+
+
+def link_or_ask() -> dict:
+	"""Link a user who opens the web app to their person at camp, and tell what the app shows them first.
+
+	The address of an account is proven: its password came by email, or the office made it. The unique `user` keeps
+	two loads at once from making two people. It can link in a read, so the page commits.
+	"""
+	user = frappe.session.user
+	if user in STANDARD_USERS or get_person(user):
+		return {"state": READY}
+
+	people = get_people_with_address(user)
+	if len(people) == 1 and people[0].life_stage == ADULT:
+		person = frappe.get_doc("Cmp Person", people[0].name)
+		person.user = user
+		person.save(ignore_permissions=True)
+		let_in(user)
+		frappe.local.flags.commit = True
+		return {"state": READY}
+
+	roles = {*DESK_ROLES, *APP_ROLES} & set(frappe.get_roles())
+	if roles and "Camp User" not in roles:
+		return {"state": READY}
+	if people or not frappe.get_cached_doc("Cmp Settings").allow_family_accounts:
+		return {"state": OFFICE, **get_contact()}
+	first_name, last_name = frappe.db.get_value("User", user, ("first_name", "last_name"))
+	return {"state": ABOUT_YOU, "first_name": first_name, "last_name": last_name}
+
+
+@frappe.whitelist(methods=["POST"])
+def save_about_you(first_name: str, last_name: str, primary_phone: str) -> None:
+	"""Make the person and the household of a user whom the camp does not know. The app then loads again."""
+	first_name, last_name, primary_phone = first_name.strip(), last_name.strip(), primary_phone.strip()
+	if not first_name:
+		frappe.throw(_("Enter your first name."))
+	if not primary_phone:
+		frappe.throw(_("Enter your mobile phone number."))
+	if link_or_ask()["state"] != ABOUT_YOU:
+		# A second tap, or the office was faster.
+		return
+
+	user = frappe.session.user
+	person = frappe.get_doc(
+		{
+			"doctype": "Cmp Person",
+			"first_name": first_name,
+			"last_name": last_name,
+			"primary_email": user,
+			"primary_phone": primary_phone,
+			"user": user,
+		}
+	).insert(ignore_permissions=True)
+	frappe.get_doc(
+		{
+			"doctype": "Cmp Household",
+			"family_name": last_name or first_name,
+			"primary_contact": person.name,
+			"members": [{"member": person.name, "household_role": ADULT, "is_guardian": 1}],
+		}
+	).insert(ignore_permissions=True)
+	let_in(user)
+
+
+def get_people_with_address(email: str) -> list[frappe._dict]:
+	"""The people with the address *email* and no login, without those known to be children.
+
+	The database finds look-alikes too: a letter with an accent equals the plain one.
+	"""
+	people = frappe.get_all(
+		"Cmp Person",
+		filters={"primary_email": email, "user": ("is", "not set")},
+		fields=["name", "primary_email", "life_stage"],
+	)
+	return [
+		person
+		for person in people
+		if person.primary_email.strip().lower() == email.lower() and person.life_stage != CHILD
+	]
+
+
+def let_in(user: str) -> None:
+	"""Give *user* the role of a family, unless they have it."""
+	if "Camp User" not in frappe.get_roles(user):
+		grant_camp_access(user, "Camp Family")
