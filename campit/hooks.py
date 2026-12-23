@@ -21,6 +21,8 @@ fixtures = [
 	{"dt": "Role Profile", "filters": [["name", "like", "Camp %"]]},
 ]
 
+app_include_css = ["/assets/campit/css/desk.css"]
+
 website_route_rules = [
 	# The pages that need no sign-in (campit/public_pages.py). A signpost stands where a page is still to come.
 	{"from_route": "/camp/sign-in", "to_route": "camp_sign_in"},
