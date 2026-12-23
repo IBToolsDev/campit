@@ -1,0 +1,28 @@
+<!doctype html>
+{#- A page under /camp that needs no sign-in (campit/public_pages.py). It does not extend Frappe's base page, so
+the scripts, styles and manifest of other apps on the site stay out. -#}
+<html lang="{{ frappe.lang }}" dir="{{ 'rtl' if is_rtl() else 'ltr' }}" style="--brand: {{ camp.color | e }}">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+		<title>{{ page_title | e }} · {{ camp.name | e }}</title>
+		{% include "campit/templates/includes/camp_head.html" %}
+		<style>
+			{% include "campit/templates/camp/page.css" %}
+		</style>
+	</head>
+	<body>
+		<header>
+			<img src="{{ camp.logo | e }}" alt="" />
+			<span>{{ camp.name | e }}</span>
+		</header>
+		<main>
+			{% block content %}{% endblock %}
+		</main>
+		{% if colocated_js %}
+		<script>
+			{{ colocated_js }}
+		</script>
+		{% endif %}
+	</body>
+</html>

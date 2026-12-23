@@ -26,8 +26,17 @@ fixtures = [
 
 app_include_css = ["/assets/campit/css/desk.css"]
 
-# The web app (frontend/) at /camp and every path under it.
 website_route_rules = [
+	# The pages that need no sign-in (campit/public_pages.py). A signpost stands where a page is still to come.
+	{"from_route": "/camp/sign-in", "to_route": "camp_sign_in"},
+	{"from_route": "/camp/sessions", "to_route": "camp_signpost"},
+	{"from_route": "/camp/sessions/<name>", "to_route": "camp_signpost"},
+	{"from_route": "/camp/join/<code>", "to_route": "camp_signpost"},
+	{"from_route": "/camp/inquire", "to_route": "camp_signpost"},
+	{"from_route": "/camp/apply", "to_route": "camp_signpost"},
+	{"from_route": "/camp/reference/<key>", "to_route": "camp_signpost"},
+	{"from_route": "/camp/unsubscribe", "to_route": "camp_signpost"},
+	# The web app (frontend/) at /camp and every other path under it.
 	{"from_route": "/camp", "to_route": "camp_app"},
 	{"from_route": "/camp/<path:app_path>", "to_route": "camp_app"},
 ]

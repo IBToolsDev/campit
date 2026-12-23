@@ -47,7 +47,9 @@ class TestWebApp(IntegrationTestCase):
 			with self.subTest(path=path), self.set_user("Guest"):
 				set_request(path=path, query_string=query)
 				self.assertRaises(frappe.Redirect, camp_app.get_context, frappe._dict())
-				self.assertEqual(frappe.local.flags.redirect_location, f"/login?redirect-to={after_login}")
+				self.assertEqual(
+					frappe.local.flags.redirect_location, f"/camp/sign-in?redirect-to={after_login}"
+				)
 
 	def test_the_page_of_a_user_never_enters_the_page_cache(self):
 		context = frappe._dict()
