@@ -1,0 +1,100 @@
+{
+ "actions": [],
+ "autoname": "CQS-.####",
+ "creation": "2026-12-23 14:22:50.649197",
+ "description": "Questions that the camp asks, such as when a family signs up. Ask health questions only in the health form, which fewer people can read.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "title",
+  "kind",
+  "column_break_1",
+  "is_active",
+  "description",
+  "questions_section",
+  "questions"
+ ],
+ "fields": [
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "in_global_search": 1,
+   "in_standard_filter": 1,
+   "label": "Title",
+   "reqd": 1
+  },
+  {
+   "default": "Form",
+   "description": "What the form is for. Questions for a sign-up are a Form.",
+   "fieldname": "kind",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Kind",
+   "options": "Form\nWaiver\nApplication\nReference\nInquiry",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "1",
+   "description": "Untick a form that the camp no longer uses. Its answers stay.",
+   "fieldname": "is_active",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Active"
+  },
+  {
+   "description": "Shown above the questions. Say what they are for.",
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "label": "Description"
+  },
+  {
+   "fieldname": "questions_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "description": "Asked in this order. Do not ask about health here: the health form is for that.",
+   "fieldname": "questions",
+   "fieldtype": "Table",
+   "label": "Questions",
+   "options": "Cmp Question",
+   "reqd": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [
+  {
+   "link_doctype": "Cmp Form Response",
+   "link_fieldname": "question_set"
+  }
+ ],
+ "modified": "2026-12-23 14:22:50.649197",
+ "modified_by": "Administrator",
+ "module": "Cmp Camp",
+ "name": "Cmp Question Set",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Camp Manager",
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "show_title_field_in_link": 1,
+ "sort_field": "title",
+ "sort_order": "ASC",
+ "states": [],
+ "title_field": "title",
+ "track_changes": 1
+}

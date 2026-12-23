@@ -1,0 +1,85 @@
+{
+	"questions": [
+		{ "fieldname": "name", "label": "Camp name", "question_type": "Data", "is_required": 1 },
+		{ "fieldname": "ride", "label": "Needs a ride", "question_type": "Check" },
+		{
+			"fieldname": "pickup",
+			"label": "Where do we pick up?",
+			"question_type": "Data",
+			"is_required": 1,
+			"depends_on_field": "ride",
+			"depends_on_value": "Yes"
+		},
+		{
+			"fieldname": "own_way",
+			"label": "Who drives?",
+			"question_type": "Data",
+			"depends_on_field": "ride",
+			"depends_on_value": "No"
+		},
+		{ "fieldname": "shirt", "label": "Shirt", "question_type": "Select", "options": ["Small", "Other"] },
+		{
+			"fieldname": "other_shirt",
+			"label": "Which size?",
+			"question_type": "Data",
+			"is_required": 1,
+			"depends_on_field": "shirt",
+			"depends_on_value": "Other"
+		},
+		{
+			"fieldname": "activities",
+			"label": "Activities",
+			"question_type": "Multi Select",
+			"is_required": 1,
+			"options": ["Canoe", "Archery"]
+		},
+		{
+			"fieldname": "swim",
+			"label": "Can your camper swim 25 yards?",
+			"question_type": "Select",
+			"options": ["Yes", "No"],
+			"depends_on_field": "activities",
+			"depends_on_value": "Canoe"
+		},
+		{ "fieldname": "agree", "label": "I agree", "question_type": "Check", "is_required": 1 }
+	],
+	"cases": [
+		{
+			"name": "a hidden required question is not required",
+			"answers": {},
+			"shown": ["name", "ride", "own_way", "shirt", "activities", "agree"],
+			"missing": ["name", "activities", "agree"]
+		},
+		{
+			"name": "a shown required question is required",
+			"answers": { "name": "  ", "ride": true, "shirt": "Other", "activities": [], "agree": false },
+			"shown": ["name", "ride", "pickup", "shirt", "other_shirt", "activities", "agree"],
+			"missing": ["name", "pickup", "other_shirt", "activities", "agree"]
+		},
+		{
+			"name": "a kept answer reads like a new one",
+			"answers": {
+				"name": "Ann",
+				"ride": "Yes",
+				"pickup": "Church",
+				"shirt": "Small",
+				"activities": "Archery\nCanoe",
+				"agree": "Yes"
+			},
+			"shown": ["name", "ride", "pickup", "shirt", "activities", "swim", "agree"],
+			"missing": []
+		},
+		{
+			"name": "one of several choices shows its question",
+			"answers": { "name": "Ann", "ride": 0, "activities": ["Canoe"], "agree": 1 },
+			"shown": ["name", "ride", "own_way", "shirt", "activities", "swim", "agree"],
+			"missing": []
+		},
+		{
+			"name": "another choice does not",
+			"answers": { "name": "Ann", "ride": "No", "activities": ["Archery"], "agree": "1" },
+			"shown": ["name", "ride", "own_way", "shirt", "activities", "agree"],
+			"missing": []
+		}
+	]
+}
