@@ -67,6 +67,10 @@ cd frontend && yarn typecheck
 
 Its pages use the [small drawings](frontend/src/drawings/README.md).
 
+A user can put the web app on the home screen of a phone. Its service worker (`campit/www/campit_sw.js`) keeps the
+built files and a "No connection" page on the phone, and never an answer from `/api/` or a page of a user. Browsers
+allow it only over HTTPS and at a `localhost` address.
+
 ## The IBTools suite
 
 Churchit (church management) · EvangelizeIT (personal evangelism) · CampIT (camp management) · MissionsIT
