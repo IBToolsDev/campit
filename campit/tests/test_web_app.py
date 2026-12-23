@@ -1,0 +1,83 @@
+# This source code is freely given for the sake of the gospel (Matthew 10:8)
+# and is licensed under MIT No Attribution (MIT-0).
+
+"""The page of the web app at /camp: its addresses, who gets it, and what it holds."""
+
+from pathlib import Path
+
+import frappe
+from frappe.tests import IntegrationTestCase
+from frappe.utils import set_request
+from frappe.website.path_resolver import resolve_path
+
+from campit.web_app import get_boot
+from campit.www import camp_app
+
+# The source of the page: Vite builds www/camp_app.html from it, which a checkout with no build does not have.
+PAGE = Path(frappe.get_app_path("campit")).parent / "frontend" / "index.html"
+PARENT = "campit-parent@example.com"
+
+
+class TestWebApp(IntegrationTestCase):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		parent = {"doctype": "User", "email": PARENT, "first_name": "Anna", "send_welcome_email": 0}
+		frappe.get_doc(parent).insert(ignore_if_duplicate=True)
+
+	def tearDown(self):
+		if hasattr(frappe.local, "request"):
+			del frappe.local.request
+		super().tearDown()
+
+	def test_every_path_under_camp_opens_the_web_app(self):
+		set_request(path="/")
+		for path in ("camp", "camp/register", "camp/register/junior-week/pay"):
+			with self.subTest(path=path):
+				self.assertEqual(resolve_path(path), "camp_app")
+		self.assertNotEqual(resolve_path("campfire"), "camp_app")
+
+	def test_a_guest_signs_in_and_comes_back_to_the_same_address(self):
+		for path, query, after_login in (
+			("/camp/forms", "", "/camp/forms"),
+			("/camp/register", "week=2&from=mail", "/camp/register%3Fweek%3D2%26from%3Dmail"),
+		):
+			with self.subTest(path=path), self.set_user("Guest"):
+				set_request(path=path, query_string=query)
+				self.assertRaises(frappe.Redirect, camp_app.get_context, frappe._dict())
+				self.assertEqual(frappe.local.flags.redirect_location, f"/login?redirect-to={after_login}")
+
+	def test_the_page_of_a_user_never_enters_the_page_cache(self):
+		context = frappe._dict()
+		with self.set_user(PARENT):
+			camp_app.get_context(context)
+		self.assertTrue(context.boot["csrf_token"])
+		self.assertTrue(camp_app.no_cache)
+
+	def test_the_boot_holds_only_what_the_frame_shows(self):
+		with self.set_user(PARENT):
+			boot = get_boot()
+		self.assertEqual(set(boot), {"csrf_token", "campit"})
+		self.assertEqual(set(boot["campit"]), {"camp", "user", "translations"})
+		self.assertEqual(set(boot["campit"]["camp"]), {"name", "logo"})
+		self.assertEqual(
+			boot["campit"]["user"],
+			{"first_name": "Anna", "full_name": "Anna", "image": None, "has_desk_access": False},
+		)
+
+	def test_the_office_tools_are_for_a_user_who_may_open_them(self):
+		with self.set_user("Administrator"):
+			self.assertTrue(get_boot()["campit"]["user"]["has_desk_access"])
+
+	def test_the_page_escapes_the_camp_and_leaves_out_the_head_html_of_the_site(self):
+		"""Another app on the site puts its own manifest and worker in head_html."""
+		page = frappe.render_template(
+			PAGE.read_text(),
+			{
+				"camp": {"name": "Pine <b>Lake</b>", "color": '"><b>'},
+				"head_html": '<link rel="manifest" href="/another-app.json">',
+			},
+		)
+		self.assertIn("<title>Pine &lt;b&gt;Lake&lt;/b&gt;</title>", page)
+		self.assertNotIn("<b>", page)
+		self.assertNotIn("manifest", page)

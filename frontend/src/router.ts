@@ -1,0 +1,98 @@
+import { shellScrollContainer, toast } from "frappe-ui";
+import { h, ref, type Component } from "vue";
+import {
+	createRouter,
+	createWebHistory,
+	isNavigationFailure,
+	NavigationFailureType,
+	START_LOCATION,
+} from "vue-router";
+
+import { boot } from "./boot";
+import LoadState from "./components/LoadState.vue";
+import { __ } from "./translate";
+
+declare module "vue-router" {
+	interface RouteMeta {
+		title: string;
+	}
+}
+
+/** Whether the page that the app opened with is still the one on screen. */
+export let isFirstPage = true;
+
+/** Takes the place of a page whose code did not come. An update of CampIT removes the old files, so a tab from
+ * before it loads the app again by itself. Not on the first page: the app is new there, and this would never
+ * end. */
+const didNotLoad: Component = {
+	setup() {
+		const isOpeningAgain = !isFirstPage && openAgain();
+		return () => h(LoadState, { resource: { data: null, error: !isOpeningAgain, reload: openAgain } });
+	},
+};
+
+/** A page whose code comes from the server when it opens the first time, or the way to try again. */
+const page = (load: () => Promise<Component>) => () => load().catch(() => didNotLoad);
+
+const router = createRouter({
+	history: createWebHistory("/camp"),
+	routes: [
+		// frappe-ui knows the page that is open by its name, also at an address that ends with a slash.
+		{
+			path: "/",
+			name: "home",
+			component: page(() => import("./pages/Home.vue")),
+			meta: { title: __("Home") },
+		},
+		{
+			path: "/register",
+			name: "register",
+			component: page(() => import("./pages/Register.vue")),
+			meta: { title: __("Register") },
+		},
+		{
+			path: "/forms",
+			name: "forms",
+			component: page(() => import("./pages/Forms.vue")),
+			meta: { title: __("Forms") },
+		},
+		{
+			path: "/:path(.*)*",
+			component: page(() => import("./pages/NotFound.vue")),
+			meta: { title: __("Not found") },
+		},
+	],
+});
+
+/** Whether the app still waits for the code of a page. */
+export const isWaiting = ref(false);
+
+/** The page before stays on screen for this long, in ms, so that a fast answer shows no wait. */
+const PATIENCE = 300;
+let wait = 0;
+
+router.beforeEach(() => {
+	window.clearTimeout(wait);
+	wait = window.setTimeout(() => (isWaiting.value = true), PATIENCE);
+});
+
+router.afterEach((to, from, failure) => {
+	// A newer click took over, and the app waits for that page now.
+	if (isNavigationFailure(failure, NavigationFailureType.cancelled)) return;
+	window.clearTimeout(wait);
+	isWaiting.value = false;
+	if (failure) return;
+	isFirstPage = from === START_LOCATION;
+	document.title = `${to.meta.title} · ${boot.camp.name}`;
+	shellScrollContainer.value?.scrollTo({ top: 0 });
+});
+
+/** Load the whole app again: the newest build and data, or the sign-in page after the session is over. False
+ * without a connection, where the browser's own error page would take the place of the app. */
+export function openAgain(): boolean {
+	if (navigator.onLine) window.location.reload();
+	else toast.error(__("There is no internet connection"));
+	return navigator.onLine;
+}
+
+export default router;

@@ -11,9 +11,9 @@ Camp management · part of the [IBTools](https://github.com/IBToolsDev) suite of
 </div>
 
 > [!NOTE]
-> **CampIT is in development and is not ready to use yet.** The app installs, but it has no screens. To help
-> build it, or to tell us what your camp needs, please
-> [open an issue](https://github.com/IBToolsDev/campit/issues/new).
+> **CampIT is in development and is not ready to use yet.** The app installs, and signed-in users can open its web
+> app at `/camp`, but a camp cannot add a camp week yet. To help build it, or to tell us what your camp needs,
+> please [open an issue](https://github.com/IBToolsDev/campit/issues/new).
 
 ## What it is for
 
@@ -53,6 +53,17 @@ app. `campit/tests/test_standalone.py` checks this. Run the same checks as GitHu
 pre-commit run --all-files                          # in apps/campit
 bench --site <test site> run-tests --app campit     # in the bench
 ```
+
+The web app at `/camp` is in `frontend/` (Vue 3 and [frappe-ui](https://ui.frappe.io)). `bench build` builds it.
+While you change it, run these in `apps/campit`:
+
+```bash
+yarn install                      # its packages
+yarn dev                          # builds again after each change: reload /camp to see it
+cd frontend && yarn typecheck
+```
+
+Its pages use the [small drawings](frontend/src/drawings/README.md).
 
 ## The IBTools suite
 

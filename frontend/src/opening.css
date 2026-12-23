@@ -1,0 +1,29 @@
+/* What the page needs before style.css has loaded: the opening screen and the colors. index.html has it inside. */
+@import "./drawings/drawings.css";
+
+/* The one accent is the camp's color (--brand, which www/camp_app.py puts on the page), darker on a light
+   page and lighter on a dark one, so that it reads well as text. */
+:root {
+	--accent: color-mix(in oklab, var(--brand) 86%, black);
+}
+[data-theme="dark"] {
+	color-scheme: dark;
+	background-color: #171717; /* frappe-ui's --surface-base */
+	--accent: color-mix(in oklab, var(--brand) 65%, white);
+}
+
+html,
+body,
+#app,
+.opening {
+	height: 100%;
+	margin: 0;
+}
+.opening {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+.opening .drawing {
+	width: 8rem;
+}

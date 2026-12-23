@@ -1,0 +1,79 @@
+@import "frappe-ui/style.css";
+
+/* The accent and the drawings are in opening.css. */
+body {
+	background-color: var(--surface-base);
+	color: var(--ink-gray-8);
+}
+
+/* The keyboard's place on the page: frappe-ui's own ring is a light gray that is hard to see. */
+:root {
+	--focus-outline-default: 2px solid var(--accent);
+}
+:focus-visible {
+	outline-offset: 2px;
+}
+/* These fill their part of the screen, which would cut the ring off. */
+:is([data-slot="scroll-area-viewport"], [data-slot="mobile-nav-item"], .your-menu):focus-visible {
+	outline-offset: -2px;
+}
+
+/* The one main action of a page, on a solid Button. */
+.main-action {
+	background-color: var(--accent);
+	color: var(--ink-base);
+}
+.main-action:is(:hover, :active) {
+	background-color: color-mix(in oklab, var(--accent) 88%, var(--ink-gray-9));
+}
+
+/* The page the user is on has its icon in the accent. */
+:is([data-slot="mobile-nav-item"], [data-slot="sidebar-item"])[data-state="active"] [class*="lucide-"] {
+	color: var(--accent);
+}
+
+/* The words of the tab bar are larger and darker than frappe-ui's, and so is the user's name in the menu,
+   for older eyes. */
+[data-slot="mobile-nav-item"] .text-xs-medium {
+	font-size: 0.8125rem;
+}
+[data-slot="mobile-nav-item"] .text-ink-gray-5,
+[data-slot="group-label"] {
+	color: var(--ink-gray-6);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.page {
+		animation: appear 0.2s ease-out;
+	}
+}
+
+/* A long name makes a menu wider than a phone. */
+.menu-content {
+	max-width: calc(100vw - 2rem);
+}
+
+/* A finger needs taller rows than a mouse does. */
+@media (pointer: coarse) {
+	:is([data-slot="item-list-row"], [data-slot="sidebar-item"], [data-slot="sidebar-header"] button) {
+		min-height: 2.75rem;
+	}
+}
+
+/* frappe-ui spaces its side bar for reading from left to right only. */
+[dir="rtl"] [data-slot="sidebar"] .ml-2 {
+	margin-inline: 0.5rem 0;
+}
+[dir="rtl"] [data-slot="sidebar"] .pl-2 {
+	padding-inline: 0.5rem 0;
+}
+[dir="rtl"] [data-slot="sidebar"] .text-left {
+	text-align: start;
+}
+
+@media (max-width: 767.98px) {
+	/* frappe-ui's messages sit at a fixed spot, so they must clear the tab bar. */
+	[data-sonner-toaster] {
+		--mobile-offset-bottom: calc(76px + env(safe-area-inset-bottom)) !important;
+	}
+}
