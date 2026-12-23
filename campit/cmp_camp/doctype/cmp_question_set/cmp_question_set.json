@@ -69,11 +69,15 @@
  "index_web_pages_for_search": 0,
  "links": [
   {
+   "link_doctype": "Cmp Session",
+   "link_fieldname": "question_set"
+  },
+  {
    "link_doctype": "Cmp Form Response",
    "link_fieldname": "question_set"
   }
  ],
- "modified": "2026-12-23 14:22:50.649197",
+ "modified": "2026-12-23 14:41:42.805889",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Question Set",

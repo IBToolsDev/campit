@@ -38,6 +38,7 @@
   "sign_ups_open_on",
   "sign_ups_close_on",
   "column_break_registration",
+  "question_set",
   "sign_up_requires_approval",
   "health_form_needed",
   "about_section",
@@ -260,6 +261,14 @@
    "fieldtype": "Column Break"
   },
   {
+   "description": "What families answer when they register. Ask health questions only in the health form.",
+   "fieldname": "question_set",
+   "fieldtype": "Link",
+   "label": "Form",
+   "link_filters": "[[\"Cmp Question Set\",\"is_active\",\"=\",1],[\"Cmp Question Set\",\"kind\",\"=\",\"Form\"]]",
+   "options": "Cmp Question Set"
+  },
+  {
    "description": "Each one waits until the office approves it.",
    "fieldname": "sign_up_requires_approval",
    "fieldtype": "Check",
@@ -379,7 +388,7 @@
  "image_field": "image",
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-23 14:23:53.588174",
+ "modified": "2026-12-23 14:41:42.805889",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Session",

@@ -27,7 +27,14 @@ JOB_ID = "campit_sample_data"
 STARTED, ENDED = "campit_sample_start", "campit_sample_end"
 
 # What Delete All Data empties, in the order in which it deletes.
-RECORD_TYPES = ("Cmp Household", "Cmp Person")
+RECORD_TYPES = (
+	"Cmp Form Response",
+	"Cmp Session",
+	"Cmp Question Set",
+	"Cmp Organization",
+	"Cmp Household",
+	"Cmp Person",
+)
 # What it keeps: the camp's settings and starter lists.
 KEPT_TYPES = ("Cmp Settings", "Cmp Relation Type")
 
@@ -124,6 +131,22 @@ HOUSEHOLDS = (
 	),
 )
 
+# Camp weeks: title, days from today, the first and the last grade, places.
+SESSIONS = (
+	("Junior Week", 30, "Grade 3", "Grade 5", 60),
+	("Middle School Week", 37, "Grade 6", "Grade 8", 60),
+	("Teen Week", 44, "Grade 9", "Grade 12", 40),
+)
+QUESTIONS = (
+	{
+		"label": "Shirt size",
+		"question_type": "Select",
+		"options": "Youth Small\nYouth Medium\nYouth Large\nAdult Small\nAdult Medium\nAdult Large",
+		"is_required": 1,
+	},
+	{"label": "Has your child been to camp before?", "question_type": "Check"},
+)
+
 
 def get_sample_email(first_name: str, last_name: str) -> str:
 	return f"{first_name}.{last_name}@{SAMPLE_DOMAIN}".lower()
@@ -162,6 +185,8 @@ def create_sample_data() -> None:
 	show_progress(40, _("Adding the sample camp"))
 	add_households()
 	add_staff()
+	add_sessions()
+	add_organization()
 	frappe.db.set_global(STARTED, started)
 	frappe.db.set_global(ENDED, now())
 	show_progress(100, _("Adding the sample camp"))
@@ -225,6 +250,39 @@ def add_households() -> None:
 			"pincode": f"4400{number}",
 		}
 		frappe.get_doc(household).insert(ignore_permissions=True)
+
+
+def add_sessions() -> None:
+	"""The camp weeks that a family can register for, with the questions that they ask."""
+	form = {"doctype": "Cmp Question Set", "title": "Camper Questions", "questions": QUESTIONS}
+	form = frappe.get_doc(form).insert(ignore_permissions=True)
+	for title, in_days, min_grade, max_grade, capacity in SESSIONS:
+		start = add_days(getdate(), in_days)
+		session = {
+			"doctype": "Cmp Session",
+			"title": title,
+			"session_type": "Resident Week",
+			"start_date": start,
+			"end_date": add_days(start, 5),
+			"min_grade": min_grade,
+			"max_grade": max_grade,
+			"capacity": capacity,
+			"question_set": form.name,
+			"publish": 1,
+		}
+		session = frappe.get_doc(session)
+		session.add_preset_rows()
+		session.insert(ignore_permissions=True)
+
+
+def add_organization() -> None:
+	organization = {
+		"doctype": "Cmp Organization",
+		"organization_name": "Grace Chapel",
+		"organization_type": "Church",
+		"email": f"office@{SAMPLE_DOMAIN}",
+	}
+	frappe.get_doc(organization).insert(ignore_permissions=True)
 
 
 def add_person(

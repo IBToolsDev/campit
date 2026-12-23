@@ -1,6 +1,6 @@
 {
  "charts": [],
- "content": "[{\"id\": \"camp-intro\", \"type\": \"paragraph\", \"data\": {\"text\": \"The people and households of your camp.\", \"col\": 12}}, {\"id\": \"camp-ready\", \"type\": \"onboarding\", \"data\": {\"onboarding_name\": \"Camp Get Your Camp Ready\", \"col\": 12}}, {\"id\": \"camp-people\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"People\", \"col\": 3}}, {\"id\": \"camp-households\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Households\", \"col\": 3}}]",
+ "content": "[{\"id\": \"camp-intro\", \"type\": \"paragraph\", \"data\": {\"text\": \"The sessions, people and households of your camp.\", \"col\": 12}}, {\"id\": \"camp-ready\", \"type\": \"onboarding\", \"data\": {\"onboarding_name\": \"Camp Get Your Camp Ready\", \"col\": 12}}, {\"id\": \"camp-sessions\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Sessions\", \"col\": 3}}, {\"id\": \"camp-people\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"People\", \"col\": 3}}, {\"id\": \"camp-households\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Households\", \"col\": 3}}]",
  "creation": "2026-12-23 14:01:37.988997",
  "custom_blocks": [],
  "docstatus": 0,
@@ -13,7 +13,7 @@
  "is_hidden": 0,
  "label": "Camp",
  "links": [],
- "modified": "2026-12-23 14:17:48.430005",
+ "modified": "2026-12-23 14:41:42.805889",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Camp",
@@ -35,6 +35,12 @@
  ],
  "sequence_id": 1.0,
  "shortcuts": [
+  {
+   "color": "Grey",
+   "label": "Sessions",
+   "link_to": "Cmp Session",
+   "type": "DocType"
+  },
   {
    "color": "Grey",
    "label": "People",

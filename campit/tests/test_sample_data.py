@@ -94,7 +94,10 @@ class TestSampleData(IntegrationTestCase):
 
 		roles = frappe.get_roles(user)
 		sample_data.delete_all_data()
-		self.assertEqual([frappe.db.count(doctype) for doctype in sample_data.RECORD_TYPES], [0, 0])
+		self.assertEqual(
+			[frappe.db.count(doctype) for doctype in sample_data.RECORD_TYPES],
+			[0] * len(sample_data.RECORD_TYPES),
+		)
 		self.assertFalse(frappe.db.exists("Comment", {"reference_doctype": "Cmp Person"}))
 		self.assertEqual(frappe.get_roles(user), roles)
 
