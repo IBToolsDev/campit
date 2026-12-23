@@ -1,0 +1,4 @@
+<svg class="drawing" xmlns="http://www.w3.org/2000/svg" width="96" viewBox="0 12 96 56" color="#808080" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+	<path d="M36 29h24a4 4 0 0 1 4 4v29a4 4 0 0 1-4 4H36a4 4 0 0 1-4-4V33a4 4 0 0 1 4-4ZM44 34.5h8M41 60.5h14M48 27.5V29M48 27.5C39.5 26 34 21 33 14M48 27.5C56.5 26 62 21 63 14" />
+	<circle cx="48" cy="42.5" r="3.6" fill="var(--accent, #168a48)" stroke="var(--accent, #168a48)" /><path fill="var(--accent, #168a48)" stroke="var(--accent, #168a48)" d="M40.5 55.5c0-4.5 3-6.7 7.5-6.7s7.5 2.2 7.5 6.7Z" />
+</svg>
