@@ -17,7 +17,7 @@ from frappe.utils.password import update_password as update_stored_password
 
 from campit.accounts import create_account, get_tidy_email, get_tidy_name, open_account
 from campit.public_pages import CALLS_FOR_ONE_EMAIL, CALLS_FROM_ONE_PLACE
-from campit.tests.people import make_user
+from campit.tests.people import fill_system_settings, make_user
 
 
 def get_new_address() -> str:
@@ -203,10 +203,8 @@ class TestSignIn(AccountTestCase):
 		update_stored_password(nurse, "a long pass-phrase 7")
 		# Frappe commits when it makes this secret.
 		set_default(f"{nurse}_otpsecret", encrypt("JBSWY3DPEHPK3PXP"))
-		two_factor = {"enable_two_factor_auth": 1, "two_factor_method": "Email"}
-		# A new site without these two cannot save its settings.
-		needed = {"language": "en", "time_zone": "America/New_York"}
-		with self.change_settings("System Settings", two_factor | needed):
+		fill_system_settings()
+		with self.change_settings("System Settings", enable_two_factor_auth=1, two_factor_method="Email"):
 			set_request(path="/api/method/login", method="POST")
 			with self.set_user("Guest"):
 				frappe.local.form_dict = frappe._dict(usr=nurse, pwd="a long pass-phrase 7")
