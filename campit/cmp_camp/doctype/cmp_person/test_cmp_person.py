@@ -136,10 +136,11 @@ class TestPrivacy(IntegrationTestCase):
 					self.assertEqual(" ".join(held), expected)
 
 	def test_a_user_who_asks_gets_their_own_data(self):
-		data = get_user_data(self.parent)
-		self.assertIn(self.person, data)
-		self.assertIn("1 Lake Road", data)
-		self.assertNotIn("Cmp Person", get_user_data("Administrator"))
+		data = json.loads(get_user_data(self.parent))
+		self.assertEqual([person["name"] for person in data["Cmp Person"]], [self.person])
+		self.assertEqual([household["name"] for household in data["Cmp Household"]], [self.household])
+		# Who typed the family in is not the family.
+		self.assertNotIn("Cmp Person", json.loads(get_user_data(frappe.session.user)))
 
 	def test_a_user_who_asks_is_forgotten(self):
 		user = make_user("Camp Family")

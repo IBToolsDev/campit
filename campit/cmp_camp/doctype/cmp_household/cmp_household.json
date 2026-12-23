@@ -57,7 +57,7 @@
    "fieldname": "member_count",
    "fieldtype": "Int",
    "in_list_view": 1,
-   "label": "People",
+   "label": "Number of People",
    "no_copy": 1,
    "read_only": 1
   },
@@ -68,12 +68,12 @@
   },
   {
    "fieldname": "members_section",
-   "fieldtype": "Section Break",
-   "label": "People"
+   "fieldtype": "Section Break"
   },
   {
    "fieldname": "members",
    "fieldtype": "Table",
+   "label": "People",
    "options": "Cmp Household Member"
   },
   {
@@ -122,7 +122,7 @@
  "image_field": "photo",
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-23 14:12:00.000000",
+ "modified": "2026-12-23 14:22:00.000000",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Household",
