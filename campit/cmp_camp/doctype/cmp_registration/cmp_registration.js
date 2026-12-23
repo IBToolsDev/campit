@@ -18,10 +18,7 @@ frappe.ui.form.on("Cmp Registration", {
 function offer_selections(frm) {
 	if (!frm.doc.event) return;
 	frappe.db.get_doc("Cmp Session", frm.doc.event).then((session) => {
-		frm.set_df_property(
-			"selection",
-			"options",
-			session.selections.map((row) => row.selection)
-		);
+		// An Autocomplete field reads its options only once, when the form is made.
+		frm.fields_dict.selection.set_data(session.selections.map((row) => row.selection));
 	});
 }
