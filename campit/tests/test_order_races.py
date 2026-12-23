@@ -85,6 +85,16 @@ class RaceTestCase(IntegrationTestCase):
 		self.people += [person.name for person in people]
 		return people
 
+	def make_family(self, *first_names: str) -> tuple[str, list]:
+		"""The login of a mother, and her children."""
+		user = make_user("Camp Family")
+		mother, children = make_person("Ruth", 40, user=user), self.make_people(*first_names)
+		roles = {mother.name: "Adult", **{child.name: "Child" for child in children}}
+		self.households.append(make_household("Testfamily", roles).name)
+		self.people.append(mother.name)
+		self.users.append(user)
+		return user, children
+
 	def register_at_once(self, *registrations: tuple) -> list:
 		"""The status that each (session, person, values) gets, or its refusal, when all are made at once."""
 		frappe.db.commit()
@@ -150,16 +160,6 @@ class TestWaitlist(RaceTestCase):
 
 
 class TestOrders(RaceTestCase):
-	def make_family(self, *first_names: str) -> tuple[str, list]:
-		"""The login of a mother, and her children."""
-		user = make_user("Camp Family")
-		mother, children = make_person("Ruth", 40, user=user), self.make_people(*first_names)
-		roles = {mother.name: "Adult", **{child.name: "Child" for child in children}}
-		self.households.append(make_household("Testfamily", roles).name)
-		self.people.append(mother.name)
-		self.users.append(user)
-		return user, children
-
 	def order_at_once(self, *orders: tuple, is_strict: bool) -> list:
 		"""What each (user, order key, lines) gives when all are sent at once."""
 
