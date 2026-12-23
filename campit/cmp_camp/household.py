@@ -11,6 +11,7 @@ then the guardians of both may change the child.
 from collections.abc import Iterable
 
 import frappe
+from frappe import _
 
 from campit.cmp_camp.derived import (
 	ADULT,
@@ -29,6 +30,17 @@ OTHER_ADULT = "Other Adult"
 def get_person(user: str) -> str | None:
 	"""The person who signs in as *user*, or None."""
 	return user and frappe.db.get_value("Cmp Person", {"user": user}, "name")
+
+
+def get_own_person() -> str:
+	"""The person who is signed in, or a refusal for a user whom the camp has not linked to one."""
+	person = get_person(frappe.session.user)
+	if not person:
+		frappe.throw(
+			_("The camp has not linked your account to a person yet. Please call the camp."),
+			frappe.PermissionError,
+		)
+	return person
 
 
 def role_of(person: str) -> str | None:
@@ -58,6 +70,15 @@ def can_edit(user: str, person: str) -> bool:
 	"""True when *user* may change *person* in the web app: themselves, or a child whose guardian they are."""
 	own = get_person(user)
 	return bool(own) and (own == person or person in get_editable_children(user))
+
+
+def check_can_edit(person: str) -> None:
+	"""Refuse a *person* whom the signed-in user may not change, in the words for one who does not exist."""
+	if not can_edit(frappe.session.user, person):
+		frappe.throw(
+			_("This person is not in your family. If they should be, please call the camp."),
+			frappe.PermissionError,
+		)
 
 
 def get_editable_children(user: str) -> list[str]:
@@ -106,6 +127,9 @@ def sync_people(people: Iterable[str]) -> None:
 		households = [row.parent for row in rows]
 		fields = ["name", "family", "birth_date", "graduation_year", "age", "grade", "life_stage"]
 		person = frappe.db.get_value("Cmp Person", name, fields, as_dict=True)
+		if not person:
+			# Someone else added them a moment ago, and brought them in step too.
+			continue
 		family = person.family if person.family in households else next(iter(households), None)
 		role = rows[0].household_role if rows else None
 		save_changes(person, {"family": family, **get_derived_values(person, role)})

@@ -1,11 +1,28 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""Photos of people, which stay private: anyone on the internet can open a public file."""
+"""Photos of people, which stay private: anyone on the internet can open a public file.
+
+The web app never gets the address of the file. It asks `get_photo` for the photo of a person, which first
+checks who asks.
+"""
+
+import hashlib
+from io import BytesIO
+from mimetypes import guess_type
+from urllib.parse import urlencode
 
 import frappe
 from frappe import _
 from frappe.model.document import Document
+from PIL import Image, ImageOps
+
+from campit.cmp_camp.household import check_can_edit
+
+# The longest side of a photo that a family adds, in pixels. frontend/src/photo.ts sends no larger one.
+LONGEST_SIDE = 800
+# What a browser may show: a drawing (SVG) can hold a script.
+SHOWN_TYPES = ("image/jpeg", "image/png", "image/gif", "image/webp")
 
 
 def refuse_public_photo(doc: Document) -> None:
@@ -14,3 +31,85 @@ def refuse_public_photo(doc: Document) -> None:
 		frappe.throw(
 			_("This photo is public. Add it again as a private file, so that only the camp sees it.")
 		)
+
+
+def get_photo_address(person: str, photo: str | None) -> str | None:
+	"""Where the web app gets the *photo* of *person*. A new photo has a new address, so that it shows at once."""
+	if not photo:
+		return None
+	version = hashlib.sha256(photo.encode()).hexdigest()[:8]
+	return f"/api/method/campit.photos.get_photo?{urlencode({'person': person, 'v': version})}"
+
+
+@frappe.whitelist(methods=["GET"])
+def get_photo(person: str) -> None:
+	"""The photo of *person*, for someone who may change this person."""
+	check_can_edit(person)
+	photo = frappe.db.get_value("Cmp Person", person, "photo")
+	if not photo:
+		frappe.throw(_("There is no photo of this person."), frappe.DoesNotExistError)
+
+	file = frappe.get_doc("File", {"file_url": photo})
+	content_type = guess_type(file.file_name)[0]
+	if content_type not in SHOWN_TYPES:
+		frappe.throw(_("There is no photo of this person."), frappe.DoesNotExistError)
+	frappe.local.response.update(
+		{
+			"type": "download",
+			"display_content_as": "inline",
+			"content_type": content_type,
+			"filename": file.file_name,
+			"filecontent": file.get_content(),
+		}
+	)
+
+
+@frappe.whitelist(methods=["POST"])
+def save_photo(person: str) -> str:
+	"""Take the uploaded file as the photo of *person*, instead of the one before. Returns its address."""
+	check_can_edit(person)
+	upload = frappe.request.files.get("file")
+	content = get_small_photo(upload.stream.read() if upload else b"")
+	doc = frappe.get_doc("Cmp Person", person, for_update=True)
+	file = frappe.get_doc(
+		{
+			"doctype": "File",
+			"file_name": f"photo-{frappe.generate_hash(length=10)}.jpg",
+			"content": content,
+			"is_private": 1,
+			"attached_to_doctype": "Cmp Person",
+			"attached_to_name": person,
+			"attached_to_field": "photo",
+		}
+	).insert(ignore_permissions=True)
+	replace_photo(doc, file.file_url)
+	return get_photo_address(person, doc.photo)
+
+
+@frappe.whitelist(methods=["POST"])
+def remove_photo(person: str) -> None:
+	check_can_edit(person)
+	replace_photo(frappe.get_doc("Cmp Person", person, for_update=True), None)
+
+
+def replace_photo(person: Document, photo: str | None) -> None:
+	"""Give *person* the *photo*, and delete the file of the one before."""
+	before = person.photo
+	person.photo = photo
+	person.save(ignore_permissions=True)
+	filters = {"file_url": before, "attached_to_doctype": "Cmp Person", "attached_to_name": person.name}
+	for file in frappe.get_all("File", filters=filters, pluck="name") if before and before != photo else ():
+		frappe.delete_doc("File", file, ignore_permissions=True, delete_permanently=True)
+
+
+def get_small_photo(content: bytes) -> bytes:
+	"""The picture *content* as a small JPEG. It drops what a phone adds, such as the place where it was taken."""
+	try:
+		image = Image.open(BytesIO(content), formats=("JPEG", "PNG"))
+		image = ImageOps.exif_transpose(image).convert("RGB")
+	except (OSError, SyntaxError, Image.DecompressionBombError):
+		frappe.throw(_("Choose a photo that is a JPG or PNG file."))
+	image.thumbnail((LONGEST_SIDE, LONGEST_SIDE))
+	small = BytesIO()
+	image.save(small, "JPEG", quality=85)
+	return small.getvalue()

@@ -8,6 +8,7 @@ import unicodedata
 import frappe
 from frappe import _
 from frappe.core.doctype.user.user import STANDARD_USERS, throttle_user_creation
+from frappe.model.document import Document
 from frappe.rate_limiter import rate_limit
 from frappe.utils import EMAIL_MATCH_PATTERN, get_url
 
@@ -111,25 +112,23 @@ def get_tidy_email(email: str) -> str:
 	"""*email* in lower case, or a refusal when it is not one plain address."""
 	email = email.strip().lower()
 	if not email.isascii() or not EMAIL_MATCH_PATTERN.fullmatch(email):
-		frappe.throw(
-			_("Enter your email address, such as anna@example.com."), frappe.InvalidEmailAddressError
-		)
+		frappe.throw(_("Enter an email address, such as anna@example.com."), frappe.InvalidEmailAddressError)
 	return email
 
 
 def get_tidy_name(name: str) -> str:
 	"""*name* with single spaces, or a refusal.
 
-	Frappe's email greets with it, and a guest can send that email to a stranger. So a name has no digit and no
-	sign of an address or of HTML, and a period always ends a word: "evil.example" would become a link.
+	An email greets with it, and a guest or a family can send that email to a stranger. So a name has no digit and
+	no sign of an address or of HTML, and a period always ends a word: "evil.example" would become a link.
 	"""
 	name = " ".join(name.replace(".", ". ").split())
 	if not any(sign.isalpha() for sign in name):
-		frappe.throw(_("Enter your name."), frappe.InvalidNameError)
+		frappe.throw(_("Enter a name."), frappe.InvalidNameError)
 	if len(name) > NAME_LENGTH:
-		frappe.throw(_("Write your name shorter."), frappe.InvalidNameError)
+		frappe.throw(_("Write the name shorter."), frappe.InvalidNameError)
 	if not all(sign in NAME_SIGNS or unicodedata.category(sign)[0] in "LM" for sign in name):
-		frappe.throw(_("Use only letters in your name."), frappe.InvalidNameError)
+		frappe.throw(_("Use only letters in the name."), frappe.InvalidNameError)
 	return name
 
 
@@ -184,15 +183,20 @@ def save_about_you(first_name: str, last_name: str, primary_phone: str) -> None:
 			"user": user,
 		}
 	).insert(ignore_permissions=True)
-	frappe.get_doc(
+	open_household(person)
+	let_in(user)
+
+
+def open_household(person: Document) -> Document:
+	"""Make a household for *person*, its one adult and guardian."""
+	return frappe.get_doc(
 		{
 			"doctype": "Cmp Household",
-			"family_name": last_name or first_name,
+			"family_name": person.last_name or person.first_name,
 			"primary_contact": person.name,
 			"members": [{"member": person.name, "household_role": ADULT, "is_guardian": 1}],
 		}
 	).insert(ignore_permissions=True)
-	let_in(user)
 
 
 def get_people_with_address(email: str) -> list[frappe._dict]:
