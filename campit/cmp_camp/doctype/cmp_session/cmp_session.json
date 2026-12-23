@@ -387,8 +387,13 @@
  ],
  "image_field": "image",
  "index_web_pages_for_search": 0,
- "links": [],
- "modified": "2026-12-23 14:41:42.805889",
+ "links": [
+  {
+   "link_doctype": "Cmp Registration",
+   "link_fieldname": "event"
+  }
+ ],
+ "modified": "2026-12-23 15:04:18.614788",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Session",

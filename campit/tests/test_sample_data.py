@@ -68,7 +68,7 @@ class TestSampleData(IntegrationTestCase):
 		sample_data.create_sample_data()
 		self.assertEqual(get_row_counts(), before)
 
-	def test_the_sample_camp_has_each_kind_of_family(self):
+	def test_the_sample_camp_has_each_kind_of_family_and_registration(self):
 		sample_data.create_sample_data()
 		rows = frappe.get_all("Cmp Household Member", fields=["member", "household_role"])
 		children = [row.member for row in rows if row.household_role == "Child"]
@@ -76,6 +76,8 @@ class TestSampleData(IntegrationTestCase):
 		self.assertIn("Other Adult", {row.household_role for row in rows})
 		grades = frappe.get_all("Cmp Person", filters={"name": ("in", children)}, pluck="grade")
 		self.assertIn("Grade 12", grades)
+		statuses = set(frappe.get_all("Cmp Registration", pluck="status"))
+		self.assertEqual(statuses, {"Confirmed", "Waitlisted", "Pending"})
 		for login, email in sample_data.get_login_emails().items():
 			with self.subTest(login=login):
 				self.assertTrue(frappe.db.exists("Cmp Person", {"user": email}))
