@@ -1,7 +1,7 @@
 ---
 title: Sample data
 emoji: 🧪
-sidebar_position: 4
+sidebar_position: 7
 ---
 The sample data is a made-up camp, so that you can try CampIT before you type in your own families. It holds ten households, a few staff members and five sample logins: a camp director, a nurse, a counselor, a gate volunteer and a parent. Only a person with the System Manager role can add or delete it.
 

@@ -1,0 +1,43 @@
+---
+title: People and households
+emoji: 🏠
+sidebar_position: 4
+---
+A **Person** is each parent, child and staff member. A **Household** is one family and its address. The director and the office add and change them.
+
+## Add a family
+
+1. Open **People** and choose **Add Person** for each one: first name, last name, and the birth date of each child.
+2. Open **Households**, choose **Add Household** and type a **Household Name**, such as Miller.
+3. Under **People**, choose **Add row** for each person and pick their **Household Role**.
+4. Choose the **Primary Contact**, the adult whom the camp calls first. Add the address and save.
+
+## Household roles and guardians
+
+| Household Role | Who it is | Say over the children |
+| --- | --- | --- |
+| Adult | A parent or other adult who is responsible | Yes, while **Guardian** is ticked |
+| Other Adult | Someone who lives there, such as a lodger or a grown brother | No |
+| Child | A camper or a younger child | No |
+
+A **guardian** may look after the children's details and the address. Untick **Guardian** for an adult who must not. The camp app does not show households yet, so today the office makes these changes.
+
+## A child with two homes
+
+Add the child on the page of the second household too, with the role **Child**. The guardians of both may then look after the child. Do not change **Household** on the child's own page: that moves them.
+
+An adult can be in one household only. To move an adult, choose the other **Household** on their own page.
+
+## Age and grade fill themselves
+
+CampIT works out the **Age** from the **Birth Date**, and the **Grade** from the **Graduation Year**: the year in which the person finishes grade 12. A child in grade 5 in the school year 2026 to 2027 finishes in 2034. The grade moves up on the first day of the month in **School Year Starts In** in [Camp Settings](camp-settings.md).
+
+## Photos and photo permission
+
+To add a photo, choose **Attach** under **Photo** and take or pick a picture. Keep it private: CampIT refuses a public file or a picture from another website.
+
+**Photos of This Person** records what the family said: **Allowed** or **Not Allowed**. Empty means that nobody asked yet. CampIT does not hide a picture because of it, so look before you take or share one.
+
+## When someone is in CampIT twice
+
+Do not try to delete the extra one: merge the two, as in [Family accounts](family-accounts.md#when-someone-is-in-campit-twice).
