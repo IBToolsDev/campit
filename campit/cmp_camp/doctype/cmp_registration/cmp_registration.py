@@ -5,15 +5,43 @@
 
 Pending waits for the office, and later for a payment. Waitlisted waits for a free place. A registration that
 the camp declines is Cancelled too, with DECLINED as its reason.
+
+Who waits for the office: everyone where the camp week asks for it, everyone in a staff selection, and a camper
+of unknown gender where the camp week counts girls and boys. What the office enters itself is approved, and a
+reason for an exception lets someone in past the capacity, the dates of registration and the ages.
 """
+
+from collections import Counter
 
 import frappe
 from frappe import N_, _
 from frappe.model.document import Document
-from frappe.utils import cstr, now_datetime
+from frappe.utils import cint, cstr, escape_html, now_datetime
 
+from campit.cmp_camp.eligibility import (
+	get_camper,
+	get_double_booking,
+	get_gender_misfit,
+	get_misfit,
+	is_open_for_sign_up,
+)
 from campit.cmp_camp.questions import attach_files, check_answers
-from campit.cmp_camp.seats import CANCELLED, CONFIRMED, PENDING, lock_session
+from campit.cmp_camp.seats import (
+	CANCELLED,
+	CONFIRMED,
+	GENDERS,
+	ITEM,
+	PENDING,
+	WAITLISTED,
+	counts_genders,
+	get_claims,
+	get_item_refusal,
+	get_taken,
+	is_full,
+	is_staff_selection,
+	lock_session,
+	promote_waitlist,
+)
 
 CAMP_APP, DESK = "Camp App", "Desk"
 DECLINED = N_("Declined by the camp")
@@ -58,6 +86,8 @@ class CmpRegistration(Document):
 			self.overridden_by = frappe.session.user if self.override_reason else None
 		if self.is_new():
 			self.register()
+		elif self.status != CANCELLED and not self.flags.set_by_code:
+			self.check_changes()
 
 	def after_insert(self):
 		if self.answers:
@@ -82,11 +112,66 @@ class CmpRegistration(Document):
 	def register(self):
 		"""Check a new registration under the lock of its session, and decide its status."""
 		session = lock_session(self.event)
-		self.pass_key = frappe.generate_hash(length=PASS_KEY_LENGTH)
+		self.check_choices(session)
+		refuse(get_double_booking(self.attendee, session, for_update=True))
+		if not self.override_reason:
+			if not is_open_for_sign_up(session):
+				refuse(_("This camp week is not open for registration."))
+			refuse(get_misfit(get_camper(self.attendee), session, self.selection))
 		self.set_answers(session.question_set)
-		if self.source == DESK and session.sign_up_requires_approval:
+
+		taken = self.get_taken(session)
+		refuse(get_item_refusal(session, self.item_claims, taken))
+		if self.source == DESK and self.needs_approval(session):
 			self.approved_by = frappe.session.user
-		self.status = self.get_status(session)
+		self.status = self.get_status(session, taken)
+		self.pass_key = frappe.generate_hash(length=PASS_KEY_LENGTH)
+
+	def check_changes(self):
+		"""Check another selection or more extras, which the office chose on the form of a stored registration."""
+		before = self.get_doc_before_save()
+		has_new_selection = self.selection != before.selection
+		more = {key: count for key, count in self.item_claims.items() if count > before.item_claims[key]}
+		if not (has_new_selection or more):
+			return
+
+		session = lock_session(self.event)
+		self.check_choices(session)
+		taken = self.get_taken(session)
+		refuse(get_item_refusal(session, Counter(more), taken))
+		if not has_new_selection or self.override_reason:
+			return
+		camper = get_camper(self.attendee)
+		refuse(get_misfit(camper, session, self.selection))
+		claims = get_claims(session, self.selection, camper.gender)
+		if self.status != WAITLISTED and is_full(session, claims, taken):
+			refuse(_("There is no free place for {0}.").format(self.selection))
+
+	def check_choices(self, session: Document):
+		"""Refuse a selection or an extra that *session* does not have."""
+		selections = [row.selection for row in session.selections]
+		if not selections:
+			self.selection = None
+		elif self.selection not in selections:
+			refuse(_("Choose one of these for {0}: {1}.").format(self.attendee_name, ", ".join(selections)))
+		offered = {row.item for row in session.items}
+		for row in self.items:
+			if row.item not in offered:
+				refuse(_("{0} is not an extra of this camp week.").format(row.item))
+			if cint(row.my_quantity) < 1:
+				refuse(_("Row {0}: the quantity must be 1 or more.").format(row.idx))
+
+	@property
+	def item_claims(self) -> Counter:
+		"""{key: quantity} of the extras, as `seats` counts them."""
+		claims = Counter()
+		for row in self.items:
+			claims[ITEM, row.item] += cint(row.my_quantity)
+		return claims
+
+	def get_taken(self, session: Document) -> Counter:
+		"""What the other registrations of *session* take, under its lock."""
+		return get_taken([session], exclude=self.name, for_update=True)[session.name]
 
 	def set_answers(self, question_set: str | None):
 		"""Check the answers. The office may leave all of them out: a phone call rarely has them."""
@@ -94,18 +179,39 @@ class CmpRegistration(Document):
 		is_asked = question_set and (answers or self.source != DESK)
 		self.set("answers", check_answers(question_set, answers) if is_asked else [])
 
-	def get_status(self, session: Document) -> str:
-		if session.sign_up_requires_approval and not self.approved_by:
+	def get_status(self, session: Document, taken: Counter) -> str:
+		"""The status that this registration gets now in *session*, of which the others take *taken*."""
+		if self.override_reason:
+			return CONFIRMED
+		if is_full(session, get_claims(session, self.selection, get_camper(self.attendee).gender), taken):
+			return WAITLISTED
+		if self.needs_gender(session) or (self.needs_approval(session) and not self.approved_by):
 			return PENDING
 		return CONFIRMED
 
+	def needs_approval(self, session: Document) -> bool:
+		return bool(session.sign_up_requires_approval or is_staff_selection(session, self.selection))
+
+	def needs_gender(self, session: Document) -> bool:
+		"""True while the office has to find out whether the camper takes a girls' or a boys' place."""
+		if is_staff_selection(session, self.selection) or not counts_genders(session):
+			return False
+		return get_camper(self.attendee).gender not in GENDERS
+
 	@frappe.whitelist(methods=["POST"])
 	def approve(self) -> None:
-		"""Say yes to a registration that waits for the office. Sends messages."""
+		"""Say yes to a registration that waits for the office. Sends messages.
+
+		It waits for a place instead when the camper turns out to need a girls' or a boys' place and there is none.
+		"""
 		session = lock_for_change(self)
 		self.refuse_unless_waiting_for_office()
+		if not self.override_reason and not is_staff_selection(session, self.selection):
+			if self.needs_gender(session):
+				refuse(_("First set the gender of {0} on their own page.").format(self.attendee_name))
+			refuse(get_gender_misfit(get_camper(self.attendee), session))
 		self.approved_by = frappe.session.user
-		self.save_by_code(status=self.get_status(session))
+		self.save_by_code(status=self.get_status(session, self.get_taken(session)))
 		queue_change(self.name, "Approved")
 
 	@frappe.whitelist(methods=["POST"])
@@ -136,19 +242,37 @@ class CmpRegistration(Document):
 		session = lock_for_change(self)
 		if self.status != CANCELLED:
 			frappe.throw(_("This registration is not cancelled."))
-		self.save_by_code(status=self.get_status(session), cancel_reason=None, cancelled_on=None)
+		refuse(get_double_booking(self.attendee, session, for_update=True))
+		taken = self.get_taken(session)
+		refuse(get_item_refusal(session, self.item_claims, taken))
+		self.save_by_code(status=self.get_status(session, taken), cancel_reason=None, cancelled_on=None)
 		queue_change(self.name, "Reinstated")
+
+	def promote(self, session: Document, taken: Counter) -> bool:
+		"""Give a waitlisted registration its place in *session*, of which the others take *taken*. False: it waits."""
+		status = self.get_status(session, taken)
+		if (
+			status == WAITLISTED
+			or get_item_refusal(session, self.item_claims, taken)
+			# The office can have changed the days of a camp week.
+			or get_double_booking(self.attendee, session, exclude=self.name, for_update=True)
+		):
+			return False
+		self.save_by_code(status=status)
+		queue_change(self.name, "Promoted")
+		return True
 
 	def refuse_unless_waiting_for_office(self):
 		if self.status != PENDING or self.hold_expires_on:
 			frappe.throw(_("This registration is not waiting for the office."))
 
 	def release(self, reason: str, kind: str):
-		"""Cancel under the lock of the session."""
+		"""Cancel under the lock of the session, and give the place to the waitlist."""
 		self.save_by_code(
 			status=CANCELLED, cancel_reason=reason, cancelled_on=now_datetime(), hold_expires_on=None
 		)
 		queue_change(self.name, kind)
+		promote_waitlist(self.event)
 
 	def save_by_code(self, **values):
 		"""Save *values*, protected fields too. The caller has checked the right to do this."""
@@ -175,6 +299,12 @@ def lock_for_change(registration: CmpRegistration) -> Document:
 	if registration.event != event:
 		frappe.throw(_("Someone else just moved this registration. Please open it again."))
 	return session
+
+
+def refuse(sentence: str | None) -> None:
+	"""Stop with *sentence*, unless it is None."""
+	if sentence:
+		frappe.throw(escape_html(sentence))
 
 
 def queue_change(registration: str, kind: str) -> None:
