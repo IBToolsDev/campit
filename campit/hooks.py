@@ -11,11 +11,17 @@ app_license = "MIT-0"
 # Payments is the one app that CampIT needs. Never add churchit or another IBTools app here.
 required_apps = ["frappe/payments"]
 
+fixtures = [
+	{"dt": "Role", "filters": [["name", "like", "Camp %"]]},
+	{"dt": "Role Profile", "filters": [["name", "like", "Camp %"]]},
+]
+
 # The web app (frontend/) at /camp and every path under it.
 website_route_rules = [
 	{"from_route": "/camp", "to_route": "camp_app"},
 	{"from_route": "/camp/<path:app_path>", "to_route": "camp_app"},
 ]
+get_website_user_home_page = "campit.roles.get_home_page"
 
 # Payments replaces Frappe's save of a Web Form with an older copy that inserts any doctype that the browser
 # names. The last installed app wins, so this puts Frappe's own back.
