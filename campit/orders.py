@@ -1,0 +1,219 @@
+# This source code is freely given for the sake of the gospel (Matthew 10:8)
+# and is licensed under MIT No Attribution (MIT-0).
+
+"""Registering one or more campers for one or more camp weeks at once: every line of a cart, or none.
+
+A cart says who comes, to which camp week, with which selection, answers and extras. The server decides
+everything else. Each order has a key, which the browser makes once. When the connection breaks and the family
+sends the order again, the key finds the first one, and nobody is registered twice.
+"""
+
+import re
+from collections.abc import Callable
+from functools import wraps
+from html import unescape
+
+import frappe
+from frappe import _
+from frappe.utils import cstr, escape_html, strip_html
+
+from campit.cmp_camp.derived import CHILD
+from campit.cmp_camp.doctype.cmp_registration.cmp_registration import CAMP_APP, refuse
+from campit.cmp_camp.household import get_editable_children, get_person
+from campit.cmp_camp.seats import lock_orders, lock_sessions
+
+MOST_LINES = 40
+MOST_OF_ONE_EXTRA = 99
+ORDER_KEY = re.compile(r"[\w-]{16,64}", re.ASCII)
+SAVEPOINT = "campit_order"
+
+
+def retry_when_busy(function: Callable) -> Callable:
+	"""Run *function* once more when the database stopped it to let another request finish.
+
+	The second run starts from nothing, so *function* must be all that its request does.
+	"""
+
+	@wraps(function)
+	def run(*args, **kwargs):
+		for is_last in (False, True):
+			try:
+				return function(*args, **kwargs)
+			except (frappe.QueryDeadlockError, frappe.QueryTimeoutError) as error:
+				frappe.db.rollback()
+				frappe.clear_messages()
+				# After a timeout the family has waited long enough.
+				if is_last or isinstance(error, frappe.QueryTimeoutError):
+					frappe.throw(_("Many families are registering right now. Please try again in a minute."))
+
+	return run
+
+
+@frappe.whitelist(methods=["POST"])
+@retry_when_busy
+def place_order(cart: str | dict, order_key: str) -> dict:
+	"""Register the signed-in user, or children whose guardian they are, for open camp weeks.
+
+	Returns {order_key, registrations: [{name, attendee, attendee_name, session, session_title, start_date,
+	end_date, selection, status}]}. A refusal has `order_errors` in its response: see `make_order`.
+	"""
+	# First of all, because a read before it could answer from before the wait.
+	lock_orders()
+	user = frappe.session.user
+	person = get_person(user)
+	if not person:
+		refuse(_("The camp has not linked your account to a person yet. Please call the camp."))
+
+	household, life_stage = frappe.db.get_value("Cmp Person", person, ["family", "life_stage"])
+	if life_stage == CHILD:
+		refuse(_("Please ask a parent or guardian to register you."))
+	return make_order(
+		cart, order_key, CAMP_APP, person, household, people={person, *get_editable_children(user)}
+	)
+
+
+def make_order(
+	cart: str | dict,
+	order_key: str,
+	source: str,
+	person: str,
+	household: str | None,
+	people: set[str] | None = None,
+	**values: str | None,
+) -> dict:
+	"""Register every line of *cart* for *person*, the guardian, and return what `place_order` returns.
+
+	The caller has checked that the user may do this. With *people*, only these can be registered. *values* are
+	fields that each registration gets, such as `override_reason`.
+
+	One refused line refuses all, and `frappe.local.response["order_errors"]` then holds {line, message,
+	answers} for each such line: its number from 0, a sentence, and {question: sentence}.
+	"""
+	lines = read_lines(cart)
+	if not ORDER_KEY.fullmatch(order_key):
+		refuse_unreadable()
+
+	sessions = lock_sessions(line.session for line in lines)
+	if household:
+		frappe.db.get_value("Cmp Household", household, "name", for_update=True)
+	if order := get_order(order_key, person):
+		return order
+
+	values.update(source=source, person=person, household=household, order_key=order_key)
+	errors = []
+	# A caller that goes on after the refusal keeps no half of the order.
+	frappe.db.savepoint(SAVEPOINT)
+	for number, line in enumerate(lines):
+		messages = list(frappe.local.message_log)
+		try:
+			if people is not None and line.attendee not in people:
+				refuse(_("This person is not in your family."))
+			if line.session not in sessions:
+				refuse(_("This camp week is not open for registration."))
+			insert_registration(line, values)
+		except frappe.ValidationError as error:
+			frappe.local.message_log = messages
+			answers = (frappe.local.response.pop("answer_errors", None) or {}).get("errors", {})
+			errors.append({"line": number, "message": get_plain_text(error), "answers": answers})
+
+	if errors:
+		frappe.db.rollback(save_point=SAVEPOINT)
+		frappe.local.response["order_errors"] = errors
+		sentences = dict.fromkeys(escape_html(error["message"]) for error in errors)
+		frappe.throw("<br>".join(sentences), title=_("Please check your registration"))
+	frappe.enqueue("campit.cmp_camp.sending.send_order", order_key=order_key, enqueue_after_commit=True)
+	return get_order(order_key, person)
+
+
+def read_lines(cart: str | dict) -> list[frappe._dict]:
+	"""The lines of *cart*, each with what a family may choose and nothing else."""
+	try:
+		cart = frappe.parse_json(cart)
+	except ValueError:
+		refuse_unreadable()
+	lines = cart.get("lines") if isinstance(cart, dict) else None
+	if not isinstance(lines, list) or not 0 < len(lines) <= MOST_LINES:
+		refuse_unreadable()
+	return [read_line(line) for line in lines]
+
+
+def read_line(line: dict) -> frappe._dict:
+	if not isinstance(line, dict):
+		refuse_unreadable()
+	texts = {name: line.get(name) for name in ("attendee", "session", "selection", "roommate_request")}
+	answers, items = line.get("answers") or {}, line.get("items") or {}
+	if (
+		not all(isinstance(text, str | None) for text in texts.values())
+		or not isinstance(answers, dict)
+		or not isinstance(items, dict)
+		or not all(isinstance(count, int) and 0 <= count <= MOST_OF_ONE_EXTRA for count in items.values())
+	):
+		refuse_unreadable()
+	return frappe._dict(texts, answers=answers, items=items)
+
+
+def refuse_unreadable() -> None:
+	"""The web app never sends this, so the sentence only has to tell the family what to do."""
+	refuse(_("This order cannot be read. Please load the page again."))
+
+
+def insert_registration(line: frappe._dict, values: dict) -> None:
+	registration = {
+		"doctype": "Cmp Registration",
+		"event": line.session,
+		"attendee": line.attendee,
+		"selection": line.selection,
+		"roommate_request": line.roommate_request,
+		"answers": [{"question": question, "answer": answer} for question, answer in line.answers.items()],
+		"items": [{"item": item, "my_quantity": count} for item, count in line["items"].items() if count],
+		**values,
+	}
+	registration = frappe.get_doc(registration)
+	registration.flags.set_by_code = True
+	registration.insert(ignore_permissions=True)
+
+
+def get_plain_text(error: Exception) -> str:
+	"""The sentence of *error* without the HTML that `frappe.throw` shows."""
+	return unescape(strip_html(cstr(error).replace("<br>", " ")))
+
+
+def get_order(order_key: str, person: str) -> dict | None:
+	"""What the order *order_key* of *person* gave, as it is now; None when there is none.
+
+	A locking read, because the first try can have ended while this one waited.
+	"""
+	fields = ["name", "attendee", "attendee_name", "event", "selection", "status", "person"]
+	rows = frappe.db.get_values(
+		"Cmp Registration",
+		{"order_key": order_key},
+		fields,
+		order_by="name asc",
+		for_update=True,
+		as_dict=True,
+	)
+	if not rows:
+		return None
+	if any(row.person != person for row in rows):
+		refuse_unreadable()
+
+	filters = {"name": ("in", [row.event for row in rows])}
+	fields = ["name", "title", "start_date", "end_date"]
+	sessions = {row.name: row for row in frappe.get_all("Cmp Session", filters=filters, fields=fields)}
+	return {
+		"order_key": order_key,
+		"registrations": [
+			{
+				"name": row.name,
+				"attendee": row.attendee,
+				"attendee_name": row.attendee_name,
+				"session": row.event,
+				"session_title": sessions[row.event].title,
+				"start_date": str(sessions[row.event].start_date),
+				"end_date": str(sessions[row.event].end_date),
+				"selection": row.selection,
+				"status": row.status,
+			}
+			for row in rows
+		],
+	}

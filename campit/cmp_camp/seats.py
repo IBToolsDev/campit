@@ -32,15 +32,22 @@ PLACES = "places"
 SELECTION, GENDER, ITEM = "selection", "gender", "item"
 
 
+def lock_orders() -> None:
+	"""Let one request at a time change registrations, until it ends.
+
+	It locks one row that all orders share. Without it, the locking counts of two orders for different camp
+	weeks lock the same gap of an index, and each then waits for the other to insert there. It costs little:
+	Frappe's counter of registration numbers makes the orders wait for each other anyway.
+	"""
+	frappe.db.get_value("DocType", "Cmp Registration", "name", for_update=True)
+
+
 def lock_sessions(sessions: Iterable[str]) -> dict[str, Document]:
 	"""{name: camp week as it is stored now} with their rows locked until the end of the request.
 
-	A name that does not exist is left out. The first lock is one row that all orders share. Without it, the
-	locking counts of two orders for different camp weeks lock the same gap of an index, and each then waits
-	for the other to insert there. It costs little: Frappe's counter of registration numbers makes the orders
-	wait for each other anyway.
+	A name that does not exist is left out.
 	"""
-	frappe.db.get_value("DocType", "Cmp Registration", "name", for_update=True)
+	lock_orders()
 	names = frappe.db.get_values(
 		"Cmp Session",
 		{"name": ("in", sorted(set(sessions)) or [""])},
@@ -163,7 +170,9 @@ def get_genders(people: set[str], for_update: bool) -> dict[str, str]:
 		return {}
 	filters = {"name": ("in", sorted(people))}
 	fields = ["name", "gender"]
-	return dict(frappe.db.get_values("Cmp Person", filters, fields, order_by="name asc", for_update=for_update))
+	return dict(
+		frappe.db.get_values("Cmp Person", filters, fields, order_by="name asc", for_update=for_update)
+	)
 
 
 def get_spots(sessions: list[str]) -> dict[str, frappe._dict]:

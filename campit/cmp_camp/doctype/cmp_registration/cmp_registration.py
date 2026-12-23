@@ -112,11 +112,11 @@ class CmpRegistration(Document):
 	def register(self):
 		"""Check a new registration under the lock of its session, and decide its status."""
 		session = lock_session(self.event)
+		if not self.override_reason and not is_open_for_sign_up(session):
+			refuse(_("This camp week is not open for registration."))
 		self.check_choices(session)
 		refuse(get_double_booking(self.attendee, session, for_update=True))
 		if not self.override_reason:
-			if not is_open_for_sign_up(session):
-				refuse(_("This camp week is not open for registration."))
 			refuse(get_misfit(get_camper(self.attendee), session, self.selection))
 		self.set_answers(session.question_set)
 
