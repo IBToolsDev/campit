@@ -7,15 +7,13 @@ The setup wizard asks them on one slide, and the page camp-setup where the wizar
 questions of campit/public/js/setup_wizard.js.
 """
 
-from importlib.util import find_spec
-
 import frappe
 from frappe import _
 from frappe.utils import cint
 
 from campit.payment_mode import FREE, ONLINE
+from campit.setup.sample_data import start_job
 
-SAMPLE_DATA = "campit.setup.sample_data"
 PASS_TIMES = ("breakfast_time", "lunch_time", "dinner_time", "bedtime_time")
 
 
@@ -64,7 +62,7 @@ def setup_wizard_complete(args: dict | None) -> None:
 		return
 	apply_setup(args)
 	if cint(args.get("add_sample_camp")):
-		add_sample_camp()
+		start_job("campit.setup.sample_data.create_sample_data")
 
 
 @frappe.whitelist(methods=["GET"])
@@ -95,10 +93,4 @@ def save_setup(answers: str | dict) -> None:
 	apply_setup(answers)
 	if cint(answers.get("add_sample_camp")):
 		frappe.only_for("System Manager")
-		add_sample_camp()
-
-
-def add_sample_camp() -> None:
-	"""Fill the site with a made-up camp in the background, once CampIT ships one (C0.19)."""
-	if find_spec(SAMPLE_DATA):
-		frappe.enqueue(f"{SAMPLE_DATA}.create_sample_data", queue="long", enqueue_after_commit=True)
+		start_job("campit.setup.sample_data.create_sample_data")

@@ -52,3 +52,11 @@
 	align-items: center;
 	width: 100%;
 }
+
+.camp-setup-sample {
+	margin-top: var(--padding-2xl);
+}
+
+.camp-setup-sample button {
+	margin-right: var(--padding-sm);
+}

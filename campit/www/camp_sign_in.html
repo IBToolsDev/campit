@@ -22,6 +22,15 @@
 {% block content %}
 <section id="sign-in">
 	<h1 tabindex="-1">{{ _("Sign in") }}</h1>
+	{% if demo_logins %}
+	<div id="demo">
+		<p>{{ _("This is a demo with a made-up camp. Each night it starts again. Try it as:") }}</p>
+		{% for offered in demo_logins %}
+		<button class="button" type="button" data-login="{{ offered.login }}">{{ offered.label }}</button>
+		{% endfor %}
+		<p class="error" role="alert" hidden></p>
+	</div>
+	{% endif %}
 	{% if has_password_sign_in %}
 	<form novalidate>
 		{{ field("usr", _("Email"), "email", "username") }}

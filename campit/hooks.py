@@ -49,7 +49,12 @@ override_whitelisted_methods = {
 }
 
 scheduler_events = {
-	"daily": ["campit.cmp_camp.derived.refresh_people"],
+	"daily": ["campit.cmp_camp.derived.refresh_people", "campit.setup.demo.reload_demo"],
+}
+
+# No email to a sample address, and none from a demo site.
+doc_events = {
+	"Email Queue": {"before_insert": "campit.setup.demo.hold_back_email"},
 }
 
 # What Frappe gives a user who asks for their data, and blanks when they ask to be forgotten. Never by owner:

@@ -1,7 +1,8 @@
 // This source code is freely given for the sake of the gospel (Matthew 10:8)
 // and is licensed under MIT No Attribution (MIT-0).
 
-// Camp Setup: the questions of the setup wizard until the camp is set up, and the Security card.
+// Camp Setup: the questions of the setup wizard until the camp is set up, the Security card and, for a
+// System Manager, the Sample Data card.
 
 const BADGES = { ok: "green", note: "gray", warning: "amber", danger: "red" };
 
@@ -22,6 +23,7 @@ frappe.pages["camp-setup"].on_page_load = function (wrapper) {
 				<a href="/desk/camp-manual">${__("Read more in the manual")}</a></p>
 				<ul></ul>
 			</section>
+			<section class="camp-setup-sample"></section>
 		</div>`);
 	show_questions($(page.body).find(".camp-setup-questions"));
 };
@@ -29,6 +31,9 @@ frappe.pages["camp-setup"].on_page_load = function (wrapper) {
 // Again on each visit, because the user comes back from a setting that they changed.
 frappe.pages["camp-setup"].on_page_show = function (wrapper) {
 	show_security($(wrapper).find(".camp-setup-security ul"));
+	if (frappe.user_roles.includes("System Manager")) {
+		show_sample_data($(wrapper).find(".camp-setup-sample"));
+	}
 };
 
 async function show_questions($section) {
@@ -115,4 +120,90 @@ async function send_test_email() {
 		message: __("Sent. Look for it in the inbox of {0}.", [address]),
 		indicator: "green",
 	});
+}
+
+// The card asks again while a job runs, because a job can end before the page hears of it.
+async function show_sample_data($section, asked) {
+	const data = await frappe.xcall("campit.setup.sample_data.get_sample_data", {}, "GET");
+	const text = data.is_added
+		? __(
+				"The sample camp is here. To try a role, open the User of a sample login and choose Impersonate."
+		  )
+		: __("A made-up camp with families, staff and five sample logins, to try CampIT with.");
+	$section.html(`
+		<h2 class="text-xl-semibold text-ink-gray-9">${__("Sample Data")}</h2>
+		<p class="text-p-sm text-ink-gray-6"></p>`);
+	$section.find("p").text(data.is_running ? __("CampIT is working on it.") : text);
+	if (data.is_running) {
+		setTimeout(() => show_sample_data($section, asked), 2000);
+		return;
+	}
+	if (asked && !asked(data)) {
+		frappe.msgprint(__("It did not finish. The Error Log says why."));
+	}
+
+	if (data.is_added) {
+		const $list = $("<ul class='text-sm'>").appendTo($section);
+		for (const login of data.logins) {
+			$("<a>")
+				.attr("href", `/desk/user/${encodeURIComponent(login.email)}`)
+				.text(login.email)
+				.appendTo($("<li>").text(`${login.profile}: `).appendTo($list));
+		}
+	} else {
+		frappe.ui
+			.button({
+				label: __("Add a Sample Camp"),
+				onclick: async () => {
+					await frappe.xcall("campit.setup.sample_data.add_sample_data");
+					show_sample_data($section, (after) => after.is_added);
+				},
+			})
+			.appendTo($section);
+	}
+	if (data.is_added || data.has_records) {
+		frappe.ui
+			.button({
+				label: __("Delete All Data"),
+				theme: "red",
+				onclick: () => confirm_delete($section, data),
+			})
+			.appendTo($section);
+	}
+}
+
+function confirm_delete($section, data) {
+	const rows = data.own_counts
+		.map(({ label, count }) => `<li>${frappe.utils.escape_html(label)}: ${count}</li>`)
+		.join("");
+	const heading = data.is_added
+		? __("Added after the sample data, and deleted too:")
+		: __("Your own, all deleted:");
+	const own = rows
+		? `<p>${heading}</p><ul>${rows}</ul>`
+		: `<p>${__("Nothing was added after the sample data.")}</p>`;
+	const dialog = new frappe.ui.Dialog({
+		title: __("Delete All Data"),
+		fields: [
+			{
+				fieldtype: "HTML",
+				options: `<p>${__(
+					"This deletes every household and person, your own too, and the sample logins. Camp Settings stay. You cannot undo it."
+				)}</p>${own}`,
+			},
+			{
+				fieldname: "camp_name",
+				fieldtype: "Data",
+				label: __("Type {0} to confirm", [frappe.utils.escape_html(data.camp_name)]),
+				reqd: 1,
+			},
+		],
+		primary_action_label: __("Delete All Data"),
+		primary_action: async ({ camp_name }) => {
+			await frappe.xcall("campit.setup.sample_data.delete_data", { camp_name });
+			dialog.hide();
+			show_sample_data($section, (after) => !after.is_added && !after.has_records);
+		},
+	});
+	dialog.show();
 }

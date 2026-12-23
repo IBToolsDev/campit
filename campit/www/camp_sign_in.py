@@ -7,6 +7,7 @@ import frappe
 from frappe import _
 
 from campit.public_pages import can_send_email, get_camp_path, get_contact, open_page
+from campit.setup.demo import get_logins
 
 no_cache = 1
 sitemap = 0
@@ -19,8 +20,11 @@ def get_context(context):
 		raise frappe.Redirect(302)
 
 	open_page(context, _("Sign in"))
-	context.can_create_account = frappe.get_cached_doc("Cmp Settings").allow_family_accounts
-	context.can_send_email = can_send_email()
+	context.demo_logins = get_logins()
+	# A demo site makes no accounts and sends no email.
+	allows_accounts = frappe.get_cached_doc("Cmp Settings").allow_family_accounts
+	context.can_create_account = allows_accounts and not context.demo_logins
+	context.can_send_email = can_send_email() and not context.demo_logins
 	context.contact = get_contact()
 	context.has_password_sign_in = not frappe.get_system_settings("disable_user_pass_login")
 	context.has_other_sign_in = has_other_sign_in()

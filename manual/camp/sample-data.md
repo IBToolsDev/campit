@@ -1,0 +1,34 @@
+---
+title: Sample data
+emoji: 🧪
+sidebar_position: 4
+---
+The sample data is a made-up camp, so that you can try CampIT before you type in your own families. It holds ten households, a few staff members and five sample logins: a camp director, a nurse, a counselor, a gate volunteer and a parent. Only a person with the System Manager role can add or delete it.
+
+## Add the sample camp
+
+Tick **Add a sample camp so I can try CampIT** in the setup wizard, or open **Camp Setup** later and choose **Add a Sample Camp** on the **Sample Data** card. CampIT adds it in the background. Adding it a second time changes nothing.
+
+Every sample person has an address that ends in campit.example.com. CampIT never sends email to these addresses.
+
+## Try a role
+
+A sample login has no password, so nobody can sign in with a known one. To see CampIT as one of them, open that **User** from the **Sample Data** card and choose **Impersonate**.
+
+## Delete all data
+
+:::caution
+**Delete All Data** deletes every household and person, the ones that you added too. You cannot undo it. Back up your site first when it holds anything that you want to keep.
+:::
+
+1. Open **Camp Setup** and choose **Delete All Data**.
+2. Read the list of what you added after the sample data.
+3. Type the name of your camp, and confirm.
+
+The history, files and queued emails of those people and households go too, and so do the sample logins. The next person that you add is number 1 again. Camp Settings, the list of relationships and your other users stay. Records of other apps on the site stay. Once a family has paid online, CampIT deletes nothing.
+
+## Run a public demo
+
+The person who looks after your server can make a site a demo, by setting **campit_demo** to 1 in the site configuration. Use a new site for it, with no records of your own.
+
+Each night, CampIT then deletes the sample camp with all that visitors changed, resets Camp Settings and adds the camp again. The first time, it does this only on a site with no records of its own. After that first night, the sign-in page offers the sample logins, and the site sends no email.

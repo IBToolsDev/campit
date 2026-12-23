@@ -58,6 +58,12 @@ def get_unchecked(source: AppSource) -> list[str]:
 	return unchecked
 
 
+# Modules that may sign a user in without a password, by dotted name, with why.
+MAY_SIGN_IN = {
+	"campit.setup.demo": "The sample logins of a demo site (test_sample_data.py proves it works only there).",
+}
+
+
 def uses_login_as(source: AppSource) -> list[str]:
 	return [
 		module
@@ -81,7 +87,7 @@ class TestCallerChecks(UnitTestCase):
 
 	def test_no_code_uses_login_as(self):
 		"""It signs in with no password and no second factor."""
-		self.assertEqual(uses_login_as(get_app_source()), [])
+		self.assertEqual(uses_login_as(get_app_source()), list(MAY_SIGN_IN))
 		source = AppSource({"campit.a": "frappe.local.login_manager.login_as(email)"})
 		self.assertEqual(uses_login_as(source), ["campit.a"])
 

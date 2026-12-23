@@ -1,0 +1,437 @@
+# This source code is freely given for the sake of the gospel (Matthew 10:8)
+# and is licensed under MIT No Attribution (MIT-0).
+
+"""A made-up camp to try CampIT with, and Delete All Data, which empties the camp.
+
+A later item adds its sample records with one function that create_sample_data calls, and its doctype with
+one line in RECORD_TYPES. Don't backdate the `creation` of a sample record: it tells the sample from the
+records that the camp added.
+"""
+
+import frappe
+from frappe import _
+from frappe.model.naming import NamingSeries
+from frappe.utils import add_days, add_years, getdate, now
+from frappe.utils.background_jobs import is_job_enqueued
+
+from campit.cmp_camp.derived import ADULT, CHILD, FINAL_GRADE, get_school_year_end
+from campit.cmp_camp.household import OTHER_ADULT
+from campit.roles import grant_camp_access
+from campit.web_app import get_camp
+
+# No mail goes to this domain (setup/demo.py). Every sample address is in it.
+SAMPLE_DOMAIN = "campit.example.com"
+# One job at a time creates or deletes.
+JOB_ID = "campit_sample_data"
+# The time in which the sample data was made, kept in the database.
+STARTED, ENDED = "campit_sample_start", "campit_sample_end"
+
+# What Delete All Data empties, in the order in which it deletes.
+RECORD_TYPES = ("Cmp Household", "Cmp Person")
+# What it keeps: the camp's settings and starter lists.
+KEPT_TYPES = ("Cmp Settings", "Cmp Relation Type")
+
+# The sample logins: role profile, first name, last name, age.
+LOGINS = {
+	"director": ("Camp Director", "Rebecca", "Hale", 44),
+	"nurse": ("Camp Nurse", "Joanna", "Price", 38),
+	"counselor": ("Camp Counselor", "Micah", "Turner", 20),
+	"gate": ("Camp Gate Volunteer", "Walter", "Boyd", 67),
+	"parent": ("Camp Family", "Sarah", "Miller", 36),
+}
+# Staff without a login.
+STAFF = (("Dorothy", "Lane", "Female", 58), ("Andre", "Fuller", "Male", 23))
+
+# Households: family name, street, then the people, the primary contact first. An adult is
+# (first name, last name, gender, role, relation to the contact, age) and a child has the school grade
+# instead of the age. Kindergarten is grade 0.
+HOUSEHOLDS = (
+	(
+		"Miller",
+		"14 Maple Lane",
+		("Sarah", "Miller", "Female", ADULT, None, 36),
+		("Daniel", "Miller", "Male", ADULT, "Husband", 38),
+		("Ethan", "Miller", "Male", CHILD, "Son", 5),
+		("Lily", "Miller", "Female", CHILD, "Daughter", 2),
+	),
+	(
+		"Carter",
+		"208 Birch Road",
+		("Marcus", "Carter", "Male", ADULT, None, 42),
+		("Alicia", "Carter", "Female", ADULT, "Wife", 40),
+		("Josiah", "Carter", "Male", CHILD, "Son", 8),
+		("Naomi", "Carter", "Female", CHILD, "Daughter", 6),
+		("Micah", "Carter", "Male", CHILD, "Son", 3),
+	),
+	(
+		"Nguyen",
+		"5 Orchard Court",
+		("Grace", "Nguyen", "Female", ADULT, None, 39),
+		("Noah", "Nguyen", "Male", CHILD, "Son", 7),
+	),
+	(
+		"Ramirez",
+		"77 Willow Street",
+		("Luis", "Ramirez", "Male", ADULT, None, 35),
+		("Elena", "Ramirez", "Female", ADULT, "Wife", 34),
+		("Sofia", "Ortega", "Female", OTHER_ADULT, "Sister", 27),
+		("Isabella", "Ramirez", "Female", CHILD, "Daughter", 4),
+	),
+	(
+		"Okafor",
+		"31 Chapel Hill",
+		("Ruth", "Okafor", "Female", ADULT, None, 63),
+		("James", "Okafor", "Male", ADULT, "Husband", 66),
+		("Caleb", "Okafor", "Male", CHILD, "Grandson", 4),
+		("Abigail", "Okafor", "Female", CHILD, "Granddaughter", 9),
+	),
+	(
+		"Bennett",
+		"9 Meadow View",
+		("Michael", "Bennett", "Male", ADULT, None, 47),
+		("Hannah", "Bennett", "Female", CHILD, "Daughter", 12),
+		("Jonah", "Bennett", "Male", CHILD, "Son", 8),
+	),
+	(
+		"Sullivan",
+		"120 River Bend",
+		("Kate", "Sullivan", "Female", ADULT, None, 33),
+		("Owen", "Sullivan", "Male", CHILD, "Son", 6),
+	),
+	(
+		"Reyes",
+		"46 Cedar Avenue",
+		("Peter", "Reyes", "Male", ADULT, None, 36),
+		("Maria", "Reyes", "Female", ADULT, "Wife", 32),
+		# The child of Kate Sullivan too: the same person, in two households.
+		("Owen", "Sullivan", "Male", CHILD, "Son", 6),
+		("Lucia", "Reyes", "Female", CHILD, "Daughter", 1),
+	),
+	(
+		"Kim",
+		"18 Lakeside Drive",
+		("David", "Kim", "Male", ADULT, None, 45),
+		("Susan", "Kim", "Female", ADULT, "Wife", 44),
+		("Priscilla", "Kim", "Female", CHILD, "Daughter", 10),
+		("Timothy", "Kim", "Male", CHILD, "Son", 7),
+	),
+	(
+		"Harper",
+		"3 Quarry Road",
+		("Ben", "Harper", "Male", ADULT, None, 30),
+		("Lydia", "Harper", "Female", ADULT, "Wife", 29),
+		("Ezra", "Harper", "Male", CHILD, "Son", 0),
+	),
+)
+
+
+def get_sample_email(first_name: str, last_name: str) -> str:
+	return f"{first_name}.{last_name}@{SAMPLE_DOMAIN}".lower()
+
+
+def get_login_emails() -> dict[str, str]:
+	"""{login: email address} of the sample logins."""
+	return {login: get_sample_email(first, last) for login, (_profile, first, last, _age) in LOGINS.items()}
+
+
+def has_sample_data() -> bool:
+	return bool(frappe.db.get_global(STARTED))
+
+
+def has_online_payment() -> bool:
+	"""True once a family has paid online, and then nothing is deleted.
+
+	CampIT takes no payments yet. The payment phase looks for one here.
+	"""
+	return False
+
+
+def refuse_after_online_payment() -> None:
+	if has_online_payment():
+		frappe.throw(_("A family has paid online, so CampIT deletes nothing."))
+
+
+def create_sample_data() -> None:
+	"""Make the sample camp. A second run changes nothing."""
+	if has_sample_data():
+		return
+
+	started = now()
+	show_progress(10, _("Adding the sample camp"))
+	add_logins()
+	show_progress(40, _("Adding the sample camp"))
+	add_households()
+	add_staff()
+	frappe.db.set_global(STARTED, started)
+	frappe.db.set_global(ENDED, now())
+	show_progress(100, _("Adding the sample camp"))
+
+
+def add_logins() -> None:
+	"""The five sample logins and the person of each. None has a password."""
+	for login, (profile, first_name, last_name, age) in LOGINS.items():
+		email = get_sample_email(first_name, last_name)
+		if not frappe.db.exists("User", email):
+			user = {
+				"doctype": "User",
+				"email": email,
+				"first_name": first_name,
+				"last_name": last_name,
+				"send_welcome_email": 0,
+				# Many visitors of a demo site share one login.
+				"simultaneous_sessions": 100,
+			}
+			frappe.get_doc(user).insert(ignore_permissions=True)
+			grant_camp_access(email, profile)
+		# The parent is in a household, which adds the person.
+		if login != "parent":
+			gender = "Female" if login in ("director", "nurse") else "Male"
+			add_person(first_name, last_name, gender, age=age, user=email)
+
+
+def add_staff() -> None:
+	for first_name, last_name, gender, age in STAFF:
+		add_person(first_name, last_name, gender, age=age)
+
+
+def add_households() -> None:
+	people = {}
+	parent = get_login_emails()["parent"]
+	relations = set(frappe.get_all("Cmp Relation Type", pluck="name"))
+	for number, (family_name, street, *members) in enumerate(HOUSEHOLDS):
+		rows = []
+		for first_name, last_name, gender, role, relation, years in members:
+			key = (first_name, last_name)
+			if key not in people:
+				values = {"age": years}
+				if role == CHILD:
+					values = {"grade": years}
+				elif get_sample_email(*key) == parent:
+					values["user"] = parent
+				people[key] = add_person(first_name, last_name, gender, **values)
+			row = {"member": people[key], "household_role": role}
+			if relation in relations:
+				row["relationship_to_primary_contact"] = relation
+			rows.append(row)
+
+		household = {
+			"doctype": "Cmp Household",
+			"family_name": family_name,
+			"primary_contact": rows[0]["member"],
+			"members": rows,
+			"address_line1": street,
+			"city": "Pine Hollow",
+			"state": "OH",
+			"pincode": f"4400{number}",
+		}
+		frappe.get_doc(household).insert(ignore_permissions=True)
+
+
+def add_person(
+	first_name: str,
+	last_name: str,
+	gender: str,
+	age: int | None = None,
+	grade: int | None = None,
+	user: str | None = None,
+) -> str:
+	"""A sample person, born so that the age counted from today, or the school grade, fits."""
+	# Not everyone has a birthday today.
+	days_past = sum(map(ord, first_name + last_name)) % 300
+	values = {
+		"doctype": "Cmp Person",
+		"first_name": first_name,
+		"last_name": last_name,
+		"gender": gender,
+		"birth_date": add_days(add_years(getdate(), -(age if grade is None else grade + 5)), -days_past),
+		"user": user,
+	}
+	if grade is None:
+		values["primary_email"] = get_sample_email(first_name, last_name)
+		values["primary_phone"] = f"555-01{days_past % 100:02}"
+	else:
+		values["graduation_year"] = get_school_year_end(getdate()) + FINAL_GRADE - grade
+	return frappe.get_doc(values).insert(ignore_permissions=True).name
+
+
+def delete_all_data() -> None:
+	"""Empty every record type of RECORD_TYPES, the camp's own records too, with every trace of them, and
+	remove the sample logins. The next person is CPER-0001. Records of other apps stay.
+	"""
+	refuse_after_online_payment()
+	title = _("Deleting all data")
+	show_progress(10, title)
+	delete_communications()
+	delete_documents("ToDo", {"reference_type": ("in", RECORD_TYPES)})
+	delete_documents("File", {"attached_to_doctype": ("in", RECORD_TYPES)})
+	for number, doctype in enumerate(RECORD_TYPES):
+		show_progress(20 + 50 * number // len(RECORD_TYPES), title)
+		delete_documents(doctype)
+	show_progress(70, title)
+	delete_logins()
+	delete_traces()
+	for doctype in RECORD_TYPES:
+		reset_series(doctype)
+	for key in (STARTED, ENDED):
+		frappe.defaults.clear_default(key=key, parent="__global")
+	show_progress(100, title)
+
+
+def delete_documents(doctype: str, filters: dict | None = None) -> None:
+	for name in frappe.get_all(doctype, filters=filters, pluck="name", order_by="name desc"):
+		deleted_at = now()
+		frappe.delete_doc(doctype, name, force=True, ignore_permissions=True, delete_permanently=True)
+		# Frappe's note that someone deleted it.
+		note = {"comment_type": "Deleted", "reference_doctype": doctype, "subject": f"{_(doctype)} {name}"}
+		frappe.db.delete("Comment", {**note, "creation": (">=", deleted_at)})
+
+
+def delete_communications() -> None:
+	"""Delete the messages about the records. Mail of an email account or about another record stays, and
+	loses only its link to them.
+	"""
+	about = {"link_doctype": ("in", RECORD_TYPES), "parenttype": "Communication"}
+	names = set(frappe.get_all("Communication Link", filters=about, pluck="parent"))
+	names.update(
+		frappe.get_all("Communication", filters={"reference_doctype": ("in", RECORD_TYPES)}, pluck="name")
+	)
+	frappe.db.delete("Communication Link", about)
+	for name in names:
+		message = frappe.get_doc("Communication", name)
+		is_ours = message.reference_doctype in RECORD_TYPES
+		has_other = message.email_account or frappe.db.exists("Communication Link", {"parent": name})
+		if not has_other and (is_ours or not message.reference_doctype):
+			delete_documents("Communication", {"name": name})
+		elif is_ours:
+			message.db_set({"reference_doctype": None, "reference_name": None}, update_modified=False)
+
+
+def delete_logins() -> None:
+	"""Delete the sample logins with what Frappe keeps about each. No other user changes."""
+	emails = list(get_login_emails().values())
+	users = frappe.get_all("User", filters={"name": ("in", emails)}, fields=["name", "creation"])
+	for user in users:
+		# Deleting a User keeps its settings in Deleted Document and only unlinks its Contact.
+		delete_documents("Notification Settings", {"name": user.name})
+		# Frappe deletes the user's own menus with the user, and would keep a copy.
+		delete_documents("Dock", {"user": user.name})
+		delete_documents("Custom Sidebar", {"user": user.name})
+		# An older Contact with that address is not ours.
+		delete_documents("Contact", {"user": user.name, "creation": (">=", user.creation)})
+	delete_documents("File", {"attached_to_doctype": "User", "attached_to_name": ("in", emails)})
+	delete_documents("User", {"name": ("in", emails)})
+	for email in emails:
+		frappe.defaults.clear_default(parent=email)
+
+	for doctype, filters in (
+		("Activity Log", {"user": ("in", emails)}),
+		("Access Log", {"user": ("in", emails)}),
+		("View Log", {"viewed_by": ("in", emails)}),
+		("Route History", {"user": ("in", emails)}),
+		("Notification Log", {"for_user": ("in", emails)}),
+		("Permission Log", {"for_doctype": "User", "for_document": ("in", emails)}),
+		("Version", {"ref_doctype": "User", "docname": ("in", emails)}),
+		("Comment", {"reference_doctype": "User", "reference_name": ("in", emails)}),
+		("Deleted Document", {"deleted_doctype": "User", "deleted_name": ("in", emails)}),
+	):
+		frappe.db.delete(doctype, filters)
+
+
+def delete_traces() -> None:
+	"""Delete the rows that other tables keep about the emptied record types, and the queued emails."""
+	for doctype, field in (
+		("Version", "ref_doctype"),
+		("Comment", "reference_doctype"),
+		("View Log", "reference_doctype"),
+		("Access Log", "export_from"),
+		("Activity Log", "reference_doctype"),
+		("Notification Log", "document_type"),
+		("DocShare", "share_doctype"),
+		("Deleted Document", "deleted_doctype"),
+		("Document Follow", "ref_doctype"),
+		("Document Share Key", "reference_doctype"),
+		("Tag Link", "document_type"),
+		("Milestone", "reference_type"),
+		("Permission Log", "for_doctype"),
+		("Permission Log", "reference_type"),
+		("User Permission", "allow"),
+		("Email Unsubscribe", "reference_doctype"),
+		("Reminder", "reminder_doctype"),
+		# The link of a Contact or an Address, which itself stays.
+		("Dynamic Link", "link_doctype"),
+	):
+		frappe.db.delete(doctype, {field: ("in", RECORD_TYPES)})
+
+	queued = set(
+		frappe.get_all("Email Queue", filters={"reference_doctype": ("in", RECORD_TYPES)}, pluck="name")
+	)
+	sample = {"recipient": ("like", f"%@{SAMPLE_DOMAIN}")}
+	queued.update(frappe.get_all("Email Queue Recipient", filters=sample, pluck="parent"))
+	if queued:
+		frappe.db.delete("Email Queue Recipient", {"parent": ("in", list(queued))})
+		frappe.db.delete("Email Queue", {"name": ("in", list(queued))})
+
+
+def reset_series(doctype: str) -> None:
+	"""Number the next record of *doctype* from 1 again."""
+	autoname = frappe.get_meta(doctype).autoname or ""
+	if ".#" in autoname:
+		frappe.db.delete("Series", {"name": NamingSeries(autoname).get_prefix()})
+
+
+def get_own_counts() -> list[dict]:
+	"""[{label, count}] of the records that are not sample data, which Delete All Data takes too."""
+	sample_times = None
+	if has_sample_data():
+		sample_times = [
+			["creation", "<", frappe.db.get_global(STARTED)],
+			["creation", ">", frappe.db.get_global(ENDED)],
+		]
+	counts = []
+	for doctype in reversed(RECORD_TYPES):
+		if found := frappe.get_all(doctype, or_filters=sample_times, pluck="name"):
+			counts.append({"label": _(doctype), "count": len(found)})
+	return counts
+
+
+def show_progress(percent: int, title: str) -> None:
+	frappe.publish_progress(percent, title=title)
+
+
+def start_job(method: str) -> None:
+	"""Run *method* in the background, unless a create or delete runs already."""
+	if is_job_enqueued(JOB_ID):
+		frappe.throw(_("CampIT is busy with the sample data. Please wait until it is done."))
+	frappe.enqueue(method, queue="long", job_id=JOB_ID, deduplicate=True, enqueue_after_commit=True)
+
+
+@frappe.whitelist(methods=["GET"])
+def get_sample_data() -> dict:
+	"""What the Sample Data card on camp-setup shows."""
+	frappe.only_for("System Manager")
+	return {
+		"is_added": has_sample_data(),
+		"is_running": is_job_enqueued(JOB_ID),
+		"has_records": any(frappe.db.count(doctype) for doctype in RECORD_TYPES),
+		"own_counts": get_own_counts(),
+		"camp_name": get_camp()["name"],
+		"logins": [
+			{"profile": _(LOGINS[login][0]), "email": email} for login, email in get_login_emails().items()
+		],
+	}
+
+
+@frappe.whitelist(methods=["POST"])
+def add_sample_data() -> None:
+	frappe.only_for("System Manager")
+	start_job("campit.setup.sample_data.create_sample_data")
+
+
+@frappe.whitelist(methods=["POST"])
+def delete_data(camp_name: str) -> None:
+	"""Delete All Data, after the user typed the name of the camp."""
+	frappe.only_for("System Manager")
+	refuse_after_online_payment()
+	if camp_name.strip().casefold() != get_camp()["name"].strip().casefold():
+		frappe.throw(_("Type the name of your camp exactly: {0}").format(get_camp()["name"]))
+	start_job("campit.setup.sample_data.delete_all_data")

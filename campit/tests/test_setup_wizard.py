@@ -112,7 +112,7 @@ class TestSetup(IntegrationTestCase):
 				self.assertFalse(self.get_settings().is_set_up)
 
 	def test_the_sample_camp_is_made_only_when_asked_for(self):
-		with patch.object(wizard, "find_spec", return_value=True), patch.object(frappe, "enqueue") as enqueue:
+		with patch.object(frappe, "enqueue") as enqueue:
 			wizard.setup_wizard_complete({**ANSWERS, "add_sample_camp": 0})
 			enqueue.assert_not_called()
 
