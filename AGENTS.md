@@ -7,8 +7,6 @@ field, a hook, an endpoint or a page.
 
 ## Where things are
 
-Some of these arrive during the foundation work, so a path may not exist yet.
-
 | Path | What it holds |
 | --- | --- |
 | `campit/cmp_camp/`, `cmp_health/`, `cmp_staff/`, `cmp_money/` | The four modules, one for each sidebar. |
