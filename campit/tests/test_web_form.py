@@ -12,8 +12,6 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import set_request
 
 ACCEPT = "frappe.website.doctype.web_form.web_form.accept"
-# A guest may not make one, and no form on the site offers it.
-OTHER_DOCTYPE = "Note"
 
 
 class TestWebForm(IntegrationTestCase):
@@ -37,9 +35,9 @@ class TestWebForm(IntegrationTestCase):
 				"web_form_fields": [{"fieldname": "description", "fieldtype": "Text", "label": "Question"}],
 			}
 		).insert()
-		before = frappe.db.count(OTHER_DOCTYPE)
+		before = frappe.db.count("Cmp Person")
 
-		data = {"doctype": OTHER_DOCTYPE, "title": "Taken over", "description": "When does camp start?"}
+		data = {"doctype": "Cmp Person", "first_name": "Eve", "description": "When does camp start?"}
 		sent = frappe._dict(web_form=form.name, data=json.dumps(data))
 		set_request(method="POST", path="/")
 		with (
@@ -50,4 +48,4 @@ class TestWebForm(IntegrationTestCase):
 			saved = execute_cmd(ACCEPT)
 
 		self.assertEqual((saved.doctype, saved.description), ("ToDo", "When does camp start?"))
-		self.assertEqual(frappe.db.count(OTHER_DOCTYPE), before)
+		self.assertEqual(frappe.db.count("Cmp Person"), before)

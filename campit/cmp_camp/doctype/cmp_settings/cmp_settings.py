@@ -8,6 +8,8 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import validate_url
 
+from campit.cmp_camp.derived import refresh_people
+
 COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 # The years in which someone may become an adult.
 ADULT_AGES = range(10, 31)
@@ -28,6 +30,10 @@ class CmpSettings(Document):
 			frappe.throw(_("Adult Age must be from {0} to {1}.").format(ADULT_AGES[0], ADULT_AGES[-1]))
 		if self.give_url:
 			validate_url(self.give_url, throw=True, valid_schemes=("https", "http"))
+
+	def on_update(self):
+		if self.has_value_changed("adult_age") or self.has_value_changed("school_year_start_month"):
+			frappe.enqueue(refresh_people, enqueue_after_commit=True)
 
 
 def save_defaults() -> None:

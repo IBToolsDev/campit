@@ -1,0 +1,66 @@
+# This source code is freely given for the sake of the gospel (Matthew 10:8)
+# and is licensed under MIT No Attribution (MIT-0).
+
+"""Age, grade and life stage, as a save and as the daily job work them out."""
+
+import frappe
+from frappe.tests import IntegrationTestCase
+from frappe.utils import add_days, add_years, getdate, nowdate
+
+from campit.cmp_camp.derived import get_age, get_grade, refresh_people
+from campit.tests.people import make_household, make_person
+
+
+class TestDerived(IntegrationTestCase):
+	def test_age_is_in_whole_years(self):
+		self.assertEqual(get_age("2015-06-10", "2026-06-09"), 10)
+		self.assertEqual(get_age("2015-06-10", "2026-06-10"), 11)
+		self.assertEqual(get_age("2026-06-10", "2026-07-01"), 0)
+		self.assertIsNone(get_age(None))
+
+	def test_grade_follows_the_graduation_year(self):
+		with self.change_settings("Cmp Settings", school_year_start_month="August"):
+			for graduation_year, on_date, grade in (
+				(2030, "2026-07-31", "Grade 8"),
+				(2030, "2026-08-01", "Grade 9"),
+				(2039, "2026-08-01", "Kindergarten"),
+				(2040, "2026-08-01", None),
+				(2026, "2026-07-31", "Grade 12"),
+				(2026, "2026-08-01", "Graduated"),
+				(1990, "2026-08-01", "Graduated"),
+				(None, "2026-08-01", None),
+			):
+				with self.subTest(graduation_year=graduation_year, on_date=on_date):
+					self.assertEqual(get_grade(graduation_year, on_date), grade)
+
+	def test_grade_follows_the_month_in_which_school_starts(self):
+		for month, grade in (("January", "Grade 8"), ("June", "Grade 9"), ("September", "Grade 8")):
+			with self.subTest(month), self.change_settings("Cmp Settings", school_year_start_month=month):
+				self.assertEqual(get_grade(2030, "2026-06-15"), grade)
+
+	def test_the_daily_job_catches_up(self):
+		birthday = make_person("Anna", birth_date=add_years(nowdate(), -10))
+		pupil = make_person("Ben", graduation_year=getdate().year - 1)
+		child = make_person("Clara", 30)
+		make_household("Testfamily", {child.name: "Child"})
+		for person, values in (
+			(birthday, {"age": 9, "life_stage": None}),
+			(pupil, {"grade": "Grade 12"}),
+			(child, {"life_stage": "Adult"}),
+		):
+			frappe.db.set_value("Cmp Person", person.name, values, update_modified=False)
+			person.reload()
+
+		refresh_people()
+
+		def get(person, *fields):
+			return frappe.db.get_value("Cmp Person", person.name, [*fields, "modified"])
+
+		self.assertEqual(get(birthday, "age", "life_stage"), (10, "Child", birthday.modified))
+		self.assertEqual(get(pupil, "grade"), ("Graduated", pupil.modified))
+		self.assertEqual(get(child, "life_stage"), ("Child", child.modified))
+
+	def test_a_birthday_counts_on_the_day_itself(self):
+		today, tomorrow = add_years(nowdate(), -18), add_years(add_days(nowdate(), 1), -18)
+		self.assertEqual(make_person("Anna", birth_date=today).life_stage, "Adult")
+		self.assertEqual(make_person("Ben", birth_date=tomorrow).life_stage, "Child")
