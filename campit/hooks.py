@@ -49,8 +49,8 @@ fixtures = [
 website_route_rules = [
 	# The pages that need no sign-in (campit/public_pages.py). A signpost stands where a page is still to come.
 	{"from_route": "/camp/sign-in", "to_route": "camp_sign_in"},
-	{"from_route": "/camp/sessions", "to_route": "camp_signpost"},
-	{"from_route": "/camp/sessions/<name>", "to_route": "camp_signpost"},
+	{"from_route": "/camp/sessions", "to_route": "camp_sessions"},
+	{"from_route": "/camp/sessions/<name>", "to_route": "camp_session"},
 	{"from_route": "/camp/join/<code>", "to_route": "camp_signpost"},
 	{"from_route": "/camp/inquire", "to_route": "camp_signpost"},
 	{"from_route": "/camp/apply", "to_route": "camp_signpost"},

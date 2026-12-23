@@ -6,6 +6,15 @@ the scripts, styles and manifest of other apps on the site stay out. -#}
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 		<title>{{ page_title | e }} · {{ camp.name | e }}</title>
+		{% if share %}
+		<meta name="description" content="{{ share.description | e }}" />
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="{{ camp.name | e }}" />
+		<meta property="og:title" content="{{ share.title | e }}" />
+		<meta property="og:description" content="{{ share.description | e }}" />
+		<meta property="og:image" content="{{ share.image | e }}" />
+		<meta property="og:url" content="{{ share.url | e }}" />
+		{% endif %}
 		{% include "campit/templates/includes/camp_head.html" %}
 		<style>
 			{% include "campit/templates/camp/page.css" %}
@@ -16,7 +25,7 @@ the scripts, styles and manifest of other apps on the site stay out. -#}
 			<img src="{{ camp.logo | e }}" alt="" />
 			<span>{{ camp.name | e }}</span>
 		</header>
-		<main>
+		<main class="{% block main_class %}{% endblock %}">
 			{% block content %}{% endblock %}
 		</main>
 		{% if colocated_js %}
