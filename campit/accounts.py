@@ -12,6 +12,7 @@ from frappe.model.document import Document
 from frappe.rate_limiter import rate_limit
 from frappe.utils import EMAIL_MATCH_PATTERN, get_url
 
+from campit.cmp_camp.consent import allow_texts, get_text_terms
 from campit.cmp_camp.derived import ADULT, CHILD
 from campit.cmp_camp.household import get_person
 from campit.public_pages import (
@@ -157,12 +158,20 @@ def link_or_ask() -> dict:
 	if people or not frappe.get_cached_doc("Cmp Settings").allow_family_accounts:
 		return {"state": OFFICE, **get_contact()}
 	first_name, last_name = frappe.db.get_value("User", user, ("first_name", "last_name"))
-	return {"state": ABOUT_YOU, "first_name": first_name, "last_name": last_name}
+	return {
+		"state": ABOUT_YOU,
+		"first_name": first_name,
+		"last_name": last_name,
+		"text_terms": get_text_terms(),
+	}
 
 
 @frappe.whitelist(methods=["POST"])
-def save_about_you(first_name: str, last_name: str, primary_phone: str) -> None:
-	"""Make the person and the household of a user whom the camp does not know. The app then loads again."""
+def save_about_you(first_name: str, last_name: str, primary_phone: str, text_me: bool = False) -> None:
+	"""Make the person and the household of a user whom the camp does not know. The app then loads again.
+
+	With *text_me* the camp may send texts to *primary_phone*.
+	"""
 	first_name, last_name, primary_phone = first_name.strip(), last_name.strip(), primary_phone.strip()
 	if not first_name:
 		frappe.throw(_("Enter your first name."))
@@ -184,6 +193,8 @@ def save_about_you(first_name: str, last_name: str, primary_phone: str) -> None:
 		}
 	).insert(ignore_permissions=True)
 	open_household(person)
+	if text_me:
+		allow_texts(person.name)
 	let_in(user)
 
 

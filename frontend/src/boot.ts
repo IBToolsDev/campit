@@ -3,6 +3,8 @@ export interface AboutYou {
 	state: "about_you";
 	first_name: string;
 	last_name: string | null;
+	/** What a yes to texts means. */
+	text_terms: string;
 }
 
 /** The camp has to say who this user is. They can reach it here. */

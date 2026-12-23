@@ -38,7 +38,7 @@ body {
 
 /* The fields of a form, as on the sign-in page: tall enough for a finger, with a line that is easy to see, and
    with words so large that an iPhone does not zoom in. */
-input[data-slot="control"] {
+input[data-slot="control"]:not([type="checkbox"]) {
 	height: 3rem;
 	border-color: var(--outline-gray-5);
 	border-radius: 0.625rem;
@@ -59,6 +59,15 @@ input[data-slot="control"][aria-invalid] {
 [data-slot="error"] {
 	color: var(--ink-red-7);
 	font-size: 0.9375rem;
+}
+input[data-slot="control"][type="checkbox"] {
+	width: 1.25rem;
+	height: 1.25rem;
+	border-color: var(--outline-gray-5);
+}
+[data-slot="description"] {
+	font-size: 0.875rem;
+	line-height: 1.5;
 }
 
 /* The page the user is on has its icon in the accent. */

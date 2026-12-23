@@ -11,6 +11,7 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import set_request
 
 from campit.accounts import link_or_ask, save_about_you
+from campit.cmp_camp.consent import allowed
 from campit.cmp_camp.household import can_edit, get_guardians, get_person
 from campit.tests.people import make_household, make_person, make_user
 from campit.www import camp_app
@@ -30,9 +31,11 @@ class TestFirstSignIn(IntegrationTestCase):
 		with self.set_user(user or self.user):
 			return link_or_ask()["state"]
 
-	def tell_about_you(self, first_name: str = "Ruth", last_name: str = "Smith", phone: str = "+1 555 0100"):
+	def tell_about_you(
+		self, first_name: str = "Ruth", last_name: str = "Smith", phone: str = "+1 555 0100", **more
+	):
 		with self.set_user(self.user):
-			save_about_you(first_name, last_name, phone)
+			save_about_you(first_name, last_name, phone, **more)
 
 	def assert_nobody_is_linked(self, *people: str):
 		self.assertIsNone(get_person(self.user))
@@ -136,7 +139,8 @@ class TestFirstSignIn(IntegrationTestCase):
 
 	def test_a_new_family_tells_about_itself_once(self):
 		with self.set_user(self.user):
-			self.assertEqual(link_or_ask(), {"state": "about_you", "first_name": "Ruth", "last_name": None})
+			account = link_or_ask()
+		self.assertEqual((account["state"], account["first_name"]), ("about_you", "Ruth"))
 		self.assert_nobody_is_linked()
 
 		for _tap in range(2):
@@ -152,6 +156,21 @@ class TestFirstSignIn(IntegrationTestCase):
 		self.assertEqual(frappe.db.count("Cmp Person", {"primary_email": self.user}), 1)
 		self.assertTrue(can_edit(self.user, person.name))
 		self.assertEqual(self.open_app(), "ready")
+
+	def test_text_me_about_camp_keeps_the_yes_with_the_words_that_were_read(self):
+		self.tell_about_you()
+		person = get_person(self.user)
+		self.assertFalse(frappe.db.exists("Cmp Communication Consent", {"person": person}))
+
+		self.user = make_user("Camp Family")
+		self.tell_about_you(phone="+1 555 0111", text_me=True)
+		person = get_person(self.user)
+		self.assertTrue(allowed(person, "SMS", "Camp Updates"))
+		self.assertTrue(allowed(person, "SMS", "Camp Safety"))
+		self.assertFalse(allowed(person, "SMS", "Camp Promotions"))
+		consent = frappe.get_last_doc("Cmp Communication Consent", {"person": person})
+		self.assertEqual((consent.phone, consent.method), ("+1 555 0111", "Camp App"))
+		self.assertIn("Message and data rates may apply", consent.notes)
 
 	def test_what_is_missing_is_asked_again(self):
 		for values in ({"first_name": " "}, {"phone": " "}, {"phone": "call me"}):
