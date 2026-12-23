@@ -29,6 +29,7 @@ STARTED, ENDED = "campit_sample_start", "campit_sample_end"
 # What Delete All Data empties, in the order in which it deletes.
 RECORD_TYPES = (
 	"Cmp Form Response",
+	"Cmp Registration",
 	"Cmp Session",
 	"Cmp Question Set",
 	"Cmp Organization",

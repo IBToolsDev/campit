@@ -8,6 +8,8 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cint, escape_html, get_datetime, get_time, getdate
 
+from campit.cmp_camp.doctype.cmp_registration.cmp_registration import refresh_titles
+
 SESSION_TYPE_OF_CAMP_TYPE = {
 	"Resident Camp": "Resident Week",
 	"Day Camp": "Day Camp Week",
@@ -46,6 +48,10 @@ class CmpSession(Document):
 		self.refuse_repeated_selections()
 		if self.publish and self.has_value_changed("publish"):
 			self.check_before_opening()
+
+	def on_update(self):
+		if self.get_doc_before_save() and self.has_value_changed("title"):
+			refresh_titles(event=self.name)
 
 	def refuse_backward_pairs(self):
 		"""Refuse an end before its start, and a minimum above its maximum."""

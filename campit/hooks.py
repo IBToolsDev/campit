@@ -109,4 +109,17 @@ user_data_fields = [
 			"pincode",
 		],
 	},
+	{
+		"doctype": "Cmp Registration",
+		"filter_by": "person.user",
+		"redact_fields": [
+			"registrant_name",
+			"email",
+			"phone",
+			"attendee_name",
+			"title",
+			"roommate_request",
+			"notes",
+		],
+	},
 ]
