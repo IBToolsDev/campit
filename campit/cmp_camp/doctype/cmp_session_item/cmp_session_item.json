@@ -56,6 +56,7 @@
    "fieldtype": "Int",
    "is_virtual": 1,
    "label": "Taken",
+   "no_copy": 1,
    "read_only": 1
   },
   {
@@ -64,6 +65,7 @@
    "fieldname": "my_quantity",
    "fieldtype": "Int",
    "label": "Quantity",
+   "no_copy": 1,
    "non_negative": 1
   },
   {

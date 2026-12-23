@@ -37,6 +37,10 @@ Tick **Publish** when the camp week is ready for families. The list shows where 
 
 Choose **Calendar** at the top of the list to see the camp weeks on a calendar. To change a date, open the camp week.
 
+## Copy a camp week
+
+Open a camp week, choose **Duplicate** in the menu, and set the new title and dates. The copy has the same selections, extras, discounts and schedule. It is not published.
+
 ## Bring in a list from a spreadsheet
 
 You need the Camp Office or the Camp Director role profile. Type the address of your camp's site, then one of these after it. Your browser saves the file. Open it in your spreadsheet program, replace the example rows with your own, and save it as CSV.

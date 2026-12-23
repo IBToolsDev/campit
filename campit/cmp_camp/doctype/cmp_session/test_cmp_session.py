@@ -142,6 +142,37 @@ class TestCmpSession(IntegrationTestCase):
 		self.assertEqual(get_names(session.items, "item"), ["Before Care", "After Care"])
 		self.assertEqual(get_names(own.selections), ["Leader"])
 
+	def test_duplicate_copies_the_week_and_leaves_it_unpublished(self):
+		original = make_session(
+			publish=1,
+			capacity=60,
+			selections=[{"selection": "Camper", "price": 250, "capacity": 50}],
+			items=[{"item": "Shirt", "price": 10, "quantity_needed": 60, "is_limited": 1}],
+			discounts=[{"kind": "Code", "code": "EARLY", "percent": 10}],
+			schedule=[{"description": "Breakfast", "audience": "Everyone"}],
+		).insert()
+		original.db_set("copied_from", make_session().insert().name)
+
+		# As the Duplicate button does: fields marked "no copy" stay behind.
+		copy = frappe.copy_doc(frappe.get_doc("Cmp Session", original.name), ignore_no_copy=False)
+		copy.insert()
+
+		self.assertNotEqual(copy.name, original.name)
+		self.assertFalse(copy.publish)
+		self.assertFalse(copy.copied_from)
+		self.assertEqual(copy.capacity, 60)
+		for table, field in (
+			("selections", "selection"),
+			("items", "item"),
+			("discounts", "code"),
+			("schedule", "description"),
+		):
+			with self.subTest(table=table):
+				self.assertEqual(get_names(copy.get(table), field), get_names(original.get(table), field))
+		self.assertEqual(copy.selections[0].price, 250)
+		# A duplicate gets no preset rows on top of its own.
+		self.assertEqual(len(copy.selections), 1)
+
 	def test_money_shows_only_where_the_camp_takes_money(self):
 		for doctype in (
 			"Cmp Session",

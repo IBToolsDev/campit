@@ -94,7 +94,8 @@
    "fieldname": "publish",
    "fieldtype": "Check",
    "in_standard_filter": 1,
-   "label": "Publish"
+   "label": "Publish",
+   "no_copy": 1
   },
   {
    "default": "1",
@@ -370,6 +371,7 @@
    "fieldname": "copied_from",
    "fieldtype": "Link",
    "label": "Copied From",
+   "no_copy": 1,
    "options": "Cmp Session",
    "read_only": 1
   }
