@@ -1,0 +1,96 @@
+# This source code is freely given for the sake of the gospel (Matthew 10:8)
+# and is licensed under MIT No Attribution (MIT-0).
+
+"""Each sealed doctype that exists keeps the rules of campit/sealed.py."""
+
+import re
+
+from frappe.tests import UnitTestCase
+
+from campit.sealed import PRINTABLE_DOCTYPES, SEALED_DOCTYPES
+from campit.tests.shipped import APP_DIR, get_doctypes, get_shipped
+
+REFUSED_RIGHTS = ("share", "export", "import", "email", "delete")
+
+
+def get_row_problems(name: str, row: dict) -> list[str]:
+	role = row["role"]
+	if role not in SEALED_DOCTYPES[name]:
+		return [f"{role} may hold no row"]
+	problems = [f"{role} may not {right}" for right in REFUSED_RIGHTS if row.get(right)]
+	if row.get("print") and (name not in PRINTABLE_DOCTYPES or role != "Camp Health"):
+		problems.append(f"{role} may not print")
+	return problems
+
+
+def get_problems(name: str, data: dict) -> list[str]:
+	problems = [problem for row in data.get("permissions", []) for problem in get_row_problems(name, row)]
+	if not data.get("istable") and not data.get("track_views"):
+		problems.append("turn Track Views on")
+	for flag in ("track_changes", "allow_import", "has_web_view", "make_attachments_public"):
+		if data.get(flag):
+			problems.append(f"turn {flag} off")
+	problems += [
+		f"take {field['fieldname']} out of global search"
+		for field in data.get("fields", [])
+		if field.get("in_global_search")
+	]
+	return problems
+
+
+def get_dashboard_leaks(source: str) -> list[str]:
+	"""The sealed doctypes that *source*, a dashboard or a doctype's links, puts on a form's connections."""
+	return [name for name in SEALED_DOCTYPES if re.search(rf"""["']{name}["']""", source)]
+
+
+class TestSealedDoctypes(UnitTestCase):
+	def test_each_sealed_doctype_keeps_the_rules(self):
+		found = {
+			name: problems
+			for name, data in get_doctypes().items()
+			if name in SEALED_DOCTYPES and (problems := get_problems(name, data))
+		}
+		self.assertEqual(found, {})
+
+	def test_no_web_form_and_no_dashboard_shows_a_sealed_doctype(self):
+		forms = [form["name"] for form in get_shipped("Web Form") if form.get("doc_type") in SEALED_DOCTYPES]
+		self.assertEqual(forms, [])
+		sources = {path.name: path.read_text() for path in APP_DIR.glob("*/doctype/*/*_dashboard.py")}
+		sources |= {
+			name: str(data.get("links", []))
+			for name, data in get_doctypes().items()
+			if name not in SEALED_DOCTYPES
+		}
+		leaks = {where: names for where, source in sources.items() if (names := get_dashboard_leaks(source))}
+		self.assertEqual(leaks, {}, "A dashboard tells how many health or incident records a person has")
+
+	def test_a_breach_is_found(self):
+		data = {
+			"track_changes": 1,
+			"allow_import": 1,
+			"fields": [{"fieldname": "allergies", "in_global_search": 1}],
+			"permissions": [
+				{"role": "Camp Health", "read": 1, "print": 1, "export": 1, "delete": 1},
+				{"role": "System Manager", "read": 1},
+				{"role": "Camp Manager", "read": 1},
+			],
+		}
+		self.assertEqual(
+			get_problems("Cmp Health Visit", data),
+			[
+				"Camp Health may not export",
+				"Camp Health may not delete",
+				"Camp Health may not print",
+				"System Manager may hold no row",
+				"Camp Manager may hold no row",
+				"turn Track Views on",
+				"turn track_changes off",
+				"turn allow_import off",
+				"take allergies out of global search",
+			],
+		)
+		self.assertEqual(get_dashboard_leaks('{"items": ["Cmp Medication"]}'), ["Cmp Medication"])
+
+	def test_a_sound_health_profile_passes(self):
+		row = {"role": "Camp Health", "read": 1, "write": 1, "create": 1, "report": 1, "print": 1}
+		self.assertEqual(get_problems("Cmp Health Profile", {"track_views": 1, "permissions": [row]}), [])
