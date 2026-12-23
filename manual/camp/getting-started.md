@@ -17,6 +17,11 @@ CampIT sends email, and two-factor sign-in needs it. Search for **Email Account*
 
 The setup wizard of a new site asks for the camp's name, the camp type and whether families pay. "No, camp is free" is chosen for you. If your site was set up before you added CampIT, open **Camp Setup** and answer the same questions there. See [Camp Settings](camp-settings.md) to change an answer later.
 
+<picture>
+  <source srcset="../../campit/public/manual/camp/get-ready-dark.webp" media="(prefers-color-scheme: dark)">
+  <img src="../../campit/public/manual/camp/get-ready-light.webp" alt="The list Get your camp ready on the home page of the Camp part">
+</picture>
+
 ## Secure the sign-in
 
 Follow [Sign-in and two-factor](sign-in-and-two-factor.md), in that order. Then read [Security and AI apps](security-and-ai-apps.md).

@@ -24,6 +24,11 @@ One row is one household. Give each household its own **Household Name**, becaus
 
 Search for **Data Import**, open it and add one. Choose **Household** as the **Document Type** and **Insert New Records** as the **Import Type**, and save. Upload your file, press **Next**, check the rows that it shows, and start the import.
 
+<picture>
+  <source srcset="../../campit/public/manual/camp/households-dark.webp" media="(prefers-color-scheme: dark)">
+  <img src="../../campit/public/manual/camp/households-light.webp" alt="The list of households, with each family's primary contact and number of people">
+</picture>
+
 ## Import the people
 
 One row is one person. Do the same, and choose **Person** as the **Document Type**.

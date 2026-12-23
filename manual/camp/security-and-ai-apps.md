@@ -25,6 +25,11 @@ An API key lets a program act as one user without their password, and without tw
 
 The **Security** card on **Camp Setup** shows the state of each of these settings, and of the email account and two-factor. It changes nothing for you. Each setting affects every app on the site.
 
+<picture>
+  <source srcset="../../campit/public/manual/camp/security-dark.webp" media="(prefers-color-scheme: dark)">
+  <img src="../../campit/public/manual/camp/security-light.webp" alt="The Security card on Camp Setup, one line for each setting">
+</picture>
+
 ## If something looks wrong
 
 Change the person's password, make new API keys or disable their user, and tell your camp director. A person with the System Manager role can also end an AI app's sign-in: open the **OAuth Bearer Token** list and delete that person's tokens.

@@ -27,6 +27,11 @@ After the password, CampIT sends the person an email with a link to a square cod
 
 ## Families and two-factor
 
+<picture>
+  <source srcset="../../campit/public/manual/camp/sign-in-dark.webp" media="(prefers-color-scheme: dark)">
+  <img src="../../campit/public/manual/camp/sign-in-light.webp" alt="The camp's sign-in page on a phone">
+</picture>
+
 Families sign in with their email address and a password. They need no code while the role **All** is unticked and they have no role that has two-factor ticked. A parent who forgot a password uses **Forgot password** on the camp's sign-in page. [Family accounts](family-accounts.md) says how they get an account.
 
 :::note

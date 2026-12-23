@@ -16,6 +16,11 @@ The narrow bar at the left has one icon for each part. A person sees only the pa
 | Camp Staff | Staff, when it is built | Director, office |
 | Camp Money | Money, when it is built. Hidden while camp is free. | Director, office, treasurer |
 
+<picture>
+  <source srcset="../../campit/public/manual/camp/office-pages-dark.webp" media="(prefers-color-scheme: dark)">
+  <img src="../../campit/public/manual/camp/office-pages-light.webp" alt="The office pages of a camp director, with the icons of the three parts at the left">
+</picture>
+
 The nurse can also find a person or a household with the search at the left, to read it. Only the director and the office can change them.
 
 ## Give this person a role profile
@@ -49,5 +54,10 @@ Only a person with the System Manager role can add users. It is the same for the
 1. Search for **User** and open the list. Choose **Add User**.
 2. Type their email address and first name. Keep **Send Welcome Email** ticked, so that they choose their own password, and save.
 3. Open the **Roles & Permissions** tab, choose their profile in **Role Profiles**, such as **Camp Nurse**, and save.
+
+<picture>
+  <source srcset="../../campit/public/manual/camp/role-profile-dark.webp" media="(prefers-color-scheme: dark)">
+  <img src="../../campit/public/manual/camp/role-profile-light.webp" alt="The Roles and Permissions tab of a user, with the role profile Camp Nurse chosen">
+</picture>
 
 Then the office adds them as a [person](people-and-households.md) and chooses their account in **Login**. The director, office, treasurer, nurse and safeguarding lead should also use [two-factor sign-in](sign-in-and-two-factor.md).

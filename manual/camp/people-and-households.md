@@ -12,6 +12,11 @@ A **Person** is each parent, child and staff member. A **Household** is one fami
 3. Under **People**, choose **Add row** for each person and pick their **Household Role**.
 4. Choose the **Primary Contact**, the adult whom the camp calls first. Add the address and save.
 
+<picture>
+  <source srcset="../../campit/public/manual/camp/household-dark.webp" media="(prefers-color-scheme: dark)">
+  <img src="../../campit/public/manual/camp/household-light.webp" alt="The people of the Miller household, with their household role and the Guardian box">
+</picture>
+
 ## Household roles and guardians
 
 | Household Role | Who it is | Say over the children |
@@ -35,6 +40,11 @@ CampIT works out the **Age** from the **Birth Date**, and the **Grade** from the
 ## Photos and photo permission
 
 To add a photo, choose **Attach** under **Photo** and take or pick a picture. Keep it private: CampIT refuses a public file or a picture from another website.
+
+<picture>
+  <source srcset="../../campit/public/manual/camp/school-and-photos-dark.webp" media="(prefers-color-scheme: dark)">
+  <img src="../../campit/public/manual/camp/school-and-photos-light.webp" alt="The School and Camp parts of a person, with Grade and Photos of This Person">
+</picture>
 
 **Photos of This Person** records what the family said: **Allowed** or **Not Allowed**. Empty means that nobody asked yet. CampIT does not hide a picture because of it, so look before you take or share one.
 

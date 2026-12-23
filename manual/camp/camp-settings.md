@@ -21,6 +21,11 @@ CampIT starts with **Payments** on **Free**, and then shows no money at all. "Fr
 
 ## Switches
 
+<picture>
+  <source srcset="../../campit/public/manual/camp/switches-dark.webp" media="(prefers-color-scheme: dark)">
+  <img src="../../campit/public/manual/camp/switches-light.webp" alt="The Switches section of Camp Settings, with Payments on Free">
+</picture>
+
 | Switch | On | Off |
 | --- | --- | --- |
 | Payments | **Pay at Camp**: the office takes cash and checks. **Online**: families also pay by card. The Money part shows. | **Free**: no money fields and no Money part. |

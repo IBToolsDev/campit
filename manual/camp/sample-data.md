@@ -11,6 +11,11 @@ Tick **Add a sample camp so I can try CampIT** in the setup wizard, or open **Ca
 
 Every sample person has an address that ends in campit.example.com. CampIT never sends email to these addresses.
 
+<picture>
+  <source srcset="../../campit/public/manual/camp/sample-data-dark.webp" media="(prefers-color-scheme: dark)">
+  <img src="../../campit/public/manual/camp/sample-data-light.webp" alt="The Sample Data card on Camp Setup, with the five sample logins and Delete All Data">
+</picture>
+
 ## Try a role
 
 A sample login has no password, so nobody can sign in with a known one. To see CampIT as one of them, open that **User** from the **Sample Data** card and choose **Impersonate**.
