@@ -11,6 +11,8 @@ app_license = "MIT-0"
 # Payments is the one app that CampIT needs. Never add churchit or another IBTools app here.
 required_apps = ["frappe/payments"]
 
+after_install = ["campit.cmp_camp.doctype.cmp_settings.cmp_settings.save_defaults"]
+
 fixtures = [
 	{"dt": "Role", "filters": [["name", "like", "Camp %"]]},
 	{"dt": "Role Profile", "filters": [["name", "like", "Camp %"]]},

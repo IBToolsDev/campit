@@ -1,0 +1,310 @@
+{
+ "actions": [],
+ "creation": "2026-12-23 13:52:48.840540",
+ "description": "The camp's name and look, and the switches that turn tools on and off.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "camp_section",
+  "camp_name",
+  "camp_type",
+  "cabin_label",
+  "column_break_1",
+  "logo",
+  "brand_color",
+  "switches_section",
+  "payment_mode",
+  "enable_health_center",
+  "enable_staff_hiring",
+  "column_break_2",
+  "enable_decisions",
+  "security_codes",
+  "allow_family_accounts",
+  "people_section",
+  "adult_age",
+  "column_break_3",
+  "school_year_start_month",
+  "season_start_month",
+  "money_section",
+  "payment_gateway",
+  "balance_due_days_before",
+  "column_break_4",
+  "gl_code_registration",
+  "pass_times_section",
+  "breakfast_time",
+  "lunch_time",
+  "column_break_5",
+  "dinner_time",
+  "bedtime_time",
+  "messages_section",
+  "email_account",
+  "column_break_6",
+  "give_url",
+  "is_set_up"
+ ],
+ "fields": [
+  {
+   "fieldname": "camp_section",
+   "fieldtype": "Section Break",
+   "label": "Camp"
+  },
+  {
+   "description": "The name that families see.",
+   "fieldname": "camp_name",
+   "fieldtype": "Data",
+   "label": "Camp Name"
+  },
+  {
+   "description": "Setup fills in the switches for this type. A change here does not change them.",
+   "fieldname": "camp_type",
+   "fieldtype": "Select",
+   "label": "Camp Type",
+   "options": "\nResident Camp\nDay Camp\nFamily Camp\nWeekend Retreats\nSeveral Kinds"
+  },
+  {
+   "default": "Cabin",
+   "description": "Your camp's word for a cabin, such as Cabin, Group, Lodge Room or Room.",
+   "fieldname": "cabin_label",
+   "fieldtype": "Data",
+   "label": "Word for Cabin"
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Everyone who opens the camp app sees it, before they sign in too.",
+   "fieldname": "logo",
+   "fieldtype": "Attach Image",
+   "label": "Logo"
+  },
+  {
+   "description": "The color of the buttons and drawings in the camp app. Choose one that is dark enough for white text on it.",
+   "fieldname": "brand_color",
+   "fieldtype": "Color",
+   "label": "Color"
+  },
+  {
+   "fieldname": "switches_section",
+   "fieldtype": "Section Break",
+   "label": "Switches"
+  },
+  {
+   "default": "Free",
+   "description": "Free shows no money at all. With Pay at Camp, the office takes cash and checks. With Online, families also pay by card.",
+   "fieldname": "payment_mode",
+   "fieldtype": "Select",
+   "label": "Payments",
+   "options": "Free\nPay at Camp\nOnline",
+   "reqd": 1
+  },
+  {
+   "default": "1",
+   "description": "Times for medicine, visits to the nurse, and health arrivals. Allergies, emergency contacts and incidents stay on without it.",
+   "fieldname": "enable_health_center",
+   "fieldtype": "Check",
+   "label": "Health Center"
+  },
+  {
+   "default": "0",
+   "description": "A page where people apply to serve at camp, with references. Staff checks stay on without it.",
+   "fieldname": "enable_staff_hiring",
+   "fieldtype": "Check",
+   "label": "Staff Applications"
+  },
+  {
+   "fieldname": "column_break_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "1",
+   "description": "Counselors write down spiritual decisions, so that someone can follow up.",
+   "fieldname": "enable_decisions",
+   "fieldtype": "Check",
+   "label": "Decisions"
+  },
+  {
+   "default": "0",
+   "description": "Each camper of a day camp gets a code each day, and the adult who picks them up shows it.",
+   "fieldname": "security_codes",
+   "fieldtype": "Check",
+   "label": "Pickup Codes for Day Camps"
+  },
+  {
+   "default": "1",
+   "description": "Without it, only the office adds families.",
+   "fieldname": "allow_family_accounts",
+   "fieldtype": "Check",
+   "label": "Families Make Their Own Accounts"
+  },
+  {
+   "fieldname": "people_section",
+   "fieldtype": "Section Break",
+   "label": "People"
+  },
+  {
+   "default": "18",
+   "description": "A person who is in no household is an adult from this age.",
+   "fieldname": "adult_age",
+   "fieldtype": "Int",
+   "label": "Adult Age",
+   "non_negative": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "August",
+   "description": "Grades move up on the first day of this month.",
+   "fieldname": "school_year_start_month",
+   "fieldtype": "Select",
+   "label": "School Year Starts In",
+   "options": "January\nFebruary\nMarch\nApril\nMay\nJune\nJuly\nAugust\nSeptember\nOctober\nNovember\nDecember",
+   "reqd": 1
+  },
+  {
+   "default": "September",
+   "description": "A yearly form, such as a waiver, is good until the first day of this month. Choose a month after your last camp week.",
+   "fieldname": "season_start_month",
+   "fieldtype": "Select",
+   "label": "Season Starts In",
+   "options": "January\nFebruary\nMarch\nApril\nMay\nJune\nJuly\nAugust\nSeptember\nOctober\nNovember\nDecember",
+   "reqd": 1
+  },
+  {
+   "depends_on": "eval:doc.payment_mode !== \"Free\"",
+   "fieldname": "money_section",
+   "fieldtype": "Section Break",
+   "label": "Money"
+  },
+  {
+   "depends_on": "eval:doc.payment_mode === \"Online\"",
+   "description": "The Stripe or PayPal account that takes the payments. A system manager adds it.",
+   "fieldname": "payment_gateway",
+   "fieldtype": "Link",
+   "label": "Card Payments",
+   "options": "Payment Gateway"
+  },
+  {
+   "default": "14",
+   "description": "How many days before a camp week a family pays the rest of the price.",
+   "fieldname": "balance_due_days_before",
+   "fieldtype": "Int",
+   "label": "Balance Is Due (Days Before)",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "column_break_4",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Your bookkeeper's number for income from registrations. It goes into the export for them.",
+   "fieldname": "gl_code_registration",
+   "fieldtype": "Data",
+   "label": "Account Number for Camp Fees"
+  },
+  {
+   "depends_on": "enable_health_center",
+   "description": "When the nurse gives medicine.",
+   "fieldname": "pass_times_section",
+   "fieldtype": "Section Break",
+   "label": "Medicine Times"
+  },
+  {
+   "default": "08:00:00",
+   "description": "Medicine for the morning.",
+   "fieldname": "breakfast_time",
+   "fieldtype": "Time",
+   "label": "Breakfast"
+  },
+  {
+   "default": "12:00:00",
+   "description": "Medicine for noon.",
+   "fieldname": "lunch_time",
+   "fieldtype": "Time",
+   "label": "Lunch"
+  },
+  {
+   "fieldname": "column_break_5",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "18:00:00",
+   "description": "Medicine for the evening.",
+   "fieldname": "dinner_time",
+   "fieldtype": "Time",
+   "label": "Dinner"
+  },
+  {
+   "default": "21:00:00",
+   "description": "Medicine before sleep.",
+   "fieldname": "bedtime_time",
+   "fieldtype": "Time",
+   "label": "Bedtime"
+  },
+  {
+   "fieldname": "messages_section",
+   "fieldtype": "Section Break",
+   "label": "Messages"
+  },
+  {
+   "description": "The email account of the camp. When it is empty, emails come from the site's default account. A system manager adds accounts.",
+   "fieldname": "email_account",
+   "fieldtype": "Link",
+   "label": "Send Emails From",
+   "link_filters": "[[\"Email Account\",\"enable_outgoing\",\"=\",1]]",
+   "options": "Email Account"
+  },
+  {
+   "fieldname": "column_break_6",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "A page where people can give so that another camper can come. Families of a free camp see the link. Without one, they see nothing.",
+   "fieldname": "give_url",
+   "fieldtype": "Data",
+   "label": "Link for Gifts",
+   "options": "URL"
+  },
+  {
+   "default": "0",
+   "description": "The setup questions are answered.",
+   "fieldname": "is_set_up",
+   "fieldtype": "Check",
+   "hidden": 1,
+   "label": "Is Set Up",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "issingle": 1,
+ "links": [],
+ "make_attachments_public": 1,
+ "modified": "2026-12-23 13:52:48.840540",
+ "modified_by": "Administrator",
+ "module": "Cmp Camp",
+ "name": "Cmp Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "read": 1,
+   "role": "Camp Manager",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "Camp Finance"
+  },
+  {
+   "read": 1,
+   "role": "Camp Health"
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}
