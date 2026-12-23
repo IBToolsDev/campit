@@ -11,7 +11,10 @@ app_license = "MIT-0"
 # Payments is the one app that CampIT needs. Never add churchit or another IBTools app here.
 required_apps = ["frappe/payments"]
 
-after_install = ["campit.cmp_camp.doctype.cmp_settings.cmp_settings.save_defaults"]
+after_install = [
+	"campit.cmp_camp.doctype.cmp_settings.cmp_settings.save_defaults",
+	"campit.cmp_camp.doctype.cmp_relation_type.cmp_relation_type.insert_starter_list",
+]
 
 fixtures = [
 	{"dt": "Role", "filters": [["name", "like", "Camp %"]]},
@@ -30,3 +33,40 @@ get_website_user_home_page = "campit.roles.get_home_page"
 override_whitelisted_methods = {
 	"frappe.website.doctype.web_form.web_form.accept": "frappe.website.doctype.web_form.web_form.accept",
 }
+
+scheduler_events = {
+	"daily": ["campit.cmp_camp.derived.refresh_people"],
+}
+
+# What Frappe gives a user who asks for their data, and blanks when they ask to be forgotten. Never by owner:
+# that is the office user who typed the family in.
+user_data_fields = [
+	{
+		"doctype": "Cmp Person",
+		"filter_by": "user",
+		"redact_fields": [
+			"first_name",
+			"middle_name",
+			"last_name",
+			"full_name",
+			"nickname",
+			"birth_date",
+			"primary_email",
+			"primary_phone",
+			"school_name",
+		],
+	},
+	{
+		"doctype": "Cmp Household",
+		"filter_by": "primary_contact.user",
+		"redact_fields": [
+			"family_name",
+			"home_church_name",
+			"address_line1",
+			"address_line2",
+			"city",
+			"state",
+			"pincode",
+		],
+	},
+]
