@@ -65,6 +65,19 @@ cd frontend && yarn typecheck
 
 Its pages use the [small drawings](frontend/src/drawings/README.md).
 
+The flow tests in `flow_tests/` open a running site in a phone-sized browser, sign in as each Camp role and check
+the pages, also for WCAG 2.2 AA. The site is a test site that is only for them: its setup wizard is done,
+`allow_tests` is on and two-factor sign-in is off. Build `/camp` first, then run in your bench:
+
+```bash
+uvx --from playwright==1.63.0 playwright install chromium    # once
+uvx --with-requirements apps/campit/flow_tests/requirements.txt pytest apps/campit/flow_tests \
+  --site-url http://<test site>:8000
+```
+
+The tests make and remove their own users with `bench --site <host of the address>`. When that is not the
+site's name, give the command with `--site-command`.
+
 ## The IBTools suite
 
 Churchit (church management) · EvangelizeIT (personal evangelism) · CampIT (camp management) · MissionsIT

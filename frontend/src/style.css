@@ -18,10 +18,19 @@ body {
 	outline-offset: -2px;
 }
 
-/* The one main action of a page, on a solid Button. */
+/* The one main action of a page, on a solid Button. Large text wraps in it: on one line a long label is wider
+   than a narrow phone. */
 .main-action {
 	background-color: var(--accent);
 	color: var(--ink-base);
+	height: auto;
+	flex-shrink: 1;
+	padding-block: 0.375rem;
+	text-align: center;
+}
+/* frappe-ui cuts a long label short with an ellipsis. */
+.main-action .truncate {
+	white-space: normal;
 }
 .main-action:is(:hover, :active) {
 	background-color: color-mix(in oklab, var(--accent) 88%, var(--ink-gray-9));
