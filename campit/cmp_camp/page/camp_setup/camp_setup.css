@@ -23,3 +23,32 @@
 	max-width: none;
 	padding-right: 0;
 }
+
+.camp-setup-security {
+	margin-top: var(--padding-2xl);
+}
+
+.camp-setup-security ul {
+	padding: 0;
+	list-style: none;
+}
+
+.camp-setup-security li {
+	display: grid;
+	justify-items: start;
+	gap: var(--padding-xs);
+	padding: var(--padding-md) 0;
+	border-bottom: 1px solid var(--outline-gray-1);
+}
+
+.camp-setup-security li > *,
+.camp-setup-status h3 {
+	margin: 0;
+}
+
+.camp-setup-status {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	width: 100%;
+}
