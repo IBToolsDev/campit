@@ -24,6 +24,8 @@ SWITCH = ("Cmp Settings", "payment_mode")
 SETTINGS_CONDITIONS = ('eval:doc.payment_mode !== "Free"', 'eval:doc.payment_mode === "Online"')
 # Frappe draws these from the doctype, without reading depends_on.
 ALWAYS_SHOWN = ("in_list_view", "in_standard_filter", "in_preview", "in_global_search")
+# Columns of a table inside a form: cmp_session.js hides the prices, and the discounts are in a hidden section.
+HIDDEN_COLUMNS = ("Cmp Session Selection.price", "Cmp Session Item.price", "Cmp Session Discount.amount")
 
 
 def is_money_name(name: str) -> bool:
@@ -45,14 +47,16 @@ def get_shown_money_fields(doctypes: dict[str, dict]) -> list[str]:
 			if field["fieldtype"] in ("Section Break", "Tab Break"):
 				section_hidden = is_hidden_in_free(name, condition)
 				continue
+			title = f"{name}.{field['fieldname']}"
 			is_money = field["fieldtype"] == "Currency" or is_money_name(field["fieldname"])
 			if not is_money or field.get("hidden") or (name, field["fieldname"]) == SWITCH:
 				continue
 			if not (section_hidden or is_hidden_in_free(name, condition)):
-				found.append(f"{name}.{field['fieldname']}: no depends_on")
+				found.append(f"{title}: no depends_on")
 			# No list of a money doctype is reachable in Free.
-			if data.get("module") != MONEY_MODULE and any(field.get(flag) for flag in ALWAYS_SHOWN):
-				found.append(f"{name}.{field['fieldname']}: a list shows it in Free")
+			is_listed = data.get("module") != MONEY_MODULE and any(field.get(flag) for flag in ALWAYS_SHOWN)
+			if is_listed and title not in HIDDEN_COLUMNS:
+				found.append(f"{title}: a list shows it in Free")
 	return found
 
 
