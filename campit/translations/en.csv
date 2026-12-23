@@ -3,7 +3,13 @@ Cmp Health,Health
 Cmp Household Member,Household Member
 Cmp Household,Household
 Cmp Money,Money
+Cmp Organization,Organization
 Cmp Person,Person
 Cmp Relation Type,Relation Type
+Cmp Session Discount,Session Discount
+Cmp Session Item,Session Extra
+Cmp Session Schedule,Session Schedule
+Cmp Session Selection,Session Selection
+Cmp Session,Session
 Cmp Settings,Camp Settings
 Cmp Staff,Staff
