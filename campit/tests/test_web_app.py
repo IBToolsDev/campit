@@ -10,7 +10,8 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import set_request
 from frappe.website.path_resolver import resolve_path
 
-from campit.web_app import get_boot
+from campit.roles import grant_camp_access
+from campit.web_app import get_boot, get_camp
 from campit.www import camp_app
 
 # The source of the page: Vite builds www/camp_app.html from it, which a checkout with no build does not have.
@@ -58,12 +59,35 @@ class TestWebApp(IntegrationTestCase):
 		with self.set_user(PARENT):
 			boot = get_boot()
 		self.assertEqual(set(boot), {"csrf_token", "campit"})
-		self.assertEqual(set(boot["campit"]), {"camp", "user", "translations"})
+		self.assertEqual(
+			set(boot["campit"]), {"camp", "payment_mode", "switches", "user", "roles", "translations"}
+		)
 		self.assertEqual(set(boot["campit"]["camp"]), {"name", "logo"})
 		self.assertEqual(
 			boot["campit"]["user"],
 			{"first_name": "Anna", "full_name": "Anna", "image": None, "has_desk_access": False},
 		)
+
+	def test_the_boot_tells_which_parts_of_the_app_are_on(self):
+		grant_camp_access(PARENT, "Camp Family")
+		with self.change_settings("Cmp Settings", payment_mode="Pay at Camp", enable_decisions=0):
+			with self.set_user(PARENT):
+				boot = get_boot()["campit"]
+		self.assertEqual(boot["payment_mode"], "Pay at Camp")
+		self.assertIs(boot["switches"]["enable_decisions"], False)
+		self.assertIs(boot["switches"]["enable_health_center"], True)
+		self.assertEqual(boot["roles"], ["Camp User"])
+
+	def test_the_camp_shows_its_own_name_logo_and_color(self):
+		own = {"camp_name": "Pine Lake", "logo": "/files/pine-lake.png", "brand_color": "#1D4ED8"}
+		with self.change_settings("Cmp Settings", own):
+			self.assertEqual(
+				get_camp(), {"name": "Pine Lake", "logo": "/files/pine-lake.png", "color": "#1D4ED8"}
+			)
+		with self.change_settings("Cmp Settings", dict.fromkeys(own, "")):
+			self.assertEqual(get_camp()["name"], "CampIT")
+			self.assertTrue(get_camp()["logo"].startswith("/assets/campit/"))
+			self.assertEqual(get_camp()["color"], "#168A48")
 
 	def test_the_office_tools_are_for_a_user_who_may_open_them(self):
 		with self.set_user("Administrator"):

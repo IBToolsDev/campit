@@ -7,20 +7,35 @@ import frappe
 from frappe.translate import get_translations_from_apps, get_user_translations
 from frappe.utils import get_fullname
 
+from campit.payment_mode import get_payment_mode
+from campit.roles import APP_ROLES, DESK_ROLES
+
+# The switches of Cmp Settings that show or hide a part of the web app.
+SWITCHES = ("enable_health_center", "enable_staff_hiring", "enable_decisions", "security_codes")
+
 
 def get_camp() -> dict:
-	"""The camp's name, logo and color. The one place to change when a camp can set its own."""
-	return {"name": "CampIT", "logo": "/assets/campit/images/campit-logo.svg", "color": "#168A48"}
+	"""The camp's name, logo and color, or CampIT's own for what the camp has not set. Guests see these."""
+	settings = frappe.get_cached_doc("Cmp Settings")
+	return {
+		"name": settings.camp_name or "CampIT",
+		"logo": settings.logo or "/assets/campit/images/campit-logo.svg",
+		"color": settings.brand_color or "#168A48",
+	}
 
 
 def get_boot() -> dict:
 	"""The page's boot, all plain JSON: window.csrf_token and window.campit (frontend/src/boot.ts)."""
 	camp = get_camp()
+	settings = frappe.get_cached_doc("Cmp Settings")
 	return {
 		"csrf_token": frappe.sessions.get_csrf_token(),
 		"campit": {
 			"camp": {"name": camp["name"], "logo": camp["logo"]},
+			"payment_mode": get_payment_mode(),
+			"switches": {switch: bool(settings.get(switch)) for switch in SWITCHES},
 			"user": get_user(),
+			"roles": [role for role in (*DESK_ROLES, *APP_ROLES) if role in frappe.get_roles()],
 			"translations": get_app_translations(frappe.local.lang),
 		},
 	}
