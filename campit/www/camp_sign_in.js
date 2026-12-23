@@ -22,6 +22,22 @@
 		get("pwd").type = isShown ? "password" : "text";
 	});
 
+	// The sample logins of a demo site.
+	get("demo")?.addEventListener("click", async ({ target }) => {
+		const { login } = target.dataset;
+		if (!login) return;
+		const error = get("demo").querySelector("[role=alert]");
+		error.hidden = true;
+		try {
+			const { message } = await call("campit.setup.demo.sign_in", { login });
+			location.assign(message);
+		} catch (problem) {
+			if (!(problem instanceof Problem)) throw problem;
+			error.textContent = problem.message;
+			error.hidden = false;
+		}
+	});
+
 	// Frappe's name for this sign-in while it waits for the code.
 	let waitingSignIn = "";
 

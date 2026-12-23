@@ -23,6 +23,7 @@ from campit.public_pages import (
 	limit_calls_for,
 )
 from campit.roles import APP_ROLES, DESK_ROLES, grant_camp_access
+from campit.setup.demo import is_demo_site
 
 DAY = 24 * HOUR
 NAME_LENGTH = 80
@@ -45,6 +46,8 @@ def create_account(email: str, full_name: str) -> None:
 	"""
 	if not frappe.get_cached_doc("Cmp Settings").allow_family_accounts:
 		frappe.throw(_("The camp adds the families itself. Please call the camp."))
+	if is_demo_site():
+		frappe.throw(_("This is a demo site. Try it with one of the sample logins."))
 	if not can_send_email():
 		frappe.throw(_("This site cannot send emails yet. Please call the camp, and they will help you."))
 

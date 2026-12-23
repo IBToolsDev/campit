@@ -36,8 +36,6 @@ add_to_apps_screen = [
 ]
 
 extend_bootinfo = ["campit.navigation.extend_bootinfo"]
-# on_change, not on_update: Frappe drops the cached settings between the two.
-doc_events = {"Cmp Settings": {"on_change": "campit.navigation.apply_payment_mode"}}
 
 setup_wizard_requires = "/assets/campit/js/setup_wizard.js"
 setup_wizard_complete = "campit.setup.wizard.setup_wizard_complete"
@@ -70,7 +68,14 @@ override_whitelisted_methods = {
 }
 
 scheduler_events = {
-	"daily": ["campit.cmp_camp.derived.refresh_people"],
+	"daily": ["campit.cmp_camp.derived.refresh_people", "campit.setup.demo.reload_demo"],
+}
+
+doc_events = {
+	# on_change, not on_update: Frappe drops the cached settings between the two.
+	"Cmp Settings": {"on_change": "campit.navigation.apply_payment_mode"},
+	# No email to a sample address, and none from a demo site.
+	"Email Queue": {"before_insert": "campit.setup.demo.hold_back_email"},
 }
 
 # What Frappe gives a user who asks for their data, and blanks when they ask to be forgotten. Never by owner:

@@ -65,6 +65,13 @@ Camp is free unless the camp turns payments on. Free mode shows no money at all.
 `depends_on` that reads `frappe.boot.campit_paid`, and a money method or report calls
 `payment_mode.require_paid()` first. A money number card or chart sits only on a money workspace.
 
+## Sample data
+
+Delete All Data must take a camp back to nothing, so a new doctype goes into `RECORD_TYPES` or `KEPT_TYPES` in
+`campit/setup/sample_data.py`, and its sample records into a function that `create_sample_data` calls. Sample
+addresses come from `get_sample_email`, because CampIT sends nothing to them. Don't backdate the `creation` of
+a sample record. On a demo site (`demo.is_demo_site()`), take no real payment.
+
 ## Endpoints
 
 - A read is `methods=["GET"]` and a write is `methods=["POST"]`. Frappe checks the CSRF token on POST only.
