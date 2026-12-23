@@ -1,0 +1,226 @@
+# This source code is freely given for the sake of the gospel (Matthew 10:8)
+# and is licensed under MIT No Attribution (MIT-0).
+
+"""Several requests for the same places at the same moment, each with its own connection to the database.
+
+These tests store real records and delete them at the end.
+"""
+
+import threading
+from collections.abc import Callable
+from functools import partial
+from unittest.mock import patch
+
+import frappe
+from frappe.tests import IntegrationTestCase
+from frappe.utils import add_days, nowdate
+
+from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
+	make_open_session,
+	make_registration,
+)
+from campit.cmp_camp.seats import promote_waitlist, refresh_waitlists
+from campit.orders import place_order
+from campit.setup.sample_data import delete_documents
+from campit.tests.people import make_household, make_person, make_user
+
+# A newer MariaDB refuses a locking read of a row that changed after the first read of the request.
+STRICT = "innodb_snapshot_isolation"
+
+
+def run_at_once(*calls: Callable, is_strict: bool = False) -> list:
+	"""Run each of *calls* like a request of its own, all at once. Returns what each gave, or its exception."""
+	site, sites_path = frappe.local.site, frappe.local.sites_path
+	start = threading.Barrier(len(calls), timeout=30)
+	results = [None] * len(calls)
+
+	def run(number: int, call: Callable):
+		frappe.init(site, sites_path=sites_path)
+		frappe.connect()
+		try:
+			if is_strict:
+				frappe.db.sql(f"set session {STRICT} = 1")
+			# From here on a plain read answers from before the others stored anything.
+			frappe.db.get_value("Cmp Registration", {}, "name")
+			start.wait()
+			results[number] = call()
+			frappe.db.commit()
+		except Exception as error:
+			results[number] = error
+		finally:
+			frappe.destroy()
+
+	threads = [threading.Thread(target=run, args=arguments) for arguments in enumerate(calls)]
+	for thread in threads:
+		thread.start()
+	for thread in threads:
+		thread.join(timeout=60)
+	return results
+
+
+class RaceTestCase(IntegrationTestCase):
+	def setUp(self):
+		# The messages of these orders would go to a queue that outlives the test.
+		self.enqueue = self.enterContext(patch.object(frappe, "enqueue"))
+		self.sessions, self.people, self.households, self.users = [], [], [], []
+		self.addCleanup(self.delete_all)
+
+	def delete_all(self):
+		frappe.db.rollback()
+		delete_documents("Cmp Registration", {"event": ("in", self.sessions)})
+		delete_documents("Cmp Session", {"name": ("in", self.sessions)})
+		delete_documents("Cmp Household", {"name": ("in", self.households)})
+		delete_documents("Cmp Person", {"name": ("in", self.people)})
+		delete_documents("Notification Settings", {"name": ("in", self.users)})
+		delete_documents("User", {"name": ("in", self.users)})
+		frappe.db.commit()
+
+	def make_session(self, **values):
+		session = make_open_session(**values)
+		self.sessions.append(session.name)
+		return session
+
+	def make_people(self, *first_names: str) -> list:
+		people = [make_person(first_name, 10) for first_name in first_names]
+		self.people += [person.name for person in people]
+		return people
+
+	def register_at_once(self, *registrations: tuple) -> list:
+		"""The status that each (session, person, values) gets, or its refusal, when all are made at once."""
+		frappe.db.commit()
+		return run_at_once(
+			*(
+				lambda session=session, person=person, values=values: make_registration(
+					session, person, **values
+				).status
+				for session, person, values in registrations
+			)
+		)
+
+	def assert_one_refused(self, results: list, words: str):
+		refusals = [result for result in results if result != "Confirmed"]
+		self.assertEqual(len(refusals), len(results) - 1, results)
+		for refusal in refusals:
+			self.assertIsInstance(refusal, frappe.ValidationError)
+			self.assertIn(words, str(refusal))
+
+
+class TestLastPlace(RaceTestCase):
+	def test_the_last_place_goes_to_one_and_the_other_waits(self):
+		session = self.make_session(capacity=1)
+		statuses = self.register_at_once(
+			*((session, person, {}) for person in self.make_people("Anna", "Ben"))
+		)
+		self.assertCountEqual(statuses, ["Confirmed", "Waitlisted"])
+
+	def test_the_last_before_care_place_goes_to_one_and_the_other_is_refused(self):
+		session = self.make_session(items=[{"item": "Before Care", "is_limited": 1, "quantity_needed": 1}])
+		care = {"items": [{"item": "Before Care", "my_quantity": 1}]}
+		results = self.register_at_once(
+			*((session, person, care) for person in self.make_people("Anna", "Ben"))
+		)
+		self.assert_one_refused(results, "Before Care")
+
+	def test_a_camper_is_registered_for_one_of_two_camp_weeks_on_the_same_days(self):
+		[anna] = self.make_people("Anna")
+		sessions = [self.make_session(), self.make_session()]
+		self.assert_one_refused(
+			self.register_at_once(*((session, anna, {}) for session in sessions)), "another camp week"
+		)
+
+
+class TestWaitlist(RaceTestCase):
+	def test_one_free_place_goes_to_one_camper(self):
+		"""Two runs of the job at once, and two promotions as after two cancellations."""
+		for is_job in (True, False):
+			with self.subTest(is_job=is_job):
+				session = self.make_session(capacity=1)
+				people = self.make_people("Anna", "Ben", "Carl")
+				first, *waiting = (make_registration(session, person) for person in people)
+				first.delete()
+				self.enqueue.reset_mock()
+				frappe.db.commit()
+
+				promote = refresh_waitlists if is_job else partial(promote_waitlist, session.name)
+				self.assertEqual(run_at_once(promote, promote), [None, None])
+				frappe.db.rollback()
+				statuses = [registration.reload().status for registration in waiting]
+				self.assertEqual(statuses, ["Confirmed", "Waitlisted"])
+				self.enqueue.assert_called_once()
+
+
+class TestOrders(RaceTestCase):
+	def make_family(self, *first_names: str) -> tuple[str, list]:
+		"""The login of a mother, and her children."""
+		user = make_user("Camp Family")
+		mother, children = make_person("Ruth", 40, user=user), self.make_people(*first_names)
+		roles = {mother.name: "Adult", **{child.name: "Child" for child in children}}
+		self.households.append(make_household("Testfamily", roles).name)
+		self.people.append(mother.name)
+		self.users.append(user)
+		return user, children
+
+	def order_at_once(self, *orders: tuple, is_strict: bool) -> list:
+		"""What each (user, order key, lines) gives when all are sent at once."""
+
+		def place(user: str, order_key: str, lines: list[dict]) -> dict:
+			frappe.set_user(user)
+			return place_order({"lines": lines}, order_key)
+
+		frappe.db.commit()
+		return run_at_once(*(partial(place, *order) for order in orders), is_strict=is_strict)
+
+	def run_in_each_mode(self, test: Callable):
+		for is_strict in (False, True) if frappe.db.sql("show variables like %s", STRICT) else (False,):
+			with self.subTest(is_strict=is_strict):
+				test(is_strict)
+
+	def test_three_taps_make_one_order(self):
+		def tap(is_strict: bool):
+			user, children = self.make_family("Anna", "Ben")
+			session, key = self.make_session(), frappe.generate_hash(length=32)
+			lines = [
+				{"attendee": child.name, "session": session.name, "selection": "Camper"} for child in children
+			]
+			self.enqueue.reset_mock()
+			first, *others = self.order_at_once(*[(user, key, lines)] * 3, is_strict=is_strict)
+
+			self.assertEqual(others, [first, first])
+			self.assertEqual([row["status"] for row in first["registrations"]], ["Confirmed", "Confirmed"])
+			self.assertEqual(frappe.db.count("Cmp Registration", {"event": session.name}), 2)
+			self.assertEqual(self.enqueue.call_count, 1)
+
+		self.run_in_each_mode(tap)
+
+	def test_orders_for_other_camp_weeks_do_not_stop_each_other(self):
+		def order(is_strict: bool):
+			"""Each family names the camp weeks in another order, and the first one has two places for four."""
+			dates = [add_days(nowdate(), days) for days in (30, 40, 50)]
+			sessions = [
+				self.make_session(start_date=date, end_date=date, capacity=capacity).name
+				for date, capacity in zip(dates, (2, 0, 0), strict=True)
+			]
+			orders = []
+			for number, first_name in enumerate(("Anna", "Ben", "Carl", "Dora")):
+				user, [child] = self.make_family(first_name)
+				names = sessions[number % 3 :] + sessions[: number % 3]
+				line = {"attendee": child.name, "selection": "Camper"}
+				lines = [{**line, "session": session} for session in names]
+				orders.append((user, frappe.generate_hash(length=32), lines))
+			results = self.order_at_once(*orders, is_strict=is_strict)
+
+			statuses = [
+				(row["session"] == sessions[0], row["status"])
+				for result in results
+				for row in (
+					result["registrations"]
+					if isinstance(result, dict)
+					else [{"session": None, "status": result}]
+				)
+			]
+			self.assertCountEqual(
+				statuses,
+				[(True, "Confirmed")] * 2 + [(True, "Waitlisted")] * 2 + [(False, "Confirmed")] * 8,
+			)
+
+		self.run_in_each_mode(order)

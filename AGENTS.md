@@ -13,6 +13,8 @@ Some of these arrive during the foundation work, so a path may not exist yet.
 | --- | --- |
 | `campit/cmp_camp/`, `cmp_health/`, `cmp_staff/`, `cmp_money/` | The four modules, one for each sidebar. |
 | `campit/cmp_camp/household.py`, `derived.py` | Who is in a household and who may change it. Age, grade and life stage. |
+| `campit/cmp_camp/seats.py`, `eligibility.py` | The places of a camp week and its waitlist. Who may register. |
+| `campit/orders.py` | Registering several campers for several camp weeks at once. |
 | `campit/roles.py`, `payment_mode.py`, `sealed.py` | Roles, the payment switch, the sealed doctypes. |
 | `campit/navigation.py` | The dock, sidebars and workspaces, and what Free mode hides. |
 | `campit/setup/` | The setup wizard, and sample data that removes itself fully. |
@@ -78,6 +80,20 @@ a change of the last one.
 
 Each module has one sidebar and one workspace, both of the same name. `navigation.py` shows a user the dock
 entry of a module only when the user can open its workspace, so give a new workspace its roles.
+
+## Places in a camp week
+
+Two families can want the last place at the same second. So a change that takes or frees a place calls
+`seats.lock_sessions` before it reads anything, and counts with `for_update=True`, because a plain read
+answers from before the wait. Locks go in one order: all orders, sessions by name, cabins, group reservations,
+the household, registrations.
+
+The web app, the office and groups register people through `orders.make_order`: every line or none, and one
+result for each order key, however often it is sent. A method that takes these locks for a family has
+`@orders.retry_when_busy`, because the database can stop a request to let another one finish.
+
+Only `approve`, `decline`, `cancel`, `reinstate` and `promote_waitlist` change the status of a registration.
+Each of them gives a freed place to the waitlist and queues the message to the family.
 
 ## The payment switch
 

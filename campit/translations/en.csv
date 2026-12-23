@@ -11,6 +11,7 @@ Cmp Organization,Organization
 Cmp Person,Person
 Cmp Question Set,Form
 Cmp Question,Question
+Cmp Registration,Registration
 Cmp Relation Type,Relation Type
 Cmp Session Discount,Session Discount
 Cmp Session Item,Session Extra
