@@ -21,7 +21,7 @@ from collections.abc import Iterable
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import cint, getdate, now_datetime
+from frappe.utils import cint, getdate, now_datetime, nowdate
 
 PENDING, CONFIRMED, WAITLISTED, CANCELLED = "Pending", "Confirmed", "Waitlisted", "Cancelled"
 GENDERS = ("Female", "Male")
@@ -239,3 +239,34 @@ def promote_waitlist(session: str) -> None:
 	for name in waiting:
 		if frappe.get_doc("Cmp Registration", name, for_update=True).promote(document, taken):
 			taken = get_taken([document], for_update=True)[session]
+
+
+def refresh_waitlists() -> None:
+	"""Every 5 minutes: end each payment hold that ran out, and give the free places to the waitlists.
+
+	Most places go to the next camper at once. This finds the ones that became free in another way: the office
+	raised a capacity or deleted a registration.
+	"""
+	held = [
+		["status", "=", PENDING],
+		# Frappe's "<" also finds an empty field, and that registration waits for the office.
+		["hold_expires_on", "is", "set"],
+		["hold_expires_on", "<", now_datetime()],
+	]
+	expired = frappe.get_all("Cmp Registration", filters=held, fields=["name", "event"], order_by="name")
+	coming = frappe.get_all("Cmp Session", filters={"start_date": (">=", nowdate())}, pluck="name")
+	waiting = {"status": WAITLISTED, "event": ("in", coming)}
+	waiting = frappe.get_all("Cmp Registration", filters=waiting, pluck="event", distinct=True)
+	for session in sorted({*waiting, *(row.event for row in expired)}):
+		try:
+			lock_session(session)
+			for name in [row.name for row in expired if row.event == session]:
+				frappe.get_doc("Cmp Registration", name, for_update=True).release_expired_hold()
+			promote_waitlist(session)
+			frappe.db.commit()
+		except (frappe.QueryDeadlockError, frappe.QueryTimeoutError):
+			# The next run does it.
+			frappe.db.rollback()
+		except Exception:
+			frappe.db.rollback()
+			frappe.log_error(f"CampIT waitlist of {session}")

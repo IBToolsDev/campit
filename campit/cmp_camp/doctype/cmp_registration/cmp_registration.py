@@ -16,7 +16,7 @@ from collections import Counter
 import frappe
 from frappe import N_, _
 from frappe.model.document import Document
-from frappe.utils import cint, cstr, escape_html, now_datetime
+from frappe.utils import cint, cstr, escape_html, get_datetime, now_datetime
 
 from campit.cmp_camp.eligibility import (
 	get_camper,
@@ -45,6 +45,7 @@ from campit.cmp_camp.seats import (
 
 CAMP_APP, DESK = "Camp App", "Desk"
 DECLINED = N_("Declined by the camp")
+HOLD_OVER = N_("The time to pay ran out")
 PASS_KEY_LENGTH = 20
 # Only code sets these. A save from the form puts the stored value back.
 PROTECTED_FIELDS = (
@@ -261,6 +262,12 @@ class CmpRegistration(Document):
 		self.save_by_code(status=status)
 		queue_change(self.name, "Promoted")
 		return True
+
+	def release_expired_hold(self):
+		"""Cancel when the time to pay is over, for `seats.refresh_waitlists`, which has locked the session."""
+		hold = self.hold_expires_on
+		if self.status == PENDING and hold and get_datetime(hold) < now_datetime():
+			self.release(HOLD_OVER, "Cancelled")
 
 	def refuse_unless_waiting_for_office(self):
 		if self.status != PENDING or self.hold_expires_on:

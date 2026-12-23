@@ -22,7 +22,7 @@ The **Type** starts as your camp's type, and it brings the selections that go wi
 
 **Capacity** is the most people who can register. 0 means no limit. You can also set places for girls and women, for boys and men, and for each selection. None of them can be more than the capacity, except a selection marked **Staff**.
 
-Under **Ages and Grades**, set the youngest and oldest age, or the lowest and highest grade.
+Under **Ages and Grades**, set the youngest and oldest age, or the lowest and highest grade. The age counts on the first day. [Registrations](registrations.md) says which grade counts, and what happens when a camp week is full.
 
 ## Publish it
 
