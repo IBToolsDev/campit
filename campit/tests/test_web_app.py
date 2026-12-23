@@ -3,6 +3,7 @@
 
 """The page of the web app at /camp: its addresses, who gets it, and what it holds."""
 
+import re
 from pathlib import Path
 
 import frappe
@@ -93,7 +94,7 @@ class TestWebApp(IntegrationTestCase):
 		with self.set_user("Administrator"):
 			self.assertTrue(get_boot()["campit"]["user"]["has_desk_access"])
 
-	def test_the_page_escapes_the_camp_and_leaves_out_the_head_html_of_the_site(self):
+	def test_the_page_escapes_the_camp_and_has_only_its_own_manifest(self):
 		"""Another app on the site puts its own manifest and worker in head_html."""
 		page = frappe.render_template(
 			PAGE.read_text(),
@@ -104,4 +105,5 @@ class TestWebApp(IntegrationTestCase):
 		)
 		self.assertIn("<title>Pine &lt;b&gt;Lake&lt;/b&gt;</title>", page)
 		self.assertNotIn("<b>", page)
-		self.assertNotIn("manifest", page)
+		self.assertEqual(re.findall('rel="manifest" href="(.+?)"', page), ["/campit_manifest.json"])
+		self.assertNotIn("another-app", page)
