@@ -65,6 +65,10 @@ cd frontend && yarn typecheck
 
 Its pages use the [small drawings](frontend/src/drawings/README.md).
 
+## Manuals
+
+The user manual is Markdown in `manual/`, and the Camp Manual workspaces in the desk are built from it. After you change it, run `python docs/build_manuals.py`, then migrate. One folder is one manual: its `README.md` names the `workspace` and the `desk_title`, and each other file is one feature with `title`, `emoji` and `sidebar_position`. Write for a camp volunteer. Link pages to each other with relative `.md` links, never a `/desk` or `/camp` path, and use the wiki's callouts (`:::note`, `:::tip`, `:::caution`, `:::danger`) and tables, not code blocks. `docs/screenshots.py` takes the pictures, on a site that holds only the sample data. Frappe Wiki syncs the same folder to the online manual (`ONLINE_MANUAL` in `campit/manual_sources.py`).
+
 ## The IBTools suite
 
 Churchit (church management) · EvangelizeIT (personal evangelism) · CampIT (camp management) · MissionsIT

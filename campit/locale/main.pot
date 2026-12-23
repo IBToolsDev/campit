@@ -1,0 +1,416 @@
+# Translations template for CampIT.
+# Copyright (C) 2026 IBTools
+# This file is distributed under the same license as the CampIT project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: CampIT VERSION\n"
+"Report-Msgid-Bugs-To: church@meichthys.com\n"
+"POT-Creation-Date: 2026-12-23 13:51-0504\n"
+"PO-Revision-Date: 2026-12-23 13:51-0504\n"
+"Last-Translator: church@meichthys.com\n"
+"Language-Team: church@meichthys.com\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "1. Set up an outgoing <b>Email Account</b>, as in Getting started, and check that an email reaches you (<b>Forgot Password?</b> on the sign-in page sends one to your own user). Without email, nobody can finish their first two-factor sign-in.<br>2. Open <b>System Settings</b>, go to the <b>Login</b> tab, tick <b>Enable Two Factor Auth</b>, and save. Keep <b>OTP App</b> as the method, so that people use an authenticator app on their phone.<br>3. On the same tab, untick <b>Login with email link</b> and save. That link signs a person in without a code.<br>4. Open <b>Role</b>, open <b>All</b>, untick <b>Two Factor Authentication</b>, and save. Frappe ticks it when you turn two-factor on, and then every family would need a code too.<br>5. Open <b>Role</b>, open <b>System Manager</b>, tick <b>Two Factor Authentication</b>, and save. The camp's desk roles have it ticked already."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"camp-manual-callout camp-manual-callout-caution\">A role profile removes other roles</span><br>When a user has a role profile, each save keeps only the roles of their profiles. A role that you ticked by hand, or that another app gave, is removed. To give a person one more role, give them one more profile that holds it."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"camp-manual-callout camp-manual-callout-caution\">Caution</span><br>Stay signed in while you test. Sign in as yourself in another browser and finish the code steps before you close your first window."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"camp-manual-callout camp-manual-callout-caution\">What is not there yet</span><br>CampIT cannot yet make a camp week, take a sign-up, place campers in cabins, check them in or take payments. Do not give families the address for sign-ups yet."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"camp-manual-callout camp-manual-callout-danger\">Health data</span><br>An AI app that a nurse, or anyone else with the Camp Health role, connects can see children's health data. Treat it like handing the health forms to the company that runs the app."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"camp-manual-callout camp-manual-callout-note\">Note</span><br>An app that uses an API key or a sign-in token never asks for a code. See Security and AI apps."
+msgstr ""
+
+#. Paragraph text in the Camp Manual: Health Workspace
+#: campit/cmp_health/workspace/camp_manual:_health/camp_manual:_health.json:3
+msgid "<span class=\"camp-manual-callout camp-manual-callout-note\">Note</span><br>Health forms and the health center are not in CampIT yet."
+msgstr ""
+
+#. Paragraph text in the Camp Manual: Money Workspace
+#: campit/cmp_money/workspace/camp_manual:_money/camp_manual:_money.json:3
+msgid "<span class=\"camp-manual-callout camp-manual-callout-note\">Note</span><br>Payments are not in CampIT yet. Camp is free unless you choose otherwise."
+msgstr ""
+
+#. Paragraph text in the Camp Manual: Staff Workspace
+#: campit/cmp_staff/workspace/camp_manual:_staff/camp_manual:_staff.json:3
+msgid "<span class=\"camp-manual-callout camp-manual-callout-note\">Note</span><br>Staff applications and checks are not in CampIT yet."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"camp-manual-callout camp-manual-callout-note\">Note</span><br>Two-factor is one setting for the whole site. It affects every app on the site, such as a church app that shares it."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"h1\">⛺Camp Manual</span>"
+msgstr ""
+
+#. Paragraph text in the Camp Manual: Money Workspace
+#: campit/cmp_money/workspace/camp_manual:_money/camp_manual:_money.json:3
+msgid "<span class=\"h1\">💵Money Manual</span>"
+msgstr ""
+
+#. Paragraph text in the Camp Manual: Staff Workspace
+#: campit/cmp_staff/workspace/camp_manual:_staff/camp_manual:_staff.json:3
+msgid "<span class=\"h1\">🙋Staff Manual</span>"
+msgstr ""
+
+#. Paragraph text in the Camp Manual: Health Workspace
+#: campit/cmp_health/workspace/camp_manual:_health/camp_manual:_health.json:3
+msgid "<span class=\"h1\">🩺Health Manual</span>"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"h2\">🔐Sign-in and two-factor</span>"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"h2\">🚀Getting started</span>"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"h2\">🛡️Security and AI apps</span>"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"h3\">Add your families</span>"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"h3\">Answer the setup questions</span>"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"h3\">Families and two-factor</span>"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"h3\">Give API keys only to people who need them</span>"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"h3\">Give your team their roles</span>"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"h3\">If something looks wrong</span>"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"h3\">Open a camp week</span>"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"h3\">Secure the sign-in</span>"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"h3\">Set up email</span>"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"h3\">The first sign-in with an authenticator app</span>"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"h3\">Turn it on in this order</span>"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"h3\">Turn off AI access unless the camp needs it</span>"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"h3\">Turn off automatic app registration</span>"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"h3\">Where to check</span>"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<table class=\"camp-manual-table\"><tr><th>Role profile</th><th>For</th></tr><tr><td>Camp Director</td><td>The director</td></tr><tr><td>Camp Office</td><td>The office and the registrar</td></tr><tr><td>Camp Treasurer</td><td>The treasurer</td></tr><tr><td>Camp Nurse</td><td>The nurse or health officer</td></tr><tr><td>Camp Counselor</td><td>Counselors and other staff</td></tr><tr><td>Camp Gate Volunteer</td><td>Gate staff and volunteers</td></tr><tr><td>Camp Family</td><td>Parents and guardians</td></tr></table>"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "A <b>Household</b> is one family and its address. A <b>Person</b> is each parent, child or staff member in it. A child can belong to two households, and the adults marked as guardians in both can look after the child."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "After the password, CampIT sends the person an email with a link to a square code (a QR code). They scan it with an authenticator app on their phone, and then type the six digits that the app shows. Later sign-ins ask only for the digits."
+msgstr ""
+
+#: frontend/src/pages/Forms.vue:7
+msgid "After you sign up a camper, the forms that the camp needs show here, such as the health form."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "An API key lets a program act as one user without their password, and without two-factor. Only a System Manager can make one: open the <b>User</b>, go to the <b>Settings</b> tab, and use <b>Generate Keys</b> under <b>API Access</b>. Give a key only to a person who needs one. To end it, make new keys for the same user, which stops the old ones, or disable the user."
+msgstr ""
+
+#. Name of a Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:14
+msgid "Camp Manual"
+msgstr ""
+
+#. Name of a Workspace
+#: campit/cmp_health/workspace/camp_manual:_health/camp_manual:_health.json:14
+msgid "Camp Manual: Health"
+msgstr ""
+
+#. Name of a Workspace
+#: campit/cmp_money/workspace/camp_manual:_money/camp_manual:_money.json:14
+msgid "Camp Manual: Money"
+msgstr ""
+
+#. Name of a Workspace
+#: campit/cmp_staff/workspace/camp_manual:_staff/camp_manual:_staff.json:14
+msgid "Camp Manual: Staff"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "Camp weeks are not in CampIT yet. This page will say how to add the first one when they are."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "CampIT holds facts about children. An AI app or another program that a person connects to your site acts with that person's own permissions: it can read what they can read, and change what they can change. CampIT adds no extra guard against it, so look after who may connect."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "CampIT sends email, and two-factor sign-in needs it. In the search bar, open <b>Email Account</b>, add your camp's account, tick <b>Enable Outgoing</b> and <b>Default Outgoing</b>, and save. Frappe tries to connect when you save, and says so if it cannot."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "Change the person's password, make new API keys or disable their user, and tell your camp director. A person with the System Manager role can also end an AI app's sign-in: open the <b>OAuth Bearer Token</b> list and delete that person's tokens."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "Families sign in with their email address and a password. They need no code while the role <b>All</b> is unticked and they have no role that has two-factor ticked. A person who forgot a password uses <b>Forgot Password?</b> on the sign-in page."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "Follow Sign-in and two-factor, in that order. Then read Security and AI apps."
+msgstr ""
+
+#: frontend/src/navigation.ts:10 frontend/src/pages/Forms.vue:2
+#: frontend/src/router.ts:57
+msgid "Forms"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "Frappe lets AI apps connect by default. A person with the System Manager role can open <b>System Settings</b>, go to the <b>AI Agents</b> tab, untick <b>Enable MCP</b> and save. MCP is how an AI app reads your site. Only people who use the office screens can connect through it."
+msgstr ""
+
+#: frontend/src/pages/NotFound.vue:8
+msgid "Go to Home"
+msgstr ""
+
+#: frontend/src/navigation.ts:8 frontend/src/router.ts:45
+msgid "Home"
+msgstr ""
+
+#: frontend/src/components/LoadState.vue:16
+#: frontend/src/layouts/PullToRefresh.vue:19
+msgid "Loading"
+msgstr ""
+
+#: frontend/src/pages/Register.vue:5
+msgid "No camp week is open for registration yet"
+msgstr ""
+
+#: frontend/src/pages/NotFound.vue:2 frontend/src/router.ts:62
+msgid "Not found"
+msgstr ""
+
+#: frontend/src/navigation.ts:16
+msgid "Office tools"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "Open <b>OAuth Settings</b> and untick <b>Enable Dynamic Client Registration</b>, unless an app must add itself to your site. Then an app can connect only after a person with the System Manager role adds it."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "Open each person's <b>User</b> and choose a role profile on the <b>Roles &amp; Permissions</b> tab."
+msgstr ""
+
+#: frontend/src/layouts/AppSidebar.vue:2
+msgid "Pages"
+msgstr ""
+
+#: frontend/src/components/LoadState.vue:10
+msgid "Please try again. If it still does not load, check your internet connection."
+msgstr ""
+
+#: frontend/src/navigation.ts:9 frontend/src/pages/Register.vue:2
+#: frontend/src/router.ts:51
+msgid "Register"
+msgstr ""
+
+#: frontend/src/pages/Home.vue:17
+msgid "See which weeks are open"
+msgstr ""
+
+#: frontend/src/navigation.ts:21
+msgid "Sign out"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "Start with Getting started."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "The <b>Security</b> card on <b>Camp Setup</b> shows the state of each of these settings, and of the email account and two-factor. It changes nothing for you. Each setting affects every app on the site."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "The Camp part is for setting up CampIT and for looking after families and camp weeks. Directors and office staff use it."
+msgstr ""
+
+#. Paragraph text in the Camp Manual: Health Workspace
+#: campit/cmp_health/workspace/camp_manual:_health/camp_manual:_health.json:3
+msgid "The Health part will cover health forms, medications, the daily medication round and visits to the nurse. Only the nurse or health officer (the Camp Health role) will see these records. The director and the office will see only the short warnings that keep a child safe, such as an allergy."
+msgstr ""
+
+#. Paragraph text in the Camp Manual: Money Workspace
+#: campit/cmp_money/workspace/camp_manual:_money/camp_manual:_money.json:3
+msgid "The Money part is for camps that take payments. A free camp does not need it. It will cover payments, refunds, aid and statements, for the treasurer (the Camp Finance role) and the office."
+msgstr ""
+
+#. Paragraph text in the Camp Manual: Staff Workspace
+#: campit/cmp_staff/workspace/camp_manual:_staff/camp_manual:_staff.json:3
+msgid "The Staff part will cover applications, references, background checks and assignments for counselors and other staff. The director and the office (the Camp Manager role) will look after them."
+msgstr ""
+
+#: frontend/src/pages/NotFound.vue:6
+msgid "The address may have a mistake in it, or the page has moved."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "The director and the office (the Camp Manager role) change the camp's settings, people and households. The treasurer, the nurse and the safeguarding lead each have their own jobs, and other parts of CampIT are only for them."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "The setup wizard of a new site asks for the camp's name, the camp type and whether families pay. \"No, camp is free\" is chosen for you. If your site was set up before you added CampIT, open <b>Camp Setup</b> and answer the same questions there."
+msgstr ""
+
+#: frontend/src/router.ts:94
+msgid "There is no internet connection"
+msgstr ""
+
+#: frontend/src/navigation.ts:35
+msgid "There is no internet connection. You are still signed in."
+msgstr ""
+
+#: frontend/src/pages/Forms.vue:5
+msgid "There is nothing to fill in yet"
+msgstr ""
+
+#: frontend/src/components/LoadState.vue:9
+msgid "This page did not load"
+msgstr ""
+
+#: frontend/src/pages/NotFound.vue:5
+msgid "This page is not here"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "This page lists what to do, in order, before your camp uses CampIT. It needs someone with the System Manager role, the person who looks after your website or server, for the first two steps."
+msgstr ""
+
+#: frontend/src/components/LoadState.vue:12
+msgid "Try again"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "Two-factor sign-in asks for a code after the password, so a stolen password is not enough to open your camp's records. The staff who use the office screens (director, office, treasurer, nurse and safeguarding lead) should use it. A person with the System Manager role does these steps."
+msgstr ""
+
+#: frontend/src/pages/Home.vue:2
+#, python-brace-format
+msgid "Welcome, {0}"
+msgstr ""
+
+#: frontend/src/pages/Register.vue:6
+msgid "When the camp opens a week, you can sign up your campers here."
+msgstr ""
+
+#: frontend/src/pages/Home.vue:5
+msgid "Who is going to camp?"
+msgstr ""
+
+#: frontend/src/navigation.ts:34
+msgid "You are still signed in. Load this page again, and then sign out."
+msgstr ""
+
+#: frontend/src/pages/Home.vue:7
+msgid "You have not signed up a camper yet. After you do, their week of camp shows here."
+msgstr ""
+
+#: frontend/src/layouts/AppHeader.vue:12
+msgid "Your menu"
+msgstr ""
+

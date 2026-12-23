@@ -11,6 +11,8 @@ app_license = "MIT-0"
 # Payments is the one app that CampIT needs. Never add churchit or another IBTools app here.
 required_apps = ["frappe/payments"]
 
+app_include_css = ["/assets/campit/css/desk.css"]
+
 # The web app (frontend/) at /camp and every path under it.
 website_route_rules = [
 	{"from_route": "/camp", "to_route": "camp_app"},
