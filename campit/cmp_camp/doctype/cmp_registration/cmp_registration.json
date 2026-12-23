@@ -1,0 +1,553 @@
+{
+ "actions": [],
+ "autoname": "CREG-.######",
+ "creation": "2026-12-23 14:55:55.834056",
+ "description": "One camper or staff member in one camp week, with their status, answers and extras.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "event",
+  "attendee",
+  "selection",
+  "column_break_top",
+  "status",
+  "hold_expires_on",
+  "approved_by",
+  "cancel_reason",
+  "cancelled_on",
+  "family_section",
+  "household",
+  "person",
+  "column_break_family",
+  "registrant_name",
+  "email",
+  "phone",
+  "camp_section",
+  "roommate_request",
+  "column_break_camp",
+  "organization",
+  "bed_label",
+  "notes_section",
+  "notes",
+  "items_section",
+  "items",
+  "answers_section",
+  "answers",
+  "override_section",
+  "override_reason",
+  "column_break_override",
+  "overridden_by",
+  "money_section",
+  "discount_code",
+  "discount",
+  "adjustment",
+  "adjustment_reason",
+  "amount_due",
+  "amount_paid",
+  "payment_status",
+  "column_break_money",
+  "sponsor",
+  "sponsor_amount",
+  "aid_requested",
+  "aid_amount_requested",
+  "aid_reason",
+  "aid_amount",
+  "history_section",
+  "source",
+  "order_key",
+  "pass_key",
+  "column_break_history",
+  "attendee_name",
+  "title",
+  "forms_status",
+  "missing_items",
+  "swim_level",
+  "swim_tested_on"
+ ],
+ "fields": [
+  {
+   "fieldname": "event",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Session",
+   "options": "Cmp Session",
+   "read_only_depends_on": "eval:!doc.__islocal",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "description": "Who comes to camp. A counselor or a volunteer is registered here too.",
+   "fieldname": "attendee",
+   "fieldtype": "Link",
+   "label": "Camper",
+   "options": "Cmp Person",
+   "read_only_depends_on": "eval:!doc.__islocal",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "description": "One of the selections of the camp week, such as Camper or Counselor.",
+   "fieldname": "selection",
+   "fieldtype": "Autocomplete",
+   "in_list_view": 1,
+   "label": "Selection"
+  },
+  {
+   "fieldname": "column_break_top",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Pending",
+   "depends_on": "eval:!doc.__islocal",
+   "description": "Pending waits for the office. Waitlisted gets the next free place.",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "no_copy": 1,
+   "options": "Pending\nConfirmed\nWaitlisted\nCancelled",
+   "read_only": 1
+  },
+  {
+   "depends_on": "hold_expires_on",
+   "fieldname": "hold_expires_on",
+   "fieldtype": "Datetime",
+   "label": "Place Held Until",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "depends_on": "approved_by",
+   "fieldname": "approved_by",
+   "fieldtype": "Link",
+   "label": "Approved By",
+   "no_copy": 1,
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.status === \"Cancelled\"",
+   "fieldname": "cancel_reason",
+   "fieldtype": "Small Text",
+   "label": "Cancelled Because",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.status === \"Cancelled\"",
+   "fieldname": "cancelled_on",
+   "fieldtype": "Datetime",
+   "label": "Cancelled On",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "family_section",
+   "fieldtype": "Section Break",
+   "label": "Family"
+  },
+  {
+   "description": "The household that made this registration. A child can be in two.",
+   "fetch_from": "attendee.family",
+   "fetch_if_empty": 1,
+   "fieldname": "household",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Household",
+   "options": "Cmp Household",
+   "search_index": 1
+  },
+  {
+   "description": "The parent or guardian, or the camper when they registered themselves.",
+   "fetch_from": "household.primary_contact",
+   "fetch_if_empty": 1,
+   "fieldname": "person",
+   "fieldtype": "Link",
+   "label": "Registered By",
+   "options": "Cmp Person",
+   "search_index": 1
+  },
+  {
+   "fieldname": "column_break_family",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "registrant_name",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Name",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "email",
+   "fieldtype": "Data",
+   "label": "Email",
+   "no_copy": 1,
+   "options": "Email",
+   "read_only": 1
+  },
+  {
+   "fieldname": "phone",
+   "fieldtype": "Data",
+   "label": "Phone",
+   "no_copy": 1,
+   "options": "Phone",
+   "read_only": 1
+  },
+  {
+   "fieldname": "camp_section",
+   "fieldtype": "Section Break",
+   "label": "At Camp"
+  },
+  {
+   "description": "Friends, as the family typed them.",
+   "fieldname": "roommate_request",
+   "fieldtype": "Small Text",
+   "label": "Would Like to Stay With"
+  },
+  {
+   "fieldname": "column_break_camp",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "The church, school or group that the camper comes with.",
+   "fieldname": "organization",
+   "fieldtype": "Link",
+   "label": "Church or Group",
+   "options": "Cmp Organization"
+  },
+  {
+   "fieldname": "bed_label",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Bed"
+  },
+  {
+   "fieldname": "notes_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "description": "Families never see them.",
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Notes"
+  },
+  {
+   "collapsible": 1,
+   "collapsible_depends_on": "eval:(doc.items || []).length",
+   "fieldname": "items_section",
+   "fieldtype": "Section Break",
+   "label": "Extras"
+  },
+  {
+   "description": "Extras of the camp week, such as before care or a shirt.",
+   "fieldname": "items",
+   "fieldtype": "Table",
+   "label": "Extras",
+   "options": "Cmp Session Item"
+  },
+  {
+   "collapsible": 1,
+   "collapsible_depends_on": "eval:(doc.answers || []).length",
+   "depends_on": "eval:(doc.answers || []).length",
+   "fieldname": "answers_section",
+   "fieldtype": "Section Break",
+   "label": "Answers"
+  },
+  {
+   "fieldname": "answers",
+   "fieldtype": "Table",
+   "label": "Answers",
+   "options": "Cmp Answer",
+   "read_only": 1
+  },
+  {
+   "collapsible": 1,
+   "collapsible_depends_on": "override_reason",
+   "fieldname": "override_section",
+   "fieldtype": "Section Break",
+   "label": "Exception"
+  },
+  {
+   "description": "Type why, to register someone although the camp week is full or closed, or although they do not fit its ages.",
+   "fieldname": "override_reason",
+   "fieldtype": "Small Text",
+   "label": "Reason for an Exception"
+  },
+  {
+   "fieldname": "column_break_override",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "overridden_by",
+   "fieldname": "overridden_by",
+   "fieldtype": "Link",
+   "label": "Exception Made By",
+   "no_copy": 1,
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "collapsible": 1,
+   "depends_on": "eval:frappe.boot.campit_paid",
+   "fieldname": "money_section",
+   "fieldtype": "Section Break",
+   "label": "Money"
+  },
+  {
+   "depends_on": "eval:frappe.boot.campit_paid",
+   "fieldname": "discount_code",
+   "fieldtype": "Data",
+   "label": "Discount Code"
+  },
+  {
+   "depends_on": "eval:frappe.boot.campit_paid",
+   "fieldname": "discount",
+   "fieldtype": "Currency",
+   "label": "Discount",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:frappe.boot.campit_paid",
+   "description": "What Camp Finance added to the price, or took off it.",
+   "fieldname": "adjustment",
+   "fieldtype": "Currency",
+   "label": "Adjustment",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:frappe.boot.campit_paid",
+   "fieldname": "adjustment_reason",
+   "fieldtype": "Small Text",
+   "label": "Reason for the Adjustment",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:frappe.boot.campit_paid",
+   "fieldname": "amount_due",
+   "fieldtype": "Currency",
+   "label": "Amount Due",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:frappe.boot.campit_paid",
+   "fieldname": "amount_paid",
+   "fieldtype": "Currency",
+   "label": "Amount Paid",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:frappe.boot.campit_paid",
+   "fieldname": "payment_status",
+   "fieldtype": "Select",
+   "label": "Payment",
+   "no_copy": 1,
+   "options": "\nUnpaid\nPaid\nRefund Due\nRefunded",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_money",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "eval:frappe.boot.campit_paid",
+   "fieldname": "sponsor",
+   "fieldtype": "Link",
+   "label": "Sponsor",
+   "no_copy": 1,
+   "options": "Cmp Organization",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:frappe.boot.campit_paid",
+   "fieldname": "sponsor_amount",
+   "fieldtype": "Currency",
+   "label": "Sponsor Pays",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:frappe.boot.campit_paid",
+   "fieldname": "aid_requested",
+   "fieldtype": "Check",
+   "label": "Asked for Help With the Cost",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:frappe.boot.campit_paid",
+   "fieldname": "aid_amount_requested",
+   "fieldtype": "Currency",
+   "label": "Help Asked For",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:frappe.boot.campit_paid",
+   "fieldname": "aid_reason",
+   "fieldtype": "Small Text",
+   "label": "Reason for Asking",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:frappe.boot.campit_paid",
+   "fieldname": "aid_amount",
+   "fieldtype": "Currency",
+   "label": "Help Given",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "history_section",
+   "fieldtype": "Section Break",
+   "label": "More"
+  },
+  {
+   "default": "Desk",
+   "description": "Camp App: a family registered in the web app. Desk: the office did.",
+   "fieldname": "source",
+   "fieldtype": "Select",
+   "label": "Came From",
+   "no_copy": 1,
+   "options": "Camp App\nDesk",
+   "read_only": 1
+  },
+  {
+   "fieldname": "order_key",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Order",
+   "no_copy": 1,
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "description": "What the QR code of the family pass holds.",
+   "fieldname": "pass_key",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Pass Key",
+   "no_copy": 1,
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "column_break_history",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "attendee_name",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Camper's Name",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "in_global_search": 1,
+   "label": "Title",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "forms_status",
+   "fieldtype": "Select",
+   "hidden": 1,
+   "label": "Forms",
+   "no_copy": 1,
+   "options": "\nMissing\nComplete",
+   "read_only": 1
+  },
+  {
+   "fieldname": "missing_items",
+   "fieldtype": "Small Text",
+   "hidden": 1,
+   "label": "Missing Items",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "swim_level",
+   "fieldtype": "Select",
+   "hidden": 1,
+   "label": "Swim Level",
+   "no_copy": 1,
+   "options": "\nNon-Swimmer\nBeginner\nSwimmer",
+   "read_only": 1
+  },
+  {
+   "fieldname": "swim_tested_on",
+   "fieldtype": "Date",
+   "hidden": 1,
+   "label": "Swim Test On",
+   "no_copy": 1,
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-23 14:55:55.834056",
+ "modified_by": "Administrator",
+ "module": "Cmp Camp",
+ "name": "Cmp Registration",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Camp Manager",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Camp Finance"
+  },
+  {
+   "read": 1,
+   "role": "Camp Health"
+  }
+ ],
+ "row_format": "Dynamic",
+ "search_fields": "attendee_name, registrant_name, email",
+ "show_title_field_in_link": 1,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [
+  {
+   "color": "Orange",
+   "title": "Pending"
+  },
+  {
+   "color": "Green",
+   "title": "Confirmed"
+  },
+  {
+   "color": "Blue",
+   "title": "Waitlisted"
+  },
+  {
+   "color": "Gray",
+   "title": "Cancelled"
+  }
+ ],
+ "title_field": "title",
+ "track_changes": 1
+}
