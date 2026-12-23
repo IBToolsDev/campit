@@ -41,6 +41,10 @@ Choose **Calendar** at the top of the list to see the camp weeks on a calendar. 
 
 Open a camp week, choose **Duplicate** in the menu, and set the new title and dates. The copy has the same selections, extras, discounts and schedule. It is not published.
 
+## Churches, schools and groups
+
+In the search bar, open **Organization** to keep a church, school, agency, rental group or sponsor, with its contact person, phone and address.
+
 ## Bring in a list from a spreadsheet
 
 You need the Camp Office or the Camp Director role profile. Type the address of your camp's site, then one of these after it. Your browser saves the file. Open it in your spreadsheet program, replace the example rows with your own, and save it as CSV.
@@ -48,5 +52,6 @@ You need the Camp Office or the Camp Director role profile. Type the address of 
 | File | Add to your site's address |
 | --- | --- |
 | Camp weeks | `/assets/campit/templates/camp-sessions.csv` |
+| Organizations | `/assets/campit/templates/camp-organizations.csv` |
 
-In the search bar, open **Data Import** and add one. Choose **Session** as the **Document Type** and **Insert New Records** as the **Import Type**, and save. Upload your file and start the import. Each camp week that you bring in gets the selections of its type, and none is published.
+In the search bar, open **Data Import** and add one. Choose **Session** or **Organization** as the **Document Type** and **Insert New Records** as the **Import Type**, and save. Upload your file and start the import. Each camp week that you bring in gets the selections of its type, and none is published.

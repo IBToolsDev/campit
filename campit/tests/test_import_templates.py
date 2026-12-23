@@ -9,7 +9,7 @@ import frappe
 from frappe.core.doctype.data_import.importer import ImportFile
 from frappe.tests import IntegrationTestCase
 
-TEMPLATES = {"Cmp Session": "camp-sessions.csv"}
+TEMPLATES = {"Cmp Session": "camp-sessions.csv", "Cmp Organization": "camp-organizations.csv"}
 
 
 def read_template(doctype: str) -> ImportFile:
