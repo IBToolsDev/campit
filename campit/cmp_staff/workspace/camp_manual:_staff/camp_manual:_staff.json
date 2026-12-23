@@ -1,0 +1,38 @@
+{
+ "charts": [],
+ "content": "[{\"id\": \"ljeQI7o-eI\", \"type\": \"paragraph\", \"data\": {\"text\": \"<span class=\\\"h1\\\">\\ud83d\\ude4bStaff Manual</span>\", \"col\": 12}}, {\"id\": \"7iw_Tr89v5\", \"type\": \"paragraph\", \"data\": {\"text\": \"The Staff part will cover applications, references, background checks and assignments for counselors and other staff. The director and the office (the Camp Manager role) will look after them.\", \"col\": 12}}, {\"id\": \"v6AY-levlO\", \"type\": \"paragraph\", \"data\": {\"text\": \"<span class=\\\"camp-manual-callout camp-manual-callout-note\\\">Note</span><br>Staff applications and checks are not in CampIT yet.\", \"col\": 12}}]",
+ "creation": "2026-12-23 12:00:00.000000",
+ "custom_blocks": [],
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "for_user": "",
+ "hide_custom": 0,
+ "icon": "help",
+ "idx": 0,
+ "indicator_color": "green",
+ "is_hidden": 0,
+ "label": "Camp Manual: Staff",
+ "links": [],
+ "modified": "2026-12-23 13:50:03.145328",
+ "modified_by": "Administrator",
+ "module": "Cmp Staff",
+ "name": "Camp Manual: Staff",
+ "number_cards": [],
+ "owner": "Administrator",
+ "parent_page": "",
+ "public": 1,
+ "quick_lists": [],
+ "roles": [
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "Camp Manager"
+  }
+ ],
+ "sequence_id": 92.0,
+ "shortcuts": [],
+ "standard": 1,
+ "title": "Camp Manual: Staff",
+ "type": "Workspace"
+}

@@ -11,6 +11,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  manual:
+    name: Manual is built
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      # Fails when a manual/ change was pushed without the workspaces built from it.
+      - run: python3 docs/build_manuals.py --check
+
   tests:
     runs-on: ubuntu-latest
     strategy:

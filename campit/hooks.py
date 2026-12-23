@@ -21,6 +21,8 @@ fixtures = [
 	{"dt": "Role Profile", "filters": [["name", "like", "Camp %"]]},
 ]
 
+app_include_css = ["/assets/campit/css/desk.css"]
+
 # The web app (frontend/) at /camp and every path under it.
 website_route_rules = [
 	{"from_route": "/camp", "to_route": "camp_app"},

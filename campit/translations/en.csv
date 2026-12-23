@@ -1,5 +1,9 @@
-Cmp Household,Household
+Cmp Camp,Camp
+Cmp Health,Health
 Cmp Household Member,Household Member
+Cmp Household,Household
+Cmp Money,Money
 Cmp Person,Person
 Cmp Relation Type,Relation Type
 Cmp Settings,Camp Settings
+Cmp Staff,Staff

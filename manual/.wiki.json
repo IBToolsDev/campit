@@ -1,0 +1,33 @@
+{
+	"sidebar": [
+		"README.md",
+		{
+			"label": "Camp",
+			"slug": "camp",
+			"autogenerate": {
+				"directory": "camp"
+			}
+		},
+		{
+			"label": "Health",
+			"slug": "health",
+			"autogenerate": {
+				"directory": "health"
+			}
+		},
+		{
+			"label": "Staff",
+			"slug": "staff",
+			"autogenerate": {
+				"directory": "staff"
+			}
+		},
+		{
+			"label": "Money",
+			"slug": "money",
+			"autogenerate": {
+				"directory": "money"
+			}
+		}
+	]
+}
