@@ -1,0 +1,29 @@
+{
+ "allow_roles": [
+  {
+   "role": "Camp Manager"
+  }
+ ],
+ "creation": "2026-12-23 14:02:16.732916",
+ "docstatus": 0,
+ "doctype": "Module Onboarding",
+ "idx": 0,
+ "is_complete": 0,
+ "modified": "2026-12-23 14:02:16.732916",
+ "modified_by": "Administrator",
+ "module": "Cmp Camp",
+ "name": "Camp Get Your Camp Ready",
+ "owner": "Administrator",
+ "steps": [
+  {
+   "step": "Camp Test Email"
+  },
+  {
+   "step": "Camp Settings"
+  },
+  {
+   "step": "Camp First Household"
+  }
+ ],
+ "title": "Get your camp ready"
+}

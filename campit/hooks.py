@@ -11,17 +11,37 @@ app_license = "MIT-0"
 # Payments is the one app that CampIT needs. Never add churchit or another IBTools app here.
 required_apps = ["frappe/payments"]
 
+app_include_css = ["/assets/campit/css/desk.css"]
+
 after_install = [
 	"campit.cmp_camp.doctype.cmp_settings.cmp_settings.save_defaults",
 	"campit.cmp_camp.doctype.cmp_relation_type.cmp_relation_type.insert_starter_list",
+	"campit.navigation.apply_payment_mode",
 ]
+after_migrate = ["campit.navigation.apply_payment_mode"]
+
+# The CampIT tile on the Apps screen. It opens the first entry of the dock that the user can open.
+add_to_apps_screen = [
+	{
+		"name": "campit",
+		"logo": "/assets/campit/images/campit-logo.svg",
+		"title": app_title,
+		"route": "/desk",
+		"has_permission": "campit.navigation.has_app_permission",
+	}
+]
+
+extend_bootinfo = ["campit.navigation.extend_bootinfo"]
+# on_change, not on_update: Frappe drops the cached settings between the two.
+doc_events = {"Cmp Settings": {"on_change": "campit.navigation.apply_payment_mode"}}
+
+setup_wizard_requires = "/assets/campit/js/setup_wizard.js"
+setup_wizard_complete = "campit.setup.wizard.setup_wizard_complete"
 
 fixtures = [
 	{"dt": "Role", "filters": [["name", "like", "Camp %"]]},
 	{"dt": "Role Profile", "filters": [["name", "like", "Camp %"]]},
 ]
-
-app_include_css = ["/assets/campit/css/desk.css"]
 
 # The web app (frontend/) at /camp and every path under it.
 website_route_rules = [

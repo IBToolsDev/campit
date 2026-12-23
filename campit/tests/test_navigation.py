@@ -1,0 +1,100 @@
+# This source code is freely given for the sake of the gospel (Matthew 10:8)
+# and is licensed under MIT No Attribution (MIT-0).
+
+"""What each role finds on the Apps screen, the dock and the workspaces, in Free and when families pay."""
+
+import frappe
+from frappe.desk.desktop import get_workspaces
+from frappe.tests import IntegrationTestCase
+
+from campit.navigation import apply_payment_mode, extend_bootinfo, has_app_permission
+
+# The users of the test, with their roles.
+USERS = {
+	"campit-nav-manager@example.com": ["Camp Manager"],
+	"campit-nav-nurse@example.com": ["Camp Health"],
+	"campit-nav-treasurer@example.com": ["Camp Finance"],
+	"campit-nav-office@example.com": ["Desk User"],
+	"campit-nav-family@example.com": ["Camp User"],
+}
+MANAGER, NURSE, TREASURER, OFFICE, FAMILY = USERS
+MONEY = {"Camp Money", "Camp Manual: Money"}
+
+
+def set_payment_mode(mode: str) -> None:
+	settings = frappe.get_doc("Cmp Settings")
+	settings.payment_mode = mode
+	settings.save()
+
+
+def forget_workspaces() -> None:
+	"""The desk reads the workspaces once in a request."""
+	frappe.local.request_cache.clear()
+
+
+class TestNavigation(IntegrationTestCase):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		for email, roles in USERS.items():
+			user = {"doctype": "User", "email": email, "first_name": "Test", "send_welcome_email": 0}
+			if not frappe.db.exists("User", email):
+				frappe.get_doc(user).insert().add_roles(*roles)
+
+	def setUp(self):
+		super().setUp()
+		self.addCleanup(set_payment_mode, frappe.get_doc("Cmp Settings").payment_mode or "Free")
+		set_payment_mode("Free")
+
+	def get_boot(self, user: str) -> frappe._dict:
+		rows = [{"link_to": row.link_to, "hidden": 0} for row in frappe.get_doc("Dock", "campit").items]
+		bootinfo = frappe._dict(dock={"campit": rows})
+		with self.set_user(user):
+			forget_workspaces()
+			extend_bootinfo(bootinfo)
+		return bootinfo
+
+	def get_rail(self, user: str) -> list[str]:
+		return [row["link_to"] for row in self.get_boot(user).dock["campit"] if not row["hidden"]]
+
+	def get_workspace_names(self, user: str) -> set[str]:
+		with self.set_user(user):
+			forget_workspaces()
+			return {page.name for page in get_workspaces()["pages"]}
+
+	def has_tile(self, user: str) -> bool:
+		with self.set_user(user):
+			return has_app_permission()
+
+	def test_the_tile_is_for_the_desk_roles(self):
+		self.assertEqual(
+			[self.has_tile(user) for user in (MANAGER, NURSE, OFFICE, FAMILY, "Administrator")],
+			[True, True, False, False, True],
+		)
+
+	def test_each_role_finds_its_modules(self):
+		self.assertEqual(self.get_rail(MANAGER), ["Camp", "Camp Staff"])
+		self.assertEqual(self.get_rail(NURSE), ["Camp Health"])
+		self.assertEqual(self.get_rail(OFFICE), [])
+
+	def test_free_camp_shows_no_money(self):
+		self.assertFalse(self.get_boot(MANAGER).campit_paid)
+		self.assertEqual(self.get_workspace_names(MANAGER) & MONEY, set())
+		self.assertNotIn("Camp Money", self.get_rail("Administrator"))
+		self.assertFalse(self.has_tile(TREASURER))
+
+	def test_saving_a_paid_mode_shows_money_and_free_hides_it_again(self):
+		set_payment_mode("Pay at Camp")
+		self.assertTrue(self.get_boot(MANAGER).campit_paid)
+		self.assertEqual(self.get_workspace_names(MANAGER) & MONEY, MONEY)
+		self.assertEqual(self.get_rail(MANAGER), ["Camp", "Camp Staff", "Camp Money"])
+		self.assertTrue(self.has_tile(TREASURER))
+		self.assertEqual(self.get_rail(TREASURER), ["Camp Money"])
+
+		set_payment_mode("Free")
+		self.assertEqual(self.get_workspace_names(MANAGER) & MONEY, set())
+
+	def test_migrate_hides_money_again(self):
+		frappe.db.set_value("Workspace", "Camp Money", "is_hidden", 0)
+		apply_payment_mode()
+		self.assertTrue(frappe.db.get_value("Workspace", "Camp Money", "is_hidden"))

@@ -71,7 +71,9 @@ class TestWebApp(IntegrationTestCase):
 
 	def test_the_boot_tells_which_parts_of_the_app_are_on(self):
 		grant_camp_access(PARENT, "Camp Family")
-		with self.change_settings("Cmp Settings", payment_mode="Pay at Camp", enable_decisions=0):
+		# Every setting here, because the site may be set up as a camp type with other switches.
+		own = {"payment_mode": "Pay at Camp", "enable_health_center": 1, "enable_decisions": 0}
+		with self.change_settings("Cmp Settings", own):
 			with self.set_user(PARENT):
 				boot = get_boot()["campit"]
 		self.assertEqual(boot["payment_mode"], "Pay at Camp")
