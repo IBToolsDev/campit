@@ -33,7 +33,10 @@
   "camp_section",
   "shirt_size",
   "column_break_4",
-  "photo_permission"
+  "photo_permission",
+  "import_household",
+  "import_household_role",
+  "import_second_household"
  ],
  "fields": [
   {
@@ -207,6 +210,30 @@
    "fieldtype": "Select",
    "label": "Photos of This Person",
    "options": "\nAllowed\nNot Allowed"
+  },
+  {
+   "description": "For a file of people that you import: the name of the household that this person is in. Import the households first.",
+   "fieldname": "import_household",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "is_virtual": 1,
+   "label": "Household Name"
+  },
+  {
+   "description": "For a file of people that you import: Adult, Other Adult or Child in that household.",
+   "fieldname": "import_household_role",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "is_virtual": 1,
+   "label": "Household Role"
+  },
+  {
+   "description": "For a file of people that you import: the other household of a child who lives in two.",
+   "fieldname": "import_second_household",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "is_virtual": 1,
+   "label": "Second Household Name"
   }
  ],
  "image_field": "photo",
@@ -221,7 +248,7 @@
    "table_fieldname": "members"
   }
  ],
- "modified": "2026-12-23 14:08:27.645404",
+ "modified": "2026-12-23 14:21:50.000000",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Person",
@@ -231,6 +258,7 @@
   {
    "create": 1,
    "export": 1,
+   "import": 1,
    "print": 1,
    "read": 1,
    "report": 1,

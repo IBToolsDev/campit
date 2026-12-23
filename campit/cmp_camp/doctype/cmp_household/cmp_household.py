@@ -6,6 +6,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cint, escape_html
 
+from campit.cmp_camp.data_import import refuse_second_household
 from campit.cmp_camp.derived import ADULT, CHILD
 from campit.cmp_camp.household import get_default_role, sync_people
 from campit.photos import refuse_public_photo
@@ -14,6 +15,8 @@ from campit.photos import refuse_public_photo
 class CmpHousehold(Document):
 	def validate(self):
 		refuse_public_photo(self)
+		if frappe.flags.in_import:
+			refuse_second_household(self)
 		self.refuse_repeated_people()
 		for row in self.members:
 			if not row.household_role:

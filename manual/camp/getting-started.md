@@ -43,6 +43,8 @@ When a user has a role profile, each save keeps only the roles of their profiles
 
 A **Household** is one family and its address. A **Person** is each parent, child or staff member in it. A child can belong to two households, and the adults marked as guardians in both can look after the child.
 
+If you have them in a spreadsheet, follow [Import families from a spreadsheet](import-families.md).
+
 ## Open a camp week
 
 Camp weeks are not in CampIT yet. This page will say how to add the first one when they are.

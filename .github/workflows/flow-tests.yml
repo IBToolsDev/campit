@@ -1,0 +1,90 @@
+name: Flow tests
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flow-campit-${{ github.event.number }}
+  cancel-in-progress: true
+
+jobs:
+  flow-tests:
+    name: 'Flow tests on Frappe 16'
+    runs-on: ubuntu-latest
+
+    services:
+      redis-cache:
+        image: redis:alpine
+        ports:
+          - 13000:6379
+      redis-queue:
+        image: redis:alpine
+        ports:
+          - 11000:6379
+      mariadb:
+        image: mariadb:11.8
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: --health-cmd="mariadb-admin ping" --health-interval=5s --health-timeout=2s --health-retries=3
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          check-latest: true
+
+      - name: Install MariaDB client
+        run: |
+          sudo apt update
+          sudo apt-get install mariadb-client
+
+      - name: Make a bench with a test site
+        run: |
+          pip install frappe-bench
+          bench init --frappe-branch version-16 --skip-redis-config-generation --skip-assets --python "$(which python)" ~/frappe-bench
+          cd ~/frappe-bench
+          bench get-app payments --branch version-16 --skip-assets
+          bench get-app campit $GITHUB_WORKSPACE --skip-assets
+          bench setup requirements --dev
+          bench new-site --db-root-password root --admin-password admin test_site
+          bench --site test_site install-app campit
+          bench --site test_site set-config allow_tests true
+          bench --site test_site execute frappe.utils.install.complete_setup_wizard
+        env:
+          CI: 'Yes'
+
+      - name: Build assets and /camp
+        working-directory: /home/runner/frappe-bench
+        run: bench build
+        env:
+          CI: 'Yes'
+
+      - name: Install the browser
+        run: |
+          pip install -r flow_tests/requirements.txt
+          playwright install --with-deps chromium
+
+      - name: Run the flow tests
+        working-directory: /home/runner/frappe-bench
+        run: |
+          bench --site test_site serve --port 8000 --noreload > serve.log 2>&1 &
+          timeout 60 sh -c 'until curl -sf http://localhost:8000/api/method/ping; do sleep 1; done'
+          python -m pytest apps/campit/flow_tests --site-url http://localhost:8000 --site-command "bench --site test_site"
+
+      - name: Show the server log
+        if: failure()
+        run: tail -n 200 /home/runner/frappe-bench/serve.log

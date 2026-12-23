@@ -6,6 +6,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import getdate
 
+from campit.cmp_camp.data_import import check_imported_person, join_households
 from campit.cmp_camp.derived import get_derived_values
 from campit.cmp_camp.household import role_of
 from campit.photos import refuse_public_photo
@@ -14,6 +15,8 @@ from campit.photos import refuse_public_photo
 class CmpPerson(Document):
 	def validate(self):
 		refuse_public_photo(self)
+		if frappe.flags.in_import:
+			check_imported_person(self)
 		self.refuse_impossible_years()
 		self.full_name = " ".join(filter(None, (self.first_name, self.last_name)))
 		# An empty cell of an import has no default.
@@ -29,6 +32,7 @@ class CmpPerson(Document):
 
 	def on_update(self):
 		self.move_household()
+		join_households(self)
 
 	def move_household(self):
 		"""Follow a change of `family` on the household's page: leave the old household and join the new one.
