@@ -11,6 +11,8 @@ app_license = "MIT-0"
 # Payments is the one app that CampIT needs. Never add churchit or another IBTools app here.
 required_apps = ["frappe/payments"]
 
+app_include_css = ["/assets/campit/css/desk.css"]
+
 after_install = [
 	"campit.cmp_camp.doctype.cmp_settings.cmp_settings.save_defaults",
 	"campit.cmp_camp.doctype.cmp_relation_type.cmp_relation_type.insert_starter_list",

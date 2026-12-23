@@ -1,0 +1,210 @@
+# This source code is freely given for the sake of the gospel (Matthew 10:8)
+# and is licensed under MIT No Attribution (MIT-0).
+
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["playwright==1.63.0", "pillow"]
+# ///
+"""Take the pictures of the manual.
+
+Each ManualShot is one picture in manual/, cropped to the part of the screen that the text talks about.
+Every picture is taken in both themes, and the reader sees the one that matches theirs. The wiki makes
+every picture public, so run this only on a site that holds just the sample data, never on a real camp.
+
+    uvx --from playwright==1.63.0 playwright install chromium     # once
+    uv run docs/screenshots.py --url http://<site>:8000 --password <password>
+    uv run docs/screenshots.py camp --url ... --password ...      # the pictures of one manual
+    uv run docs/screenshots.py camp/home --url ... --password ... # one picture
+    python docs/screenshots.py --stale <changed files>            # the pictures to look at again
+
+The pictures go to campit/public/manual/<folder>/<picture>-<light|dark>.webp. A picture keeps its file
+name when it is taken again: the wiki and the desk notice that its content changed. --stale names the
+pictures whose screen a change touches: the pre-commit hook and the manual-pictures workflow run it.
+"""
+
+import argparse
+import glob
+import io
+import os
+from collections.abc import Callable
+from dataclasses import dataclass
+
+APP_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PICTURES = os.path.join(APP_ROOT, "campit", "public", "manual")
+
+# The files that change what a screen looks like.
+SCREEN_FILES = (".json", ".js", ".ts", ".vue", ".html", ".css")
+THEMES = ("light", "dark")
+WIDE = 1280
+PHONE = 390
+# Page around the parts of a picture, in CSS pixels.
+PADDING = 8
+
+# The desk opens its Getting Started panel for a new login, and a form has a side panel that the text
+# does not talk about.
+STYLE = ".onb-panel, .layout-side-section, .sidebar-edge { display: none !important; }"
+
+
+@dataclass
+class ManualShot:
+	"""A picture for a manual page: the box around the parts of a screen that the text talks about."""
+
+	name: str  # <folder>/<picture>, such as camp/home
+	path: str
+	parts: tuple[str, ...]  # Playwright selectors; every element that one matches is in the picture
+	prepare: Callable | None = None
+	user: str = "Administrator"  # signs in with --password
+	width: int = WIDE  # PHONE for a phone
+	height: int = 900  # the window, which also cuts a part that runs further down
+
+	def get_image_path(self, theme: str) -> str:
+		return os.path.join(PICTURES, f"{self.name}-{theme}.webp")
+
+	@property
+	def screen_folders(self) -> list[str]:
+		"""The folders, from the app root, whose files draw the screen of the picture."""
+		route = self.path.split("?")[0].strip("/").split("/")
+		if route[0] == "camp":
+			return [os.path.join("frontend", "src")]
+		if route[0] != "desk" or len(route) < 2:
+			return []
+		kinds, name = (
+			(("report",), route[2]) if route[1] == "query-report" else (("doctype", "page"), route[1])
+		)
+		folder = name.lower().replace("%20", "_").replace(" ", "_").replace("-", "_")
+		return sorted(
+			os.path.relpath(path, APP_ROOT)
+			for kind in kinds
+			for path in glob.glob(os.path.join(APP_ROOT, "campit", "*", kind, folder))
+		)
+
+
+MANUAL_SHOTS = [
+	ManualShot("camp/home", "/camp", ("body",), width=PHONE, height=844),
+]
+
+
+def capture(base_url: str, password: str, shots: list[ManualShot]) -> None:
+	from playwright.sync_api import sync_playwright
+
+	with sync_playwright() as playwright:
+		browser = playwright.chromium.launch()
+		for shot in shots:
+			for theme in THEMES:
+				take(browser, base_url, password, shot, theme)
+		browser.close()
+
+
+def take(browser, base_url: str, password: str, shot: ManualShot, theme: str) -> None:
+	context = browser.new_context(
+		base_url=base_url,
+		color_scheme=theme,
+		viewport={"width": shot.width, "height": shot.height},
+		device_scale_factor=2,
+		is_mobile=shot.width == PHONE,
+		has_touch=shot.width == PHONE,
+	)
+	page = context.new_page()
+	log_in(page, shot.user, password)
+	open_screen(page, shot, theme)
+	png = page.screenshot(clip=get_clip(page, shot), animations="disabled", caret="hide")
+	save(png, shot.get_image_path(theme))
+	context.close()
+
+
+def log_in(page, user: str, password: str) -> None:
+	response = page.request.post("/api/method/login", form={"usr": user, "pwd": password})
+	if not response.ok:
+		raise SystemExit(f"Could not log in as {user} ({response.status})")
+
+
+def open_screen(page, shot: ManualShot, theme: str) -> None:
+	"""Open the page and wait for its parts. The desk never goes network idle."""
+	page.goto(shot.path, wait_until="domcontentloaded")
+	page.locator(shot.parts[0]).first.wait_for()
+	page.wait_for_timeout(2000)
+	page.add_style_tag(content=STYLE)
+	if shot.prepare:
+		shot.prepare(page)
+	# The desk has its own theme switch; the web app follows the color scheme.
+	page.evaluate(
+		"""theme => {
+			document.documentElement.setAttribute("data-theme-mode", theme);
+			document.documentElement.setAttribute("data-theme", theme);
+		}""",
+		theme,
+	)
+	page.evaluate("document.fonts.ready")
+	page.wait_for_timeout(500)
+
+
+def get_clip(page, shot: ManualShot) -> dict:
+	"""The box around every element that the parts of *shot* match, inside the window."""
+	boxes = [element.bounding_box() for selector in shot.parts for element in page.locator(selector).all()]
+	boxes = [box for box in boxes if box and box["width"] and box["height"]]
+	if not boxes:
+		raise SystemExit(f"{shot.name}: nothing on {shot.path} matches {shot.parts}")
+	left = max(min(box["x"] for box in boxes) - PADDING, 0)
+	top = max(min(box["y"] for box in boxes) - PADDING, 0)
+	right = min(max(box["x"] + box["width"] for box in boxes) + PADDING, shot.width)
+	bottom = min(max(box["y"] + box["height"] for box in boxes) + PADDING, shot.height)
+	return {"x": left, "y": top, "width": right - left, "height": bottom - top}
+
+
+def save(png: bytes, path: str) -> None:
+	from PIL import Image
+
+	os.makedirs(os.path.dirname(path), exist_ok=True)
+	Image.open(io.BytesIO(png)).save(path, quality=85, method=6)
+	print(f"Saved {os.path.relpath(path, APP_ROOT)}")
+
+
+def get_stale_shots(paths: list[str]) -> list[ManualShot]:
+	"""The pictures whose screen a change to *paths* (from the app root) may have changed."""
+	changed = [os.path.normpath(path) for path in paths if path.endswith(SCREEN_FILES)]
+	return [
+		shot
+		for shot in MANUAL_SHOTS
+		if any(path.startswith(folder + os.sep) for folder in shot.screen_folders for path in changed)
+	]
+
+
+def print_stale_shots(paths: list[str]) -> None:
+	"""Name each picture to look at again. On GitHub, each one is a warning on the pull request."""
+	shots = get_stale_shots(paths)
+	if not shots:
+		return
+	names = " ".join(shot.name for shot in shots)
+	if os.environ.get("GITHUB_ACTIONS"):
+		for shot in shots:
+			print(
+				f"::warning title=Manual picture::{shot.name} may show an old screen. "
+				"Look at it, and take it again if it changed."
+			)
+	print(f"These manual pictures show a screen that this change touches: {names}")
+	print(f"Look at each one, and take it again if the screen changed: uv run docs/screenshots.py {names}")
+
+
+def main() -> None:
+	parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+	parser.add_argument("names", nargs="*", help="manuals or pictures to take (default: all)")
+	parser.add_argument("--url", help="site to photograph, one that holds only the sample data")
+	parser.add_argument("--password", help="password of the users in MANUAL_SHOTS")
+	parser.add_argument(
+		"--stale", action="store_true", help="name the pictures that the changed files given may make old"
+	)
+	args = parser.parse_args()
+	if args.stale:
+		print_stale_shots(args.names)
+		return
+	if not (args.url and args.password):
+		parser.error("give --url and --password")
+	names = set(args.names)
+	shots = [s for s in MANUAL_SHOTS if not names or {s.name, s.name.split("/")[0]} & names]
+	if not shots:
+		parser.error(f"unknown pictures: {', '.join(sorted(names))}")
+	capture(args.url, args.password, shots)
+
+
+if __name__ == "__main__":
+	main()
