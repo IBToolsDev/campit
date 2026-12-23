@@ -62,7 +62,7 @@ entry of a module only when the user can open its workspace, so give a new works
 
 Camp is free unless the camp turns payments on. Free mode shows no money at all. A money field has a
 `depends_on` that reads `frappe.boot.campit_paid`, and a money method or report calls
-`payment_mode.require_paid()` first.
+`payment_mode.require_paid()` first. A money number card or chart sits only on a money workspace.
 
 ## Endpoints
 

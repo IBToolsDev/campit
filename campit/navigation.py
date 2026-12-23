@@ -1,7 +1,7 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""The desk of CampIT: who gets its tile, which modules its dock shows a user, and which of them a user finds.
+"""The desk of CampIT: who gets its tile, which modules its dock shows a user, and what Free mode hides.
 
 Each module has one sidebar and one workspace of the same name, so a dock entry is open to a user when
 that workspace is.
@@ -10,24 +10,50 @@ that workspace is.
 import frappe
 from frappe.desk.doctype.dock.dock import permitted_workspaces
 
+from campit.payment_mode import is_paid
 from campit.roles import DESK_ROLES
+
+# Gone while camp is free. The dock entry and the sidebar of a module go with its workspace.
+MONEY_WORKSPACES = ("Camp Money", "Camp Manual: Money")
 
 
 def has_app_permission() -> bool:
 	"""Whether the Apps screen shows the CampIT tile."""
-	return bool({*DESK_ROLES, "System Manager"}.intersection(frappe.get_roles()))
+	roles = {*DESK_ROLES, "System Manager"}
+	if not is_paid():
+		# A treasurer has nothing to open while camp is free.
+		roles.discard("Camp Finance")
+	return bool(roles.intersection(frappe.get_roles()))
 
 
 def extend_bootinfo(bootinfo) -> None:
-	"""On each desk load, leave the dock entries that the user can open.
+	"""On each desk load: tell the forms whether money shows, and leave the dock entries the user can open.
 
 	Frappe would list a module for anyone who reads one of its doctypes, so a nurse would see the office's.
 	"""
+	paid = bootinfo.campit_paid = is_paid()
 	rows = bootinfo.get("dock", {}).get("campit", [])
 	if not rows:
 		return
 
-	shown = permitted_workspaces()
+	# A Workspace Manager may open a hidden workspace, so money is left out by name too.
+	shown = permitted_workspaces() - (set() if paid else set(MONEY_WORKSPACES))
 	for row in rows:
 		if row["link_to"] not in shown:
 			row["hidden"] = 1
+
+
+def apply_payment_mode(doc=None, method: str | None = None) -> None:
+	"""Hide the money workspaces while camp is free, and show them when it is not.
+
+	Runs when Cmp Settings is saved, after install and after each migrate, which can import a workspace
+	again as shown.
+	"""
+	hidden = 0 if is_paid() else 1
+	for name in MONEY_WORKSPACES:
+		if frappe.db.exists("Workspace", name):
+			# Leaves `modified`, so that migrate still imports a newer shipped file.
+			frappe.db.set_value("Workspace", name, "is_hidden", hidden, update_modified=False)
+
+	# The desk keeps each user's boot, so that one reload shows the change.
+	frappe.cache.delete_key("bootinfo")

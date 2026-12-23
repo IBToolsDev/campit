@@ -1,13 +1,13 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""What each role finds on the Apps screen, the dock and the workspaces."""
+"""What each role finds on the Apps screen, the dock and the workspaces, in Free and when families pay."""
 
 import frappe
 from frappe.desk.desktop import get_workspaces
 from frappe.tests import IntegrationTestCase
 
-from campit.navigation import extend_bootinfo, has_app_permission
+from campit.navigation import apply_payment_mode, extend_bootinfo, has_app_permission
 
 # The users of the test, with their roles.
 USERS = {
@@ -18,6 +18,13 @@ USERS = {
 	"campit-nav-family@example.com": ["Camp User"],
 }
 MANAGER, NURSE, TREASURER, OFFICE, FAMILY = USERS
+MONEY = {"Camp Money", "Camp Manual: Money"}
+
+
+def set_payment_mode(mode: str) -> None:
+	settings = frappe.get_doc("Cmp Settings")
+	settings.payment_mode = mode
+	settings.save()
 
 
 def forget_workspaces() -> None:
@@ -34,6 +41,11 @@ class TestNavigation(IntegrationTestCase):
 			if not frappe.db.exists("User", email):
 				frappe.get_doc(user).insert().add_roles(*roles)
 
+	def setUp(self):
+		super().setUp()
+		self.addCleanup(set_payment_mode, frappe.get_doc("Cmp Settings").payment_mode or "Free")
+		set_payment_mode("Free")
+
 	def get_boot(self, user: str) -> frappe._dict:
 		rows = [{"link_to": row.link_to, "hidden": 0} for row in frappe.get_doc("Dock", "campit").items]
 		bootinfo = frappe._dict(dock={"campit": rows})
@@ -44,6 +56,11 @@ class TestNavigation(IntegrationTestCase):
 
 	def get_rail(self, user: str) -> list[str]:
 		return [row["link_to"] for row in self.get_boot(user).dock["campit"] if not row["hidden"]]
+
+	def get_workspace_names(self, user: str) -> set[str]:
+		with self.set_user(user):
+			forget_workspaces()
+			return {page.name for page in get_workspaces()["pages"]}
 
 	def has_tile(self, user: str) -> bool:
 		with self.set_user(user):
@@ -59,3 +76,25 @@ class TestNavigation(IntegrationTestCase):
 		self.assertEqual(self.get_rail(MANAGER), ["Camp", "Camp Staff"])
 		self.assertEqual(self.get_rail(NURSE), ["Camp Health"])
 		self.assertEqual(self.get_rail(OFFICE), [])
+
+	def test_free_camp_shows_no_money(self):
+		self.assertFalse(self.get_boot(MANAGER).campit_paid)
+		self.assertEqual(self.get_workspace_names(MANAGER) & MONEY, set())
+		self.assertNotIn("Camp Money", self.get_rail("Administrator"))
+		self.assertFalse(self.has_tile(TREASURER))
+
+	def test_saving_a_paid_mode_shows_money_and_free_hides_it_again(self):
+		set_payment_mode("Pay at Camp")
+		self.assertTrue(self.get_boot(MANAGER).campit_paid)
+		self.assertEqual(self.get_workspace_names(MANAGER) & MONEY, MONEY)
+		self.assertEqual(self.get_rail(MANAGER), ["Camp", "Camp Staff", "Camp Money"])
+		self.assertTrue(self.has_tile(TREASURER))
+		self.assertEqual(self.get_rail(TREASURER), ["Camp Money"])
+
+		set_payment_mode("Free")
+		self.assertEqual(self.get_workspace_names(MANAGER) & MONEY, set())
+
+	def test_migrate_hides_money_again(self):
+		frappe.db.set_value("Workspace", "Camp Money", "is_hidden", 0)
+		apply_payment_mode()
+		self.assertTrue(frappe.db.get_value("Workspace", "Camp Money", "is_hidden"))

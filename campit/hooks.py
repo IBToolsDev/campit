@@ -13,7 +13,11 @@ required_apps = ["frappe/payments"]
 
 app_include_css = ["/assets/campit/css/desk.css"]
 
-after_install = ["campit.cmp_camp.doctype.cmp_settings.cmp_settings.save_defaults"]
+after_install = [
+	"campit.cmp_camp.doctype.cmp_settings.cmp_settings.save_defaults",
+	"campit.navigation.apply_payment_mode",
+]
+after_migrate = ["campit.navigation.apply_payment_mode"]
 
 # The CampIT tile on the Apps screen. It opens the first entry of the dock that the user can open.
 add_to_apps_screen = [
@@ -27,6 +31,8 @@ add_to_apps_screen = [
 ]
 
 extend_bootinfo = ["campit.navigation.extend_bootinfo"]
+# on_change, not on_update: Frappe drops the cached settings between the two.
+doc_events = {"Cmp Settings": {"on_change": "campit.navigation.apply_payment_mode"}}
 
 fixtures = [
 	{"dt": "Role", "filters": [["name", "like", "Camp %"]]},
