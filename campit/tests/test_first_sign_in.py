@@ -10,9 +10,10 @@ from frappe.handler import execute_cmd
 from frappe.tests import IntegrationTestCase
 from frappe.utils import set_request
 
-from campit.accounts import link_or_ask, save_about_you
+from campit.accounts import answer_invitation, link_or_ask, save_about_you
 from campit.cmp_camp.consent import allowed
 from campit.cmp_camp.household import can_edit, get_guardians, get_person
+from campit.family import add_person
 from campit.tests.people import make_household, make_person, make_user
 from campit.www import camp_app
 
@@ -204,3 +205,68 @@ class TestFirstSignIn(IntegrationTestCase):
 				self.assertEqual(self.open_app(), "ready" if is_known else "about_you")
 				self.tell_about_you()
 				self.assertIn("Camp User", frappe.get_roles(self.user))
+
+
+class TestInvitation(IntegrationTestCase):
+	"""A guardian adds an adult with an address, and later somebody signs in with that address."""
+
+	def setUp(self):
+		super().setUp()
+		self.user, self.parent = make_user("Camp Family"), make_user("Camp Family")
+		self.anna = make_person("Anna", 40, user=self.parent).name
+		self.ben = make_person("Ben", 9, gender="Male").name
+		self.home = make_household("Smith", {self.anna: "Adult", self.ben: "Child"}).name
+		self.dan = self.invite(self.parent)
+
+	def invite(self, user: str, first_name: str = "Dan") -> str:
+		with self.set_user(user):
+			return add_person(first_name, "Smith", household_role="Adult", primary_email=self.user)["name"]
+
+	def open_app(self) -> dict:
+		with self.set_user(self.user):
+			return link_or_ask()
+
+	def answer(self, person: str, is_my_family: bool):
+		with self.set_user(self.user):
+			answer_invitation(person, is_my_family)
+
+	def test_the_holder_of_the_address_is_asked_first(self):
+		account = self.open_app()
+		self.assertEqual(
+			account,
+			{"state": "invited", "person": self.dan, "family_name": "Smith", "adults": ["Anna Testfamily"]},
+		)
+		self.assertIsNone(get_person(self.user))
+		self.assertFalse(can_edit(self.user, self.ben))
+
+	def test_a_yes_joins_the_household_as_a_guardian(self):
+		self.answer(self.dan, True)
+		self.assertEqual(self.open_app(), {"state": "ready"})
+		self.assertEqual(get_person(self.user), self.dan)
+		self.assertTrue(can_edit(self.user, self.ben))
+		self.answer(self.dan, False)
+		self.assertEqual(frappe.db.get_value("Cmp Person", self.dan, "primary_email"), self.user)
+
+	def test_a_no_takes_the_address_off_the_stranger(self):
+		self.answer(self.dan, False)
+		self.assertIsNone(frappe.db.get_value("Cmp Person", self.dan, "primary_email"))
+		self.assertEqual(self.open_app()["state"], "about_you")
+		self.assertFalse(can_edit(self.user, self.ben))
+
+	def test_nobody_answers_for_somebody_else(self):
+		stranger = make_person("Eva", 40, primary_email="eva@example.com").name
+		self.answer(stranger, True)
+		self.answer(self.anna, True)
+		self.assertIsNone(get_person(self.user))
+
+	def test_a_person_whom_the_office_added_comes_before_an_invitation(self):
+		own = make_person("Dan", 40, primary_email=self.user).name
+		self.assertEqual(self.open_app()["state"], "ready")
+		self.assertEqual(get_person(self.user), own)
+
+	def test_two_invitations_are_asked_one_after_the_other(self):
+		other = make_user("Camp Family")
+		make_household("Jones", {make_person("Ruth", 40, user=other).name: "Adult"})
+		second = self.invite(other, "Daniel")
+		self.answer(self.dan, False)
+		self.assertEqual(self.open_app()["person"], second)

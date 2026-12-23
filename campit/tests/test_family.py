@@ -7,9 +7,10 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_years, getdate, nowdate
 
+from campit.cmp_camp.consent import allowed, record
 from campit.cmp_camp.derived import ADULT, CHILD
 from campit.cmp_camp.household import OTHER_ADULT, can_edit, get_guardians
-from campit.family import add_person
+from campit.family import add_person, get_family, save_household, save_person, save_preferences
 from campit.tests.people import make_household, make_person, make_user
 
 
@@ -106,3 +107,176 @@ class TestAddPerson(FamilyTestCase):
 		):
 			with self.subTest(change), self.assertRaises(frappe.ValidationError):
 				self.call(self.parent, add_person, **self.child | change)
+
+
+class TestGetFamily(FamilyTestCase):
+	def test_a_guardian_sees_their_own_household_only(self):
+		family = self.call(self.parent, get_family)
+		self.assertTrue(family["can_edit"])
+		self.assertEqual(family["household"]["city"], "Pine Hollow")
+		self.assertEqual([adult["name"] for adult in family["adults"]], [self.anna, self.paul])
+		self.assertEqual([child["name"] for child in family["children"]], [self.ben])
+		self.assertEqual(family["children"][0]["birth_date"], getdate(add_years(nowdate(), -9)))
+		self.assertEqual([adult["can_edit"] for adult in family["adults"]], [True, False])
+		self.assertEqual([adult["has_account"] for adult in family["adults"]], [True, True])
+
+	def test_an_other_adult_sees_who_lives_there_and_no_details(self):
+		family = self.call(self.lodger, get_family)
+		self.assertFalse(family["can_edit"])
+		anna, paul = family["adults"]
+		ben = family["children"][0]
+		for person in (anna, ben):
+			self.assertEqual(
+				set(person),
+				{"name", "first_name", "full_name", "is_you", "can_edit"}
+				| ({"is_guardian"} if person is anna else set()),
+			)
+			self.assertFalse(person["can_edit"])
+		self.assertTrue(paul["is_you"] and paul["can_edit"])
+		self.assertIn("primary_phone", paul)
+
+	def test_a_child_of_two_households_shows_in_both(self):
+		household = frappe.get_doc("Cmp Household", self.next_door)
+		household.append("members", {"member": self.ben, "household_role": CHILD})
+		household.save()
+		for user in (self.parent, self.neighbor):
+			children = self.call(user, get_family)["children"]
+			self.assertIn((self.ben, True), [(child["name"], child["can_edit"]) for child in children])
+
+	def test_someone_without_a_household_or_a_person(self):
+		user = make_user("Camp Counselor")
+		self.assertRaises(frappe.PermissionError, self.call, user, get_family)
+		person = make_person("Micah", 20, user=user).name
+		family = self.call(user, get_family)
+		self.assertEqual([adult["name"] for adult in family["adults"]], [person])
+		self.assertIsNone(family["household"]["family_name"])
+		self.assertTrue(family["can_edit"])
+
+
+class TestSavePerson(FamilyTestCase):
+	def get(self, person: str, field: str):
+		return frappe.db.get_value("Cmp Person", person, field)
+
+	def test_who_changes_whom(self):
+		for user, person in (
+			(self.parent, self.anna),
+			(self.parent, self.ben),
+			(self.lodger, self.paul),
+			(self.neighbor, self.clara),
+		):
+			with self.subTest(user=user, person=person):
+				self.call(user, save_person, person, nickname="Sunny")
+				self.assertEqual(self.get(person, "nickname"), "Sunny")
+
+		refusals = set()
+		for user, person in (
+			(self.parent, self.paul),
+			(self.parent, self.clara),
+			(self.parent, "CPER-none"),
+			(self.lodger, self.ben),
+			(self.lodger, self.anna),
+			(self.neighbor, self.ben),
+		):
+			with self.subTest(user=user, person=person):
+				with self.assertRaises(frappe.PermissionError) as refusal:
+					self.call(user, save_person, person, nickname="Mine")
+				refusals.add(str(refusal.exception))
+		self.assertEqual(len(refusals), 1, "The words tell who exists")
+
+	def test_a_second_guardian_changes_the_children_and_not_the_other_adult(self):
+		dan = self.call(self.parent, add_person, "Dan", "Smith", household_role=ADULT)["name"]
+		user = make_user("Camp Family")
+		frappe.db.set_value("Cmp Person", dan, "user", user)
+		self.call(user, save_person, self.ben, nickname="Benny")
+		self.assertRaises(frappe.PermissionError, self.call, user, save_person, self.anna, nickname="Annie")
+
+	def test_what_is_left_out_keeps_the_value_that_someone_else_saved(self):
+		self.call(self.parent, save_person, self.ben, nickname="Benny")
+		self.call(self.parent, save_person, self.ben, graduation_year=2036)
+		self.assertEqual(self.get(self.ben, "nickname"), "Benny")
+		self.assertTrue(self.get(self.ben, "grade"))
+		self.call(self.parent, save_person, self.ben, nickname="", graduation_year=0)
+		self.assertFalse(self.get(self.ben, "nickname") or self.get(self.ben, "grade"))
+
+	def test_a_wrong_detail_is_refused(self):
+		for person, change in (
+			(self.ben, {"first_name": ""}),
+			(self.ben, {"birth_date": ""}),
+			(self.ben, {"birth_date": add_years(nowdate(), -30)}),
+			(self.ben, {"birth_date": "soon"}),
+			(self.ben, {"gender": ""}),
+			(self.anna, {"birth_date": add_years(nowdate(), -3)}),
+			(self.anna, {"primary_phone": "call me"}),
+		):
+			with self.subTest(change), self.assertRaises(frappe.ValidationError):
+				self.call(self.parent, save_person, person, **change)
+
+	def test_a_young_parent_can_still_change_their_phone(self):
+		frappe.db.set_value("Cmp Person", self.anna, "birth_date", add_years(nowdate(), -17))
+		self.call(self.parent, save_person, self.anna, primary_phone="+1 555 0177")
+		self.assertEqual(self.get(self.anna, "primary_phone"), "+1 555 0177")
+
+
+class TestSaveHousehold(FamilyTestCase):
+	def test_only_a_guardian_changes_the_address(self):
+		self.call(self.parent, save_household, address_line1="1 Oak Street", country="Canada")
+		household = frappe.get_doc("Cmp Household", self.home)
+		self.assertEqual((household.address_line1, household.city), ("1 Oak Street", "Pine Hollow"))
+		self.assertRaises(frappe.PermissionError, self.call, self.lodger, save_household, city="Here")
+		self.assertRaises(frappe.ValidationError, self.call, self.parent, save_household, family_name=" ")
+		self.assertFalse(frappe.db.get_value("Cmp Household", self.next_door, "address_line1"))
+
+	def test_an_adult_without_a_household_gets_one(self):
+		user = make_user("Camp Counselor")
+		person = make_person("Micah", 20, user=user).name
+		self.call(user, save_household, city="Pine Hollow")
+		home = frappe.db.get_value("Cmp Person", person, "family")
+		self.assertEqual(frappe.db.get_value("Cmp Household", home, "city"), "Pine Hollow")
+
+
+class TestSavePreferences(FamilyTestCase):
+	def get_switches(self, messages: dict) -> dict[str, bool]:
+		return {row["purpose"]: row["is_on"] for row in messages["purposes"]}
+
+	def count_answers(self) -> int:
+		return frappe.db.count("Cmp Communication Consent", {"person": self.anna})
+
+	def test_a_switch_keeps_one_answer_from_the_camp_app(self):
+		for _tap in range(2):
+			messages = self.call(self.parent, save_preferences, emails={"Camp Promotions": True})
+		self.assertTrue(self.get_switches(messages)["Camp Promotions"])
+		self.assertEqual(self.count_answers(), 1)
+		consent = frappe.get_last_doc("Cmp Communication Consent", {"person": self.anna})
+		self.assertEqual((consent.method, consent.status, consent.channel), ("Camp App", "Given", "Email"))
+		self.assertFalse(frappe.db.exists("Cmp Communication Consent", {"person": self.paul}))
+
+	def test_what_an_unsubscribe_link_turned_off_can_be_turned_on_again(self):
+		record(self.anna, "Email", "Camp Updates", "Withdrawn", "Unsubscribe Link")
+		messages = self.call(self.parent, get_family)["messages"]
+		self.assertFalse(self.get_switches(messages)["Camp Updates"])
+		self.call(self.parent, save_preferences, emails={"Camp Updates": True})
+		self.assertTrue(allowed(self.anna, "Email", "Camp Updates"))
+
+	def test_emails_about_safety_and_unknown_purposes_have_no_switch(self):
+		for purpose in ("Camp Safety", "No Such Purpose"):
+			with self.subTest(purpose):
+				self.assertRaises(
+					frappe.ValidationError, self.call, self.parent, save_preferences, emails={purpose: False}
+				)
+
+	def test_texts_go_to_the_number_that_said_yes(self):
+		self.assertRaises(frappe.ValidationError, self.call, self.parent, save_preferences, texts=True)
+		self.call(self.parent, save_person, self.anna, primary_phone="+1 555 0177")
+		self.assertTrue(self.call(self.parent, save_preferences, texts=True)["texts"])
+		self.assertTrue(allowed(self.anna, "SMS", "Camp Safety"))
+
+		self.call(self.parent, save_person, self.anna, primary_phone="+1 555 0188")
+		self.assertFalse(self.call(self.parent, get_family)["messages"]["texts"])
+		self.call(self.parent, save_preferences, texts=True)
+		self.assertFalse(self.call(self.parent, save_preferences, texts=False)["texts"])
+
+	def test_an_address_that_the_site_never_writes_to_says_so(self):
+		self.assertFalse(self.call(self.parent, get_family)["messages"]["is_email_blocked"])
+		unsubscribe = {"doctype": "Email Unsubscribe", "email": self.parent, "global_unsubscribe": 1}
+		frappe.get_doc(unsubscribe).insert(ignore_permissions=True)
+		self.assertTrue(self.call(self.parent, get_family)["messages"]["is_email_blocked"])

@@ -89,6 +89,13 @@ def get_last_answers(people: set[str], channel: str, purpose: str) -> dict[str, 
 	return last
 
 
+def is_globally_unsubscribed(email: str | None) -> bool:
+	"""True when Frappe sends no email at all to *email*, whatever they said to the camp."""
+	return bool(email) and bool(
+		frappe.db.exists("Email Unsubscribe", {"email": email, "global_unsubscribe": 1})
+	)
+
+
 def is_same_number(one: str | None, other: str | None) -> bool:
 	"""True for the same digits, in whatever way they are written."""
 	digits = [re.sub(r"\D", "", cstr(number)) for number in (one, other)]
