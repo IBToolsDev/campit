@@ -109,7 +109,9 @@ function show_items(frm) {
 		</table></div>`
 	);
 	items.forEach((item, index) => {
-		if (item.state !== "Done") add_paper(frm, item, wrapper.find("td.paper").eq(index));
+		// Record Payment is the way for a deposit.
+		if (item.state !== "Done" && item.kind !== "Deposit")
+			add_paper(frm, item, wrapper.find("td.paper").eq(index));
 	});
 	if (needs_account) {
 		const person = get_form_link(

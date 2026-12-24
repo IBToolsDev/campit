@@ -10,9 +10,8 @@ from campit.cmp_camp.delivery import EMAIL_CHANNEL
 from campit.cmp_camp.derived import get_season
 from campit.cmp_camp.household import get_account_readers, members
 from campit.cmp_camp.pickup import get_restricted_children
-from campit.cmp_camp.readiness import get_all_items, get_rows
+from campit.cmp_camp.readiness import get_all_items, get_rows, is_to_fill_in
 from campit.cmp_camp.recipients import Subject
-from campit.cmp_camp.required_forms import DONE
 from campit.cmp_camp.seats import CONFIRMED
 from campit.cmp_money.account import HOUSEHOLD as HOUSEHOLD_DOCTYPE
 from campit.cmp_money.account import get_balance, get_balances
@@ -105,7 +104,7 @@ def get_unready(session: str | None) -> list[Subject]:
 	unready = []
 	for row in rows:
 		# What opens nowhere is not to do yet.
-		days = [item["due_on"] for item in items[row.name] if item["state"] != DONE and item["opens"]]
+		days = [item["due_on"] for item in items[row.name] if is_to_fill_in(item) and item["opens"]]
 		if days and (session or (min(days) <= last_day and get_family_key(row) not in told)):
 			unready.append(Subject(row.attendee, row.household))
 	return unready

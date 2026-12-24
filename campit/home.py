@@ -25,7 +25,7 @@ from campit.cmp_camp.household import (
 	speaks_for_themselves,
 )
 from campit.cmp_camp.pickup import is_kept_from
-from campit.cmp_camp.readiness import get_family_items
+from campit.cmp_camp.readiness import DEPOSIT, get_family_items, is_to_fill_in
 from campit.cmp_camp.recipients import Subject, get_readers
 from campit.cmp_camp.required_forms import DONE
 from campit.cmp_camp.seats import CANCELLED, CONFIRMED, PENDING, lock_orders
@@ -85,8 +85,13 @@ def get_pass(registration: str) -> dict:
 		pluck="item",
 		order_by="idx",
 	)
+	needed = get_family_items([row])[row.name]
+	card = get_card(row, needed)
+	# On Home the line about the account says it, for the whole family at once.
+	if any(item["kind"] == DEPOSIT and item["state"] != DONE for item in needed):
+		card["to_do"].append({"label": _("Pay the deposit"), "route": "/account"})
 	return {
-		**get_card(row, get_family_items([row])[row.name]),
+		**card,
 		"start_time": row.start_time and str(row.start_time),
 		"end_time": row.end_time and str(row.end_time),
 		"selection": row.selection,
@@ -163,7 +168,7 @@ def get_own_registrations(filters: dict) -> list[frappe._dict]:
 
 def get_card(row: frappe._dict, items: list[dict]) -> dict:
 	"""What Home shows of *row*. Of *items*, which the camp needs for it, only those count that the user can do."""
-	open_count = sum(item["state"] != DONE and bool(item["opens"]) for item in items)
+	open_count = sum(is_to_fill_in(item) and bool(item["opens"]) for item in items)
 	fields = ("attendee", "attendee_name", "session", "session_title", "start_date", "end_date", "status")
 	note = _("The camp cannot take this registration. If you have a question, please call the camp.")
 	return {
@@ -171,7 +176,9 @@ def get_card(row: frappe._dict, items: list[dict]) -> dict:
 		**{field: row[field] for field in fields},
 		"photo": get_photo_address(row.attendee, row.photo),
 		"note": note if row.status == CANCELLED and row.cancel_reason == DECLINED else None,
-		"to_do": [{"label": _("{0} to do").format(open_count), "route": "/forms"}] if open_count else [],
+		"to_do": [{"label": _("Forms to do: {0}").format(open_count), "route": "/forms"}]
+		if open_count
+		else [],
 		"can_cancel": row.status != CANCELLED and not has_started(row) and may_cancel(row),
 		**(get_money(row) if is_paid() else {}),
 	}

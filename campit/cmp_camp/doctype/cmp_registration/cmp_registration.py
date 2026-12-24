@@ -32,9 +32,8 @@ from campit.cmp_camp.eligibility import (
 from campit.cmp_camp.history import PrivateHistory
 from campit.cmp_camp.household import speaks_for_themselves
 from campit.cmp_camp.questions import attach_files, check_answers
-from campit.cmp_camp.readiness import get_items, get_summary
+from campit.cmp_camp.readiness import get_items, get_summary, is_to_fill_in
 from campit.cmp_camp.recipients import get_email_problems, replace_restricted
-from campit.cmp_camp.required_forms import DONE
 from campit.cmp_camp.seats import (
 	CANCELLED,
 	CONFIRMED,
@@ -141,7 +140,7 @@ class CmpRegistration(PrivateHistory, SharedDocument):
 	def add_items_onload(self):
 		items = get_items(self.name)
 		self.set_onload("items", items)
-		is_open = any(item["state"] != DONE for item in items)
+		is_open = any(is_to_fill_in(item) for item in items)
 		user = frappe.db.get_value("Cmp Person", self.attendee, "user")
 		self.set_onload("needs_account", is_open and not user and speaks_for_themselves(self.attendee))
 

@@ -461,6 +461,22 @@ def has_deposit(line: frappe._dict) -> bool:
 	return bool(flt(line.week.deposit_amount)) and line.status != CANCELLED
 
 
+def get_deposit_days(registrations: Iterable[str]) -> dict[str, date | None]:
+	"""{registration: until when the family pays its deposit, or None once that is paid}, for those of
+	*registrations*, which are confirmed, that have a deposit. As in `get_due`, it is due at once.
+	"""
+	rows = frappe.get_all(
+		"Cmp Registration",
+		filters={"name": ("in", list(registrations))},
+		fields=["name", "amount_due", "amount_paid", "event.deposit_amount as deposit_amount"],
+	)
+	return {
+		row.name: None if flt(row.amount_paid) >= get_first_part(row.amount_due, row) else getdate()
+		for row in rows
+		if flt(row.deposit_amount) and flt(row.amount_due)
+	}
+
+
 def describe_due(due: frappe._dict) -> dict:
 	"""{pay_now, due_on, is_due_now, is_deposit} of what `get_due` gives, for the pages of the web app."""
 	return {
