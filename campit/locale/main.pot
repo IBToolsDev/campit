@@ -6623,7 +6623,7 @@ msgstr ""
 #. Description of the 'Smallest Group' (Int) field in DocType 'Cmp Session
 #. Discount'
 #: campit/cmp_camp/doctype/cmp_session_discount/cmp_session_discount.json:64
-msgid "The discount applies from this many people in one registration."
+msgid "The discount applies to groups that hold at least this many places."
 msgstr ""
 
 #. Description of the 'Send Emails From' (Link) field in DocType 'Cmp Settings'
