@@ -155,3 +155,20 @@ def get_leader(response: Document, phone: str | None) -> str:
 	person = {field: response.get(field) for field in ("first_name", "last_name")}
 	person.update(doctype="Cmp Person", primary_email=response.email, primary_phone=phone)
 	return frappe.get_doc(person).insert().name
+
+
+def forget_phone(request: Document, method: str | None = None) -> None:
+	"""on_change of Frappe's request to delete personal data: blank the phone number that this person gave. It is an
+	answer, and `user_data_fields` reaches no table inside a form.
+	"""
+	if request.status != "Deleted":
+		return
+	# Frappe has put the name of the request in place of the address.
+	responses = frappe.get_all("Cmp Form Response", filters={"email": request.name}, pluck="name")
+	frappe.db.set_value(
+		"Cmp Answer",
+		{"parenttype": "Cmp Form Response", "parent": ("in", responses), "question": "phone"},
+		"answer",
+		None,
+		update_modified=False,
+	)

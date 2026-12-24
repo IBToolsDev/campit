@@ -101,6 +101,7 @@ doc_events = {
 	# No email to a sample address, and none from a demo site.
 	"Email Queue": {"before_insert": "campit.setup.demo.hold_back_email"},
 	"File": {"before_insert": "campit.photos.refuse_public_upload"},
+	"Personal Data Deletion Request": {"on_change": "campit.inquiries.forget_phone"},
 	# Each doctype outside Camp Money that has money fields.
 	("Cmp Group Reservation", "Cmp Registration", "Cmp Session"): {
 		"before_print": "campit.navigation.hide_money_in_print"
@@ -142,6 +143,12 @@ user_data_fields = [
 		"doctype": "Cmp Communication Consent",
 		"filter_by": "person.user",
 		"redact_fields": ["person_name", "phone", "notes"],
+	},
+	{
+		# A guest has no account. When one with this address gets one later, these are theirs.
+		"doctype": "Cmp Form Response",
+		"filter_by": "email",
+		"redact_fields": ["first_name", "last_name", "full_name", "email"],
 	},
 	{
 		"doctype": "Cmp Registration",
