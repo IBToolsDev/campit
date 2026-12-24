@@ -214,16 +214,26 @@ async function showMore() {
 	route.value?.focus();
 }
 
-watch(isOpen, () => {
-	if (!isOpen.value) return;
+function fill() {
 	Object.assign(values, EMPTY);
 	for (const [field, value] of Object.entries(props.medicine || {}))
 		if (field in EMPTY && value) Object.assign(values, { [field]: value === 1 || value });
 	values.has_other_time = !!values.other_time;
 	isMore.value = !!(values.route || values.instructions || values.self_carry);
 	isSure.value = false;
+}
+
+watch(isOpen, () => {
+	if (!isOpen.value) return;
+	fill();
 	problem.value = errors.medication_name = errors.when = "";
 });
+
+/** What the camp changed meanwhile takes the place of what stands here, so that a second tap does not turn it back. */
+watch(
+	() => JSON.stringify(props.medicine),
+	(fresh, before) => isOpen.value && fresh && before && fill()
+);
 
 async function keep() {
 	const { has_other_time, ...medicine } = values;

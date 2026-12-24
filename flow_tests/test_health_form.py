@@ -272,6 +272,33 @@ def test_two_parents_fill_in_the_form_at_once(open_phone, family, read_health, r
 	mother.see(CONTACTS)
 
 
+def test_a_dose_that_the_nurse_corrected_meanwhile_stays(open_phone, family, run_on_site):
+	page = open_phone(MOTHER)
+	anna = HealthForm(page, "Anna")
+	anna.open()
+	anna.see(FOOD)
+	anna.answer(ALLERGIES="No", DIET="No")
+	anna.go_on()
+	anna.see(HEALTH)
+	anna.answer(MEDICINES="Yes")
+	tap(page, "Add a medicine")
+	anna.fill(Name_of_the_medicine="Flow Inhaler", How_much="2 puffs")
+	page.get_by_label("At bedtime").check()
+	tap(page, "Add")
+	page.get_by_role("button", name="Flow Inhaler, 2 puffs").tap()
+	run_on_site("campit.tests.flow_forms.correct_dose", person=family["Anna"], dose="1 puff")
+
+	page.get_by_label("At lunch").check()
+	tap(page, "Save")
+	sheet = page.get_by_role("dialog")
+	expect(sheet.get_by_role("alert")).to_contain_text("Someone changed this form in the meantime.")
+	expect(sheet.get_by_label("How much?")).to_have_value("1 puff")
+	page.get_by_label("At lunch").check()
+	tap(page, "Save")
+	expect(sheet).to_have_count(0)
+	expect(page.get_by_role("button", name="Flow Inhaler, 1 puff")).to_contain_text("At lunch")
+
+
 @pytest.mark.parametrize("width", [390, 320])
 def test_the_steps_fit_with_text_at_200_percent(open_phone, family, width):
 	page = open_phone(MOTHER, width=width)
