@@ -13,7 +13,14 @@ from frappe import _
 from campit.cmp_camp import email_templates
 from campit.cmp_camp.consent import is_globally_unsubscribed
 from campit.cmp_camp.placeholders import get_person_values, render
-from campit.cmp_camp.recipients import Recipient, Subject, get_details, get_key, get_readers
+from campit.cmp_camp.recipients import (
+	Recipient,
+	Subject,
+	get_details,
+	get_key,
+	get_readers,
+	leave_out_shared,
+)
 from campit.cmp_camp.sending import send_email
 from campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile import FOLLOW_UP, REVIEWED
 from campit.orders import retry_when_busy
@@ -86,9 +93,10 @@ def get_recipients(subjects: list[Subject]) -> list[Recipient]:
 	"""Who gets an email about *subjects*, one for each address."""
 	readers = get_readers(subjects)
 	details = get_details(reader for found in readers.values() for reader in found)
+	reached = leave_out_shared(readers, details, "primary_email")
 	recipients = {}
-	for reader in details.values():
-		address = reader.primary_email
+	for reader in (reader for found in reached.values() for reader in found):
+		address = details[reader].primary_email
 		if address and not is_globally_unsubscribed(address):
-			recipients.setdefault(get_key(address), Recipient(reader.name, address))
+			recipients.setdefault(get_key(address), Recipient(reader, address))
 	return list(recipients.values())
