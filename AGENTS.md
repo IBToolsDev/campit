@@ -302,7 +302,7 @@ it is about and for when, so a second run sends nothing. A new audience is a val
 `audiences.get_subjects`.
 
 Only `urgent.send_urgent` makes an urgent message: an email and a text, two Cmp Messages with one `send_key`. Its jobs
-go before all others, and its emails leave with the job. Nobody changes, copies or stops one, also not in the office.
+go before all others, and its emails leave with the job. Nobody changes or stops one, and a copy of one is a normal draft.
 
 A link in an email changes nothing when it is opened, because mail scanners open every link. The page shows a
 button, and the button sends a POST. Never write Frappe's Email Unsubscribe: it stops the emails of every app.

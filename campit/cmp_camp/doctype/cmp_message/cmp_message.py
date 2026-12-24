@@ -1,10 +1,12 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""An email or a text to the families of a camp week, a cabin, a group, a household or a season, or of everyone at camp.
+"""An email or a text to the families of a camp week, a cabin, a group, a household or a season, or of everyone at
+camp.
 
-Only code sets the status, the time and the count, and only campit/urgent.py makes an urgent message. Once the office has pressed Send, nobody changes the message:
-some already read it. It can still go to people who came to its audience later (campit/cmp_camp/delivery.py).
+Only code sets the status, the time and the count, and only campit/urgent.py makes an urgent message. Once the office
+has pressed Send, nobody changes the message: some already read it. It can still go to people who came to its audience
+later (campit/cmp_camp/delivery.py).
 """
 
 import re

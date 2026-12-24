@@ -44,7 +44,7 @@ Tap a number to see who it is. The page looks again every minute, and the time u
 
 **For the next meal** gives the kitchen two numbers: how many people are at camp, and how many are still to come.
 
-On a computer, the page **Camp** shows the numbers of the day, too. Choose one to open its list.
+On a computer, the page **Camp** shows the numbers of the day, too. Choose one to open its list. The two about the health center have none, because only the nurse may read more.
 
 ## Send an urgent message
 
