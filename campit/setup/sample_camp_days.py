@@ -575,7 +575,7 @@ def add_doses(medicine: str, person: tuple[str, str], came: datetime) -> None:
 			"given_by": get_login_users()["nurse"],
 			"count_used": slot.medicine.count_per_dose,
 		}
-		insert_dose(
+		dose = insert_dose(
 			medication=medicine,
 			person=slot.person,
 			registration=slot.registration,
@@ -588,6 +588,9 @@ def add_doses(medicine: str, person: tuple[str, str], came: datetime) -> None:
 			dose_key=f"{medicine}|{slot.day}|{slot.pass_time}",
 			**({"status": MISSED} if slot in missed else given),
 		)
+		if dose.given_by:
+			# The MAR sheet shows the initials of who wrote it down.
+			dose.db_set("owner", dose.given_by, update_modified=False)
 	if due and due[0].medicine.count_per_dose:
 		left = due[0].medicine.count_left - len(due)
 		frappe.db.set_value("Cmp Medication", medicine, "count_left", left, update_modified=False)
@@ -620,7 +623,7 @@ def add_visit(place: Document, orders: dict[str, str]) -> None:
 	visit = frappe.get_doc(visit).insert(ignore_permissions=True)
 	visit.db_set("seen_by", nurse, update_modified=False)
 	order = frappe.get_doc("Cmp Standing Order", orders["Acetaminophen"])
-	insert_dose(
+	dose = insert_dose(
 		person=place.attendee,
 		standing_order=order.name,
 		medication_name=order.medication_name,
@@ -635,6 +638,7 @@ def add_visit(place: Document, orders: dict[str, str]) -> None:
 		health_visit=visit.name,
 		dose_key=frappe.generate_hash(length=20),
 	)
+	dose.db_set("owner", nurse, update_modified=False)
 
 
 def add_incident(place: Document) -> None:

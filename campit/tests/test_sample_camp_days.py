@@ -15,6 +15,7 @@ from campit.cmp_camp.cabins import get_board, get_schedule
 from campit.cmp_camp.doctype.cmp_cabin.test_cmp_cabin import make_cabin
 from campit.cmp_health.arrivals import get_arrivals
 from campit.cmp_health.med_pass import get_pass, write_missed_doses
+from campit.cmp_health.sheets import get_signs
 from campit.cmp_health.visits import get_visits
 from campit.decisions import get_decisions
 from campit.depart import find_departures
@@ -149,6 +150,10 @@ class TestEachJob(IntegrationTestCase):
 		self.assertIn("Swimming", texts)
 		self.assertNotIn("Field Games", texts)
 		self.assertEqual(len([line for line in lines if line["audience"] == "Cabin"]), 2)
+
+	def test_the_nurse_signed_the_medicine_sheets(self):
+		weeks = set(frappe.get_all("Cmp Session", {"title": ("in", (NIGHTS, DAYS))}, pluck="name"))
+		self.assertEqual(get_signs(weeks), {self.users["nurse"]: "JP"})
 
 	def test_the_late_dose_is_the_only_one_that_nobody_wrote_down(self):
 		missed = {"status": "Missed"}
