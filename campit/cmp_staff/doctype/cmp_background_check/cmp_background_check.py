@@ -12,7 +12,7 @@ from datetime import date
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import add_years, cint, comma_and, escape_html, getdate, nowdate
+from frappe.utils import add_years, cint, comma_and, escape_html, format_date, getdate, nowdate
 
 from campit.photos import refuse_public_files
 
@@ -24,12 +24,13 @@ CLEARED, NOT_CLEARED, EXPIRED = "Cleared", "Not Cleared", "Expired"
 RESULTS = (CLEARED, NOT_CLEARED, EXPIRED)
 
 # What decides over the clearance.
-WATCHED_FIELDS = ("person", "check_type", "status", "expires_on")
+WATCHED_FIELDS = ("person", "check_type", "status", "completed_on", "expires_on")
 
 
 class CmpBackgroundCheck(Document):
 	def validate(self):
 		refuse_public_files(self, "report")
+		self.refuse_lost_result()
 		self.refuse_impossible_dates()
 		if self.status in (REQUESTED, PENDING):
 			self.requested_on = self.requested_on or nowdate()
@@ -39,6 +40,12 @@ class CmpBackgroundCheck(Document):
 				self.status = EXPIRED
 		if self.has_value_changed("person") or self.has_value_changed("expires_on"):
 			self.reminded_on = None
+
+	def refuse_lost_result(self):
+		"""A result stays one. Without it an earlier one would count again."""
+		before = self.get_doc_before_save()
+		if before and before.status in RESULTS and self.status not in RESULTS:
+			frappe.throw(_("This check has a result already. Add a new check for a new request."))
 
 	def refuse_impossible_dates(self):
 		if self.status in RESULTS and not self.completed_on:
@@ -50,17 +57,24 @@ class CmpBackgroundCheck(Document):
 
 	def fill_in_expiry(self):
 		"""The check counts for the years of its type, unless the office typed another day. So a corrected Completed On
-		or type moves the day that came from the old one.
+		or type moves the day that came from the old one, and the office hears when a day stays behind.
 		"""
 		before = self.get_doc_before_save()
-		is_from_type = (
-			before
-			and before.expires_on
-			and before.expires_on == before.get_expiry_of_type()
-			and not self.has_value_changed("expires_on")
-		)
-		if is_from_type or not self.expires_on:
-			self.expires_on = self.get_expiry_of_type()
+		is_kept = before and before.expires_on and not self.has_value_changed("expires_on")
+		by_type = self.get_expiry_of_type()
+		if not self.expires_on or (is_kept and before.expires_on == before.get_expiry_of_type()):
+			self.expires_on = by_type
+			return
+		is_corrected = self.has_value_changed("completed_on") or self.has_value_changed("check_type")
+		if is_kept and is_corrected and before.expires_on != by_type:
+			frappe.msgprint(
+				_("Look at Expires On: it is still {0}. By the type {1} it would be {2}.").format(
+					format_date(before.expires_on),
+					frappe.bold(escape_html(self.check_type)),
+					format_date(by_type) or _("empty"),
+				),
+				indicator="orange",
+			)
 
 	def get_expiry_of_type(self) -> date | None:
 		"""The last day on which the check counts by its type, or None when the type never ends."""

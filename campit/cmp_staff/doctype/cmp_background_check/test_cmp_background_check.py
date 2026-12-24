@@ -69,6 +69,36 @@ class TestDates(StaffCheckTestCase):
 		check.update({"completed_on": add_days(nowdate(), -100)}).save()
 		self.assertEqual(str(check.expires_on), typed)
 
+	def test_the_office_reads_when_the_last_day_stays_behind(self):
+		"""The camp changed the years of the type, so the stored day looks like one that the office typed."""
+		check = self.make(days=-300)
+		frappe.db.set_value("Cmp Background Check Type", self.type, "valid_for_years", 1)
+		last_day = check.expires_on
+		for values, is_said in (
+			({"notes": "Called"}, False),
+			({"completed_on": add_days(nowdate(), -200)}, True),
+			({"completed_on": add_days(nowdate(), -100), "expires_on": add_days(nowdate(), 90)}, False),
+			({"check_type": make_type().name}, True),
+		):
+			frappe.clear_messages()
+			check.reload().update(values).save()
+			with self.subTest(values):
+				self.assertEqual("Look at Expires On" in str(frappe.get_message_log()), is_said)
+				self.assertEqual(str(check.expires_on), str(values.get("expires_on") or last_day))
+			last_day = check.expires_on
+
+	def test_a_result_does_not_go_back_to_a_request(self):
+		"""An older Cleared would count again without it."""
+		self.make(days=-200)
+		for result in ("Not Cleared", "Expired", "Cleared"):
+			check = self.make(result, days=-10)
+			for status in ("Requested", "Pending"):
+				with self.subTest(result, status=status):
+					check.reload().status = status
+					self.assertRaisesRegex(frappe.ValidationError, "Add a new check", check.save)
+					self.assertEqual(check.reload().status, result)
+		self.make("Requested").update({"status": "Pending"}).save()
+
 	def test_a_check_that_has_ended_is_stored_as_expired(self):
 		check = self.make(days=-40, expires_on=add_days(nowdate(), -1))
 		self.assertEqual(check.status, "Expired")
@@ -119,9 +149,17 @@ class TestWhoChangedWhat(StaffCheckTestCase):
 		self.assertEqual((first.comment_type, first.owner), ("Info", self.office))
 		self.assertEqual(
 			first.content,
-			f"changed Status from Pending to Cleared and Expires On from nothing to {check.get_formatted('expires_on')}",
+			f"changed Status from Pending to Cleared, Completed On from nothing to {check.get_formatted('completed_on')}"
+			f", and Expires On from nothing to {check.get_formatted('expires_on')}",
 		)
 		self.assertEqual(second.content, "changed Status from Cleared to Not Cleared")
+
+	def test_another_day_of_the_result_is_named(self):
+		"""It decides which one is the newest."""
+		check = self.make("Not Cleared").reload()
+		check.update({"completed_on": add_days(nowdate(), -300)}).save()
+		[comment] = self.get_comments(check)
+		self.assertIn("Completed On", comment.content)
 
 	def test_another_person_and_another_type_are_named(self):
 		check, other = self.make(), make_person("<i>Eve</i>", 30).name
