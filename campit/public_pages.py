@@ -67,8 +67,9 @@ def can_send_email() -> bool:
 
 
 def get_contact() -> dict[str, str | None]:
-	"""How a family reaches the camp: the address that it writes from, else what the site's Contact Us page says."""
+	"""How a family reaches the camp: what Cmp Settings says, else what the site's Contact Us page says."""
 	site = frappe.get_cached_doc("Contact Us Settings")
-	account = frappe.get_cached_doc("Cmp Settings").email_account
+	settings = frappe.get_cached_doc("Cmp Settings")
+	account = settings.email_account
 	email = frappe.get_cached_value("Email Account", account, "email_id") if account else site.email_id
-	return {"email": email, "phone": site.phone}
+	return {"email": email, "phone": settings.phone or site.phone}

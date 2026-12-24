@@ -30,7 +30,7 @@ The first time that a parent opens the camp app, CampIT looks for their email ad
 
 So write each parent's own email address on their page before you invite families. A child is never linked, also when their parent's address is on their page.
 
-The phone number and email address come from **Contact Us Settings**. If you chose an account in **Send Emails From** in **Camp Settings**, parents see its email address instead.
+The phone number is the one in **Phone** in **Camp Settings**, and the email address is the one of the account in **Send Emails From** there. What is empty comes from **Contact Us Settings**.
 
 To link an account by hand, open the **Person** and choose the parent's account in **Login**.
 

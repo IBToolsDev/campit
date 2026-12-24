@@ -96,7 +96,7 @@ class TestSignInPage(PageTestCase):
 			self.assertNotIn("Create an account", self.open_sign_in())
 
 	def test_a_site_without_email_says_to_call_the_camp(self):
-		with self.change_settings("Contact Us Settings", phone="555-0100"):
+		with self.change_settings("Cmp Settings", phone="555-0100"):
 			for is_ready in (True, False):
 				with patch("campit.www.camp_sign_in.can_send_email", return_value=is_ready):
 					html = self.open_sign_in()
@@ -123,11 +123,13 @@ class TestSignInPage(PageTestCase):
 		_status, html = self.open_as_guest("camp/sign-in", "redirect-to=/camp/%3C/script%3E%3Cb%3E")
 		self.assertNotIn("<b>", html)
 
-	def test_the_contact_is_the_address_of_the_camp_before_the_one_of_the_site(self):
+	def test_the_contact_is_the_one_of_the_camp_before_the_one_of_the_site(self):
 		site = {"email_id": "church@example.com", "phone": "555-0100"}
 		with self.change_settings("Contact Us Settings", site):
-			with self.change_settings("Cmp Settings", email_account=None):
-				self.assertEqual(get_contact(), {"email": "church@example.com", "phone": "555-0100"})
+			for own, phone in ((None, "555-0100"), ("555-0199", "555-0199")):
+				with self.subTest(own=own):
+					with self.change_settings("Cmp Settings", email_account=None, phone=own):
+						self.assertEqual(get_contact(), {"email": "church@example.com", "phone": phone})
 
 
 class TestAddressAfterSignIn(IntegrationTestCase):
