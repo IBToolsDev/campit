@@ -100,14 +100,18 @@ def delete_uploads() -> None:
 		sample_data.delete_documents(doctype, owned)
 
 
+def is_held_back(recipient: str) -> bool:
+	"""Whether no email goes to *recipient*: a sample address, or anyone on a demo site."""
+	return is_demo_site() or parseaddr(recipient)[1].lower().endswith(f"@{sample_data.SAMPLE_DOMAIN}")
+
+
 def hold_back_email(doc, method=None) -> None:
 	"""Email Queue before_insert: send nothing to a sample address, and nothing at all from a demo site.
 
 	Frappe sends to each recipient who is not marked Sent. Mail of other apps to other addresses goes out.
 	"""
-	is_demo = is_demo_site()
 	for row in doc.recipients:
-		if is_demo or parseaddr(row.recipient)[1].lower().endswith(f"@{sample_data.SAMPLE_DOMAIN}"):
+		if is_held_back(row.recipient):
 			row.status = "Sent"
 	if doc.recipients and all(row.status == "Sent" for row in doc.recipients):
 		doc.status = "Sent"
