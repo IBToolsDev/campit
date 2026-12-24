@@ -52,7 +52,7 @@ from campit.cmp_camp.seats import (
 	promote_waitlist,
 )
 from campit.cmp_camp.sending import get_subject, send_again
-from campit.cmp_money.account import settle
+from campit.cmp_money.account import HOUSEHOLD, is_held, settle
 from campit.cmp_money.amounts import (
 	PRICED_FIELDS,
 	get_cancellation_fee,
@@ -62,6 +62,7 @@ from campit.cmp_money.amounts import (
 	set_amounts,
 	set_due,
 )
+from campit.cmp_money.notices import notify_finance
 from campit.payment_mode import can_pay_online, is_paid
 
 CAMP_APP, DESK = "Camp App", "Office"
@@ -159,7 +160,19 @@ class CmpRegistration(Document):
 	def on_update(self):
 		if is_paid() and not self.flags.is_settled:
 			settle(self)
+			self.tell_of_money_left_behind()
 			self.update(frappe.db.get_value(self.doctype, self.name, SETTLED_FIELDS, as_dict=True))
+
+	def tell_of_money_left_behind(self):
+		"""Tell Camp Finance when another household owes this now than the one that has paid for it."""
+		before = self.get_doc_before_save()
+		if not before or before.household == self.household or not flt(before.amount_paid):
+			return
+		family = frappe.db.get_value(HOUSEHOLD, before.household, "family_name")
+		title = _(
+			"{0} is in another household now, and {1} paid for them. That money stays on the account of {1}."
+		)
+		notify_finance(HOUSEHOLD, before.household, escape_html(title.format(self.attendee_name, family)))
 
 	def on_trash(self):
 		if is_paid():
@@ -214,9 +227,6 @@ class CmpRegistration(Document):
 			set_due(self, before)
 		else:
 			set_amounts(self, session, get_earlier(self, session), before)
-		if self.amount_due and not self.household and before and self.flags.set_by_code:
-			# Someone left a household and is in no other one yet. It still owes what it registered for.
-			self.household = before.household
 		if self.amount_due and not self.household:
 			refuse(
 				_("There is something to pay for {0}, who is in no household. Add them to one first.").format(
@@ -555,6 +565,21 @@ class CmpRegistration(Document):
 		if kind:
 			queue_change(self.name, kind)
 		promote_waitlist(self.event)
+
+	def follow_camper(self, household: str | None, person: str):
+		"""Go to *household* with the camper. *person* is then the one who registered them.
+
+		The household that they left owes what there is to pay until they are in another one. The camper is the one
+		who registered until then, and so `move_registrations` knows that this waits for a household.
+		"""
+		if is_paid() and self.amount_due and not household:
+			household, person = self.household, self.attendee
+		values = {"household": household, "person": person}
+		if is_paid() and household != self.household and is_held(self):
+			# The page to pay belongs to the household that they left. Whom the office moves pays later.
+			values.update(status=CONFIRMED, hold_expires_on=None)
+			queue_change(self.name, "Approved")
+		self.save_by_code(**values)
 
 	def save_by_code(self, **values):
 		"""Save *values*, protected fields too. The caller has checked the right to do this."""

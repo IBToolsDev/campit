@@ -45,7 +45,7 @@ class CmpHousehold(Document):
 	def on_update(self):
 		before = self.get_doc_before_save()
 		roles, old_roles = get_roles(self), get_roles(before) if before else {}
-		sync_people({*roles, *old_roles}, is_moved=roles != old_roles)
+		sync_people({*roles, *old_roles}, self.name, is_moved=roles != old_roles)
 		if before and self.has_value_changed("family_name"):
 			refresh_titles(self.doctype, self.name)
 
@@ -54,7 +54,7 @@ class CmpHousehold(Document):
 		frappe.db.set_value("Cmp Person", {"family": self.name}, "family", None, update_modified=False)
 
 	def after_delete(self):
-		sync_people(row.member for row in self.members)
+		sync_people((row.member for row in self.members), self.name)
 
 	def before_rename(self, old: str, new: str, merge: bool = False):
 		if merge and is_paid():
