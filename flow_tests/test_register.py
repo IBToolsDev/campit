@@ -149,7 +149,9 @@ def test_a_known_family_registers_on_a_narrow_phone(open_phone, link, password):
 	family.pick("Flow Camp 2", "Anna")
 	# Anna has the only place of this week, so her brother waits.
 	family.pick("Flow Camp Mini", "Ethan")
-	expect(page.get_by_role("group", name="Ethan").get_by_text("Join Waitlist")).to_be_visible()
+	expect(
+		page.get_by_role("group", name="Ethan").get_by_role("checkbox", name="Flow Camp Mini")
+	).to_have_accessible_name(re.compile("Join Waitlist"))
 	check_screen(page)
 	family.tap("Continue")
 	for name in ("Anna", "Ethan"):
