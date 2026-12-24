@@ -11,6 +11,7 @@ import frappe
 from frappe.tests import IntegrationTestCase, UnitTestCase
 
 from campit.accounts import create_account, get_address
+from campit.cmp_health.flags import get_flags
 from campit.register import get_register
 from campit.setup import demo, sample_data
 from campit.tests.people import make_household, make_person, make_user
@@ -96,6 +97,20 @@ class TestSampleData(IntegrationTestCase):
 		# The card on camp-setup links each address to its user.
 		for login in sample_data.get_sample_data()["logins"]:
 			self.assertEqual(get_address(login["user"]), login["email"])
+
+	def test_the_sample_nurse_has_one_health_form_to_review(self):
+		sample_data.create_sample_data()
+		statuses = frappe.get_all("Cmp Health Profile", pluck="review_status", order_by="review_status")
+		self.assertEqual(statuses, ["Not Reviewed", "Reviewed", "Reviewed", "Reviewed"])
+		self.assertEqual(frappe.db.count("Cmp Medication", {"status": "Pending"}), 2)
+
+		micah = frappe.db.get_value("Cmp Person", {"first_name": "Micah", "last_name": "Carter"})
+		flags = get_flags([micah])[micah]
+		self.assertEqual(
+			(flags["is_reviewed"], flags["allergy_severity"], flags["needs_epinephrine"]),
+			(True, "Severe", True),
+		)
+		self.assertIn("nut-free", flags["staff_note"])
 
 	def test_the_sample_parent_can_sign_up_each_child(self):
 		sample_data.create_sample_data()

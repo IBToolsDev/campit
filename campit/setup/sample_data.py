@@ -25,6 +25,7 @@ from campit.cmp_camp.doctype.cmp_communication_purpose.cmp_communication_purpose
 from campit.cmp_camp.doctype.cmp_registration.cmp_registration import CAMP_APP
 from campit.cmp_camp.eligibility import get_fitting_selections, get_refusal
 from campit.cmp_camp.household import OTHER_ADULT, get_person
+from campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile import DETAILS, NO, REVIEWED
 from campit.roles import grant_camp_access
 from campit.web_app import get_camp
 
@@ -165,6 +166,46 @@ OPEN_SESSIONS = (
 )
 # As many more children than the Canoe Trip has places want to come. They are on its waitlist.
 MOST_WAITING = 2
+# Health forms: the child, what the family typed, a medicine, and what the nurse wrote for staff. Without that the
+# form waits for her.
+HEALTH_FORMS = (
+	(
+		("Micah", "Carter"),
+		{"food_allergies": "Peanuts and tree nuts", "allergy_severity": "Severe", "needs_epinephrine": "Yes"},
+		None,
+		{"staff_note": "Sits at the nut-free table. Knows how to say no to a snack."},
+	),
+	(("Naomi", "Carter"), {"diet": "Vegetarian"}, None, {"staff_note": None}),
+	(
+		("Ethan", "Miller"),
+		{"conditions": "Asthma, mostly in cold air", "activity_limits": "No long runs in cold weather"},
+		{
+			"medication_name": "Albuterol Inhaler",
+			"dose": "2 puffs",
+			"route": "Inhaled",
+			"reason": "Asthma",
+			"is_prn": 1,
+			"prn_instructions": "When he coughs or breathes fast",
+			"self_carry": 1,
+		},
+		{
+			"staff_note": "Let him rest when he coughs, and walk with him to the nurse.",
+			"staff_activity_limits": "No long runs in cold weather",
+		},
+	),
+	(
+		("Noah", "Nguyen"),
+		{"allergies": "Bee stings", "allergy_severity": "Mild", "needs_epinephrine": "No"},
+		{
+			"medication_name": "Cetirizine",
+			"dose": "1 tablet, 10 mg",
+			"route": "By Mouth",
+			"reason": "Pollen",
+			"at_breakfast": 1,
+		},
+		None,
+	),
+)
 QUESTIONS = (
 	{
 		"label": "Shirt size",
@@ -225,6 +266,7 @@ def create_sample_data() -> None:
 	sessions = add_sessions()
 	group = add_group(sessions[GROUP[0]])
 	add_registrations(sessions, children, staff[-1], group)
+	add_health_forms()
 	add_message(sessions[0])
 	frappe.db.set_global(STARTED, started)
 	frappe.db.set_global(ENDED, now())
@@ -375,6 +417,31 @@ def add_registration(session: str, attendee: str, group: str | None = None) -> N
 	registration = frappe.get_doc(registration)
 	registration.flags.set_by_code = True
 	registration.insert(ignore_permissions=True)
+
+
+def add_health_forms() -> None:
+	nurse = get_login_users()["nurse"]
+	for (first_name, last_name), answers, medicine, notes in HEALTH_FORMS:
+		person = frappe.db.get_value("Cmp Person", {"first_name": first_name, "last_name": last_name})
+		if medicine:
+			medicine = {"doctype": "Cmp Medication", "person": person, **medicine}
+			frappe.get_doc(medicine).insert(ignore_permissions=True)
+		profile = {
+			"doctype": "Cmp Health Profile",
+			"person": person,
+			**{question: NO for question, details in DETAILS.items() if not answers.keys() & set(details)},
+			**answers,
+			"takes_medications": "Yes" if medicine else NO,
+			"otc_permission": "Yes",
+			"immunizations_up_to_date": "Yes",
+			"emergency_contact_name": f"Grandmother {last_name}",
+			"emergency_contact_phone": "555-0190",
+			"confirmed_by_family_on": getdate(),
+		}
+		profile = frappe.get_doc(profile).insert(ignore_permissions=True)
+		if notes:
+			profile.set_review({"review_status": REVIEWED, **notes}, nurse)
+			profile.save(ignore_permissions=True)
 
 
 def add_message(session: str) -> None:

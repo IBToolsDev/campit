@@ -9,18 +9,13 @@ question stays in CampIT: the email says only that the nurse has one.
 
 import frappe
 from frappe import _
-from frappe.utils import now_datetime
 
 from campit.cmp_camp import email_templates
 from campit.cmp_camp.consent import is_globally_unsubscribed
 from campit.cmp_camp.placeholders import get_person_values, render
 from campit.cmp_camp.recipients import Recipient, Subject, get_details, get_key, get_readers
 from campit.cmp_camp.sending import send_email
-from campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile import (
-	FOLLOW_UP,
-	REVIEWED,
-	WARNINGS,
-)
+from campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile import FOLLOW_UP, REVIEWED
 from campit.orders import retry_when_busy
 from campit.sealed import sealed_request
 
@@ -61,10 +56,7 @@ def review(
 	if is_stored:
 		return
 
-	doc.update({**values, "reviewed_by": frappe.session.user, "reviewed_on": now_datetime()})
-	if not asks:
-		doc.reviewed_facts = frappe.as_json({field: doc.get(field) for field in WARNINGS})
-	doc.flags.in_review = True
+	doc.set_review(values, frappe.session.user)
 	doc.save()
 	if is_new_question:
 		frappe.enqueue("campit.cmp_health.review.send_question", profile=doc.name, enqueue_after_commit=True)

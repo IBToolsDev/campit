@@ -4,7 +4,7 @@
 import frappe
 from frappe import N_, _
 from frappe.model.document import Document
-from frappe.utils import get_datetime, getdate
+from frappe.utils import get_datetime, getdate, now_datetime
 
 from campit.cmp_camp.recipients import Subject, get_email_problems
 from campit.cmp_health.doctype.cmp_medication.cmp_medication import get_medications
@@ -68,7 +68,7 @@ exclude_from_linked_with = True
 class CmpHealthProfile(Document):
 	"""The health form of one person, for all camp weeks.
 
-	Code that saves a change of the family sets `flags.from_family`, and the review sets `flags.in_review`.
+	Code that saves a change of the family sets `flags.from_family`. Only `set_review` changes REVIEW_FIELDS.
 	"""
 
 	def onload(self):
@@ -87,6 +87,13 @@ class CmpHealthProfile(Document):
 		if self.takes_medications == NO and get_medications(self.person):
 			frappe.throw(_("There are medicines in this health form. Remove them before you answer No."))
 		self.keep_review_true()
+
+	def set_review(self, values: dict, user: str) -> None:
+		"""Let the next save keep *values*, some of REVIEW_FIELDS, as what *user* decided now."""
+		self.update({**values, "reviewed_by": user, "reviewed_on": now_datetime()})
+		if self.review_status == REVIEWED:
+			self.reviewed_facts = frappe.as_json({field: self.get(field) for field in WARNINGS})
+		self.flags.in_review = True
 
 	def restore_review_fields(self):
 		if self.flags.in_review:
