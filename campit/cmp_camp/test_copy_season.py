@@ -263,12 +263,8 @@ class TestCopy(CopyTestCase):
 
 class TestDialog(CopyTestCase):
 	def test_it_opens_with_the_season_before_the_coming_one(self):
-		self.assertEqual(get_season_to_copy(), {"season": None, "first_day": None, "sessions": []})
+		self.assertEqual(self.get_offered(), [])
 		summer = self.make("2026-07-05", title="Summer 2026")
-		# The first year of a camp has no season before it.
-		with at("2026-05-10 12:00:00"):
-			self.assertEqual(self.get_offered(), [("Summer 2027", "2027-07-04", False)])
-
 		retreat = self.make("2026-10-09", 2, title="Retreat", session_type="Retreat")
 		with at("2026-08-10 12:00:00"):
 			self.assertEqual(self.get_offered(), [("Summer 2027", "2027-07-04", False)])
@@ -278,6 +274,13 @@ class TestDialog(CopyTestCase):
 				self.get_offered(season=str(retreat.start_date)),
 				[("Retreat", "2027-10-08", False), ("Summer 2028", "2028-07-02", False)],
 			)
+
+	def test_in_its_first_year_a_camp_copies_the_coming_season_and_never_the_copies(self):
+		summer = self.make("2026-07-05", title="Summer 2026")
+		with at("2026-05-10 12:00:00"):
+			self.assertEqual(self.get_offered(), [("Summer 2027", "2027-07-04", False)])
+			self.copy(summer)
+			self.assertEqual(self.get_offered(), [("Summer 2027", "2027-07-04", True)])
 
 	def test_a_copy_that_the_office_changed_is_shown_as_it_is_now(self):
 		weeks = [

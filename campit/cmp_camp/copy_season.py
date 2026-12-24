@@ -38,7 +38,7 @@ def get_season_to_copy(season: str | None = None, first_day: str | None = None) 
 	"""
 	frappe.has_permission("Cmp Session", "create", throw=True)
 	season = get_season(season)[0] if season else get_proposed_season()
-	weeks = get_weeks(season) if season else []
+	weeks = get_weeks(season)
 	if not weeks:
 		return {"season": season, "first_day": None, "sessions": []}
 	copies = get_copies(week.name for week in weeks)
@@ -73,15 +73,14 @@ def copy_season(season: str, sessions: str | list[str], first_day: str) -> list[
 	]
 
 
-def get_proposed_season() -> date | None:
-	"""The newest season before the coming one, or the newest one of all in the first year of a camp.
+def get_proposed_season() -> date:
+	"""The newest season before the coming one, or the coming one itself in the first year of a camp.
 
-	The coming season has the copies, so a second look shows what is copied already, and not a year more.
+	A later season has the copies. So a second look shows what is copied already, and not the copies once more.
 	"""
-	start = get_nearest_start(("<", get_coming_season()), "start_date desc") or get_nearest_start(
-		("is", "set"), "start_date desc"
-	)
-	return get_season(start)[0] if start else None
+	coming = get_coming_season()
+	start = get_nearest_start(("<", coming), "start_date desc")
+	return get_season(start)[0] if start else coming
 
 
 def get_weeks(season: date | str) -> list[frappe._dict]:
