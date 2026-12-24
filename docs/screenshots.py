@@ -215,6 +215,12 @@ MANUAL_SHOTS = [
 		user=NURSE,
 		height=760,
 	),
+	ManualShot(
+		"staff/check-type",
+		"/desk/cmp-background-check-type/First%20Aid%20and%20CPR",
+		(".form-section:has([data-fieldname='positions'])",),
+		user=DIRECTOR,
+	),
 ]
 
 

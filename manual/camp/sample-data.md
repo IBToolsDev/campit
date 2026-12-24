@@ -3,7 +3,7 @@ title: Sample data
 emoji: 🧪
 sidebar_position: 7
 ---
-The sample data is a made-up camp, so that you can try Campit before you type in your own families. It holds ten households, a few staff members and five sample logins: a camp director, a nurse, a counselor, a gate volunteer and a parent. Most of its children have signed waivers, some miss one, and one must sign again. Four have a health form, and one of these waits for the nurse. Two people are on a pickup list, and one must not collect a child. Only a person with the System Manager role can add or delete it.
+The sample data is a made-up camp, so that you can try Campit before you type in your own families. It holds ten households, a few staff members and five sample logins: a camp director, a nurse, a counselor, a gate volunteer and a parent. Most of its children have signed waivers, some miss one, and one must sign again. Four have a health form, and one of these waits for the nurse. Two people are on a pickup list, and one must not collect a child. Three staff members have staff checks, and one of these has ended. Only a person with the System Manager role can add or delete it.
 
 ## Add the sample camp
 

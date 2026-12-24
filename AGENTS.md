@@ -30,6 +30,7 @@ field, a hook, an endpoint or a page.
 | `campit/health_form.py` | The health form in the web app, step by step, and the medicines on it. |
 | `campit/cmp_health/flags.py`, `review.py` | What staff may know about someone's health. The nurse's review. |
 | `campit/cmp_health/records.py`, `reports.py` | Joining and deleting health records. The reports of the nurse and their download. |
+| `campit/cmp_staff/clearance.py` | Who may serve in a camp week, by the staff checks that the camp has of them. |
 | `campit/uploads.py` | The photos and PDFs that a family adds to a form. `save_upload` checks them and makes photos small. |
 | `campit/pickup_list.py` | The pickup list that a guardian keeps on the Family screen. |
 | `campit/cmp_camp/pickup.py` | Who may collect a child, and what a pickup restriction keeps from whom. |
@@ -39,7 +40,7 @@ field, a hook, an endpoint or a page.
 | `campit/unsubscribe.py` | The signed link at the end of a message, and the page that it opens. |
 | `campit/web_app.py`, `campit/www/`, `frontend/` | The web app at `/camp` (Vue and frappe-ui). |
 | `manual/`, `docs/build_manuals.py` | The user manual. The build writes the manual workspaces from it. |
-| `campit/tests/` | Tests that cover more than one doctype. The hygiene tests hold the rules below. |
+| `campit/tests/` | Tests that cover more than one doctype. The hygiene tests hold the rules below. `reads.py` holds the ways of Frappe to read a sealed record. |
 
 ## Campit works on its own
 
@@ -108,6 +109,20 @@ fields of the review. The office cannot merge two people who both have a health 
 
 No report of Cmp Health offers a print or an export. It leaves only through `reports.download_report`, which keeps no
 file and writes an Access Log row.
+
+## Staff checks
+
+Whoever is not known to be cleared is not cleared. So other code asks `clearance.is_cleared`, or `get_cleared` for many
+registrations, with the last day of the camp week, and never reads the status of a Cmp Background Check itself. The
+daily job that writes Expired is for the list of the office only: `clearance.py` compares the days.
+
+Only a Camp Manager may read a result, a type or a day. Anyone else learns from a method at most that the camp still
+needs a check, that it is working on it, or that they should call the camp. Nobody reads "Not Cleared" about
+themselves, and no email says so.
+
+Track Changes is off here too, so `note_changes` writes a comment on the check when a user changes what counts. The
+reminder goes through `sending.queue_email`, because `send_email` keeps a copy on the timeline of the person, which
+more people read. Its subject names no check: the Email Queue keeps the subject.
 
 ## Who must not collect a child
 
