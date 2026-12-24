@@ -42,7 +42,16 @@ A parent can add a photo or a PDF of the insurance card and of the immunization 
 
 The form is **Done**. Its first step says so, and whether it still waits for the nurse. If something changes, the parent opens the form again, changes that step and taps **Continue**. That is enough, and you see the form under **Not Reviewed** again.
 
-When the next season starts, the form is there again with last year's answers. The parent looks at each step, changes what is new and finishes it.
+## In a new season
+
+The form is there again, and one screen has all of it: each answer, the day on which each photo was added, and the medicines.
+
+1. Look at each part. **Change** opens its step, and **Save** leads back.
+2. For each medicine, tap **Still takes it** or **No longer**. **No longer** takes it off the list at once. Tap a medicine to change it, and **Add a medicine** for a new one. Both count as an answer.
+3. Read and sign the consent, if your camp has one.
+4. Tap **Nothing changed**. When the parent changed something, the button says **Finish** or **Sign and finish**.
+
+The form isn't finished before each medicine has an answer. When nothing changed, the nurse doesn't have to read it again. After a change, you see it under **Not Reviewed**.
 
 ## When both parents fill it in
 
@@ -53,6 +62,6 @@ Each step goes to the camp on its own, so both can work on it. If the other pare
 | What the parent says | What to look at |
 | --- | --- |
 | "I cannot finish it" | The app names what is missing and links to it |
-| "I cannot remove a medicine" | You have taken it in already. Open the medicine and choose the **Status** Stopped |
+| "I cannot remove a medicine" | You have taken it in for a camp week that is not over. Open the medicine and choose the **Status** Stopped |
 | "I don't want to write this down" | They can answer, and tell you the rest on the phone. Write it into the form yourself, where only people with the Camp Health role and the parents read it |
 | "The camp doesn't need a form from me" | Look at **Health Form** on the camp week |

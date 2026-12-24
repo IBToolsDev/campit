@@ -46,6 +46,14 @@ The parent opens the form with **Needs Correction**. Your note is at the top, an
 
 The last answers are for the parent who gave them, and for the other guardians in the same household. Everyone else reads your note and starts with an empty form: the child's other home, a camper who turned 18 since then, and the other parent when the form is **Confidential**.
 
+## A form in a new season
+
+A form with questions that the family sent before opens with the last answers in plain words. The parent taps **Nothing changed**, or **Change something** to open the questions. Both send a new response with the day of today.
+
+A tick and a file are never taken over. When the family gave one last time, the screen asks for it again. The same is true when you changed the question.
+
+A waiver is read and signed again each time. Only its questions are filled in. The last answers are for the same people as above.
+
 ## When the connection drops
 
 What the parent typed stays on the screen. They tap **Sign** or **Send** again, and nothing is sent twice. But the phone keeps nothing: when they close the page before they send it, they type it again.

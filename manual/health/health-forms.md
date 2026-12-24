@@ -16,7 +16,7 @@ To finish, the family must answer each of these:
 - whether you may give medicines without a prescription
 - the name and phone number of at least one person whom the camp can call
 
-A waiver with **Sign with the Health Form** ticked, such as a consent to medical care, is signed in the last step. **Finished On** then shows the day. When a season is over, the family looks at the form again and finishes it for the new one.
+A waiver with **Sign with the Health Form** ticked, such as a consent to medical care, is signed in the last step. **Finished On** then shows the day. When a season is over, the family [looks at the form again](family-health-form.md#in-a-new-season) and finishes it for the new one.
 
 :::caution[An empty answer is not a No]
 **Any Allergies?** without an answer means that nobody has told the camp. Call the family.

@@ -38,6 +38,28 @@ A parent registers everyone whose role in the household is **Child**, also a chi
 
 A parent registers themselves only for a camp week that takes adults, such as a family camp or a retreat. Each adult does this from their own account. Families cannot pick a selection marked **Staff**: you [add the staff](../staff/staff-in-camp-weeks.md).
 
+## A family that was here last season
+
+When a camp week of the new season opens, **Home** says "Camp is open again" with the names of the campers, and has the button **Register Again**. A family with two children and nothing new to answer is done in three screens.
+
+| Step | What stands ready |
+| --- | --- |
+| Camp weeks | For each camper, the copy of the camp week of last season, or else the first one of the same type. It must fit the camper's age, grade and gender, and have a free place. The parent can choose another one |
+| Questions | The answers of last time, when you still ask the same question. This step comes only when a question needs an answer |
+| Review | The camp weeks, the answers with **From last time** below them, and the address and the phone that you have. Each one has **Change** next to it |
+
+Some things the parent always does anew: a tick, a file, extras, the friend for the same cabin, a code, and help with the cost. When the camper ticked something last time, the step Questions comes and asks for it.
+
+A camper who came with a [church group](groups.md) finds a line with its name. The old code is over, so the parent asks the leader for the new one, or registers without the group.
+
+**Home** names a camper only when all of this is true:
+
+- They had a confirmed place as a camper last season, and the same household registered them.
+- They have no registration for the new season yet. A summer camp, a family camp and a retreat count apart.
+- A camp week of the same kind is open and fits them.
+
+**Is someone else coming too?** below the camp weeks leads to the step Who, for a brother or sister who comes for the first time.
+
 ## What the words mean
 
 Next to a camp week, a parent can read one of these.
@@ -89,3 +111,5 @@ After the start, the family calls you, and you cancel it on the **Registration**
 | "It is not there for my child" | Compare the ages, grades and gender of the camp week with the child's **Person** page. Age counts on the first day. A summer camp goes by the grade that starts after the summer |
 | "It says that my child is on the same days already" | The child has another registration on these days. When the child lives in two households, the other one can have made it |
 | "I cannot add my child" | Only a guardian can. Open the **Household** and look at the **Guardian** tick |
+| "I don't see Register Again" | Look at the list [above](#a-family-that-was-here-last-season). The parent can always use **Register** |
+| "The answers of last time are gone" | They are for the parent who gave them, and for the other guardians in the same household. The child's other home and a camper who turned 18 start with empty questions |
