@@ -52,10 +52,11 @@ def get_tile(page: Page, label: str):
 def test_today_shows_the_camp_at_a_glance(open_director, color_scheme, width):
 	page = open_director("today", color_scheme, width)
 	lines = page.get_by_role("region", name="Needs you now").get_by_role("listitem")
-	expect(lines).to_have_count(2)
+	expect(lines).to_have_count(3)
 	expect(lines.nth(0)).to_contain_text("Urgent: Safety")
 	expect(lines.nth(0)).to_contain_text("Ben Flowgate (Eagle Cabin)")
 	expect(lines.nth(1)).to_contain_text("Not released on an earlier day: 1")
+	expect(lines.nth(2)).to_contain_text("Staff checks not complete")
 	expect(page.get_by_text("5 at camp, and 6 still to come")).to_be_visible()
 	check_screen(page)
 
