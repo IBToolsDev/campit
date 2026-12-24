@@ -60,7 +60,7 @@ def offer_it_freely(session: str) -> int:
 		accounts |= get_accounts(registration)
 		freed += reprice(registration, week)
 		accounts |= get_accounts(registration)
-	allocate_all(accounts)
+	allocate_accounts(accounts)
 	return freed
 
 
@@ -158,7 +158,7 @@ def award_aid(registration: Document, amount: float) -> None:
 		else:
 			row.save_by_code(**values)
 		accounts |= get_accounts(row)
-	allocate_all(accounts, told=names)
+	allocate_accounts(accounts, told=names)
 	frappe.enqueue(
 		"campit.cmp_money.reminders.send_aid_answer", registration=names[0], enqueue_after_commit=True
 	)
@@ -224,7 +224,7 @@ def save_and_allocate(registration: Document, **values) -> None:
 	accounts = get_accounts(registration)
 	registration.flags.is_settled = True
 	registration.save_by_code(**values)
-	allocate_all(accounts | get_accounts(registration))
+	allocate_accounts(accounts | get_accounts(registration))
 
 
 def get_accounts(registration: Document) -> set[tuple[str, str]]:
@@ -232,7 +232,7 @@ def get_accounts(registration: Document) -> set[tuple[str, str]]:
 	return {(doctype, name) for doctype, name in pairs if name}
 
 
-def allocate_all(accounts: set[tuple[str, str]], told: Collection[str] = ()) -> None:
+def allocate_accounts(accounts: set[tuple[str, str]], told: Collection[str] = ()) -> None:
 	for doctype, name in sorted(accounts):
 		allocate(doctype, name, told=told)
 

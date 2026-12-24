@@ -93,14 +93,12 @@ function offer_it_freely(frm, to_free) {
 		);
 	}
 	frappe.confirm(sentences.join("<br>"), () =>
-		campit
-			.call_money_method(frm, "offer_it_freely")
-			.then(() =>
-				frappe.show_alert({
-					message: __("This camp week is free now."),
-					indicator: "green",
-				})
-			)
+		campit.call_money_method(frm, "offer_it_freely").then(() =>
+			frappe.show_alert({
+				message: __("This camp week is free now."),
+				indicator: "green",
+			})
+		)
 	);
 }
 
