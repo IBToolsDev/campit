@@ -23,13 +23,13 @@ class TestCounts(DutyTestCase):
 		visit = {
 			"doctype": "Cmp Health Visit",
 			"person": self.person,
-			"event": self.week.name,
 			"visit_on": now_datetime(),
 			"complaint": "Tired",
-			"status": "Open",
-			**values,
 		}
-		return frappe.get_doc(visit).insert()
+		visit = frappe.get_doc(visit).insert()
+		if values:
+			visit.db_set(values)
+		return visit
 
 	def find(self) -> set[str]:
 		return get_people_in_health_center([self.week.name])

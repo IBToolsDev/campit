@@ -38,6 +38,12 @@ export function formatShortDays(first: string, last: string): string {
 	return first === last ? from : __("{0} to {1}", [from, to]);
 }
 
+/** Now, as a field for a day and a time wants it: "2027-07-05T08:05". */
+export function getNow(): string {
+	const now = new Date();
+	return `${getToday()}T${now.toTimeString().slice(0, 5)}`;
+}
+
 function format(day: string, more: Intl.DateTimeFormatOptions = {}): string {
 	return toDate(day).toLocaleDateString(language, { ...SHORT, ...more });
 }

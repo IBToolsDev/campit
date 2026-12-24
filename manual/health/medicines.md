@@ -3,31 +3,52 @@ title: Medicines
 emoji: 💊
 sidebar_position: 3
 ---
-Families write down each medicine that their child brings to camp. Open **Medications** in the sidebar to see them all, or a health form to see those of one person.
+Families write down each medicine that their child brings to camp. It stays on the health form from year to year. When the child comes to camp, you decide about it, and your answer is for that camp week only.
 
-## Take a medicine in
+## When campers arrive
 
-A medicine that a family adds is **Pending**. The card **Medications Pending** on the Camp Health page counts them. When the family hands it over:
+<picture>
+  <source srcset="../../campit/public/manual/health/arrivals-dark.webp" media="(prefers-color-scheme: dark)">
+  <img src="../../campit/public/manual/health/arrivals-light.webp" alt="Arrivals on a phone, with a camper whose medicine waits, and the buttons Accept and Refuse">
+</picture>
 
-1. Open the medicine and compare it with the label.
-2. Type the **Count Received**, such as the number of tablets.
-3. Choose the **Status**, and save.
+Open the tab **Arrivals** in [the staff app](../staff/staff-app.md). Under **Waiting for You** stand the campers with a medicine that you have not decided about, and the campers with a question that you asked the family.
+
+1. Compare the medicine with the label.
+2. Choose **Accept**. Count the tablets and type the number. Leave it empty for a cream or anything else that you do not count.
+3. Ask the parent what the camper had at home today, and choose the **First dose at camp**. Campit suggests the next pass, so that nobody gets a dose twice.
+
+Choose **Refuse** when the camp does not take a medicine, and write down why. When the parent comes back with the right bottle, choose **Accept After All**.
+
+When something is in the bag and on no list, find the camper by name and choose **Add a Medicine**. The family finds it on their health form, too.
 
 | Status | Meaning |
 | --- | --- |
-| Pending | The family wrote it down, and you don't have it yet |
-| Accepted | You have it and will give it |
-| Refused | You don't give it at camp |
-| Stopped | The child doesn't take it any more |
-| Returned | It went home again |
+| Pending | The family wrote it down, and you have not decided for this camp week |
+| Accepted | The camp has it, and you [give it](med-pass.md) |
+| Refused | The camp does not take it |
+| Stopped | Nobody gives it any more. The camp keeps it until it goes home |
+| Returned | It went home |
 
-The family can change a medicine only while it is Pending. After that, they call you.
+A family can change a medicine until you accept it. Then their health form says that the camp has it, and that they must call you to change it. What you accepted stays as it was on that day.
 
-## Add a medicine yourself
+## A camper stays for the next camp week
+
+The medicines of the week before stand on top, with the button **Take Over**. One tap accepts all of them for the new camp week, with the count that is left.
+
+## When medicines go home
+
+On the last day of a camp week, **Arrivals** shows **Medicines That Go Home**. Give the bag to the parent and choose **Everything Went Home**. For one medicine alone, choose **Returned** in its menu, or **Not Returned** when it does not go home, and write down where it is.
+
+What you forgot shows as **Still Open** on the tab **Me** [after the camp week](visits.md#after-the-camp-week). On the office pages, open **Medications**, tick several and choose **Actions**, then **Returned**.
+
+## Add a medicine before camp
 
 Open the health form and choose **Add a Medicine**. Choose at least one time, or tick **Only When Needed** and say when. Campit suggests names that you have used before, so that one medicine doesn't stand there under three spellings.
 
-Tick **Carries It Themselves** for something like an inhaler.
+Tick **Carries It Themselves** for something like an inhaler. Med Pass does not ask for it.
+
+The card **Medications Pending** on the Camp Health page counts the medicines that wait for you in the camp weeks that are not over.
 
 ## Medicines without a prescription
 

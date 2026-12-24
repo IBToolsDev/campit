@@ -20,9 +20,11 @@
 							[medicine.medication_name, medicine.dose].filter(Boolean).join(", ")
 						}}</span>
 						<span class="block">{{ describe(medicine) }}</span>
-						<span v-if="!medicine.can_edit" class="block">{{
-							__("The camp has it already. To change it, please call the camp.")
-						}}</span>
+						<span
+							v-if="getAnswer(medicine)"
+							class="block font-medium text-ink-gray-8"
+							>{{ getAnswer(medicine) }}</span
+						>
 					</span>
 					<span
 						v-if="medicine.can_edit"
@@ -73,6 +75,18 @@ const chosen = ref<Medicine>();
 function open(medicine?: Medicine) {
 	chosen.value = medicine;
 	isOpen.value = true;
+}
+
+/** What the nurse decided for a camp week that is not over. A medicine that went home again is as before. */
+function getAnswer({ camp_status, camp_week }: Medicine): string | undefined {
+	if (camp_status === "Accepted")
+		return __("The camp has this medicine for {0}. Please call the camp to change it.", [
+			camp_week!,
+		]);
+	if (camp_status === "Refused")
+		return __("The nurse did not take it for {0}. Please call the camp.", [camp_week!]);
+	if (camp_status === "Stopped")
+		return __("The nurse stopped it for {0}. Please call the camp.", [camp_week!]);
 }
 
 const describe = (medicine: Medicine) =>

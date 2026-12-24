@@ -33,6 +33,10 @@ field, a hook, an endpoint or a page.
 | `campit/form_page.py` | A form in the web app, and the only code that makes a signature. |
 | `campit/health_form.py` | The health form in the web app, step by step, and the medicines on it. |
 | `campit/cmp_health/flags.py`, `review.py` | What staff may know about someone's health. The nurse's review. |
+| `campit/cmp_health/medicines.py`, `arrivals.py` | What the nurse decides about a medicine for one camp week, and her Arrivals tab. |
+| `campit/cmp_health/passes.py`, `med_pass.py`, `as_needed.py` | Whose medicine is due and when. The doses of a pass, and those as needed. |
+| `campit/cmp_health/doses.py`, `campers.py` | The only code that writes a dose. Whom the nurse has in front of her, with the allergies. |
+| `campit/cmp_health/visits.py`, `after_camp.py` | The visits to the health center. What the nurse still has to finish after a camp week. |
 | `campit/cmp_health/records.py`, `reports.py` | Joining and deleting health records. The reports of the nurse and their download. |
 | `campit/cmp_staff/clearance.py` | Who may serve in a camp week, by the staff checks that the camp has of them. |
 | `campit/staff_app.py`, `frontend/src/pages/staff/` | The staff app at `/camp/staff`: the jobs of a user, their tabs, and the photo of a camper. |
@@ -128,6 +132,24 @@ is safe.
 
 No report of Cmp Health offers a print or an export. It leaves only through `reports.download_report`, which keeps no
 file and writes an Access Log row.
+
+## Medicines at camp
+
+- A Cmp Medication without a `registration` is what a family wrote down, for every camp week. One with a `registration`
+  is the camp's own copy for that camp week, and only `medicines.py` writes it. So whoever counts or shows medicines
+  says which of the two they mean.
+- `passes.get_due` is the one answer to who gets what when. The Med Pass, the job that writes Missed, the reports and
+  Today all ask it.
+- A dose is never changed or deleted. A correction is a new row with `corrects`, and the last of such a chain counts:
+  read doses with `doses.get_last`. The unique `dose_key` has the name of the pass and never its time, so that a new
+  time for breakfast allows no second dose.
+- `doses.py` moves the count of a medicine under the same lock as the dose. `count_per_dose` 0 means that nobody counts it.
+- `duty.check_duty(NURSE)` lets the nurse in while a camp week runs. `campers.check_closing` lets her finish what is left
+  after it, and only `give_back` and the outcome of a visit take it.
+- Each method that reads names of campers writes one Access Log row with `campers.note_read`: the method and the camp
+  weeks, never whom or what.
+- A refusal that is a question has `asks` in its answer. `useAsk.ts` shows it in a sheet and sends the same change again
+  with the reply.
 
 ## Staff checks
 

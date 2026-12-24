@@ -9,6 +9,10 @@ import frappe
 from frappe.utils import set_request
 
 from campit.cmp_camp.derived import ADULT
+from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
+	make_open_session,
+	make_registration,
+)
 from campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile import (
 	FAMILY_FIELDS,
 	NOT_REVIEWED,
@@ -295,16 +299,34 @@ class TestMedications(HealthFormTestCase):
 		self.assertFalse(frappe.db.exists("Deleted Document", {"deleted_name": added["medication"]}))
 
 	def test_a_medicine_that_the_camp_has_stays(self):
+		"""Until the camp week is over, or the nurse has stopped it. The family reads what she decided, and never why."""
 		added = self.add()
-		for values in ({"status": "Accepted"}, {"status": "Pending", "event": "x"}):
-			frappe.db.set_value("Cmp Medication", added["medication"], values)
-			with self.subTest(values):
-				self.assertFalse(self.get()["medications"][0]["can_edit"])
-				for method, *args in ((save_medication, {"dose": "9"}), (remove_medication,)):
-					with self.assertRaisesRegex(frappe.ValidationError, "camp has this medicine"):
-						self.call(
-							self.parent, method, self.ben, added["medication"], *args, added["modified"]
-						)
+		medication = added["medication"]
+		self.assertEqual(self.get()["medications"][0]["camp_status"], None)
+		week = make_open_session(title="Junior Week")
+		place = make_registration(week, frappe.get_doc("Cmp Person", self.ben))
+		copy = make_medication(
+			self.ben,
+			family_medication=medication,
+			registration=place.name,
+			event=week.name,
+			status="Accepted",
+			stop_reason="A secret",
+		)
+		[row] = self.get()["medications"]
+		self.assertEqual(
+			(row["can_edit"], row["camp_status"], row["camp_week"]), (False, "Accepted", "Junior Week")
+		)
+		for method, *args in ((save_medication, {"dose": "9"}), (remove_medication,)):
+			with self.assertRaisesRegex(frappe.ValidationError, "camp has this medicine"):
+				self.call(self.parent, method, self.ben, medication, *args, added["modified"])
+
+		copy.db_set("status", "Stopped")
+		[row] = self.get()["medications"]
+		self.assertEqual((row["can_edit"], row["camp_status"]), (True, "Stopped"))
+		self.assertNotIn("A secret", frappe.as_json(self.get()))
+		self.call(self.parent, remove_medication, self.ben, medication, added["modified"])
+		self.assertEqual(copy.reload().family_medication, None, "The copy and its doses stay")
 
 	def test_another_child_s_medicine_is_not_touched(self):
 		theirs = make_medication(self.clara).name
@@ -318,8 +340,8 @@ class TestMedications(HealthFormTestCase):
 		added = self.add()
 		with self.assertRaisesRegex(frappe.ValidationError, "Remove them"):
 			self.save({"takes_medications": "No"}, added["modified"])
-		frappe.db.set_value("Cmp Medication", added["medication"], "status", "Returned")
-		self.save({"takes_medications": "No"}, added["modified"])
+		modified = self.call(self.parent, remove_medication, self.ben, added["medication"], added["modified"])
+		self.save({"takes_medications": "No"}, modified)
 
 
 class TestDocuments(HealthFormTestCase):

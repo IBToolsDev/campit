@@ -11,9 +11,9 @@ import frappe
 
 from campit.cmp_camp.on_site import get_on_site
 from campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile import FOLLOW_UP
-from campit.cmp_health.doctype.cmp_medication.cmp_medication import ACCEPTED, PENDING
+from campit.cmp_health.doctype.cmp_medication.cmp_medication import ACCEPTED, STOPPED
 
-MEDICATION, STOPPED = "Cmp Medication", "Stopped"
+MEDICATION = "Cmp Medication"
 
 
 def get_people_in_health_center(sessions: list[str]) -> set[str]:
@@ -60,9 +60,7 @@ def count(registration: str, medicines: list[frappe._dict]) -> dict[str, int]:
 	"""Of one camper. A row of the family has no registration, and the nurse makes a copy of it for each camp week."""
 	answered = {row.family_medication for row in medicines if row.registration == registration}
 	return {
-		"to_accept": sum(
-			row.status == PENDING and not row.registration and row.name not in answered for row in medicines
-		),
+		"to_accept": sum(not row.registration and row.name not in answered for row in medicines),
 		"with_nurse": sum(
 			row.registration == registration
 			and row.status in (ACCEPTED, STOPPED)

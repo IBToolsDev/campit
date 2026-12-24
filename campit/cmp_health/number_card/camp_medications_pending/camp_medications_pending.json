@@ -4,17 +4,17 @@
  "doctype": "Number Card",
  "document_type": "Cmp Medication",
  "dynamic_filters_json": "[]",
- "filters_json": "[[\"Cmp Medication\", \"status\", \"=\", \"Pending\", false]]",
- "function": "Count",
+ "filters_json": "[]",
  "idx": 0,
  "is_public": 1,
  "is_standard": 1,
  "label": "Medications Pending",
- "modified": "2026-12-24 00:10:38.811764",
+ "method": "campit.cmp_health.reports.get_to_accept_card",
+ "modified": "2026-12-24 05:50:02.286727",
  "modified_by": "Administrator",
  "module": "Cmp Health",
  "name": "Camp Medications Pending",
  "owner": "Administrator",
  "show_percentage_stats": 0,
- "type": "Document Type"
+ "type": "Custom"
 }

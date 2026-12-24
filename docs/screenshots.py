@@ -167,6 +167,23 @@ def show_rotation(page) -> None:
 	page.locator(".modal.show table.table-bordered").wait_for()
 
 
+def give_as_needed(page) -> None:
+	"""Choose a medicine of the camp for the first camper, whose family wants a call first."""
+	page.locator("main li button").first.tap()
+	page.get_by_text("In the Last 24 Hours").wait_for()
+	page.get_by_role("dialog").get_by_role("radio").last.check()
+
+
+def write_visit(page) -> None:
+	"""Type what is wrong with the first camper, without saving it."""
+	page.get_by_role("button", name="New Visit").tap()
+	page.get_by_label("Find a camper").fill("a")
+	page.get_by_role("dialog").locator("li button").first.tap()
+	wrong = page.get_by_label("What is wrong?")
+	wrong.fill("Fell off the swing. The left knee hurts, and the skin is scraped.")
+	wrong.blur()
+
+
 def choose_weeks(page) -> None:
 	"""Go on with a child to the camp weeks that fit him, and pick one."""
 	page.get_by_role("checkbox", name="Ethan Miller").check()
@@ -310,6 +327,33 @@ MANUAL_SHOTS = [
 		prepare=open_review,
 		user=NURSE,
 		height=760,
+	),
+	ManualShot(
+		"health/arrivals",
+		"/camp/staff/arrivals",
+		("body",),
+		user=NURSE,
+		width=PHONE,
+		height=844,
+	),
+	ManualShot("health/med-pass", "/camp/staff/med-pass", ("body",), user=NURSE, width=PHONE, height=1180),
+	ManualShot(
+		"health/as-needed",
+		"/camp/staff/as-needed",
+		("body",),
+		prepare=give_as_needed,
+		user=NURSE,
+		width=PHONE,
+		height=1180,
+	),
+	ManualShot(
+		"health/visit",
+		"/camp/staff/visits",
+		("body",),
+		prepare=write_visit,
+		user=NURSE,
+		width=PHONE,
+		height=844,
 	),
 	ManualShot(
 		"staff/check-type",

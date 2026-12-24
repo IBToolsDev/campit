@@ -2,7 +2,12 @@
      and is licensed under MIT No Attribution (MIT-0). -->
 <template>
 	<!-- For someone who has nothing to do in the staff app now, or whose staff checks are not complete. -->
-	<div class="page flex flex-1 px-5">
+	<div class="page flex flex-1 flex-col px-5">
+		<StillOpen
+			v-if="staff.data!.still_open"
+			class="mx-auto mt-6 w-full max-w-lg"
+			:count="staff.data!.still_open"
+		/>
 		<EmptyState
 			is-page
 			drawing="whistle"
@@ -45,5 +50,6 @@ import { boot } from "@/boot";
 import EmptyState from "@/components/EmptyState.vue";
 import { hasFamilyApp, openOffice } from "@/navigation";
 
+import StillOpen from "./nurse/StillOpen.vue";
 import { staff } from "./staff";
 </script>

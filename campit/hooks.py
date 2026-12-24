@@ -92,6 +92,7 @@ scheduler_events = {
 		"campit.cmp_camp.readiness.refresh_open",
 		"campit.setup.demo.reload_demo",
 	],
+	"hourly": ["campit.cmp_health.med_pass.write_missed_doses"],
 	"cron": {
 		"*/5 * * * *": [
 			"campit.cmp_camp.seats.refresh_waitlists",
@@ -121,6 +122,7 @@ doc_events = {
 		"after_delete": "campit.cmp_camp.readiness.refresh_person",
 	},
 	"Cmp Household": {"on_update": "campit.cmp_camp.readiness.refresh_household"},
+	"Cmp Check In": {"after_insert": "campit.cmp_health.visits.take_along"},
 	("Cmp Question Set", "Cmp Session"): {
 		"on_update": "campit.cmp_camp.readiness.queue_refresh",
 		"after_delete": "campit.cmp_camp.readiness.queue_refresh",

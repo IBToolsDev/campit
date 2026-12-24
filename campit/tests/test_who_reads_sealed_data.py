@@ -18,7 +18,7 @@ from frappe.desk.form.linked_with import get as get_linked
 from frappe.desk.form.load import getdoc
 from frappe.desk.query_report import run
 from frappe.handler import run_doc_method
-from frappe.utils import add_days, add_years, nowdate, set_request
+from frappe.utils import add_days, add_years, now_datetime, nowdate, set_request
 from frappe.utils.global_search import search
 from frappe.utils.response import download_private_file
 
@@ -33,6 +33,8 @@ from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
 from campit.cmp_camp.required_forms import add_response
 from campit.cmp_camp.test_pickup import add_pickup, restrict
 from campit.cmp_health.doctype.cmp_health_profile.test_cmp_health_profile import make_medication, make_profile
+from campit.cmp_health.doses import insert_dose
+from campit.cmp_health.passes import get_due
 from campit.cmp_health.review import review
 from campit.home import CANCEL_REASONS
 from campit.roles import APP_ROLES, DESK_ROLES
@@ -53,7 +55,14 @@ FACTS = {
 	"cmp_camp.doctype.cmp_pickup_restriction.cmp_pickup_restriction.CmpPickupRestriction.settle": {OFFICE},
 	# The red stop at the gate has the description, and test_depart.py looks that it has no more.
 	"depart.find_departures": {OFFICE, "Camp Gate"},
+	"cmp_health.after_camp.get_still_open": {NURSE},
+	"cmp_health.arrivals.get_arrivals": {NURSE},
+	"cmp_health.as_needed.get_as_needed": {NURSE},
+	"cmp_health.as_needed.get_camper": {NURSE},
+	"cmp_health.med_pass.get_pass": {NURSE},
 	"cmp_health.records.compare_profiles": {NURSE},
+	"cmp_health.visits.get_person": {NURSE},
+	"cmp_health.visits.get_visits": {NURSE},
 	"health_form.get_health_form": {GUARDIAN},
 }
 # The others give nobody a health fact or the text of a restriction, and nobody a hint in a refusal. Only
@@ -94,11 +103,23 @@ NO_FACTS = {
 	"cmp_camp.required_forms.receive_on_paper",
 	"cmp_camp.staff.add_staff",
 	"cmp_camp.staff.get_staff_warnings",
+	"cmp_health.as_needed.record_as_needed",
+	"cmp_health.med_pass.correct_dose",
+	"cmp_health.med_pass.record_dose",
+	"cmp_health.medicines.accept",
+	"cmp_health.medicines.add_medicine",
+	"cmp_health.medicines.count_again",
+	"cmp_health.medicines.give_back",
+	"cmp_health.medicines.refuse_medicine",
+	"cmp_health.medicines.stop",
+	"cmp_health.medicines.take_over",
 	"cmp_health.records.delete_health_records",
 	"cmp_health.records.join_profiles",
 	"cmp_health.reports.download_report",
 	"cmp_health.reports.get_not_reviewed_card",
+	"cmp_health.reports.get_to_accept_card",
 	"cmp_health.review.review",
+	"cmp_health.visits.save_visit",
 	"cmp_staff.doctype.cmp_background_check_type.cmp_background_check_type.get_positions",
 	"cmp_staff.gate.let_work_at_gate",
 	"cmp_staff.gate.take_gate_away",
@@ -329,7 +350,7 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 		"""The records that the methods are about, and what each parameter means."""
 		self.picture = get_picture((60, 60))
 		self.addCleanup(frappe.clear_document_cache, "Cmp Settings")
-		frappe.db.set_single_value("Cmp Settings", "is_set_up", 0)
+		frappe.db.set_single_value("Cmp Settings", {"is_set_up": 0, "enable_health_center": 1})
 		self.session.reload().append("selections", {"selection": "Cook", "is_staff": 1})
 		self.session.update({"capacity": 0}).save()
 		later = self.make_later_week()
@@ -342,6 +363,7 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 		message = {"doctype": "Cmp Message", "send_to": "Session", "event": self.session.name}
 		message = frappe.get_doc({**message, "subject": "Hello", "message": "<p>Come early.</p>"}).insert()
 		lilys = make_profile(self.lily, conditions=FACT, emergency_contact_name="Rosa Diaz")
+		at_camp = self.make_camp_day()
 
 		self.documents = {
 			"CmpFormResponse": ("Cmp Form Response", signed),
@@ -429,38 +451,102 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 			"send_inquiry": {"answers": inquiry},
 			"settle": {"answers": [clash]},
 			"take_gate_away": {"person": self.anna},
+			**at_camp,
 			**self.prepare_gate(),
 		}
 
 	def prepare_gate(self) -> dict:
-		"""A camp week that runs now, with Ben who is here, Lily, and Anna whom the office has not confirmed. The gate
-		volunteer is somebody whom the camp knows. Returns the parameters of the methods of the gate.
+		"""A day camp of today beside the camp week of Ben, with Lily, and Anna whom the office has not confirmed. The gate
+		volunteer is somebody whom the camp knows. Returns what the methods of the gate need.
 		"""
 		frappe.db.set_value("Cmp Background Check Type", {"is_active": 1}, "is_active", 0)
 		make_person("Joel", 30, user=self.users["Camp Gate"])
 		days = {"start_date": add_days(nowdate(), -1), "end_date": add_days(nowdate(), 1)}
 		days["session_type"] = "Day Camp Week"
 		week = make_open_session(title="Day Camp", health_form_needed="Not Needed", **days)
-		bens, lilys, annas = (
+		lilys, annas = (
 			make_registration(
 				week, frappe.get_doc("Cmp Person", person), household=self.home, override_reason="Late"
 			)
-			for person in (self.ben, self.lily, self.anna)
+			for person in (self.lily, self.anna)
 		)
 		annas.db_set("status", "Pending")
 		grown = make_registration(week, make_person("Phoebe", 30), override_reason="Late")
-		stay, left_open = make_check_in(bens).name, make_check_in(grown, arrived_on=days["start_date"]).name
+		left_open = make_check_in(grown, arrived_on=days["start_date"]).name
 		return {
 			"check_in": {"registrations": [lilys.name], "client_key": make_key(), "override_reason": None},
 			"confirm_place": {"registration": annas.name},
 			"find_arrivals": {"search": "Ben"},
 			"get_not_here_yet": {"session": week.name},
-			"undo": {"check_in": stay, "status": "On Site"},
+			"undo": {"check_in": self.stay, "status": "On Site"},
 			"find_departures": {"search": "Ben"},
-			"release": {"check_ins": [stay], "adult": {"key": self.anna}, "override_reason": None},
+			"release": {"check_ins": [self.stay], "adult": {"key": self.anna}, "override_reason": None},
 			"end_stays": {"check_ins": [left_open]},
-			"get_collector_photo": {"check_in": stay, "key": self.anna},
+			"get_collector_photo": {"check_in": self.stay, "key": self.anna},
 		}
+
+	def make_camp_day(self) -> dict[str, dict]:
+		"""Ben is at camp today, with a medicine that is due, one as he needs it and an open visit, and the bag of a week
+		that is over stands in the cabinet. Returns what the methods of the nurse need.
+		"""
+		person = frappe.get_doc("Cmp Person", self.ben)
+		weeks = {}
+		for title, first, last in (("Now", -1, 2), ("Before", -20, -15)):
+			week = make_open_session(
+				title=title, start_date=add_days(nowdate(), first), end_date=add_days(nowdate(), last)
+			)
+			weeks[title] = make_registration(week, person, override_reason="Yes")
+		now = weeks["Now"]
+		self.stay = make_check_in(now, arrived_on=add_days(now_datetime(), -1)).name
+
+		def make_copy(registration, **values):
+			values = {"registration": registration.name, "event": registration.event, **values}
+			return make_medication(self.ben, medication_name=FACT, status="Accepted", **values)
+
+		copy = make_copy(now, first_dose_on=add_days(now_datetime(), -1), at_breakfast=1)
+		as_needed = make_copy(now, at_dinner=0, is_prn=1, prn_instructions="Hives")
+		make_copy(weeks["Before"])
+		visit = {"doctype": "Cmp Health Visit", "person": self.ben, "complaint": FACT}
+		visit = frappe.get_doc(visit).insert()
+		now_on = {"dose_date": nowdate(), "given_on": now_datetime()}
+		dose = insert_dose(person=self.ben, medication_name=FACT, status="Given", **now_on)
+		place, key = {"registration": now.name}, frappe.generate_hash(length=20)
+		row = {"medication": self.medicine.name, "modified": str(self.medicine.modified)}
+		return {
+			"accept": {**place, **row, **self.get_first_dose(), "count_received": 5, "count_per_dose": 1},
+			"add_medicine": {
+				**place,
+				"values": {"medication_name": "Salt", "dose": "1", "is_prn": 1, "prn_instructions": "Heat"},
+				"send_key": key,
+			},
+			"delete_health_records": {"person": self.lily},
+			"correct_dose": {
+				"dose": dose.name,
+				"given_on": None,
+				"status": "Missed",
+				"correction_reason": "Not him",
+			},
+			"count_again": {"medication": copy.name, "count_left": 5},
+			"give_back": {"medication": copy.name},
+			"record_as_needed": {"medication": as_needed.name, "dose_key": key},
+			"record_dose": {"medication": copy.name, "status": "Held", **self.find_pass(copy)},
+			"refuse_medicine": {**place, **row},
+			"save_visit": {
+				"visit": visit.name,
+				"values": {"outcome": "Other"},
+				"modified": str(visit.modified),
+			},
+			"stop": {"medication": copy.name},
+			"take_over": place,
+		}
+
+	def get_first_dose(self) -> dict:
+		return {"first_dose_on": f"{add_days(nowdate(), 1)} 18:00"}
+
+	def find_pass(self, copy) -> dict:
+		since = add_days(now_datetime(), -1)
+		slot = get_due(since, now_datetime(), medication=copy.name)[0]
+		return {"day": str(slot.day), "pass_time": slot.pass_time}
 
 	def test_each_record(self):
 		"""Of every doctype, as a form, a list and a file of Frappe's API open it."""

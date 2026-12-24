@@ -29,6 +29,8 @@ interface StaffApp {
 	/** What this camp calls a cabin. */
 	cabin_label: string;
 	gate_opens_on: "arrive" | "depart";
+	/** What the nurse still has to finish after a camp week. */
+	still_open: number;
 }
 
 export const JOBS: Record<Job, { label: string; about: string; tabs: string[] }> = {
