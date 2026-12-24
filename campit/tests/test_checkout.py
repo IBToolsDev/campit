@@ -348,6 +348,17 @@ class TestCharges(CheckoutTestCase):
 		payment.on_payment_authorized("Completed")
 		self.assertEqual((payment.reload().status, self.get_money(names[0])[0]), ("Paid", "Confirmed"))
 
+	def test_a_charge_for_a_check_is_reported(self):
+		self.enqueue.reset_mock()
+		payment = self.pay(20)
+		charge = log_charge(payment, 20)
+		reconcile_payments()
+		reconcile_payments()
+		[notice] = self.get_notices()
+		self.assertIn("did not ask for it", notice)
+		self.assertIn(charge, payment.reload().problem)
+		self.assertEqual((payment.status, payment.integration_request), ("Paid", None))
+
 	def test_a_second_charge_is_reported_and_counts_once(self):
 		payment, _names = self.order_both()
 		log_charge(payment, 600)

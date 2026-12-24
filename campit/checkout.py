@@ -316,12 +316,11 @@ def confirm_payment(payment: str) -> None:
 	payment = frappe.get_doc("Cmp Payment", payment, for_update=True)
 	for charge in get_new_charges(payment):
 		if not is_right(charge, payment):
-			sentence = _("A card paid {0} for this, and not {1}. Check it where your camp takes cards.")
-			sentence = sentence.format(
-				format_money(flt(charge.data.get("amount")), str(charge.data.get("currency"))),
-				format_money(payment.amount, payment.currency),
+			sentence = _(
+				"A card paid {0} for this, and Campit did not ask for it. Check it where your camp takes cards."
 			)
-			report_problem(payment, sentence, charge)
+			charged = format_money(flt(charge.data.get("amount")), str(charge.data.get("currency")))
+			report_problem(payment, sentence.format(charged), charge)
 		elif payment.status in RECEIVED:
 			sentence = _(
 				"A card paid this a second time. Pay the second charge back where your camp takes cards."
@@ -364,10 +363,10 @@ def is_new(charge: str, payment: Document | frappe._dict) -> bool:
 
 
 def is_right(charge: frappe._dict, payment: Document) -> bool:
-	"""True when the gateway of *payment* charged its amount in its currency."""
+	"""True when the gateway of *payment* charged its amount in its currency. Cash and a check have no gateway."""
 	return (
 		bool(charge.service)
-		and payment.payment_gateway.lower().startswith(charge.service.lower())
+		and (payment.payment_gateway or "").lower().startswith(charge.service.lower())
 		and str(charge.data.get("currency")).upper() == payment.currency
 		and round_money(charge.data.get("amount")) == round_money(payment.amount)
 	)
