@@ -8,15 +8,17 @@ const OWN_TEMPLATES = [
 	"Camp Waitlisted",
 	"Camp Promoted",
 	"Camp Registration Changed",
+	"Camp Staff Placed",
 	"Camp Group Join Link",
 	"Camp Inquiry Received",
 	"Camp Health Follow-Up",
 	"Camp Check Expiring",
 ];
+// The audiences that each field names one for, first the one that the + on a record means.
 const AUDIENCES = {
-	event: "Session",
-	group_reservation: "Group Reservation",
-	household: "One Household",
+	event: ["Session", "Staff of a Session"],
+	group_reservation: ["Group Reservation"],
+	household: ["One Household"],
 };
 
 frappe.ui.form.on("Cmp Message", {
@@ -29,7 +31,9 @@ frappe.ui.form.on("Cmp Message", {
 	onload(frm) {
 		// The + on a household or a group fills in only that field.
 		const field = Object.keys(AUDIENCES).find((fieldname) => frm.doc[fieldname]);
-		if (frm.is_new() && field) frm.set_value("send_to", AUDIENCES[field]);
+		if (frm.is_new() && field && !AUDIENCES[field].includes(frm.doc.send_to)) {
+			frm.set_value("send_to", AUDIENCES[field][0]);
+		}
 	},
 
 	refresh(frm) {

@@ -13,6 +13,7 @@ from typing import NamedTuple
 
 import frappe
 from frappe import _
+from frappe.model.document import Document
 
 from campit.cmp_camp.consent import (
 	allowed_people,
@@ -36,10 +37,12 @@ BLOCKED, SHARED, FAILED = "blocked", "shared", "failed"
 class Subject(NamedTuple):
 	"""Someone a message is about, and the household that it goes to: for a child in two, the one that registered
 	them. Without a household it goes to each one of the child, and without a person it is for the household itself.
+	*is_staff* is for a place on the staff of a camp week.
 	"""
 
 	person: str | None
 	household: str | None
+	is_staff: bool = False
 
 
 class Recipient(NamedTuple):
@@ -63,12 +66,21 @@ class Reach(NamedTuple):
 	left_out: dict[str, list[str | Subject]]
 
 
+def get_subject(registration: Document | frappe._dict) -> Subject:
+	"""The subject of a registration. A row without `is_staff` is an error, or parents would read about a counselor."""
+	is_staff = registration["is_staff"] if isinstance(registration, dict) else registration.is_staff
+	return Subject(registration.attendee, registration.household, bool(is_staff))
+
+
 def get_readers(subjects: Iterable[Subject], roles: list[str] | None = None) -> dict[Subject, list[str]]:
 	"""{subject: who reads the messages about them}, the primary contact first.
 
 	An adult reads their own. For a child the guardians do, and nobody writes to the child before the adult age.
 	From then on someone whose role is Child reads along at an address of their own. With *roles*, everyone in the
 	household who has one of these household roles reads along.
+
+	A place on the staff belongs to the staff member: from the adult age nobody reads along, whatever their part in
+	the household is.
 
 	Nobody whom a pickup restriction keeps from a child reads about the child, or about a household with the child
 	in it. When that leaves a child without a reader, the guardians of the child's other households read.
@@ -81,6 +93,9 @@ def get_readers(subjects: Iterable[Subject], roles: list[str] | None = None) -> 
 	kept = get_all_restricted_children({row.member for family in families.values() for row in family})
 	readers = {}
 	for subject in subjects:
+		if subject.is_staff and (subject.person not in children or subject.person in grown):
+			readers[subject] = [subject.person]
+			continue
 		everyone = families.get(subject.household, [])
 		about = {subject.person} if subject.person else {row.member for row in everyone}
 		family = [row for row in everyone if kept[row.member].isdisjoint(about)]

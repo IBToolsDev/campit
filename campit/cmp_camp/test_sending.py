@@ -15,8 +15,8 @@ from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
 	make_registration,
 )
 from campit.cmp_camp.email_templates import insert_starter_templates
-from campit.cmp_camp.recipients import get_email_problems
-from campit.cmp_camp.sending import get_subject, send_change, send_order
+from campit.cmp_camp.recipients import get_email_problems, get_subject
+from campit.cmp_camp.sending import send_change, send_order
 from campit.tests.people import make_household, make_person, make_user
 from campit.tests.test_sample_data import make_email_account
 

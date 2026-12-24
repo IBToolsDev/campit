@@ -9,6 +9,7 @@
   "event",
   "attendee",
   "selection",
+  "is_staff",
   "column_break_top",
   "status",
   "hold_expires_on",
@@ -93,6 +94,16 @@
    "fieldtype": "Autocomplete",
    "in_list_view": 1,
    "label": "Selection"
+  },
+  {
+   "depends_on": "is_staff",
+   "description": "Placed by the camp with Add Staff on the camp week. The selection is their position.",
+   "fieldname": "is_staff",
+   "fieldtype": "Check",
+   "in_standard_filter": 1,
+   "label": "Staff",
+   "no_copy": 1,
+   "read_only": 1
   },
   {
    "fieldname": "column_break_top",
@@ -513,7 +524,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-24 00:57:53.463270",
+ "modified": "2026-12-24 01:45:48.250649",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Registration",

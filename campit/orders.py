@@ -27,7 +27,7 @@ from campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation import 
 )
 from campit.cmp_camp.doctype.cmp_registration.cmp_registration import CAMP_APP, refuse
 from campit.cmp_camp.household import get_family_children, get_person, speaks_for_themselves
-from campit.cmp_camp.pickup import get_restricted_children
+from campit.cmp_camp.pickup import get_restricted_children, report_meetings
 from campit.cmp_camp.seats import lock_orders, lock_sessions
 
 MOST_LINES = 40
@@ -91,7 +91,7 @@ def make_order(
 	person: str,
 	household: str | None,
 	people: set[str] | None = None,
-	**values: str | None,
+	**values: str | int | None,
 ) -> dict:
 	"""Register every line of *cart* for *person*, the guardian, and return what `place_order` returns.
 
@@ -137,6 +137,8 @@ def make_order(
 		frappe.local.response["order_errors"] = errors
 		sentences = dict.fromkeys(escape_html(error["message"]) for error in errors)
 		frappe.throw("<br>".join(sentences), title=_("Please check your registration"))
+	for attendee in dict.fromkeys(line.attendee for line in lines):
+		report_meetings(attendee, [line.session for line in lines if line.attendee == attendee])
 	frappe.enqueue("campit.cmp_camp.sending.send_order", order_key=order_key, enqueue_after_commit=True)
 	return get_order(order_key, person)
 
@@ -189,6 +191,7 @@ def insert_registration(line: frappe._dict, values: dict) -> None:
 	}
 	registration = frappe.get_doc(registration)
 	registration.flags.set_by_code = True
+	registration.flags.is_in_order = True
 	registration.insert(ignore_permissions=True)
 
 

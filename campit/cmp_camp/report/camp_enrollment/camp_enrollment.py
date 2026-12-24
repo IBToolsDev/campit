@@ -1,7 +1,7 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""How many come to each camp week, by selection, gender and grade."""
+"""How many campers come to each camp week, by selection, gender and grade."""
 
 from collections import Counter
 
@@ -23,7 +23,7 @@ GRADES = [KINDERGARTEN, *(f"Grade {number}" for number in range(1, FINAL_GRADE +
 
 def execute(filters: dict | None = None):
 	sessions = get_sessions((filters or {}).get("session"))
-	data = get_rows(sessions, get_registrations(sessions, []))
+	data = get_rows(sessions, get_registrations(sessions, [], is_staff=0))
 	columns = get_columns()
 	set_link_titles(columns, data)
 	return columns, data, None, get_chart(sessions, data)
@@ -70,7 +70,7 @@ def get_rows(sessions: dict, registrations: list) -> list[dict]:
 
 
 def get_chart(sessions: dict, data: list[dict]) -> dict:
-	"""Registrations of each camp week, stacked by status. The Camp workspace shows it too."""
+	"""The campers of each camp week, stacked by status. The Camp workspace shows it too."""
 	totals = {name: Counter() for name in sessions}
 	for row in data:
 		totals[row["session"]].update({status: row[status.lower()] for status in STATUSES})

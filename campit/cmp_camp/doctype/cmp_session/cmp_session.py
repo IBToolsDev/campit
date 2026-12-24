@@ -9,6 +9,7 @@ from frappe.model.document import Document
 from frappe.utils import cint, escape_html, get_datetime, get_link_to_form, get_time, getdate, nowdate
 from frappe.utils.data import get_url_to_list, quote
 
+from campit.cmp_camp.audiences import SESSION, STAFF
 from campit.cmp_camp.doctype.cmp_group_reservation import cmp_group_reservation
 from campit.cmp_camp.doctype.cmp_registration import cmp_registration
 from campit.cmp_camp.eligibility import get_double_booking, get_times
@@ -122,24 +123,30 @@ class CmpSession(Document):
 			seen.add(row.selection.casefold())
 
 	def refuse_removing_a_selection_in_use(self):
-		"""A registration names its selection, so a selection with campers stays, under its name."""
+		"""A registration names its selection, so a selection in use stays, under its name. It stays one for campers or
+		for staff too, because staff take no place of the camp week and their families read nothing.
+		"""
 		before = self.get_doc_before_save()
-		kept = {row.selection for row in self.selections}
+		kept = {row.selection: cint(row.is_staff) for row in self.selections}
 		for row in before.selections if before else []:
-			if row.selection in kept:
+			if kept.get(row.selection) == cint(row.is_staff):
 				continue
 			filters = {"event": self.name, "selection": row.selection, "status": ("!=", CANCELLED)}
 			if count := frappe.db.count("Cmp Registration", filters):
-				frappe.throw(
-					_(
+				sentence = (
+					_("Registered as {0}: {1}. Cancel these registrations before you change the tick Staff.")
+					if row.selection in kept
+					else _(
 						"Registered as {0}: {1}. Move or cancel these registrations before you remove or rename it."
-					).format(frappe.bold(escape_html(row.selection)), count)
+					)
 				)
+				frappe.throw(sentence.format(frappe.bold(escape_html(row.selection)), count))
 
 	def tell_whom_the_change_touches(self):
-		"""Families are not told by themselves, so say whom new days, fewer places or unpublishing touch."""
+		"""Nobody is told by themselves, so say whom new days, fewer places or unpublishing touch."""
 		filters = {"event": self.name, "status": ("!=", CANCELLED)}
-		registrations = frappe.get_all("Cmp Registration", filters=filters, fields=["name", "attendee"])
+		fields = ["name", "attendee", "is_staff"]
+		registrations = frappe.get_all("Cmp Registration", filters=filters, fields=fields)
 		if not registrations:
 			return
 		sentences = [*self.get_day_effects(registrations), *self.get_place_effects()]
@@ -149,10 +156,19 @@ class CmpSession(Document):
 			)
 		if not sentences:
 			return
-		link = f"/desk/cmp-message/new?send_to=Session&event={quote(self.name)}"
-		sentences.insert(0, _("Registered for this camp week: {0}.").format(len(registrations)))
-		sentences.append(f'<a href="{link}">{_("Write them a Message")}</a>')
-		frappe.msgprint("<br>".join(sentences), title=_("Families are registered"), indicator="orange")
+		staff = sum(row.is_staff for row in registrations)
+		campers = len(registrations) - staff
+		counts, links = [], []
+		for count, sentence, send_to, words in (
+			(campers, _("Registered for this camp week: {0}."), SESSION, _("Write the campers a Message")),
+			(staff, _("On the staff of this camp week: {0}."), STAFF, _("Write the staff a Message")),
+		):
+			if count:
+				counts.append(sentence.format(count))
+				link = f"/desk/cmp-message/new?send_to={quote(send_to)}&event={quote(self.name)}"
+				links.append(f'<a href="{link}">{words}</a>')
+		title = _("Families are registered") if campers else _("Staff are placed")
+		frappe.msgprint("<br>".join([*counts, *sentences, *links]), title=title, indicator="orange")
 
 	def get_day_effects(self, registrations: list[frappe._dict]) -> list[str]:
 		if get_times(self) == get_times(self.get_doc_before_save()):
@@ -237,12 +253,15 @@ def get_default_session_type() -> str | None:
 
 def get_preset_rows(session_type: str | None) -> dict[str, list[dict]]:
 	"""The selections and extras that a new session of *session_type* starts with."""
-	campers = [(_("Camper"), 0), (_("Counselor"), 1), (_("Volunteer"), 1)]
+	volunteer = (_("Volunteer"), 1)
+	campers = [(_("Camper"), 0), (_("Counselor"), 1), volunteer]
 	selections = {
 		"Resident Week": campers,
 		"Day Camp Week": campers,
 		"Day": campers,
-		"Family Camp": [(_("Adult"), 0), (_("Child"), 0), (_("Infant"), 0)],
+		"Family Camp": [(_("Adult"), 0), (_("Child"), 0), (_("Infant"), 0), volunteer],
+		"Weekend": [volunteer],
+		"Retreat": [volunteer],
 	}.get(session_type, [])
 	items = [_("Before Care"), _("After Care")] if session_type == "Day Camp Week" else []
 	return {

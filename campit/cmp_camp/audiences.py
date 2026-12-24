@@ -8,13 +8,13 @@ from frappe.utils import getdate
 
 from campit.cmp_camp.derived import get_season
 from campit.cmp_camp.pickup import get_restricted_children
-from campit.cmp_camp.recipients import Subject
+from campit.cmp_camp.recipients import Subject, get_subject
 from campit.cmp_camp.seats import CONFIRMED
 
-SESSION, GROUP = "Session", "Group Reservation"
+SESSION, STAFF, GROUP = "Session", "Staff of a Session", "Group Reservation"
 HOUSEHOLD, SEASON = "One Household", "Everyone This Season"
 # The field that says which one.
-AUDIENCE_FIELDS = {SESSION: "event", GROUP: "group_reservation", HOUSEHOLD: "household"}
+AUDIENCE_FIELDS = {SESSION: "event", STAFF: "event", GROUP: "group_reservation", HOUSEHOLD: "household"}
 
 
 def get_subjects(send_to: str, name: str | None) -> list[Subject]:
@@ -23,8 +23,8 @@ def get_subjects(send_to: str, name: str | None) -> list[Subject]:
 	"""
 	if send_to == HOUSEHOLD:
 		return [Subject(None, name)]
-	if send_to == SESSION:
-		return get_registered({"event": name})
+	if send_to in (SESSION, STAFF):
+		return get_registered({"event": name, "is_staff": send_to == STAFF})
 	if send_to == GROUP:
 		leader = frappe.db.get_value("Cmp Group Reservation", name, "leader")
 		campers = get_registered({"group_reservation": name})
@@ -43,7 +43,7 @@ def get_registered(filters: dict) -> list[Subject]:
 	rows = frappe.get_all(
 		"Cmp Registration",
 		filters={**filters, "status": CONFIRMED},
-		fields=["attendee", "household"],
+		fields=["attendee", "household", "is_staff"],
 		order_by="attendee_name, name",
 	)
-	return [Subject(row.attendee, row.household) for row in rows]
+	return [get_subject(row) for row in rows]

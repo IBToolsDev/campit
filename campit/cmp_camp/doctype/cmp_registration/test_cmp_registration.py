@@ -13,11 +13,13 @@ from frappe.utils import add_days, now_datetime
 from campit.cmp_camp.doctype.cmp_registration.cmp_registration import (
 	CAMP_APP,
 	DECLINED,
+	DESK,
 	FIXED_FIELDS,
 	PROTECTED_FIELDS,
 )
 from campit.cmp_camp.doctype.cmp_session.cmp_session import CmpSession
 from campit.cmp_camp.doctype.cmp_session.test_cmp_session import make_session
+from campit.cmp_camp.seats import is_staff_selection
 from campit.cmp_camp.test_questions import make_form
 from campit.tests.people import make_household, make_person, make_user
 
@@ -31,7 +33,9 @@ def make_open_session(**values):
 
 
 def make_registration(session, attendee, by_code: bool = True, **values):
-	"""A registration of the web app, or with *by_code* False one that the office types in."""
+	"""A registration of the web app, or with *by_code* False one that the office types in. For a staff selection one
+	of Add Staff.
+	"""
 	registration = {
 		"doctype": "Cmp Registration",
 		"event": session.name,
@@ -41,6 +45,8 @@ def make_registration(session, attendee, by_code: bool = True, **values):
 		**values,
 	}
 	registration = frappe.get_doc(registration)
+	if by_code and is_staff_selection(session, registration.selection):
+		registration.update({"source": DESK, "is_staff": 1})
 	registration.flags.set_by_code = by_code
 	registration.insert(ignore_permissions=by_code or None)
 	registration.flags.clear()

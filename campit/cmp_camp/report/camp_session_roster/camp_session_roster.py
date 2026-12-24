@@ -1,7 +1,9 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""Who comes to one camp week, with the parent or guardian to call."""
+"""Who comes to one camp week, with the parent or guardian to call: the campers, and then the staff with their
+position.
+"""
 
 import frappe
 from frappe import _
@@ -24,10 +26,10 @@ def execute(filters: dict | None = None):
 	sessions = dict(list(get_sessions(filters.get("session")).items())[:1])
 	registrations = get_registrations(
 		sessions,
-		["registrant_name", "phone", "email", "roommate_request", "organization"],
+		["registrant_name", "phone", "email", "roommate_request", "organization", "is_staff"],
 		filters.get("status") or CONFIRMED,
 	)
-	data = get_rows(sessions, registrations)
+	data = get_rows(sessions, sorted(registrations, key=lambda row: row.is_staff))
 	columns = get_columns()
 	set_link_titles(columns, data)
 	return columns, data
@@ -35,7 +37,7 @@ def execute(filters: dict | None = None):
 
 def get_columns() -> list[dict]:
 	columns = [
-		("attendee", _("Camper"), "Link", "Cmp Person", 180),
+		("attendee", _("Name"), "Link", "Cmp Person", 180),
 		("selection", _("Selection"), "Data", None, 100),
 		("status", _("Status"), "Data", None, 100),
 		("gender", _("Gender"), "Data", None, 80),

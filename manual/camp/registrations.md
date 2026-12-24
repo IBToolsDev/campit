@@ -3,7 +3,7 @@ title: Registrations
 emoji: 🎟️
 sidebar_position: 6
 ---
-A **Registration** is one person in one camp week. Two children in two camp weeks are four registrations. Counselors and volunteers have one too.
+A **Registration** is one person in one camp week. Two children in two camp weeks are four registrations. Counselors and volunteers have one too: you make theirs with [Add Staff](../staff/staff-in-camp-weeks.md).
 
 ## Register someone who calls
 
@@ -31,7 +31,6 @@ The number **Waiting for You** on the home page of the Camp part counts them, an
 These wait for the office as Pending:
 
 - Every family registration, when **Registrations Need Approval** is ticked on the camp week.
-- Everyone who asks to come as staff, such as a counselor.
 - A camper whose gender is not set, when the camp week is only for girls or only for boys, or has separate places for them.
 
 ## The waitlist
@@ -85,7 +84,7 @@ An orange line at the top of a registration or a household names each guardian w
 
 Write what families bring and where they arrive into **Note in the Confirmation Email** of the camp week.
 
-A System Manager changes the emails themselves in **Email Template**: Camp Registration Confirmed, Camp Waitlisted, Camp Promoted and Camp Registration Changed. The words in double braces are filled in for each family:
+A System Manager changes the emails themselves in **Email Template**: Camp Registration Confirmed, Camp Waitlisted, Camp Promoted, Camp Registration Changed and Camp Staff Placed. The words in double braces are filled in for each family:
 
 | Placeholder | Becomes |
 | --- | --- |

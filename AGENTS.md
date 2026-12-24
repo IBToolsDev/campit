@@ -14,6 +14,7 @@ field, a hook, an endpoint or a page.
 | `campit/cmp_camp/seats.py`, `eligibility.py` | The places of a camp week and its waitlist. Who may register. |
 | `campit/orders.py` | Registering several campers for several camp weeks at once. |
 | `campit/office.py`, `connections.py` | Registering a camper for a family that calls, and approving several at once. What Connections counts on a person. |
+| `campit/cmp_camp/staff.py` | Placing one person of the staff in several camp weeks at once, and who is placed. |
 | `campit/office_notices.py` | The notices in the app when registrations or inquiries wait for the office. |
 | `campit/cmp_camp/reports.py`, `numbers.py` | What the reports share. The number cards of the office. |
 | `campit/groups.py`, `inquiries.py` | What the leader of a church group sees and does in the web app. How a group asks for places. |
@@ -136,7 +137,9 @@ of a child for a family never trusts the Guardian tick alone:
 - Any other way to a child: leave out `pickup.get_restricted_children`.
 
 Nothing tells a family that there is a restriction: a refusal uses the words that everyone gets. Only
-`pickup.tell_managers` writes about one, to the Camp Managers, and without the reason.
+`pickup.tell_managers` writes about one, to the Camp Managers, and without the reason. Only a Camp Manager reads in
+Add Staff that someone of the staff would meet a child whom they must not collect. `pickup.report_meetings` gives the
+notice when the two come into the same camp week later.
 
 ## What a family changes
 
@@ -210,6 +213,15 @@ result for each order key, however often it is sent. A method that takes these l
 
 Only `approve`, `decline`, `cancel`, `reinstate`, `move` and `promote_waitlist` change the status of a
 registration. Each of them gives a freed place to the waitlist and queues the message to the family.
+
+## Staff in camp weeks
+
+A counselor or a volunteer has a Cmp Registration too, with `is_staff`. Only `staff.add_staff` makes one, and nothing
+turns a camper into staff or back. No method for a family offers or takes a staff selection.
+
+So code that reads registrations decides about the staff: a list or a count of campers has `is_staff: 0` in its filters.
+An adult on the staff reads what is about their place alone, also when their household calls them a child, and no
+guardian sees that they serve. `recipients.get_subject` therefore needs `is_staff` in each row, and stops without it.
 
 ## The payment switch
 

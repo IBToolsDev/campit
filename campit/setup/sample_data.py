@@ -22,8 +22,8 @@ from campit.cmp_camp.doctype.cmp_communication_consent.cmp_communication_consent
 	WITHDRAWN,
 )
 from campit.cmp_camp.doctype.cmp_communication_purpose.cmp_communication_purpose import CAMP_PROMOTIONS
-from campit.cmp_camp.doctype.cmp_registration.cmp_registration import CAMP_APP
-from campit.cmp_camp.eligibility import get_fitting_selections, get_refusal
+from campit.cmp_camp.doctype.cmp_registration.cmp_registration import CAMP_APP, DESK
+from campit.cmp_camp.eligibility import get_fitting_selections, get_offered, get_refusal
 from campit.cmp_camp.household import OTHER_ADULT, get_person
 from campit.cmp_camp.required_forms import NEEDS_CORRECTION, add_response
 from campit.cmp_camp.seats import CONFIRMED
@@ -181,6 +181,8 @@ SESSIONS = (
 	("Teen Week", "Resident Week", 44, 5, "Grade 9", "Grade 12", 40),
 	("Canoe Trip", "Weekend", 51, 2, "Grade 4", "Grade 12", 4),
 )
+# The office approves everyone who comes to this one, and has not looked at the last child yet.
+NEEDS_APPROVAL = "Canoe Trip"
 # The church group: its camp week, the places that it holds, and how many of the children come with it.
 GROUP = (1, 12, 2)
 # Nobody comes to these yet, so whoever tries the camp app can sign a child up.
@@ -433,6 +435,7 @@ def add_sessions() -> list[str]:
 			"max_grade": max_grade,
 			"capacity": capacity,
 			"question_set": form.name,
+			"sign_up_requires_approval": title == NEEDS_APPROVAL,
 			"publish": 1,
 		}
 		session = frappe.get_doc(session)
@@ -464,27 +467,28 @@ def add_group(session: str) -> str:
 
 
 def add_registrations(sessions: list[str], children: list[str], counselor: str, group: str) -> None:
-	"""Each child in the camp weeks that fit, and a counselor whom the office has not approved yet."""
-	for number, session in enumerate(sessions):
-		most = frappe.get_cached_doc("Cmp Session", session).capacity + MOST_WAITING
+	"""Each child in the camp weeks that fit, and a counselor in the first one."""
+	for number, name in enumerate(sessions):
+		session = frappe.get_cached_doc("Cmp Session", name)
 		in_group = GROUP[2] if number == GROUP[0] else 0
-		for place, child in enumerate(
-			[child for child in children if not get_refusal(child, session)][:most]
-		):
-			add_registration(session, child, group if place < in_group else None)
-	add_registration(sessions[0], counselor)
+		coming = [child for child in children if not get_refusal(child, name)]
+		for place, child in enumerate(coming[: session.capacity + MOST_WAITING]):
+			is_approved = session.sign_up_requires_approval and place < session.capacity - 1
+			add_registration(
+				name,
+				child,
+				selection=next(iter(get_fitting_selections(child, name)), None),
+				source=CAMP_APP,
+				group_reservation=group if place < in_group else None,
+				approved_by=frappe.session.user if is_approved else None,
+				answers=[{"question": "shirt_size", "answer": "Adult Small"}],
+			)
+	position = get_offered(frappe.get_cached_doc("Cmp Session", sessions[0]), is_staff=True)[0]
+	add_registration(sessions[0], counselor, selection=position, source=DESK, is_staff=1)
 
 
-def add_registration(session: str, attendee: str, group: str | None = None) -> None:
-	registration = {
-		"doctype": "Cmp Registration",
-		"event": session,
-		"attendee": attendee,
-		"selection": next(iter(get_fitting_selections(attendee, session)), None),
-		"source": CAMP_APP,
-		"group_reservation": group,
-		"answers": [{"question": "shirt_size", "answer": "Adult Small"}],
-	}
+def add_registration(session: str, attendee: str, **values) -> None:
+	registration = {"doctype": "Cmp Registration", "event": session, "attendee": attendee, **values}
 	registration = frappe.get_doc(registration)
 	registration.flags.set_by_code = True
 	registration.insert(ignore_permissions=True)

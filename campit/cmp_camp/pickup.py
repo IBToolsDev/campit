@@ -6,6 +6,9 @@
 What shows a child to a family asks `get_restricted_children`, and what hands a child over asks
 `get_allowed_adults`. The words for everyone stay the same: nothing tells a family that there is a restriction.
 
+When the camp places someone on the staff of a camp week to which a child comes whom they must not collect, only the
+Camp Managers read it (`report_meetings`): no registration, email or page tells about it.
+
 A restriction counts while Valid Until is empty or not over. It means the Restricted Person and everyone else
 with that name, because families type names and someone can be in Campit twice. `namesake` is the one person who
 the office said is somebody else. A phone number counts only for a name that a family typed, because a couple
@@ -18,10 +21,11 @@ from collections.abc import Iterable
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import escape_html, get_fullname, getdate, nowdate
+from frappe.utils import comma_and, escape_html, get_fullname, getdate, nowdate
 from frappe.utils.user import get_users_with_role
 
 from campit.cmp_camp.derived import ADULT, get_renewal_day
+from campit.cmp_camp.seats import CANCELLED
 
 RESTRICTION, PICKUP = "Cmp Pickup Restriction", "Cmp Authorized Pickup"
 # A shorter number says too little about whose it is.
@@ -185,6 +189,63 @@ def report_pickup(pickup: frappe._dict | Document, children: Iterable[str]) -> N
 				"{0} is on the pickup list of {1} and must not collect them. The camp leaves them out."
 			)
 			tell_managers(restriction, sentence, pickup.person_name, names[child].full_name)
+
+
+def find_meetings(someone: str, sessions: Iterable[str], as_staff: bool = False) -> list[frappe._dict]:
+	"""Whom *someone* meets in the camp weeks *sessions* against a restriction: one of the two is on the staff there and
+	must not collect the other. With *as_staff*, *someone* counts as staff there before the camp has placed them.
+
+	Each is {restriction, person_name, child_name, camp_weeks}.
+	"""
+	restrictions = get_active_restrictions()
+	if not restrictions:
+		return []
+	there = frappe.get_all(
+		"Cmp Registration",
+		filters={"event": ("in", list(sessions)), "status": ("!=", CANCELLED)},
+		or_filters={"is_staff": 1, "attendee": ("in", [row.child for row in restrictions])},
+		fields=["attendee", "is_staff", "event", "event.title as title"],
+		order_by="event.start_date, name",
+	)
+	if as_staff:
+		titles = {row.event: row.title for row in there}
+		there += [
+			frappe._dict(attendee=someone, is_staff=1, event=event, title=title)
+			for event, title in titles.items()
+		]
+	people = get_details(row.attendee for row in there)
+	meetings = {}
+	for restriction in restrictions:
+		for child in there:
+			if child.attendee != restriction.child:
+				continue
+			for staff in there:
+				if (
+					staff.is_staff
+					and staff.event == child.event
+					and someone in (staff.attendee, child.attendee)
+					and is_meant(restriction, staff.attendee, get_names(people[staff.attendee]))
+				):
+					key = (restriction.name, staff.attendee, child.attendee)
+					meetings.setdefault(key, {})[child.event] = child.title
+	return [
+		frappe._dict(
+			restriction=restriction,
+			person_name=people[person].full_name,
+			child_name=people[child].full_name,
+			camp_weeks=comma_and(list(titles.values()), add_quotes=False),
+		)
+		for (restriction, person, child), titles in meetings.items()
+	]
+
+
+def report_meetings(someone: str, sessions: Iterable[str]) -> None:
+	"""Tell the Camp Managers about each of `find_meetings`, after *someone* was registered or got a restriction."""
+	for meeting in find_meetings(someone, sessions):
+		sentence = _("{0} is on the staff of {1} and must not collect {2}, who comes there too.")
+		tell_managers(
+			meeting.restriction, sentence, meeting.person_name, meeting.camp_weeks, meeting.child_name
+		)
 
 
 def keep_restricted(before: Document, after: Document) -> None:

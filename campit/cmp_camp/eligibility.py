@@ -6,10 +6,15 @@
 Age and grade count on the first day. A camper is in the grade of three months later, so a summer camp goes by
 the grade that starts after the summer, and a winter camp by the grade of that winter.
 
-Only an adult takes a staff selection, and no limit of the camp week holds there. An adult is a camper only
-where the camp says so: in a family camp, a weekend or a retreat, or where the ages of the camp week allow it.
+An adult is a camper only where the camp says so: in a family camp, a weekend or a retreat, or where the ages of
+the camp week allow it.
+
+Nobody registers for a staff selection. The office places the staff (campit/cmp_camp/staff.py), and none of these
+rules holds there but `get_staff_refusal`.
 """
 
+from collections import Counter
+from collections.abc import Iterable
 from datetime import datetime, time
 
 import frappe
@@ -18,7 +23,7 @@ from frappe.model.document import Document
 from frappe.utils import add_months, cint, get_datetime, get_time, getdate, now_datetime
 
 from campit.cmp_camp.derived import ADULT, get_age, get_grade
-from campit.cmp_camp.seats import CANCELLED, is_staff_selection
+from campit.cmp_camp.seats import CANCELLED, get_claims, is_full, is_staff_selection
 
 SUMMER_MONTHS = 3
 # Session types for children, unless the camp week sets its own ages.
@@ -50,16 +55,18 @@ def get_refusal(person: str, session: str | Document) -> str | None:
 	refusal = get_double_booking(person, session)
 	if refusal or get_fitting_selections(person, session):
 		return refusal
-	# The reason that a camper reads, or that of staff where nobody else may come.
-	rows = sorted(session.selections, key=lambda row: row.is_staff)
-	return get_misfit(get_camper(person), session, rows[0].selection if rows else None)
+	return get_misfit(get_camper(person), session, None)
+
+
+def get_offered(session: Document, is_staff: bool = False) -> list[str]:
+	"""The selections of *session* for its campers, or for its staff. A camp week can have none of them."""
+	return [row.selection for row in session.selections if bool(row.is_staff) == bool(is_staff)]
 
 
 def get_fitting_selections(person: str, session: str | Document) -> list[str]:
-	"""The selections of *session* that *person* may choose. A camp week can have none at all."""
+	"""The selections of *session* that *person* may choose as a camper."""
 	session, camper = get_session(session), get_camper(person)
-	names = [row.selection for row in session.selections]
-	return [selection for selection in names if not get_misfit(camper, session, selection)]
+	return [selection for selection in get_offered(session) if not get_misfit(camper, session, selection)]
 
 
 def get_camper(person: str) -> frappe._dict:
@@ -69,11 +76,9 @@ def get_camper(person: str) -> frappe._dict:
 
 
 def get_misfit(camper: frappe._dict, session: Document, selection: str | None) -> str | None:
-	"""Why *camper* does not fit *selection* of *session*, or None."""
+	"""Why *camper* does not fit *selection* of *session*, or None. The limits of campers do not hold for staff."""
 	if is_staff_selection(session, selection):
-		if camper.life_stage == ADULT:
-			return None
-		return _("{0} is not an adult, and only adults can come as {1}.").format(camper.first_name, selection)
+		return None
 	return (
 		get_gender_misfit(camper, session)
 		or get_age_misfit(camper, session)
@@ -147,35 +152,81 @@ def get_grade_misfit(camper: frappe._dict, session: Document) -> str | None:
 	return None
 
 
+def get_staff_refusal(
+	person: str,
+	session: Document,
+	position: str | None,
+	taken: Counter,
+	exclude: str | None = None,
+	for_update: bool = False,
+) -> str | None:
+	"""Why *person* cannot serve as *position* in *session*, of which the others take *taken*, or None.
+
+	The sentence names the camp week, because the office asks for several at once. Another camp week on the same
+	days is no reason: a cook can serve two of them.
+	"""
+	if not is_staff_selection(session, position):
+		return _("{0} has no position {1}.").format(session.title, position)
+	if getdate(session.end_date) < getdate():
+		return _("{0} is over.").format(session.title)
+	if session.name in get_events(person, exclude, for_update):
+		full_name = frappe.db.get_value("Cmp Person", person, "full_name")
+		return _("{0} is registered for {1} already.").format(full_name, session.title)
+	if is_full(session, get_claims(session, position, None), taken):
+		return _("{0} has no free place for {1}.").format(session.title, position)
+	return None
+
+
 def get_double_booking(
-	person: str, session: Document, exclude: str | None = None, for_update: bool = False
+	person: str,
+	session: Document,
+	exclude: str | None = None,
+	for_update: bool = False,
+	for_family: bool = False,
 ) -> str | None:
 	"""Why *person* cannot be at *session* too: another registration that is not cancelled, for the same days.
 
-	It names no other camp week and no other household, because a child can be in two. *for_update* is for a
-	check under `seats.lock_sessions`.
+	It names no other camp week and no other household, because a child can be in two. *for_family* says no more of
+	a place on the staff than that the camp knows why: the parents of a grown child do not see it. *for_update* is
+	for a check under `seats.lock_sessions`.
 	"""
-	events = frappe.db.get_values(
-		"Cmp Registration",
-		{"attendee": person, "status": ("!=", CANCELLED), "name": ("!=", exclude or "")},
-		"event",
-		order_by="name asc",
-		for_update=for_update,
-		pluck=True,
-	)
+	events = get_events(person, exclude, for_update)
 	if not events:
+		return None
+	overlaps = [other.name for other in get_overlaps(session, events)]
+	if not overlaps:
 		return None
 
 	first_name = frappe.db.get_value("Cmp Person", person, "first_name")
-	if session.name in events:
+	if for_family and any(events[event] for event in overlaps):
+		return _("{0} cannot be registered for these days. Please call the camp.").format(first_name)
+	if session.name in overlaps:
 		return _("{0} is registered for this camp week already.").format(first_name)
+	return _("{0} is registered for another camp week on these days already.").format(first_name)
+
+
+def get_events(person: str, exclude: str | None = None, for_update: bool = False) -> dict[str, bool]:
+	"""{camp week: whether they are on its staff} of the registrations of *person* that are not cancelled."""
+	rows = frappe.db.get_values(
+		"Cmp Registration",
+		{"attendee": person, "status": ("!=", CANCELLED), "name": ("!=", exclude or "")},
+		["event", "is_staff"],
+		order_by="name asc",
+		for_update=for_update,
+	)
+	return {event: bool(is_staff) for event, is_staff in rows}
+
+
+def get_overlaps(session: Document, events: Iterable[str]) -> list[frappe._dict]:
+	"""Those of the camp weeks *events* that are on the days of *session*, with their titles. *session* can be one."""
 	start, end = get_times(session)
-	fields = ["session_type", "start_date", "start_time", "end_date", "end_time"]
-	for other in frappe.get_all("Cmp Session", filters={"name": ("in", events)}, fields=fields):
+	fields = ["name", "title", "start_date", "start_time", "end_date", "end_time"]
+	overlaps = []
+	for other in frappe.get_all("Cmp Session", filters={"name": ("in", list(events))}, fields=fields):
 		other_start, other_end = get_times(other)
-		if start < other_end and other_start < end:
-			return _("{0} is registered for another camp week on these days already.").format(first_name)
-	return None
+		if other.name == session.name or (start < other_end and other_start < end):
+			overlaps.append(other)
+	return overlaps
 
 
 def get_times(session: Document | frappe._dict) -> tuple[datetime, datetime]:
