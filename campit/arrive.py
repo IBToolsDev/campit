@@ -285,7 +285,7 @@ class Arrivals:
 			labels.append(_("One more form. Ask the office."))
 		return {
 			**describe(row),
-			"here": self.describe_stay(stay) if is_here else None,
+			"here": self.describe_stay(row, stay) if is_here else None,
 			"stays_from": stay.session_title if stay and not is_here and stay.event != row.event else None,
 			**stop,
 			"can_confirm": row.status == PENDING and not row.hold_expires_on and self.is_manager,
@@ -293,10 +293,11 @@ class Arrivals:
 			"nurse": self.get_nurse_words(row),
 		}
 
-	def describe_stay(self, stay: frappe._dict) -> dict:
+	def describe_stay(self, row: frappe._dict, stay: frappe._dict) -> dict:
 		return {
 			"check_in": stay.name,
 			"since": stay.arrived_on,
+			"other_week": stay.session_title if stay.registration != row.name else None,
 			# An open stay is always the newest one.
 			"can_undo": not stays.get_undo_refusal(stay, stay, self.is_manager),
 		}

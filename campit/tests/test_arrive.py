@@ -211,6 +211,7 @@ class TestCard(GateTestCase):
 			{
 				"registration": self.bens.name,
 				"name": "Ben Testfamily",
+				"first_name": "Ben",
 				"photo": None,
 				"session": self.week.name,
 				"session_title": "Junior Week",
@@ -428,6 +429,8 @@ class TestCheckIn(GateTestCase):
 		# The older camp week shows where the child is now.
 		words = self.get_person(first)["why"].replace("\u202f", " ")
 		self.assertEqual(words, "Here already with Canoe Trip, since 12:00 PM.")
+		weeks = [self.get_person(row)["here"]["other_week"] for row in (first, second)]
+		self.assertEqual(weeks, ["Canoe Trip", None])
 
 	def test_a_cook_in_two_camp_weeks(self):
 		other = self.make_running_week("Family Camp", 0, 6)

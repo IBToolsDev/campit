@@ -266,6 +266,7 @@ def describe(row: frappe._dict) -> dict:
 	return {
 		"registration": row.name,
 		"name": row.attendee_name,
+		"first_name": row.first_name,
 		"photo": get_address("campit.staff_app.get_camper_photo", row.photo, person=row.attendee),
 		"session": row.event,
 		"session_title": row.session_title,
