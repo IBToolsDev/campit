@@ -62,8 +62,8 @@ def begin_again(family: Family):
 	family.see(WEEKS)
 
 
-def get_week(family: Family, child: str):
-	return family.page.get_by_role("group", name=child).get_by_role("checkbox", name=WEEK)
+def get_week(family: Family, child: str, title: str = WEEK):
+	return family.page.get_by_role("group", name=child).get_by_role("checkbox", name=title)
 
 
 @pytest.mark.parametrize("mode", ["Free", "Pay at Camp"])

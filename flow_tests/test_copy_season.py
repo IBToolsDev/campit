@@ -19,12 +19,12 @@ def season(password, run_on_site):
 	run_on_site("campit.tests.flow_copy_season.remove")
 
 
-def open_list(page: Page):
+def open_list(page: Page, title: str = "Flow Copy Junior Camp"):
 	page.goto("/desk/cmp-session", wait_until="domcontentloaded")
 	page.wait_for_function("window.cur_list?.filter_area", timeout=30_000)
 	# Frappe keeps the filter of the last test, and a new camp week can get the name of one that was deleted.
 	page.evaluate("cur_list.filter_area.clear()")
-	expect(page.locator(".result")).to_contain_text("Flow Copy Junior Camp")
+	expect(page.locator(".result")).to_contain_text(title)
 
 
 def open_dialog(page: Page) -> Locator:

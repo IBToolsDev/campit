@@ -34,7 +34,8 @@ class Family:
 		self.page.get_by_role(role, name=name, exact=True).tap()
 
 	def sign_in(self, name: str, password: str):
-		self.page.get_by_label("Email", exact=True).fill(get_email(name))
+		# A site that sends email has two more, hidden, for a new login and a new password.
+		self.page.get_by_role("textbox", name="Email", exact=True).fill(get_email(name))
 		self.page.get_by_label("Password", exact=True).fill(password)
 		self.tap("Sign in")
 

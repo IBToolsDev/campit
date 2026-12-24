@@ -8,6 +8,7 @@ Flow Camp 1 is the copy, Anna with a church group, and did all their forms. Anna
 """
 
 import frappe
+from frappe.model.document import Document
 from frappe.utils import add_days, now_datetime
 
 from campit.cmp_camp.derived import ADULT, CHILD
@@ -40,21 +41,7 @@ NAME = f"Ruth {FAMILY}"
 
 def make(mode: str = FREE) -> dict[str, str]:
 	"""Make all of it anew, for a camp where families pay by *mode*. Returns {first name: person} of the children."""
-	remove()
-	remove_people(get_users(PARENT))
-	# A test site has no email account, which publishing asks for.
-	frappe.flags.campit_sample = True
-	parent = get_user(PARENT)
-	with at(add_days(now_datetime(), -366)):
-		children = make_family(parent)
-		week = make_week(LAST_WEEK, 30, question_set=make_form(), health_form_needed="Every Camper")
-		group = make_group(week, 5, organization=make_organization(CHURCH).name)
-		forms = make_forms()
-		frappe.set_user(parent.name)
-		for name, person in children.items():
-			go(name, person, week.name, group.join_code if name == "Anna" else None, forms)
-		frappe.set_user("Administrator")
-
+	children, week = make_last_season(LAST_WEEK)
 	values = {"question_set": week.question_set, "health_form_needed": week.health_form_needed}
 	make_week(COMING_WEEK, 30, copied_from=week.name, **values)
 	make_week(f"{WEEK} 2", 40, session_type="Day Camp Week")
@@ -62,6 +49,28 @@ def make(mode: str = FREE) -> dict[str, str]:
 		change_settings(payment_mode=mode, payment_gateway=None)
 		flow_money.set_price(COMING_WEEK, 300)
 	return children
+
+
+def make_last_season(title: str, mode: str = FREE, price: float = 0) -> tuple[dict[str, str], Document]:
+	"""The camp week *title* of last season, which costs *price*, and the children who were there: {first name: person}."""
+	remove()
+	remove_people(get_users(PARENT))
+	change_settings(payment_mode=mode, payment_gateway=None)
+	# A test site has no email account, which publishing asks for.
+	frappe.flags.campit_sample = True
+	parent = get_user(PARENT)
+	with at(add_days(now_datetime(), -366)):
+		children = make_family(parent)
+		week = make_week(title, 30, question_set=make_form(), health_form_needed="Every Camper")
+		if price:
+			flow_money.set_price(title, price)
+		group = make_group(week, 5, organization=make_organization(CHURCH).name)
+		forms = make_forms()
+		frappe.set_user(parent.name)
+		for name, person in children.items():
+			go(name, person, week.name, group.join_code if name == "Anna" else None, forms, price)
+		frappe.set_user("Administrator")
+	return children, week
 
 
 def make_family(parent) -> dict[str, str]:
@@ -86,7 +95,7 @@ def make_forms() -> dict[str, str]:
 	}
 
 
-def go(name: str, person: str, week: str, join_code: str | None, forms: dict[str, str]) -> None:
+def go(name: str, person: str, week: str, join_code: str | None, forms: dict[str, str], price: float) -> None:
 	"""Ruth registers the child *name* for *week*, and does what the camp asks for."""
 	line = {
 		"attendee": person,
@@ -94,7 +103,8 @@ def go(name: str, person: str, week: str, join_code: str | None, forms: dict[str
 		"selection": "Camper",
 		"answers": {"shirt_size": SIZES[name]},
 	}
-	order = place_order({"lines": [line], "join_code": join_code}, make_key())
+	cart = {"lines": [line], "join_code": join_code, **({"due_shown": price} if price else {})}
+	order = place_order(cart, make_key())
 	registrations = [order["registrations"][0]["name"]]
 	signature = {"version": 1, "signer_name": NAME, "agreed": True}
 	submit_form(forms[WAIVER], registrations, {}, make_key(), **signature)
