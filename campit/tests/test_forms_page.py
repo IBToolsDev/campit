@@ -86,7 +86,9 @@ class TestGetForms(FormsPageTestCase):
 			self.assertNotIn("is_confidential", item)
 
 	def test_what_covers_two_camp_weeks_stands_there_once(self):
-		"""With the last camp week for which it is not done, because that covers the earlier one too."""
+		"""With the last camp week for which it is not done, because that covers the earlier one too. It is due before
+		the earlier one all the same."""
+		due_on = {item["form"]: item["due_on"] for item in self.read()[self.ben]["items"]}
 		travel = make_form(title="Travel", needed_for="Every Camper", valid_for="Per Session")
 		later = self.register(self.ben, self.make_week(60))
 		found = {}
@@ -100,6 +102,9 @@ class TestGetForms(FormsPageTestCase):
 				travel.name: [self.registration.name, later.name],
 			},
 		)
+		for item in self.read()[self.ben]["items"]:
+			if item["form"] != travel.name:
+				self.assertEqual(item["due_on"], due_on[item["form"]])
 
 	def test_a_health_form_of_a_later_season_waits_for_its_season(self):
 		self.registration.db_set("status", "Cancelled")
