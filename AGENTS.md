@@ -148,6 +148,9 @@ nothing may clear it.
 
 A payment is never changed or deleted. A mistake is put right with a refund and a new payment.
 
+Free hides all money, so Cmp Settings refuses the switch to Free while `account.get_open_accounts` finds one. When
+the camp takes no cards any more, `account.confirm_held_places` confirms everyone who still had time to pay.
+
 What a family pays is for the office and Camp Finance. Camp Health reads registrations too, so each money field
 there has permission level 1.
 
