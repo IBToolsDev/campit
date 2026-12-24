@@ -180,7 +180,11 @@ def get_answers(people: Iterable[str], forms: set[str], household: str | None) -
 		is_confidential = frappe.get_cached_value("Cmp Question Set", row.form, "is_confidential")
 		if not can_read(reader, giver, row.attendee, row.household, household, bool(is_confidential)):
 			continue
-		place = {"parenttype": "Cmp Registration", "parent": row.name}
-		if answers := frappe.get_all("Cmp Answer", place, ["question", "label", "answer"]):
+		answers = frappe.get_all(
+			"Cmp Answer",
+			filters={"parenttype": "Cmp Registration", "parent": row.name},
+			fields=["question", "label", "answer"],
+		)
+		if answers:
 			found[row.attendee][row.form] = get_fitting(row.form, answers)
 	return found
