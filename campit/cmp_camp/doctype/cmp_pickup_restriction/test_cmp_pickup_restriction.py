@@ -16,10 +16,12 @@ from frappe.utils import add_days, nowdate
 from campit.accounts import get_address
 from campit.cmp_camp.derived import ADULT, CHILD
 from campit.cmp_camp.household import can_edit, get_guardians, members
-from campit.cmp_camp.pickup import get_restricted_children
+from campit.cmp_camp.pickup import get_restricted_children, is_confirmed
 from campit.cmp_camp.test_pickup import add_pickup, restrict
-from campit.family import add_person, save_person
+from campit.family import add_person, get_family, save_person
 from campit.home import get_pass
+from campit.pickup_list import add_pickup as add_to_list
+from campit.pickup_list import confirm_pickup_list, save_pickup
 from campit.sealed import SealedError
 from campit.tests.people import make_household, make_person, make_user
 from campit.tests.test_restrictions import RestrictionTestCase
@@ -135,6 +137,66 @@ class TestWhoLeaves(OfficeTestCase):
 		restriction = restrict(self.ben, self.dan, valid_until=add_days(nowdate(), -1))
 		self.assertEqual(self.get_registration()[1], self.dan)
 		self.assertEqual(restriction.get_clashes(), [])
+
+
+class TestThePickupList(OfficeTestCase):
+	"""Dan had a say about who may collect Ben until the restriction."""
+
+	def setUp(self):
+		super().setUp()
+		self.call(self.parent, add_to_list, "Rosa Diaz")
+		self.nina = self.call(self.father, add_to_list, "Nina Newwife")["name"]
+		self.confirm(self.father)
+
+	def confirm(self, user: str):
+		self.call(user, confirm_pickup_list, [row["name"] for row in self.get_list()])
+
+	def get_list(self) -> list[dict]:
+		return self.call(self.parent, get_family)["pickup"]["people"]
+
+	def is_confirmed(self, household: str | None = None) -> bool:
+		return is_confirmed(household or self.home, nowdate())
+
+	def test_the_other_guardian_looks_at_the_list_again(self):
+		self.assertTrue(self.is_confirmed())
+		restriction = restrict(self.ben, self.dan)
+		self.assertFalse(self.is_confirmed())
+		[notice] = self.get_notices()
+		self.assertIn("wrote <strong>Nina Newwife</strong> on the pickup list", notice)
+
+		self.confirm(self.parent)
+		self.settle(restriction, "person")
+		restriction.reload().update({"description": "Tall"}).save()
+		self.assertTrue(self.is_confirmed(), "She has seen the list since then")
+		self.assertEqual(self.get_notices(), [notice])
+
+	def test_a_typed_name_and_a_restriction_that_comes_back_ask_too(self):
+		restriction = restrict(self.ben, restricted_name="Dan Testfamily", valid_until="2020-01-01")
+		self.assertTrue(self.is_confirmed())
+		restriction.update({"valid_until": None}).save()
+		self.assertFalse(self.is_confirmed())
+		self.assertEqual(len(self.get_notices()), 1)
+
+	def test_what_he_wrote_before_he_left_the_household_counts(self):
+		rosa = next(row["name"] for row in self.get_list() if row["person_name"] == "Rosa Diaz")
+		self.call(self.father, save_pickup, rosa, person_name="Olive Hale")
+		self.call(self.father, add_to_list, "Dan Testfamily")
+		self.confirm(self.father)
+		frappe.get_doc("Cmp Household", self.home).remove_member(self.dan)
+		restrict(self.ben, self.dan)
+		self.assertFalse(self.is_confirmed())
+		notices = self.get_notices()
+		self.assertEqual(len(notices), 3)
+		for number, name in enumerate(("Nina Newwife", "Olive Hale", "Dan Testfamily")):
+			self.assertIn(name, notices[number])
+		self.assertIn("is on the pickup list", notices[2])
+
+	def test_a_list_that_he_had_nothing_to_do_with_stays(self):
+		reed = make_household("Reed", {make_person("Eve", 39).name: ADULT, self.ben: CHILD}).name
+		frappe.db.set_value("Cmp Household", reed, "pickup_confirmed_on", nowdate())
+		restrict(self.ben, self.dan)
+		self.assertTrue(self.is_confirmed(reed))
+		self.assertFalse(self.is_confirmed())
 
 
 class TestNoWayBack(OfficeTestCase):
