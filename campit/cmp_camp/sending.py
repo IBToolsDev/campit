@@ -69,7 +69,7 @@ def send_change(registration: str, kind: str) -> None:
 		tell_of_waiting_registrations(name=registration)
 	if kind == "Approved":
 		send_registrations(rows)
-	elif kind == "Promoted" and rows[0].status == CONFIRMED:
+	elif kind == "Promoted" and (rows[0].status == CONFIRMED or is_waiting_for_payment(rows[0])):
 		send_registrations(rows, email_templates.PROMOTED)
 	else:
 		send_registrations(rows, email_templates.CHANGED, change=get_change(rows[0], kind))
@@ -190,7 +190,9 @@ def get_change(row: frappe._dict, kind: str) -> str:
 		("Reinstated", WAITLISTED): _("{0} is on the waitlist for {1} again."),
 		("Reinstated", PENDING): _("The camp looks at the registration of {0} for {1} again."),
 	}
-	sentence = sentences.get((kind, row.status)) or sentences[kind]
+	# Who waits for a payment has the place. The email says until when.
+	status = CONFIRMED if is_waiting_for_payment(row) else row.status
+	sentence = sentences.get((kind, status)) or sentences[kind]
 	return sentence.format(row.attendee_name, row.week.title)
 
 

@@ -11,11 +11,11 @@ from frappe.utils import add_days, add_months, date_diff, getdate, nowdate
 
 from campit.cmp_camp import delivery
 from campit.cmp_camp.email_templates import insert_starter_templates
-from campit.cmp_camp.sending import send_order
+from campit.cmp_camp.sending import send_change, send_order
 from campit.cmp_camp.test_sending import get_queued
 from campit.cmp_money import account, reminders
 from campit.cmp_money.reminders import send_aid_answer, send_balance_reminders, send_receipt
-from campit.tests.money import MoneyTestCase, change_settings
+from campit.tests.money import GATEWAY, MoneyTestCase, change_settings
 from campit.tests.test_navigation import set_payment_mode
 from campit.tests.test_orders import make_key
 from campit.tests.test_sample_data import make_email_account
@@ -109,7 +109,7 @@ class TestReminders(EmailTestCase):
 		self.assertIn("***", copy)
 
 	def test_online_links_to_the_account(self):
-		change_settings(payment_mode="Online", payment_gateway="Campit Test Cards")
+		change_settings(payment_mode="Online", payment_gateway=GATEWAY)
 		self.register(self.make_week(300, 10), by_code=False)
 		send_balance_reminders()
 		delivery.deliver(self.get_reminders()[0])
@@ -167,6 +167,18 @@ class TestReceiptsAndAnswers(EmailTestCase):
 		self.household.members[0].db_set("household_role", "Other Adult")
 		send_order(key)
 		self.assertNotIn("200.00", get_queued(self.address)[-1]["text"])
+
+	def test_who_has_a_place_and_must_pay_soon_is_not_told_to_wait_for_the_camp(self):
+		change_settings(payment_mode="Online", payment_gateway=GATEWAY)
+		registration = self.register(self.make_week(300))
+		self.assertEqual(registration.status, "Pending")
+		for kind, words in (("Promoted", "there is a place for Anna"), ("Reinstated", "is registered for")):
+			with self.subTest(kind):
+				send_change(registration.name, kind)
+				email = get_queued(self.address)[-1]["text"]
+				self.assertIn(words, email)
+				self.assertIn("Your place is held until", email)
+				self.assertNotIn("The camp looks at", email)
 
 	def test_a_free_camp_says_nothing_about_money(self):
 		set_payment_mode("Free")
