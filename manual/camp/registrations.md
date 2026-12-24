@@ -70,7 +70,7 @@ To keep a note about a family, type it as a comment on their page. Families neve
 
 ## The emails that families get
 
-CampIT writes to the guardians by itself when a family registers in the camp app, when a place on the waitlist becomes free, and when a registration is approved, declined, cancelled or moved. One order gives one email, with every camper and camp week in it. A child never gets an email.
+CampIT writes to the guardians by itself when a family registers in the camp app, when a camper comes in from the waitlist, and when a registration is approved, declined, cancelled or moved. One order gives one email, with every camper and camp week in it, and a link to the camp app. A child gets no email before the 18th birthday. After it, a camper with an email address of their own gets the emails too.
 
 **Register a Camper** sends it too, but a registration that you type into an empty form does not. When a parent can't find the email, choose **Send Confirmation Again** on the registration.
 

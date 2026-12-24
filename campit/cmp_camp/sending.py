@@ -32,6 +32,7 @@ from campit.cmp_camp.recipients import (
 	get_readers,
 )
 from campit.cmp_camp.seats import CANCELLED, CONFIRMED, PENDING, WAITLISTED
+from campit.public_pages import APP
 from campit.public_sessions import PICTURE_TYPES, get_dates, get_times
 from campit.web_app import get_camp
 
@@ -55,7 +56,7 @@ def send_change(registration: str, kind: str) -> None:
 		return
 	if kind == "Approved":
 		send_registrations(rows)
-	elif kind == "Promoted":
+	elif kind == "Promoted" and rows[0].status == CONFIRMED:
 		send_registrations(rows, email_templates.PROMOTED)
 	else:
 		send_registrations(rows, email_templates.CHANGED, change=get_change(rows[0], kind))
@@ -149,10 +150,15 @@ def get_change(row: frappe._dict, kind: str) -> str:
 	sentences = {
 		"Cancelled": _("The registration of {0} for {1} is cancelled."),
 		"Declined": _("We are sorry: the camp can't take {0} in {1}."),
-		"Reinstated": _("{0} is registered for {1} again."),
 		"Moved": _("{0} is in another camp week now: {1}."),
+		# Into a camp week where the camp approves each one.
+		"Promoted": _("{0} is no longer on the waitlist for {1}. The camp looks at the registration now."),
+		"Reinstated": _("{0} is registered for {1} again."),
+		("Reinstated", WAITLISTED): _("{0} is on the waitlist for {1} again."),
+		("Reinstated", PENDING): _("The camp looks at the registration of {0} for {1} again."),
 	}
-	return sentences[kind].format(row.attendee_name, row.week.title)
+	sentence = sentences.get((kind, row.status)) or sentences[kind]
+	return sentence.format(row.attendee_name, row.week.title)
 
 
 def render_registrations(rows: list[frappe._dict]) -> str:
@@ -163,7 +169,10 @@ def render_registrations(rows: list[frappe._dict]) -> str:
 	# nosemgrep: frappe-ssti (a template of CampIT)
 	return frappe.render_template(
 		"campit/templates/emails/camp_registrations.html",
-		{"weeks": [describe_week(week) for week in weeks.values()]},
+		{
+			"weeks": [describe_week(week) for week in weeks.values()],
+			"link": get_url(APP, allow_header_override=False),
+		},
 	)
 
 
@@ -229,15 +238,21 @@ def send_email(
 	return copy
 
 
-def queue_email(address: str, subject: str, message: str, about: tuple[str, str], **options):
+def queue_email(address: str, subject: str, message: str, about: tuple[str, str] | None = None, **options):
 	"""Put *message* into the look of the camp and into Frappe's queue. Without *options* it has no unsubscribe link.
 
 	Returns the Email Queue record, or None when Frappe sends nothing to *address*.
 	"""
+	doctype, name = about or (None, None)
 	camp = get_camp()
 	# Gmail and Outlook show no SVG, and CampIT's own logo is one.
 	logo = get_url(camp["logo"]) if camp["logo"].lower().endswith(PICTURE_TYPES) else None
-	options = {"add_unsubscribe_link": 0, **options}
+	options = {
+		"add_unsubscribe_link": 0,
+		# The Communication keeps it.
+		"redact_message_after_send": bool(options.get("communication")),
+		**options,
+	}
 	return frappe.sendmail(
 		recipients=[address],
 		sender=get_sender(),
@@ -246,10 +261,8 @@ def queue_email(address: str, subject: str, message: str, about: tuple[str, str]
 		args={"camp": camp, "logo": logo, "message": message, "text": get_text(message)},
 		wrapper="campit/templates/emails/camp_frame.html",
 		add_css=False,
-		reference_doctype=about[0],
-		reference_name=about[1],
-		# The Communication keeps it.
-		redact_message_after_send=bool(options.get("communication")),
+		reference_doctype=doctype,
+		reference_name=name,
 		**options,
 	)
 
@@ -265,8 +278,10 @@ def send_now(queued) -> None:
 
 
 def get_text(message: str) -> str:
-	"""The plain text of *message*, with the address of each link behind its words."""
-	return html_to_plain_text(LINK.sub(r"\2 (\1)", message))
+	"""The plain text of *message*, with the address of each link behind its words, unless these are the address."""
+	return html_to_plain_text(
+		LINK.sub(lambda link: link[2] if link[1] == link[2] else f"{link[2]} ({link[1]})", message)
+	)
 
 
 def get_sender() -> str:

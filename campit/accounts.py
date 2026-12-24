@@ -4,15 +4,12 @@
 """Family accounts: how a guest gets one, and which person a user of the web app is."""
 
 import unicodedata
-from email.utils import formataddr
 from urllib.parse import quote
 
 import frappe
 from frappe import _
 from frappe.core.doctype.user.user import STANDARD_USERS, throttle_user_creation
-from frappe.core.utils import html_to_plain_text
 from frappe.desk.doctype.notification_log.notification_log import enqueue_create_notification
-from frappe.email.doctype.email_account.email_account import EmailAccount
 from frappe.model.document import Document
 from frappe.rate_limiter import rate_limit
 from frappe.utils import EMAIL_MATCH_PATTERN, cint, escape_html, get_fullname, get_url
@@ -22,6 +19,7 @@ from campit.cmp_camp.consent import allow_texts, get_text_terms
 from campit.cmp_camp.derived import ADULT, CHILD
 from campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation import get_led_groups
 from campit.cmp_camp.household import OTHER_ADULT, get_person, members
+from campit.cmp_camp.sending import queue_email
 from campit.public_pages import (
 	APP,
 	CALLS_FROM_ONE_PLACE,
@@ -103,10 +101,9 @@ def send_account_email(user: Document, title: str, template: str, link: str | No
 
 	Its button opens *link*, or else the sign-in page.
 	"""
-	camp = get_camp()
 	sign_in = get_url(SIGN_IN, allow_header_override=False)
 	values = {
-		"camp": camp,
+		"camp": get_camp(),
 		"title": title,
 		"user": user,
 		"sign_in": sign_in,
@@ -115,31 +112,16 @@ def send_account_email(user: Document, title: str, template: str, link: str | No
 	}
 	# nosemgrep: frappe-ssti (a template of CampIT, named in this file)
 	message = frappe.render_template(f"campit/templates/emails/{template}.html", values)
-	# Gmail and Outlook show no SVG, and CampIT's own logo is one.
-	logo = None if camp["logo"].lower().endswith(".svg") else get_url(camp["logo"])
-	frappe.sendmail(
-		recipients=user.email,
-		sender=get_sender(),
-		subject=title,
-		template="camp_message",
-		args={"camp": camp, "logo": logo, "message": message, "text": html_to_plain_text(message)},
-		wrapper="campit/templates/emails/camp_frame.html",
-		add_css=False,
-		add_unsubscribe_link=0,
+	queue_email(
+		user.email,
+		title,
+		message,
 		# The link in it opens the account.
 		redact_message_after_send=True,
 		# Someone waits for it, and the link stops working soon.
 		now=True,
 		retry=3,
 	)
-
-
-def get_sender() -> str:
-	"""The camp's name, with the address of its own email account or else of the site's."""
-	own = frappe.get_cached_doc("Cmp Settings").email_account
-	address = own and frappe.get_cached_value("Email Account", own, "email_id")
-	account = EmailAccount.find_outgoing(match_by_email=address, _raise_error=True)
-	return formataddr((get_camp()["name"], account.email_id))
 
 
 def is_first_today(what: str, user: str) -> bool:

@@ -6,7 +6,7 @@
 from email import message_from_string, policy
 
 import frappe
-from frappe.utils import add_days, add_years, nowdate
+from frappe.utils import add_days, add_years, get_url, nowdate
 
 from campit.cmp_camp import email_templates
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
@@ -247,6 +247,37 @@ class TestChange(SendingTestCase):
 				self.assertEqual(len(emails), 1)
 				self.assertIn(words, emails[0]["text"])
 				registration.delete(force=True, ignore_permissions=True)
+
+	def test_the_words_fit_the_status(self):
+		for kind, status, words in (
+			("Promoted", "Pending", "no longer on the waitlist for Junior Week. The camp looks at"),
+			("Reinstated", "Waitlisted", "Anna Testfamily is on the waitlist for Junior Week again."),
+			(
+				"Reinstated",
+				"Pending",
+				"The camp looks at the registration of Anna Testfamily for Junior Week again.",
+			),
+		):
+			with self.subTest(kind=kind, status=status):
+				registration = make_registration(self.make_week(), self.anna, household=self.household.name)
+				registration.db_set("status", status)
+				send_change(registration.name, kind)
+				email = get_queued(self.address)[-1]
+				self.assertIn(words, email["text"])
+				self.assertNotIn("Good news", email["text"])
+				self.assertNotIn("is registered", email["text"])
+				registration.delete(force=True, ignore_permissions=True)
+
+	def test_each_email_leads_back_to_the_registrations(self):
+		template = frappe.get_doc("Email Template", email_templates.CONFIRMED)
+		template.update({"response": "<p>Our own words</p>{{ registrations }}"}).save()
+		registration = make_registration(self.make_week(), self.anna, household=self.household.name)
+		send_change(registration.name, "Approved")
+		send_change(registration.name, "Promoted")
+		address = get_url("/camp", allow_header_override=False)
+		for email in get_queued(self.address):
+			self.assertIn(f'<a href="{address}"', email["html"])
+			self.assertIn(f"See your registrations ({address})", email["text"])
 
 	def test_a_change_that_is_over_says_nothing(self):
 		registration = make_registration(self.make_week(), self.anna, household=self.household.name)
