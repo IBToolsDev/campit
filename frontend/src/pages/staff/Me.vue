@@ -10,6 +10,8 @@
 			{{ staff.data!.message }}
 		</p>
 
+		<StillOpen v-if="staff.data!.still_open" class="mt-4" :count="staff.data!.still_open" />
+
 		<ul class="mt-4 space-y-3">
 			<li v-for="week in weeks" :key="week.name" class="text-p-lg text-ink-gray-7">
 				<p class="text-lg-medium text-ink-gray-9">{{ week.title }}</p>
@@ -95,6 +97,7 @@ import PageBody from "@/components/PageBody.vue";
 import { formatDays } from "@/dates";
 import { hasFamilyApp, openOffice, signOut } from "@/navigation";
 
+import StillOpen from "./nurse/StillOpen.vue";
 import { chooseJob, getFirstScreen, job, JOBS, staff, weeks, type Job } from "./staff";
 
 const router = useRouter();

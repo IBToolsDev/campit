@@ -15,6 +15,7 @@ from campit.cmp_camp.eligibility import MIDDAY
 from campit.cmp_camp.household import get_person
 from campit.cmp_camp.on_site import is_day_session
 from campit.cmp_camp.seats import CONFIRMED
+from campit.cmp_health.after_camp import count_still_open
 from campit.cmp_staff.duty import (
 	COUNSELOR,
 	DIRECTOR,
@@ -40,10 +41,11 @@ WORK_ROLES = {"Camp Manager", "Camp Health", "Camp Gate", "Camp Staff"}
 @sealed_request
 def get_staff_app() -> dict:
 	"""What the staff app shows around its tabs, for the signed-in user: {jobs, sessions, message, cabin_label,
-	gate_opens_on}.
+	gate_opens_on, still_open}.
 
 	`jobs` are those that they have now, `sessions` is {job: its camp weeks}, and `message` is what they read about their
 	own staff checks, or None. A nurse and a Camp Manager work on without a check, and read here that one is missing.
+	`still_open` counts what waits for the nurse from a camp week that is over, also when no other week runs.
 	"""
 	duties = {job: get_duty(job) for job in JOBS}
 	sessions = {job: weeks for job, (weeks, _is_held_back) in duties.items() if weeks}
@@ -56,6 +58,7 @@ def get_staff_app() -> dict:
 		"message": get_checks_message() if is_incomplete else None,
 		"cabin_label": frappe.get_cached_doc("Cmp Settings").cabin_label or _("Cabin"),
 		"gate_opens_on": get_gate_tab(sessions.get(GATE, [])),
+		"still_open": count_still_open(),
 	}
 
 
@@ -84,7 +87,7 @@ def get_way_in() -> dict:
 	app = get_staff_app()
 	person = get_person(frappe.session.user)
 	has_family = bool(person and frappe.db.get_value("Cmp Person", person, "family"))
-	has_work = bool(app["jobs"] or app["message"])
+	has_work = bool(app["jobs"] or app["message"] or app["still_open"])
 	roles = get_current_roles()
 	only_works = FAMILY_ROLE not in roles and not WORK_ROLES.isdisjoint(roles)
 	return {

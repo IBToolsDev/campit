@@ -8,6 +8,7 @@ import frappe
 from campit.cmp_camp.doctype.cmp_cabin.test_cmp_cabin import make_cabin
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import make_registration
 from campit.cmp_camp.test_pickup import restrict
+from campit.cmp_health.doctype.cmp_health_profile.test_cmp_health_profile import make_medication
 from campit.cmp_staff.doctype.cmp_background_check_type.test_cmp_background_check_type import CHECK_TYPE
 from campit.cmp_staff.duty import COUNSELOR, DIRECTOR, GATE, JOBS, NURSE, check_duty
 from campit.cmp_staff.test_duty import NOT_COMPLETE, DutyTestCase
@@ -131,6 +132,22 @@ class TestWayIn(StaffAppTestCase):
 		with at(f"{self.day(5)} 09:00"):
 			frappe.db.set_value("Cmp Session", {"name": ("!=", self.week.name)}, "end_date", self.day(-400))
 			self.assertEqual(self.get(self.users[COUNSELOR]), (False, False, False))
+			self.assertEqual(self.get(self.users[NURSE]), (False, False, True))
+
+	def test_a_nurse_with_something_to_finish_finds_the_way_when_no_camp_week_runs(self):
+		copy = {"registration": self.anna.name, "event": self.week.name, "status": "Accepted"}
+		medicine = make_medication(self.anna.attendee, first_dose_on=f"{self.day(0)} 18:00", **copy)
+		self.assertEqual(
+			self.call(self.users[NURSE], get_staff_app)["still_open"], 0, "The camp week goes on"
+		)
+		with at(f"{self.day(5)} 09:00"):
+			frappe.db.set_value("Cmp Session", {"name": ("!=", self.week.name)}, "end_date", self.day(-400))
+			self.assertEqual(self.get(self.users[NURSE]), (False, True, True))
+			app = self.call(self.users[NURSE], get_staff_app)
+			self.assertEqual((app["jobs"], app["still_open"]), ([], 1))
+			for job in (COUNSELOR, GATE, DIRECTOR):
+				self.assertEqual(self.call(self.users[job], get_staff_app)["still_open"], 0, job)
+			medicine.db_set("status", "Returned")
 			self.assertEqual(self.get(self.users[NURSE]), (False, False, True))
 
 	def test_whoever_reads_that_a_check_is_missing_finds_the_way_too(self):
