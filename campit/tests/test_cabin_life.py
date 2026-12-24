@@ -10,6 +10,7 @@ from frappe.desk.query_report import run
 from frappe.utils import add_years, getdate, now_datetime
 from requests.exceptions import ConnectionError
 
+from campit.accounts import get_address
 from campit.cabin_life import get_cabin, get_swim_list, report_missing, save_swim_level
 from campit.cmp_camp import alarms, delivery
 from campit.cmp_camp.doctype.cmp_check_in.cmp_check_in import RELEASED
@@ -224,7 +225,8 @@ class TestReportMissing(CabinTestCase):
 	def get_told(self) -> dict:
 		"""What the director got: notices, emails and texts."""
 		director = self.users[DIRECTOR]
-		emails = frappe.get_all("Email Queue Recipient", filters={"recipient": director}, pluck="parent")
+		own = {"recipient": get_address(director)}
+		emails = frappe.get_all("Email Queue Recipient", filters=own, pluck="parent")
 		return {
 			"notice": frappe.get_all("Notification Log", filters={"for_user": director}, pluck="title"),
 			"email": [frappe.db.get_value("Email Queue", name, "message") for name in emails],

@@ -16,6 +16,7 @@ from frappe.model.document import Document
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, now_datetime
 
+from campit.accounts import get_address
 from campit.tests.people import make_person, make_user
 from campit.tests.reads import REFUSED, answer, get_reads, request
 from campit.tests.test_sample_data import make_email_account
@@ -350,8 +351,9 @@ class TestWhoIsTold(IncidentTestCase):
 		[words] = self.get_told(self.safeguarding)
 		self.assertEqual(words, "A new report waits for you in Campit. Please open Incidents.")
 		self.assertEqual(self.get_told(self.manager) + self.get_told(self.nurse), [])
-		self.assertIn(self.safeguarding, [email.address for email in emails])
-		self.assertNotIn(self.manager, [email.address for email in emails])
+		addresses = [email.address for email in emails]
+		self.assertIn(get_address(self.safeguarding), addresses)
+		self.assertNotIn(get_address(self.manager), addresses)
 		for text in (self.jobs, frappe.as_json(emails)):
 			for word in (FACT, "Anna", "onfidential", "Injury", "Urgent"):
 				self.assertNotIn(word, text)
