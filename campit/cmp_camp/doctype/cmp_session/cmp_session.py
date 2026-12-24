@@ -154,6 +154,15 @@ class CmpSession(Document):
 				frappe.throw(_("Schedule, row {0}: enter when it starts.").format(row.idx))
 			if row.start and row.end and get_datetime(row.end) < get_datetime(row.start):
 				frappe.throw(_("Schedule, row {0}: the end is before the start.").format(row.idx))
+		first, last = getdate(self.start_date), getdate(self.end_date)
+		others = [row for row in self.schedule if row.start and not first <= getdate(row.start) <= last]
+		if others:
+			frappe.msgprint(
+				_(
+					"Rows of the Schedule that are not on a day of this camp week: {0}. Nobody sees them."
+				).format(len(others)),
+				indicator="orange",
+			)
 
 	def tell_whom_the_change_touches(self):
 		"""Nobody is told by themselves, so say whom new days, fewer places or unpublishing touch."""

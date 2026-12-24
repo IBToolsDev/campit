@@ -113,6 +113,24 @@ def test_the_search_finds_a_camper_and_lets_nobody_else_move(open_phone, week):
 	expect(page.locator(".cabin-board-bar")).to_contain_text("Chosen: 1")
 
 
+def test_the_schedule_of_a_duplicate_moves_with_its_first_day(open_phone, week):
+	page = open_phone("Camp Office", width=1280)
+	page.goto(f"/desk/cmp-session/{week}", wait_until="domcontentloaded")
+	page.wait_for_function("window.cur_frm?.doc.schedule?.length")
+	days = page.evaluate("""async () => {
+		const get_days = () => cur_frm.doc.schedule.map((row) => row.start);
+		const { start_date } = cur_frm.doc;
+		const before = get_days();
+		cur_frm.copy_doc();
+		await new Promise((resolve) => setTimeout(resolve, 2000));
+		await cur_frm.set_value("start_date", "");
+		await cur_frm.set_value("start_date", frappe.datetime.add_days(start_date, 7));
+		return [before.map((start) => frappe.datetime.add_days(start.split(" ")[0], 7)), get_days()];
+	}""")
+	assert days[1] == [f"{day} 08:00:00" for day in days[0]]
+	assert len(days[1]) == 6
+
+
 @pytest.mark.parametrize("color_scheme, width", [("light", 390), ("dark", 320)])
 def test_a_counselor_reads_the_schedule_of_their_cabin(open_phone, week, color_scheme, width):
 	page = open_phone("Camp Counselor", color_scheme, width)

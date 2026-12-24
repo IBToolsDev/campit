@@ -265,6 +265,21 @@ class TestCmpSession(IntegrationTestCase):
 		session = make_session(schedule=schedule).insert()
 		self.assertEqual([row.cabin for row in session.schedule], [None, cabin, None])
 
+	def test_the_office_hears_of_lines_that_no_counselor_sees(self):
+		line = {
+			"description": "Breakfast",
+			"audience": "Everyone",
+			"start": f"{add_days(nowdate(), 30)} 08:00:00",
+		}
+		session = make_session(schedule=[line]).insert()
+		frappe.clear_messages()
+		session.save()
+		self.assertEqual(frappe.get_message_log(), [])
+
+		session.start_date = add_days(nowdate(), 31)
+		session.save()
+		self.assertIn("not on a day of this camp week: 1.", str(frappe.get_message_log()))
+
 	def test_money_shows_only_where_the_camp_takes_money(self):
 		for doctype in (
 			"Cmp Session",
