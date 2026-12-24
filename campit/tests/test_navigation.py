@@ -3,12 +3,15 @@
 
 """What each role finds on the Apps screen, the dock and the workspaces, in Free and when families pay."""
 
+from collections.abc import Callable
 from unittest.mock import patch
 
 import frappe
 from frappe.desk.desk_views import DeskViews
 from frappe.desk.desktop import get_workspaces
+from frappe.desk.doctype.number_card.number_card import get_result
 from frappe.desk.form.meta import get_meta as get_form_meta
+from frappe.desk.query_report import run
 from frappe.tests import IntegrationTestCase
 
 from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation import make_group
@@ -17,7 +20,7 @@ from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
 	make_registration,
 )
 from campit.cmp_camp.test_questions import make_form
-from campit.navigation import apply_payment_mode, extend_bootinfo, has_app_permission
+from campit.navigation import apply_payment_mode, extend_bootinfo, get_desktop_page, has_app_permission
 from campit.tests.people import make_person
 
 # The users of the test, with their roles.
@@ -27,8 +30,9 @@ USERS = {
 	"campit-nav-treasurer@example.com": ["Camp Finance"],
 	"campit-nav-office@example.com": ["Desk User"],
 	"campit-nav-family@example.com": ["Camp User"],
+	"campit-nav-system@example.com": ["System Manager"],
 }
-MANAGER, NURSE, TREASURER, OFFICE, FAMILY = USERS
+MANAGER, NURSE, TREASURER, OFFICE, FAMILY, SYSTEM_MANAGER = USERS
 MONEY = {"Camp Money", "Camp Manual: Money"}
 
 
@@ -49,6 +53,18 @@ def keep_payment_mode(test: IntegrationTestCase) -> None:
 	"""Turn the switch back when *test* ends. The rollback leaves it, because Frappe caches the settings."""
 	settings = frappe.get_doc("Cmp Settings")
 	test.addCleanup(set_payment_mode, settings.payment_mode or "Free", settings.payment_gateway)
+
+
+def count_card(name: str) -> None:
+	card = frappe.get_doc("Number Card", name)
+	if card.type == "Custom":
+		frappe.get_attr(card.method)()
+	else:
+		get_result(card.as_dict(), card.filters_json)
+
+
+def draw_chart(name: str) -> None:
+	run(frappe.db.get_value("Dashboard Chart", name, "report_name"))
 
 
 def forget_workspaces() -> None:
@@ -104,6 +120,37 @@ class TestNavigation(IntegrationTestCase):
 		self.assertEqual(self.get_rail(MANAGER), ["Camp", "Camp Staff"])
 		self.assertEqual(self.get_rail(NURSE), ["Camp Health"])
 		self.assertEqual(self.get_rail(OFFICE), [])
+
+	def test_every_card_and_chart_that_a_page_shows_answers(self):
+		"""Frappe shows each of them to a System Manager, who has no answer from a card of Campit."""
+		shown = {user: self.get_answers(user) for user in (MANAGER, NURSE, SYSTEM_MANAGER)}
+		for user, answers in shown.items():
+			with self.subTest(user):
+				self.assertEqual([name for name, is_answered in answers.items() if not is_answered], [])
+		self.assertEqual(shown[SYSTEM_MANAGER], {})
+		self.assertIn("Camp Registrations by Camp Week", shown[MANAGER])
+		self.assertIn("Camp Open Health Visits", shown[NURSE])
+
+	def get_answers(self, user: str) -> dict[str, bool]:
+		"""{number card or chart: whether it has an answer} on the pages of Campit that *user* can open."""
+		answers = {}
+		for name in self.get_workspace_names(user):
+			if not frappe.get_cached_value("Workspace", name, "module").startswith("Cmp "):
+				continue
+			with self.set_user(get_user_id(user)):
+				page = get_desktop_page(frappe.as_json({"name": name, "title": name, "public": 1}))
+				for row in page["number_cards"]["items"]:
+					answers[row.number_card_name] = self.has_answer(count_card, row.number_card_name)
+				for row in page["charts"]["items"]:
+					answers[row.chart_name] = self.has_answer(draw_chart, row.chart_name)
+		return answers
+
+	def has_answer(self, ask: Callable, name: str) -> bool:
+		try:
+			ask(name)
+		except frappe.PermissionError:
+			return False
+		return True
 
 	def test_only_who_can_open_data_import_gets_its_button(self):
 		for user, sees_button in ((MANAGER, False), ("Administrator", True)):

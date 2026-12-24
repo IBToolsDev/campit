@@ -301,7 +301,7 @@ def get_left_card(filters: str | list | dict | None = None) -> dict:
 
 def make_card(key: str, filters: dict, doctype: str = CHECK_IN) -> dict:
 	"""The number of `get_movements` that *key* names, and the list behind it, which *filters* find."""
-	frappe.has_permission(doctype, "read", throw=True)
+	frappe.has_permission(CHECK_IN, "read", throw=True)
 	return {
 		"value": len(get_movements(get_running_weeks())[key]),
 		"fieldtype": "Int",
