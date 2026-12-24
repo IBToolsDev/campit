@@ -78,6 +78,7 @@ def follow_stage(application: Document, before: str) -> None:
 	if application.stage == HIRED:
 		grant_camp_access(user, STAFF_PROFILE)
 		send_welcome(application, user)
+		point_to_warnings(application)
 		return
 
 	if before == HIRED:
@@ -255,12 +256,28 @@ def get_referees(application: str) -> list[frappe._dict]:
 	return frappe.get_all(RESPONSE, filters=filters, fields=fields, order_by="creation, name")
 
 
+def can_read_warnings() -> bool:
+	return all(frappe.has_permission(doctype, "read") for doctype in WARNING_DOCTYPES)
+
+
+def point_to_warnings(application: Document) -> None:
+	"""Tell whoever hires someone on the board, which shows no warning, to open the application."""
+	if can_read_warnings() and any(get_warnings(application).values()):
+		frappe.msgprint(
+			_("There is a warning on the application of {0}. Open it and read the red lines.").format(
+				get_link_to_form(RESPONSE, application.name, escape_html(application.full_name))
+			),
+			title=_("Look at this application"),
+			indicator="red",
+		)
+
+
 def get_warnings(application: Document) -> dict[str, list]:
 	"""What a Camp Manager has to know before they hire someone: the pickup restrictions that mean the applicant, and
 	the people of this name, the applicant too, who have a Not Cleared check or were Not Hired. Someone can come back
 	with a second account.
 
-	The caller checks that the reader may read WARNING_DOCTYPES. Nobody else learns that there is a warning.
+	The caller asks `can_read_warnings` first. Nobody else learns that there is a warning.
 	"""
 	names = get_names(get_details([application.person]).get(application.person), application.full_name)
 	people = {}

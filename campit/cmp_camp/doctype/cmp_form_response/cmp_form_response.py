@@ -57,7 +57,7 @@ class CmpFormResponse(Document):
 		if not self.stage:
 			return
 		self.set_onload("referees", hiring.get_referees(self.name))
-		if all(frappe.has_permission(doctype, "read") for doctype in hiring.WARNING_DOCTYPES):
+		if hiring.can_read_warnings():
 			self.set_onload("warnings", hiring.get_warnings(self))
 
 	def validate(self):

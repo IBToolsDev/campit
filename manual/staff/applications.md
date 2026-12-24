@@ -67,6 +67,8 @@ Open the application. Red lines at the top tell you when
 - a [pickup restriction](../camp/pickup.md) names this person
 - this person, or someone with the same name, has a [staff check](staff-checks.md) that is **Not Cleared**, or applied before and was **Not Hired**.
 
+When you drag a card to **Hired** without opening it, Campit tells you that there is a red line.
+
 Someone can come back with a second account, so look closely when the name is the same. No red line doesn't mean that all is well: read the references, and order the checks.
 
 Below you see the referees, and who has answered.
@@ -99,6 +101,8 @@ Someone can [ask for this](../camp/family-accounts.md#when-a-parent-wants-their-
 - **Each other stage:** the answers, the files and what the referees wrote are gone. An application that you had not decided on counts as **Withdrawn**, and its referees get no more emails.
 
 Your comments on the application stay in both cases.
+
+Someone can also ask for a copy of their data on the page `/request-data` of your site. It has their application with its stage, also **Not Hired**. It has none of your comments and nothing that a referee wrote.
 
 To remove an application with all that belongs to it, open it and choose **Actions**, then **Delete for Good**. The answers, the files, the references and your comments are gone, and nobody can bring them back. A copy stays in the backups of your site until they are deleted too. If it is their newest application and it is **Hired**, Campit takes the staff pages away too. First ask your camp's insurance company how long you must keep it.
 

@@ -390,6 +390,29 @@ class TestWarnings(HiringTestCase):
 			[(False, True, False), (True, False, False), (True, False, True)],
 		)
 
+	def test_whoever_moves_the_card_to_hired_reads_that_there_is_a_warning(self):
+		"""On the board nobody has to open the application."""
+		self.get_said()
+		self.move(self.application, "Hired")
+		self.assertNotIn("warning", self.get_said())
+		self.move(self.application, "Offered")
+		self.add_check(self.person, "Not Cleared")
+		self.get_said()
+		self.move(self.application, "Interview")
+		self.assertNotIn("warning", self.get_said())
+		self.move(self.application, "Hired")
+		said = self.get_said()
+		self.assertIn("warning", said)
+		self.assertIn(self.application.name, said)
+		self.assertTrue(self.is_staff())
+
+		self.move(self.application, "Offered")
+		frappe.permissions.update_permission_property("Cmp Background Check", "Camp Manager", 0, "read", 0)
+		self.addCleanup(frappe.clear_cache, doctype="Cmp Background Check")
+		self.get_said()
+		self.move(self.application, "Hired")
+		self.assertNotIn("warning", self.get_said())
+
 	def test_only_who_may_read_checks_and_restrictions_gets_a_warning(self):
 		"""Also when a camp lets another role read the forms."""
 		self.add_check(self.person, "Not Cleared")
