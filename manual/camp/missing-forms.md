@@ -3,7 +3,7 @@ title: What is still missing
 emoji: 📋
 sidebar_position: 8
 ---
-Campit knows what each camper still needs before camp. The family sees it in the camp app, you see it in the office, and every Monday Campit reminds those who are not done.
+Campit knows what each camper still needs before camp. The family sees it [in the camp app](family-forms.md), you see it in the office, and every Monday Campit reminds those who are not done.
 
 ## What Campit asks for
 
