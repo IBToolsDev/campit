@@ -180,15 +180,13 @@ campit.open_staff_dialog = function ({ session }) {
 	}
 
 	function show({ refusals = [], needs, notes = [], questions = {} }) {
-		const get_lines = (sentences, color) =>
-			sentences.map(
-				(text) => `<p class="text-${color}">${frappe.utils.escape_html(text)}</p>`
-			);
+		const get_lines = (sentences, look) =>
+			sentences.map((text) => `<p ${look}>${frappe.utils.escape_html(text)}</p>`);
 		dialog.fields_dict.warnings.$wrapper.html(
 			[
-				...get_lines(refusals, "danger"),
-				...get_lines(needs ? [needs] : [], "muted"),
-				...get_lines(notes, "warning"),
+				...get_lines(refusals, 'class="text-danger"'),
+				...get_lines(needs ? [needs] : [], 'class="text-muted"'),
+				...get_lines(notes, 'style="color: var(--ink-amber-8)"'),
 			].join("")
 		);
 		dialog.set_df_property("questions", "hidden", $.isEmptyObject(questions) ? 1 : 0);

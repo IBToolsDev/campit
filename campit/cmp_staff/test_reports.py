@@ -42,7 +42,7 @@ class TestAddStaffSays(ReadinessTestCase):
 		make_check(self.peter.name, self.type, days=-9, expires_on=day)
 		self.assertEqual(
 			self.ask(self.peter, self.week, later)["notes"],
-			[f"Peter, {self.type}: Expired ({format_date(day)}) for Canoe Trip."],
+			[f"Peter, {self.type}: Ends too early ({format_date(day)}) for Canoe Trip."],
 		)
 		self.assertEqual(self.ask(self.peter, self.week)["notes"], [])
 		make_check(self.peter.name, self.type, "Not Cleared", -1)

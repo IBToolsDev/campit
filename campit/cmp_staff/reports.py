@@ -9,7 +9,7 @@ Only a Camp Manager reads them. The report belongs to a sealed doctype, so Frapp
 
 import frappe
 from frappe import N_, _
-from frappe.utils import format_date
+from frappe.utils import format_date, getdate
 
 from campit.cmp_camp.readiness import CHECK as CHECK_ITEM
 from campit.cmp_camp.readiness import get_all_items
@@ -57,9 +57,12 @@ def get_clearance(session: str | None = None) -> list[frappe._dict]:
 def describe(check: frappe._dict) -> str:
 	"""How far *check*, a row of `clearance.get_check_states`, is, with the last day on which it counts."""
 	state = _(STATES[check.state])
-	if check.expires_on and check.state in (DONE, EXPIRED):
-		return _("{0} ({1})").format(state, format_date(check.expires_on))
-	return state
+	if not check.expires_on or check.state not in (DONE, EXPIRED):
+		return state
+	if check.state == EXPIRED and getdate(check.expires_on) >= getdate():
+		# It counts today and ends before the last day of the camp week.
+		state = _("Ends too early")
+	return _("{0} ({1})").format(state, format_date(check.expires_on))
 
 
 @frappe.whitelist(methods=["POST"])

@@ -14,7 +14,7 @@
 					{{ week.session_title }}
 				</h3>
 				<p>{{ formatDays(week.start_date, week.end_date) }}</p>
-				<p class="break-words">{{ __("Serves as {0}", [week.position]) }}</p>
+				<p class="break-words">{{ week.position }}</p>
 			</li>
 		</ul>
 	</section>

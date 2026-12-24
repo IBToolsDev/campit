@@ -98,7 +98,7 @@ def test_from_the_application_to_the_first_camp_week(open_phone, staff, run_on_s
 	expect(page.get_by_role("heading", name="You are on the staff")).to_be_visible()
 	weeks = page.get_by_role("region", name="Your camp weeks")
 	expect(weeks).to_contain_text(WEEK)
-	expect(weeks).to_contain_text("Serves as Counselor")
+	expect(weeks).to_contain_text("Counselor")
 	expect(get_item(page, CHECK)).to_contain_text("Needed")
 	expect(get_item(page, CHECK).get_by_role("link")).to_have_count(0)
 	check_screen(page)

@@ -11,7 +11,7 @@ frappe.query_reports["Camp Staff Clearance"] = {
 		},
 		{
 			fieldname: "only_not_cleared",
-			label: __("Only Who Is Not Cleared"),
+			label: __("Not Cleared Only"),
 			fieldtype: "Check",
 		},
 	],
