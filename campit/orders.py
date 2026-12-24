@@ -52,9 +52,9 @@ def retry_when_busy(function: Callable) -> Callable:
 			except (frappe.QueryDeadlockError, frappe.QueryTimeoutError) as error:
 				frappe.db.rollback()
 				frappe.clear_messages()
-				# After a timeout the family has waited long enough.
+				# After a timeout the user has waited long enough.
 				if attempt == ATTEMPTS or isinstance(error, frappe.QueryTimeoutError):
-					frappe.throw(_("Many families are registering right now. Please try again in a minute."))
+					frappe.throw(_("Campit is very busy right now. Please try again in a minute."))
 				# Not all at the same moment again.
 				time.sleep(random.uniform(0, 0.1 * attempt))
 
