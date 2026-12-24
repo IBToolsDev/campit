@@ -182,6 +182,18 @@ def test_a_cart_that_was_begun_the_usual_way_stays(open_phone, make_family):
 	expect(page.get_by_text("Step 2 of 4")).to_be_visible()
 
 
+def test_the_link_in_an_email_leads_there_past_the_sign_in(open_phone, make_family, password):
+	make_family()
+	page = open_phone(None)
+	family = Family(page)
+	page.goto("/camp/register/sessions?again=1")
+	family.see("Sign in")
+	family.sign_in("Camp Family", password)
+	family.see(WEEKS)
+	for child in ("Anna", "Ethan"):
+		expect(get_week(family, child)).to_be_checked()
+
+
 def test_a_guardian_of_nobody_who_was_there_comes_to_who(open_phone, make_family):
 	make_family()
 	page = open_phone("Camp Counselor")
