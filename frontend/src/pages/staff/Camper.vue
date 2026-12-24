@@ -47,6 +47,7 @@
 						{{ PHOTOS[camper.photo_permission ?? ""] }}
 					</p>
 				</section>
+				<CamperDecisions v-if="boot.switches.enable_decisions" :camper="camper" />
 			</div>
 		</PageBody>
 		<PageBody v-else :title="__('Camper')">
@@ -65,6 +66,7 @@ import { Avatar } from "frappe-ui";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 
+import { boot } from "@/boot";
 import BackLink from "@/components/BackLink.vue";
 import EmptyState from "@/components/EmptyState.vue";
 import LoadState from "@/components/LoadState.vue";
@@ -74,6 +76,7 @@ import { formatDay, getToday } from "@/dates";
 import { __ } from "@/translate";
 
 import { getName, getPhoto, PLACES, saveSwimLevel, useCabin } from "./cabin/camper";
+import CamperDecisions from "./cabin/CamperDecisions.vue";
 import CamperFlags from "./cabin/CamperFlags.vue";
 import SwimLevelField from "./cabin/SwimLevelField.vue";
 

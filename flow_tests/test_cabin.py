@@ -1,7 +1,7 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""A counselor's day on a phone: the cabin, a headcount, Report Missing, the swim levels and a report."""
+"""A counselor's day on a phone: the cabin, a headcount, Report Missing, the swim levels, a decision and a report."""
 
 import re
 import time
@@ -190,6 +190,23 @@ def test_a_level_that_does_not_reach_the_camp_goes_back(phone, cabin):
 	phone.get_by_role("radio", name="Beginner").tap()
 	expect(phone.get_by_role("radio", name="Beginner")).to_be_checked()
 	expect(phone.get_by_text("This did not work.")).to_have_count(0)
+
+
+def test_a_decision_is_written_down_only_while_the_camp_wants_it(phone, cabin, run_on_site):
+	phone.goto(f"/camp/staff/camper/{cabin['Jonah']}")
+	phone.get_by_role("button", name="Record a Decision").tap()
+	phone.get_by_role("button", name="Save").tap()
+	expect(phone.get_by_text("Choose one.")).to_be_visible()
+	phone.get_by_role("radio", name="Salvation").tap()
+	phone.get_by_label("Notes").fill("After the campfire")
+	check_screen(phone)
+	phone.get_by_role("button", name="Save").tap()
+	expect(phone.locator("main").get_by_text("After the campfire")).to_be_visible()
+
+	run_on_site("campit.tests.flow_cabin.forbid_decisions")
+	phone.reload()
+	expect(phone.get_by_text("Swim level")).to_be_visible()
+	expect(phone.get_by_text("Decision")).to_have_count(0)
 
 
 def write_report(page: Page) -> None:
