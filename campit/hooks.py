@@ -51,6 +51,8 @@ doctype_js = {
 	"Cmp Organization": "public/js/office_money.js",
 	"Cmp Payment": "public/js/office_money.js",
 }
+# Copy Season.
+doctype_list_js = {"Cmp Session": "public/js/office_dialogs.js"}
 
 extend_bootinfo = ["campit.navigation.extend_bootinfo"]
 extend_doctype_class = {

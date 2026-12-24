@@ -23,6 +23,7 @@ from frappe.core.doctype.access_log.access_log import make_access_log
 from frappe.model.document import Document
 from frappe.utils import escape_html, getdate
 
+from campit.cmp_camp.copy_season import get_origins
 from campit.cmp_camp.derived import get_season
 from campit.cmp_camp.doctype.cmp_question_set.cmp_question_set import (
 	ANNUAL,
@@ -76,7 +77,10 @@ def is_over(registration: frappe._dict | Document) -> bool:
 def get_needed_forms(
 	registration: frappe._dict | Document, forms: list[frappe._dict] | None = None
 ) -> list[frappe._dict]:
-	"""The forms that *registration* needs: none before it is confirmed and none after the camp week."""
+	"""The forms that *registration* needs: none before it is confirmed and none after the camp week.
+
+	A form for one camp week is for its copies in later seasons too.
+	"""
 	if not is_asked(registration):
 		return []
 	session = get_session(registration)
@@ -86,7 +90,7 @@ def get_needed_forms(
 		for form in (get_required_forms() if forms is None else forms)
 		if form.needed_for == (EVERY_STAFF_MEMBER if is_staff else EVERY_CAMPER)
 		and (form.session_type or session.session_type) == session.session_type
-		and (form.event or session.name) == session.name
+		and (not form.event or form.event in get_origins(session.name))
 	]
 
 

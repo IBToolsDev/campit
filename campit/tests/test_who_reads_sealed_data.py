@@ -106,6 +106,8 @@ NO_FACTS = {
 	"cmp_camp.cabins.get_board",
 	"cmp_camp.cabins.get_schedule",
 	"cmp_camp.cabins.place",
+	"cmp_camp.copy_season.copy_season",
+	"cmp_camp.copy_season.get_season_to_copy",
 	"cmp_camp.doctype.cmp_form_response.cmp_form_response.CmpFormResponse.make_reservation",
 	"cmp_camp.doctype.cmp_message.cmp_message.CmpMessage.back_to_draft",
 	"cmp_camp.doctype.cmp_message.cmp_message.CmpMessage.send",
@@ -542,6 +544,11 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 				}
 			},
 			"cancel_registration": {"reason": CANCEL_REASONS[0]},
+			"copy_season": {
+				"season": str(later.start_date),
+				"sessions": [later.name],
+				"first_day": str(add_days(later.start_date, 364)),
+			},
 			"fill_rotation": rotation,
 			"get_placed_order": {"order_key": self.order_key},
 			"get_schedule": {"day": str(self.session.start_date)},

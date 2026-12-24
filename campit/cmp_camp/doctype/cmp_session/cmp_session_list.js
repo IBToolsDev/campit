@@ -11,6 +11,10 @@ frappe.listview_settings["Cmp Session"] = {
 		"start_date",
 		"end_date",
 	],
+	onload(listview) {
+		if (!frappe.model.can_create("Cmp Session")) return;
+		listview.page.add_inner_button(__("Copy Season"), campit.open_copy_season_dialog);
+	},
 	get_indicator(doc) {
 		const now = frappe.datetime.now_datetime();
 		if (!doc.publish) return [__("Draft"), "gray", "publish,=,0"];

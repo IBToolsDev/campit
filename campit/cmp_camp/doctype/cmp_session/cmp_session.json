@@ -382,7 +382,7 @@
    "fieldtype": "Section Break"
   },
   {
-   "description": "Last year's camp week, when Copy Season made this one.",
+   "description": "The camp week of an earlier season, when Copy Season made this one from it.",
    "fieldname": "copied_from",
    "fieldtype": "Link",
    "label": "Copied From",
@@ -411,7 +411,7 @@
    "link_fieldname": "event"
   }
  ],
- "modified": "2026-12-24 07:14:55.000000",
+ "modified": "2026-12-24 10:39:01.715651",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Session",
