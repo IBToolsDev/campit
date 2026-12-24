@@ -22,6 +22,7 @@ from campit.cmp_camp.consent import allow_texts, get_text_terms
 from campit.cmp_camp.derived import ADULT, CHILD
 from campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation import get_led_groups
 from campit.cmp_camp.household import OTHER_ADULT, get_person, members
+from campit.cmp_camp.pickup import get_restricted_children
 from campit.public_pages import (
 	APP,
 	CALLS_FROM_ONE_PLACE,
@@ -209,8 +210,9 @@ def link_or_ask() -> dict:
 
 	people = get_people_with_address(get_address(user))
 	invitations = [person for person in people if is_invitation(person, user)]
-	if invitations and len(invitations) == len(people):
-		return {"state": INVITED, **get_invitation(invitations[0])}
+	open_ones = [person for person in invitations if not is_kept_from_a_child(person)]
+	if open_ones and len(invitations) == len(people):
+		return {"state": INVITED, **get_invitation(open_ones[0])}
 
 	# An office often writes the parent's address on the child's page too.
 	others = [person for person in people if person not in invitations and person.life_stage != CHILD]
@@ -251,6 +253,11 @@ def is_invitation(person: frappe._dict, user: str) -> bool:
 		"Cmp Person", "create", user=person.owner
 	)
 	return is_from_family and bool(person.family)
+
+
+def is_kept_from_a_child(person: frappe._dict) -> bool:
+	"""True when a pickup restriction keeps *person* from a child of their household. Then the office decides."""
+	return not get_restricted_children(person.name).isdisjoint(members(person.family))
 
 
 def get_invitation(person: frappe._dict) -> dict:
@@ -294,7 +301,11 @@ def answer_invitation(person: str, is_my_family: bool) -> None:
 	"""Become the *person* whom someone added with the user's address, or take the address off them. The app then
 	loads again."""
 	user = frappe.session.user
-	invitations = [row.name for row in get_people_with_address(get_address(user)) if is_invitation(row, user)]
+	invitations = [
+		row.name
+		for row in get_people_with_address(get_address(user))
+		if is_invitation(row, user) and not is_kept_from_a_child(row)
+	]
 	if get_person(user) or person not in invitations:
 		# A second tap, or the office was faster.
 		return

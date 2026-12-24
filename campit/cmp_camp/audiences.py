@@ -7,6 +7,7 @@ import frappe
 from frappe.utils import getdate
 
 from campit.cmp_camp.derived import get_season
+from campit.cmp_camp.pickup import get_restricted_children
 from campit.cmp_camp.recipients import Subject
 from campit.cmp_camp.seats import CONFIRMED
 
@@ -26,7 +27,12 @@ def get_subjects(send_to: str, name: str | None) -> list[Subject]:
 		return get_registered({"event": name})
 	if send_to == GROUP:
 		leader = frappe.db.get_value("Cmp Group Reservation", name, "leader")
-		return [*([Subject(leader, None)] if leader else []), *get_registered({"group_reservation": name})]
+		campers = get_registered({"group_reservation": name})
+		# A leader whom a pickup restriction keeps from one of the campers hears nothing about the group.
+		is_kept = leader and not get_restricted_children(leader).isdisjoint(
+			camper.person for camper in campers
+		)
+		return [*([Subject(leader, None)] if leader and not is_kept else []), *campers]
 
 	season = ("between", get_season(getdate()))
 	sessions = frappe.get_all("Cmp Session", filters={"start_date": season}, pluck="name")

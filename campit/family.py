@@ -3,9 +3,10 @@
 
 """The Family screen of the web app: a user's household, the people in it, and who may change what.
 
-An adult changes themselves. A guardian also changes the children and the address, and adds people. The browser
-never names a household: the server takes the one that the signed-in user is in. A field that the browser
-leaves out keeps its value, so two parents who save at once don't undo each other.
+An adult changes themselves. A guardian also changes the children and the address, and adds people. Someone whom a
+pickup restriction keeps from a child of the household has no say over it, and reads neither the child's name nor
+the address. The browser never names a household: the server takes the one that the signed-in user is in. A field
+that the browser leaves out keeps its value, so two parents who save at once don't undo each other.
 """
 
 import frappe
@@ -33,11 +34,15 @@ from campit.cmp_camp.doctype.cmp_communication_consent.cmp_communication_consent
 from campit.cmp_camp.doctype.cmp_communication_purpose.cmp_communication_purpose import CAMP_UPDATES
 from campit.cmp_camp.household import (
 	OTHER_ADULT,
+	can_change_household,
 	check_can_edit,
 	get_editable_children,
 	get_own_person,
+	get_person,
+	members,
 	role_of,
 )
+from campit.cmp_camp.pickup import get_restricted_children, refuse_second_record
 from campit.orders import retry_when_busy
 from campit.photos import get_photo_address
 from campit.public_pages import get_contact
@@ -52,6 +57,8 @@ HOUSEHOLD_FIELDS = (
 	"country",
 	"home_church_name",
 )
+# What two records of one child have in common.
+IDENTITY_FIELDS = {"first_name", "last_name", "nickname", "birth_date"}
 # What the browser gets about someone whom the user may change.
 PERSON_FIELDS = (
 	"name",
@@ -79,7 +86,9 @@ def get_family() -> dict:
 	family = frappe.db.get_value("Cmp Person", own, "family")
 	household = frappe.get_doc("Cmp Household", family) if family else None
 	rows = household.members if household else [frappe._dict(member=own, household_role=ADULT)]
-	can_edit = not household or any(row.member == own and row.is_guardian for row in rows)
+	can_edit = not household or can_change_household(own, family)
+	kept = get_restricted_children(own).intersection(row.member for row in rows)
+	rows = [row for row in rows if row.member not in kept]
 
 	editable = {own, *get_editable_children(frappe.session.user)}
 	people = {person.name: person for person in get_people([row.member for row in rows])}
@@ -95,11 +104,15 @@ def get_family() -> dict:
 			continue
 		if can_edit or row.member == own:
 			person.update(contacts[row.member])
-		adults.append({**person, "is_guardian": bool(row.is_guardian)})
+		is_guardian = bool(row.is_guardian and (can_edit or row.member != own))
+		adults.append({**person, "is_guardian": is_guardian})
 
 	return {
 		"can_edit": can_edit,
-		"household": {field: household and household.get(field) for field in HOUSEHOLD_FIELDS},
+		"household": {
+			field: household and household.get(field) if not kept or field == "family_name" else None
+			for field in HOUSEHOLD_FIELDS
+		},
 		"adults": adults,
 		"children": children,
 		"grades": get_grade_choices(),
@@ -145,6 +158,8 @@ def add_person(
 	check_age(person, household_role)
 	if found := find_in_household(household, person):
 		return get_people([found])[0]
+	if household_role == CHILD:
+		refuse_second_record(person, {row.member for row in household.members})
 
 	person.insert(ignore_permissions=True)
 	row = {"member": person.name, "household_role": household_role}
@@ -161,7 +176,7 @@ def get_household_to_change() -> Document:
 	own = get_own_person(for_update=True)
 	if family := frappe.db.get_value("Cmp Person", own, "family", for_update=True):
 		household = frappe.get_doc("Cmp Household", family, for_update=True)
-		if any(row.member == own and row.is_guardian for row in household.members):
+		if can_change_household(own, family):
 			return household
 	else:
 		person = frappe.get_doc("Cmp Person", own)
@@ -241,6 +256,9 @@ def save_person(
 	check_person(doc, role)
 	if "birth_date" in values:
 		check_age(doc, role)
+	if role == CHILD and not IDENTITY_FIELDS.isdisjoint(values):
+		household = frappe.db.get_value("Cmp Person", get_person(frappe.session.user), "family")
+		refuse_second_record(doc, {person, *members(household)})
 	doc.save(ignore_permissions=True)
 	return get_people([person])[0]
 

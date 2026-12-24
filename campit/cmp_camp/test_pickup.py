@@ -56,6 +56,14 @@ class TestWhoIsMeant(PickupTestCase):
 		self.assertFalse(is_restricted(self.mia, self.dan, None, None))
 		self.assertFalse(is_restricted(self.ben, None, None, None))
 
+	def test_the_last_name_alone_means_nobody(self):
+		"""Without a nickname, nobody's nickname and last name are the last name alone."""
+		restrict(self.ben, self.lea)
+		for person in (self.dan, self.mia, make_person("Omar", 45).name):
+			with self.subTest(person):
+				self.assertEqual(get_restricted_children(person), set())
+		self.assertFalse(is_restricted(self.ben, None, "Testfamily", None))
+
 	def test_it_counts_until_the_end_of_its_last_day(self):
 		restriction = restrict(self.ben, self.dan, valid_until=nowdate())
 		self.assertEqual(get_restricted_children(self.dan), {self.ben})

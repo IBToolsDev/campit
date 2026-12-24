@@ -30,6 +30,7 @@ from campit.cmp_camp.recipients import (
 	get_details,
 	get_email_problems,
 	get_readers,
+	leave_out_shared,
 )
 from campit.cmp_camp.seats import CANCELLED, CONFIRMED, PENDING, WAITLISTED
 from campit.public_sessions import PICTURE_TYPES, get_dates, get_times
@@ -128,6 +129,7 @@ def get_copies(rows: list[frappe._dict]) -> dict[Recipient, list[frappe._dict]]:
 	"""{recipient: the rows that they read about}. Two people with one address get one copy, about both."""
 	readers = get_readers(get_subject(row) for row in rows)
 	people = get_details(person for found in readers.values() for person in found)
+	readers = leave_out_shared(readers, people, "primary_email")
 	recipients, copies = {}, {}
 	for row in rows:
 		for person in readers[get_subject(row)]:

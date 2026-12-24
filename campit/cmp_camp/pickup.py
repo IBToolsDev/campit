@@ -17,7 +17,9 @@ from collections.abc import Iterable
 
 import frappe
 from frappe import _
-from frappe.utils import getdate, nowdate
+from frappe.model.document import Document
+from frappe.utils import escape_html, get_fullname, getdate, nowdate
+from frappe.utils.user import get_users_with_role
 
 from campit.cmp_camp.derived import ADULT, get_renewal_day
 
@@ -116,8 +118,56 @@ def is_confirmed(household: str, start_date) -> bool:
 	return bool(day) and getdate(day) >= get_renewal_day(start_date)
 
 
+def refuse_second_record(person: Document, household: set[str]) -> None:
+	"""Refuse the child *person* whom a family adds or renames when a restriction protects a child with this name and
+	birth date who is not in *household*, the people of the user: nothing would protect the second one. It does not
+	matter who asks.
+
+	When only two of the first name, the last name and the birth date agree, the Camp Managers get a notice.
+	"""
+	restrictions = [row for row in get_active_restrictions() if row.child not in household]
+	children = get_details(row.child for row in restrictions)
+	for row in restrictions:
+		child = children[row.child]
+		is_born_then = child.birth_date and getdate(child.birth_date) == getdate(person.birth_date)
+		if is_born_then and get_names(child) & get_names(person):
+			tell_managers(row.name, _("{0} tried to add {1} to another household."), child.full_name)
+			frappe.throw(_("We can't add this child here. Please call the camp."))
+		same = [
+			is_born_then,
+			*(is_same_name(child[part], person.get(part)) for part in ("first_name", "last_name")),
+		]
+		if sum(map(bool, same)) > 1:
+			name = " ".join(part for part in (person.first_name, person.last_name) if part)
+			sentence = _("{0} added {1} to their household. Look whether this is {2}.")
+			tell_managers(row.name, sentence, name, child.full_name)
+
+
+def tell_managers(restriction: str, sentence: str, *names: str) -> None:
+	"""Put *sentence* into the notifications of the Camp Managers, with a link to *restriction* and never as an email.
+
+	{0} is the user, and *names* follow. It arrives also when the request ends with a refusal, and only once.
+	"""
+	names = [frappe.bold(escape_html(name)) for name in (get_fullname(frappe.session.user), *names)]
+	notice = {
+		"type": "Alert",
+		"title": sentence.format(*names),
+		"document_type": RESTRICTION,
+		"document_name": restriction,
+		"from_user": frappe.session.user,
+		"dedupe_on": ["title", "document_name"],
+	}
+	frappe.enqueue(
+		"frappe.desk.doctype.notification_log.notification_log.make_notification_logs",
+		doc=frappe._dict(notice),
+		users=get_users_with_role("Camp Manager"),
+		now=frappe.in_test,
+	)
+
+
 def get_active_restrictions(child: str | None = None) -> list[frappe._dict]:
-	"""The restrictions that count today, of *child* or of all, each with the `names` and the `phone` of whom it means.
+	"""The restrictions that count today, of *child* or of all, each with the `names`, `phone` and `email` of whom it
+	means.
 
 	The caller must not pass on more than whether there is one, or what `get_restrictions` gives.
 	"""
@@ -141,6 +191,7 @@ def get_active_restrictions(child: str | None = None) -> list[frappe._dict]:
 		person = people.get(row.restricted_person)
 		row.names = get_names(person, row.restricted_name)
 		row.phone = person and person.primary_phone
+		row.email = person and person.primary_email
 		row.photo = row.photo or (person and person.photo)
 	return rows
 
@@ -164,6 +215,7 @@ def get_details(people: Iterable[str]) -> dict[str, frappe._dict]:
 		"full_name",
 		"birth_date",
 		"primary_phone",
+		"primary_email",
 		"photo",
 	]
 	rows = frappe.get_all("Cmp Person", filters={"name": ("in", list(people))}, fields=fields)
@@ -175,12 +227,14 @@ def get_homes(child: str) -> list[str]:
 	return frappe.get_all("Cmp Household Member", filters=filters, pluck="parent", order_by="creation, name")
 
 
-def get_names(person: frappe._dict | None, *typed: str | None) -> set[str]:
+def get_names(person: frappe._dict | Document | None, *typed: str | None) -> set[str]:
 	"""The ways in which a family writes the name of *person*, and the names that someone *typed*, to compare them."""
 	names = [(name,) for name in typed]
 	if person:
 		first, middle, last = person.first_name, person.middle_name, person.last_name
-		names += [(first, last), (last, first), (first, middle, last), (person.nickname, last)]
+		names += [(first, last), (last, first), (first, middle, last)]
+		# Without a nickname this would be the last name alone, and mean the whole family.
+		names += [(person.nickname, last)] if person.nickname else []
 	return {key for parts in names if (key := "".join(map(get_name_key, parts)))}
 
 
@@ -190,6 +244,10 @@ def get_name_key(name: str | None) -> str:
 	return "".join(
 		sign for sign in letters if unicodedata.category(sign)[0] in "LMN" and not unicodedata.combining(sign)
 	)
+
+
+def is_same_name(one: str | None, other: str | None) -> bool:
+	return bool(get_name_key(one)) and get_name_key(one) == get_name_key(other)
 
 
 def is_same_phone(one: str | None, other: str | None) -> bool:

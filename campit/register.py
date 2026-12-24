@@ -25,7 +25,7 @@ from campit.cmp_camp.eligibility import (
 	get_times,
 	is_open_for_sign_up,
 )
-from campit.cmp_camp.household import get_editable_children, get_guardians, get_person
+from campit.cmp_camp.household import can_change_household, get_editable_children, get_person
 from campit.cmp_camp.questions import get_questions
 from campit.cmp_camp.seats import CANCELLED, FEW_LEFT, GENDERS, counts_genders, get_least, get_spots
 from campit.family import get_people
@@ -73,7 +73,7 @@ def get_register(session: str | None = None, join_code: str | None = None) -> di
 		"people": get_shown(get_people(campers)),
 		"sessions": [describe_session(open_session, spots[open_session.name]) for open_session in sessions],
 		"choices": choices,
-		"can_add_child": own in get_guardians(me.family) if me.family else bool(adults),
+		"can_add_child": can_change_household(own, me.family) if me.family else bool(adults),
 		"grades": get_grade_choices(),
 		"cabin_label": settings.cabin_label or _("Cabin"),
 		"give_url": settings.give_url or None,
