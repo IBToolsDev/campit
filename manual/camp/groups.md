@@ -9,6 +9,11 @@ A church, a school or another group can bring many campers to one camp week. You
 
 Each page of a camp week has the link **Bringing a group? Ask us for places.** It opens a short form at `/camp/inquire`, which you can also link to from your website. A leader types the church, their name, email and phone, about how many campers come, and the camp week. Nobody needs an account for it.
 
+<picture>
+  <source srcset="../../campit/public/manual/camp/inquire-dark.webp" media="(prefers-color-scheme: dark)">
+  <img src="../../campit/public/manual/camp/inquire-light.webp" alt="The page Bring a group on a phone, which asks for the camp week, the name, the email, the church and the phone">
+</picture>
+
 Each request is in **Form Responses**. Look there from time to time, because CampIT does not tell you about a new one. To get an email for each, a System Manager can add a **Notification** for Form Response.
 
 1. Open the response, and choose **Make Reservation**.
@@ -61,6 +66,11 @@ The leader signs in to the camp app with the same address, and finds one more ta
 - how many places you hold, and how many are free
 - the link and the group code
 - who comes: the name, the selection, whether each one has a place, and which forms are missing. No address, birth date or health note, and nothing about money
+
+<picture>
+  <source srcset="../../campit/public/manual/camp/group-dark.webp" media="(prefers-color-scheme: dark)">
+  <img src="../../campit/public/manual/camp/group-light.webp" alt="The Group tab of a leader on a phone, with 12 places held, 2 taken and 10 free, and the link and the group code for the families">
+</picture>
 
 There the leader can also:
 
