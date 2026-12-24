@@ -4,7 +4,7 @@
 	<!-- The group with which the family comes, or the way to type its code. -->
 	<div
 		v-if="register.group"
-		class="flex items-center justify-between gap-3 rounded-5 bg-surface-gray-2 px-4 py-2 text-base text-ink-gray-7"
+		class="rounded-5 bg-surface-gray-2 px-4 py-2 text-base text-ink-gray-7 sm:flex sm:items-center sm:justify-between sm:gap-3"
 	>
 		<p class="min-w-0 break-words">
 			<span class="block text-base-medium text-ink-gray-9">
@@ -22,7 +22,7 @@
 		<Button
 			size="lg"
 			variant="ghost"
-			class="min-h-11 shrink-0"
+			class="-ms-3 min-h-11 shrink-0 sm:ms-0"
 			:label="__('Leave the group')"
 			@click="use(null)"
 		/>
