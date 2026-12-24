@@ -216,7 +216,9 @@ class TestPayingByCard(FamilyMoneyTestCase):
 		self.assertIsNone(held["confirmation_text"])
 		self.assertFalse(placed["is_on_its_way"])
 		card = self.get_card(frappe._dict(name=held["name"]))
-		self.assertEqual(card["pay_at"], f"/register/done?order={key}")
+		# The account has the one button to pay.
+		self.assertIsNone(card["pay_at"])
+		self.assertTrue(self.call(get_home)["account"]["asks_to_pay"])
 		self.assertEqual(card["hold_expires_on"], held["hold_expires_on"])
 
 		log_charge(order["payment"], 100)
@@ -249,11 +251,16 @@ class TestPayingByCard(FamilyMoneyTestCase):
 		placed = self.call(get_placed_order, order["order_key"])
 		self.assertEqual((placed["is_on_its_way"], placed["is_refund_due"]), (False, True))
 
-	def test_a_place_that_lost_its_payment_leads_to_the_account(self):
+	def test_who_sees_no_account_pays_from_the_card(self):
 		week = self.make_week(300)
-		order = self.order(make_line(self.anna, week), pay="Full")
+		paul = frappe.get_doc("Cmp Person", {"user": self.lodger})
+		order = self.order(make_line(paul, week), pay="Full", user=self.lodger)
+		[place] = [frappe._dict(row) for row in order["registrations"]]
+		card = self.get_card(place, user=self.lodger)
+		self.assertEqual(card["pay_at"], f"/register/done?order={order['order_key']}")
+		self.assertIsNone(self.call(get_home, user=self.lodger)["account"])
 		frappe.get_doc("Cmp Payment", order["payment"]).save_by_code(status="Cancelled")
-		self.assertEqual(self.get_card(frappe._dict(order["registrations"][0]))["pay_at"], "/account")
+		self.assertIsNone(self.get_card(place, user=self.lodger)["pay_at"])
 
 	def test_an_order_is_for_who_made_it_and_the_adults_of_the_household(self):
 		week = self.make_week(300)

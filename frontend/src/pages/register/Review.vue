@@ -58,7 +58,7 @@
 			</ul>
 		</section>
 		<Total
-			v-if="quote"
+			v-if="quote?.lines.some(hasBill)"
 			:quote="quote"
 			:today="today"
 			:code-error="codeError"

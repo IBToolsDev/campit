@@ -160,18 +160,20 @@ def get_card(row: frappe._dict) -> dict:
 def get_money(row: frappe._dict) -> dict:
 	"""{hold_expires_on, pay_at} of a place that waits for its payment, and in `cancelling` what the camp keeps of
 	the money and what goes back to the account when an Adult cancels now.
+
+	`pay_at` is only for someone who does not see the account, which has the button of everyone else.
 	"""
+	is_adult = role_of(get_person(frappe.session.user)) == ADULT
 	is_held = row.status == PENDING and bool(row.hold_expires_on)
 	money = {
 		"hold_expires_on": str(row.hold_expires_on) if is_held else None,
 		"pay_at": None,
 		"cancelling": None,
 	}
-	if is_held:
-		waiting = {"order_key": row.order_key, "status": PENDING}
-		has_payment = row.order_key and frappe.db.exists("Cmp Payment", waiting)
-		money["pay_at"] = f"/register/done?order={row.order_key}" if has_payment else "/account"
-	if row.status == CONFIRMED and row.amount_paid and role_of(get_person(frappe.session.user)) == ADULT:
+	if is_held and not is_adult and row.order_key:
+		if frappe.db.exists("Cmp Payment", {"order_key": row.order_key, "status": PENDING}):
+			money["pay_at"] = f"/register/done?order={row.order_key}"
+	if row.status == CONFIRMED and row.amount_paid and is_adult:
 		fee = get_cancellation_fee(row, frappe.get_cached_doc("Cmp Session", row.session))
 		back = max(round_money(row.amount_paid - fee), 0)
 		money["cancelling"] = {"kept": round_money(row.amount_paid - back), "back": back}
@@ -179,7 +181,7 @@ def get_money(row: frappe._dict) -> dict:
 
 
 def get_account_line() -> dict | None:
-	"""{balance, credit, due_on, is_soon} for an Adult whose household has something to pay or a credit."""
+	"""{balance, credit, pay_now, due_on, asks_to_pay} for an Adult whose household has something to pay or a credit."""
 	own = get_person(frappe.session.user)
 	household = own and frappe.db.get_value("Cmp Person", own, "family")
 	if not household or role_of(own) != ADULT:

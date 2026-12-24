@@ -362,6 +362,17 @@ def get_new_charges(payment: Document | frappe._dict) -> list[frappe._dict]:
 	return [charge for charge in charges if is_new(charge.name, payment)]
 
 
+def is_on_its_way(**filters: str) -> bool:
+	"""True while the gateway has taken the money of a payment that *filters* find, and the camp has not counted it.
+
+	That can be a payment that the family gave up.
+	"""
+	fields = ["name", "integration_request", "problem"]
+	filters = {"status": ("in", (PENDING, CANCELLED)), **filters}
+	payments = frappe.get_all("Cmp Payment", filters=filters, fields=fields)
+	return any(get_new_charges(payment) for payment in payments)
+
+
 def is_new(charge: str, payment: Document | frappe._dict) -> bool:
 	return charge != payment.integration_request and charge not in (payment.problem or "")
 

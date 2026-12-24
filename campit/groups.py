@@ -15,6 +15,7 @@ from frappe.utils import escape_html, get_url, nowdate
 from markupsafe import Markup
 
 from campit.accounts import DAY, is_email_address
+from campit.checkout import is_on_its_way
 from campit.cmp_camp import email_templates
 from campit.cmp_camp.consent import is_globally_unsubscribed
 from campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation import (
@@ -73,7 +74,7 @@ def describe_group(name: str) -> dict:
 
 def get_group_account(group: str, organization: str, for_update: bool = False) -> dict:
 	"""What *organization* pays for the campers of *group*, and never for whom: {total, paid, still_to_pay, due_on,
-	can_pay_online}.
+	can_pay_online, is_on_its_way}.
 	"""
 	lines = [
 		line for line in get_lines(ORGANIZATION, organization, for_update) if line.group_reservation == group
@@ -87,6 +88,7 @@ def get_group_account(group: str, organization: str, for_update: bool = False) -
 		"still_to_pay": round_money(total - paid),
 		"due_on": str(due_on) if due_on else None,
 		"can_pay_online": can_pay_online(),
+		"is_on_its_way": is_on_its_way(group_reservation=group),
 	}
 
 

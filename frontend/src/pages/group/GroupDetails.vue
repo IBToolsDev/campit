@@ -55,6 +55,7 @@
 				:group="group.name"
 				:organization="group.organization"
 				:account="group.account"
+				@changed="emit('changed')"
 			/>
 
 			<InviteFamilies

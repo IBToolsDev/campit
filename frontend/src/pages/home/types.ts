@@ -21,7 +21,7 @@ export interface Card {
 	can_cancel: boolean;
 	/** The end of the time to pay. This and the next two are there only when families pay for camp. */
 	hold_expires_on?: string | null;
-	/** The page on which the family pays for this place. */
+	/** Where someone pays who does not see the account. */
 	pay_at?: string | null;
 	/** What becomes of the money that is paid, when the family cancels now. */
 	cancelling?: { kept: number; back: number } | null;

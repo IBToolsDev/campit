@@ -12,10 +12,10 @@ from typing import Literal
 import frappe
 from frappe import _
 
-from campit.checkout import get_new_charges, make_payment
+from campit.checkout import is_on_its_way, make_payment
 from campit.cmp_camp.derived import ADULT
 from campit.cmp_camp.household import get_own_person, role_of
-from campit.cmp_camp.seats import CANCELLED, CONFIRMED, PENDING, lock_orders, retry_when_busy
+from campit.cmp_camp.seats import CONFIRMED, PENDING, lock_orders, retry_when_busy
 from campit.cmp_money.account import (
 	HOUSEHOLD,
 	ORGANIZATION,
@@ -211,17 +211,6 @@ def get_own_account() -> tuple[str, str]:
 			frappe.PermissionError,
 		)
 	return person, household
-
-
-def is_on_its_way(**filters: str) -> bool:
-	"""True while the gateway has taken the money of a payment that *filters* find, and the camp has not counted it.
-
-	That can be a payment that the family gave up.
-	"""
-	fields = ["name", "integration_request", "problem"]
-	filters = {"status": ("in", (PENDING, CANCELLED)), **filters}
-	payments = frappe.get_all("Cmp Payment", filters=filters, fields=fields)
-	return any(get_new_charges(payment) for payment in payments)
 
 
 def require_online() -> None:

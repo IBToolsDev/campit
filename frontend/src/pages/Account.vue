@@ -36,17 +36,7 @@
 						)
 					}}
 				</p>
-				<p
-					v-if="account.is_on_its_way"
-					role="status"
-					class="mt-4 rounded-5 bg-surface-gray-2 px-4 py-3 text-p-lg text-ink-gray-8"
-				>
-					{{
-						__(
-							"We are waiting for your bank. This can take a few minutes, so please do not pay again."
-						)
-					}}
-				</p>
+				<OnItsWay v-if="account.is_on_its_way" class="mt-4" @look="read.reload()" />
 				<div v-else-if="account.balance && account.can_pay_online" class="mt-4 space-y-2">
 					<p v-if="problem" role="alert" class="text-base text-ink-red-7">
 						{{ problem }}
@@ -129,13 +119,14 @@
 
 <script setup lang="ts">
 import { Button, toast } from "frappe-ui";
-import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { computed, ref } from "vue";
 
 import { getErrorText, useChange, useRead } from "@/api";
 import { useCheckout } from "@/checkout";
 import BackLink from "@/components/BackLink.vue";
 import ChoiceField from "@/components/ChoiceField.vue";
 import LoadState from "@/components/LoadState.vue";
+import OnItsWay from "@/components/OnItsWay.vue";
 import PageBody from "@/components/PageBody.vue";
 import { formatDay } from "@/dates";
 import { formatMoney } from "@/money";

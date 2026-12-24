@@ -8,18 +8,18 @@
 				<span class="text-lg-medium text-ink-gray-9">{{ card.attendee_name }}</span
 				><br />{{ card.session_title }}, {{ formatDays(card.start_date, card.end_date) }}
 			</p>
-			<p v-if="card.cancelling" class="text-p-lg text-ink-gray-8">
-				<template v-if="card.cancelling.kept">
+			<div v-if="card.cancelling" class="text-p-lg text-ink-gray-8">
+				<p v-if="card.cancelling.kept">
 					{{
 						__("The camp keeps {0} of what you paid.", [
 							formatMoney(card.cancelling.kept),
 						])
 					}}
-				</template>
-				<template v-if="card.cancelling.back">
+				</p>
+				<p v-if="card.cancelling.back">
 					{{ __("{0} goes back to your account.", [formatMoney(card.cancelling.back)]) }}
-				</template>
-			</p>
+				</p>
+			</div>
 			<fieldset>
 				<legend data-slot="label" class="mb-2">{{ __("Why?") }}</legend>
 				<label

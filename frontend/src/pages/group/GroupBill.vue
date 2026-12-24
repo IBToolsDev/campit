@@ -9,7 +9,7 @@
 		</p>
 		<dl class="mt-3 space-y-1 text-lg text-ink-gray-7">
 			<AmountRow :label="__('Total')" :amount="account.total" />
-			<AmountRow v-if="account.paid" :label="__('Paid')" :amount="-account.paid" />
+			<AmountRow v-if="account.paid" :label="__('Paid')" :amount="account.paid" />
 			<AmountRow
 				class="text-lg-semibold text-ink-gray-9"
 				:label="__('Still to pay')"
@@ -19,7 +19,8 @@
 		<p v-if="account.due_on" class="mt-1 text-base text-ink-gray-7">
 			{{ __("Due by {0}", [formatDay(account.due_on)]) }}
 		</p>
-		<template v-if="account.still_to_pay && account.can_pay_online">
+		<OnItsWay v-if="account.is_on_its_way" class="mt-3" @look="emit('changed')" />
+		<template v-else-if="account.still_to_pay && account.can_pay_online">
 			<p v-if="problem" role="alert" class="mt-3 text-base text-ink-red-7">{{ problem }}</p>
 			<Button
 				variant="solid"
@@ -39,12 +40,14 @@ import { Button } from "frappe-ui";
 import { useChange } from "@/api";
 import { useCheckout } from "@/checkout";
 import AmountRow from "@/components/AmountRow.vue";
+import OnItsWay from "@/components/OnItsWay.vue";
 import { formatDay } from "@/dates";
 import { formatMoney } from "@/money";
 
 import type { GroupAccount } from "./types";
 
 const props = defineProps<{ group: string; organization: string; account: GroupAccount }>();
+const emit = defineEmits<{ changed: [] }>();
 
 const { isPaying, problem, checkout } = useCheckout();
 const { submit } = useChange<{ payment: string }, { group: string }>(

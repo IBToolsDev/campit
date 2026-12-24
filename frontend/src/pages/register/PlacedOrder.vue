@@ -20,14 +20,14 @@
 					>
 						<p class="text-lg-medium text-ink-gray-9">{{ line.session_title }}</p>
 						<p>{{ formatDays(line.start_date, line.end_date) }}</p>
-						<StatusText class="mt-1" v-bind="STATUSES[getStatus(line)]" />
+						<StatusText class="mt-1" v-bind="getWords(line)" />
 						<p v-if="line.sponsor">{{ __("{0} pays for this.", [line.sponsor]) }}</p>
 					</li>
 				</ul>
 			</section>
 
 			<dl
-				v-if="data.paid || data.still_to_pay"
+				v-if="state !== 'coming' && (data.paid || data.still_to_pay)"
 				class="mt-6 space-y-2 text-lg text-ink-gray-7"
 			>
 				<AmountRow v-if="data.paid" :label="__('Paid')" :amount="data.paid" />
@@ -44,9 +44,10 @@
 				{{
 					data.can_pay_online
 						? __("The next payment is due by {0}.", [formatDay(data.due_on)])
-						: __("You pay at camp. The next payment is due by {0}.", [
-								formatDay(data.due_on),
-						  ])
+						: __(
+								"You pay at camp, or the way that the camp told you. The next payment is due by {0}.",
+								[formatDay(data.due_on)]
+						  )
 				}}
 			</p>
 
@@ -129,11 +130,11 @@
 
 <script setup lang="ts">
 import { Button } from "frappe-ui";
-import { computed, onBeforeUnmount } from "vue";
+import { computed } from "vue";
 import { useRouter } from "vue-router";
 
 import { getErrorText, useChange, useRead } from "@/api";
-import { useCheckout } from "@/checkout";
+import { useCheckout, useLookAgain } from "@/checkout";
 import AmountRow from "@/components/AmountRow.vue";
 import BottomAction from "@/components/BottomAction.vue";
 import Drawing from "@/components/Drawing.vue";
@@ -169,6 +170,10 @@ const state = computed(() => {
 	if (registrations.some((line) => line.hold_expires_on)) return "held";
 	return registrations.every((line) => line.status === "Cancelled") ? "lost" : "in";
 });
+const getWords = (line: PlacedRegistration) =>
+	state.value === "coming" && line.hold_expires_on
+		? { ...STATUSES.Held, label: __("Your payment is on its way") }
+		: STATUSES[getStatus(line)];
 const DRAWINGS = { coming: "campfire", held: "tent", lost: "signpost", in: "done" } as const;
 
 const title = computed(() => {
@@ -207,16 +212,10 @@ const people = computed(() => {
 const waiting = computed(() => (["Pending", "Waitlisted"] as const).filter(has));
 const notes = computed(() => data.value.registrations.filter((line) => line.confirmation_text));
 
-// While the money is on its way, look again by itself for half a minute.
-const EVERY = 3000;
-let left = 10;
-const timer = window.setInterval(() => {
-	if (order.data && state.value !== "coming") return;
-	if (left-- > 0) order.reload();
-	else window.clearInterval(timer);
-}, EVERY);
-onBeforeUnmount(() => window.clearInterval(timer));
-
+useLookAgain(
+	() => !!order.data?.is_on_its_way,
+	() => order.reload()
+);
 const { isPaying, problem, checkout } = useCheckout();
 
 function pay() {

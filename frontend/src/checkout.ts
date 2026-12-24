@@ -1,7 +1,7 @@
 // This source code is freely given for the sake of the gospel (Matthew 10:8)
 // and is licensed under MIT No Attribution (MIT-0).
 
-import { ref } from "vue";
+import { onBeforeUnmount, ref } from "vue";
 
 import { getErrorText, useChange } from "./api";
 
@@ -30,4 +30,15 @@ export function useCheckout() {
 	}
 
 	return { isPaying, problem, checkout };
+}
+
+/** While *isWaiting* for the camp to count a payment, *read* again by itself for half a minute. */
+export function useLookAgain(isWaiting: () => boolean, read: () => unknown): void {
+	let left = 10;
+	const timer = window.setInterval(() => {
+		if (!isWaiting()) return;
+		read();
+		if (--left <= 0) window.clearInterval(timer);
+	}, 3000);
+	onBeforeUnmount(() => window.clearInterval(timer));
 }

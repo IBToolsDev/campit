@@ -15,7 +15,14 @@
 				}}
 			</span>
 			<span v-if="account.due_on" class="block">
-				{{ __("{0} by {1}", [formatMoney(account.pay_now), formatDay(account.due_on)]) }}
+				{{
+					account.pay_now < account.balance
+						? __("{0} by {1}", [
+								formatMoney(account.pay_now),
+								formatDay(account.due_on),
+						  ])
+						: __("Please pay by {0}.", [formatDay(account.due_on)])
+				}}
 			</span>
 		</p>
 		<Button
