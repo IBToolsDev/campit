@@ -26,8 +26,9 @@ export interface Register {
 	/** The camp's word for a cabin. */
 	cabin_label: string;
 	give_url: string | null;
-	/** The group whose code the family has. Its places count as free in the choices. */
-	group: { join_code: string; organization: string; session: string } | null;
+	/** The group whose code the family has. Its places count as free in the choices. When it `pays`, the family
+	 * owes nothing for the camp week of the group. */
+	group: { join_code: string; organization: string; session: string; pays?: boolean } | null;
 	/** Why the camp week that the family came for takes no registrations now, or the code of a group does not work. */
 	notice: string | null;
 }
@@ -65,8 +66,15 @@ export interface Session {
 	starts: string;
 	ends: string;
 	description: string | null;
-	selections: { selection: string; description: string | null }[];
-	items: { item: string; description: string | null; is_limited: boolean; left: number | null }[];
+	/** A `price` is there only when families pay for camp. */
+	selections: { selection: string; description: string | null; price?: number }[];
+	items: {
+		item: string;
+		description: string | null;
+		is_limited: boolean;
+		left: number | null;
+		price?: number;
+	}[];
 	question_set: { name: string; title: string; description: string | null; questions: Question[] } | null;
 	needs_approval: boolean;
 	confirmation_text: string | null;
@@ -101,6 +109,39 @@ export interface Registration {
 	status: Status;
 }
 
+/** The answer of campit.orders.place_order(). */
+export interface Order {
+	order_key: string;
+	registrations: Registration[];
+	/** What waits for a card. Only when families pay for camp. */
+	payment?: string | null;
+}
+
+/** A registration in an order that is in: campit.account_page.get_placed_order(). */
+export interface PlacedRegistration extends Omit<Registration, "session" | "selection"> {
+	/** The end of the time to pay. */
+	hold_expires_on: string | null;
+	/** What the camp says about a week that is sure, such as what to bring. */
+	confirmation_text: string | null;
+	/** Who pays instead of the family. */
+	sponsor: string | null;
+}
+
+export interface PlacedOrder {
+	registrations: PlacedRegistration[];
+	paid: number;
+	still_to_pay: number;
+	due_on: string | null;
+	/** What waits for a card. */
+	payment: { name: string; amount: number } | null;
+	/** The bank has taken the money, and the camp has not counted it yet. */
+	is_on_its_way: boolean;
+	is_refund_due: boolean;
+	has_account: boolean;
+	can_pay_online: boolean;
+	give_url: string | null;
+}
+
 /** What the server refused about one line of the cart. */
 export interface LineError {
 	line: number;
@@ -111,6 +152,10 @@ export interface LineError {
 
 export const canJoin = (choice?: Choice): boolean =>
 	!!choice && ["Open", "Few left", "Waitlist"].includes(choice.state);
+
+/** Whether the group with which the family comes pays for this session. */
+export const isPaidByGroup = ({ group }: Register, session: string): boolean =>
+	!!group?.pays && group.session === session;
 
 /** The grade of a child, or else the age. */
 export function getAbout(person: Person): string {

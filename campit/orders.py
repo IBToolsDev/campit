@@ -52,7 +52,7 @@ from campit.cmp_money.account import HOUSEHOLD, ORGANIZATION, allocate, get_bala
 from campit.cmp_money.amounts import (
 	get_code_refusal,
 	get_deposit,
-	get_discount,
+	get_discount_row,
 	get_earlier,
 	get_total,
 	is_camper_of_season,
@@ -121,7 +121,7 @@ def get_quote(cart: str | dict) -> dict:
 	"""What *cart* costs, line by line, before the family registers. It stores nothing and holds no place.
 
 	Returns {lines: [{attendee, session, status, price, items: [{item, price, quantity, amount}], discount,
-	discount_kind, sponsor, due, due_today, is_free}], discount_code_error, due, due_today, credit, currency,
+	discount_kind, discount_until, sponsor, due, due_today, is_free}], discount_code_error, due, due_today, credit, currency,
 	can_pay_deposit, mode}. The status is the one that the line gets once nothing is left to pay today, and
 	`due_today` leaves out who then still waits for a place or for the office.
 	"""
@@ -310,7 +310,7 @@ def quote_registration(
 	if status != WAITLISTED:
 		take_place(registration, session, taken)
 
-	kind, discount = get_discount(registration, session, earlier)
+	row, discount = get_discount_row(registration, session, earlier)
 	sponsor = registration.sponsor
 	return {
 		"attendee": registration.attendee,
@@ -327,7 +327,8 @@ def quote_registration(
 			for row in registration.items
 		],
 		"discount": discount,
-		"discount_kind": kind,
+		"discount_kind": row and row.kind,
+		"discount_until": str(row.valid_until) if row and row.valid_until else None,
 		"sponsor": sponsor and frappe.db.get_value("Cmp Organization", sponsor, "organization_name"),
 		"due": registration.amount_due,
 		"due_today": get_deposit(registration, session) if status == CONFIRMED else 0,

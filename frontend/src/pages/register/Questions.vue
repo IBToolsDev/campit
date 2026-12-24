@@ -46,6 +46,12 @@
 					:model-value="line.items.includes(extra.item)"
 					@update:model-value="setExtra(line, extra.item, $event)"
 				>
+					<span
+						v-if="extra.price && !isPaidByGroup(register, line.session)"
+						class="block text-base-medium text-ink-gray-8"
+					>
+						{{ formatMoney(extra.price) }}
+					</span>
 					<span v-if="extra.description" class="block">{{ extra.description }}</span>
 					<span
 						v-if="extra.left !== null"
@@ -79,10 +85,11 @@ import { useRouter } from "vue-router";
 import PickRow from "@/components/PickRow.vue";
 import { getErrors } from "@/forms/errors";
 import FormQuestions from "@/forms/FormQuestions.vue";
+import { formatMoney } from "@/money";
 
 import { asksRoommate, cart, getLine, getLines, refusals, type Line } from "./cart";
 import StepPage from "./StepPage.vue";
-import type { Step } from "./types";
+import { isPaidByGroup, type Step } from "./types";
 
 const props = defineProps<Step>();
 const router = useRouter();

@@ -15,7 +15,7 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 from frappe.model.meta import get_field_precision
-from frappe.utils import cint, cstr, flt, formatdate, getdate, nowdate
+from frappe.utils import cint, cstr, flt, fmt_money, formatdate, getdate, nowdate
 
 from campit.cmp_camp.derived import get_year_start
 from campit.cmp_camp.seats import CANCELLED, CONFIRMED, is_staff_selection
@@ -36,6 +36,24 @@ PRICED_FIELDS = ("event", "selection", "group_reservation", "discount_code")
 def round_money(amount: float | str | None) -> float:
 	"""*amount* as the currency of the site counts it, such as in whole cents."""
 	return flt(amount, get_field_precision(frappe._dict(fieldtype="Currency")))
+
+
+def format_money(amount: float) -> str:
+	"""Such as "$300.00", for a page. frontend/src/money.ts writes an amount in the same way."""
+	from babel.core import UnknownLocaleError
+	from babel.numbers import format_currency
+
+	currency = frappe.db.get_default("currency")
+	try:
+		return format_currency(amount, currency, locale=frappe.local.lang.replace("-", "_"))
+	except (AttributeError, UnknownLocaleError):
+		# A site that has no currency yet, or a language that Babel does not know.
+		return fmt_money(amount, currency=currency)
+
+
+def get_price(row: Document, session: Document) -> float:
+	"""What the selection or the extra *row* of *session* costs someone who registers today."""
+	return 0.0 if is_freely_given(session) else round_money(row.price)
 
 
 def set_amounts(
@@ -127,13 +145,20 @@ def get_discount(
 	registration: Document, session: Document, earlier: list[Document | frappe._dict]
 ) -> tuple[str | None, float]:
 	"""The kind and the amount of the largest discount of *session* that applies, at most price and extras."""
+	row, amount = get_discount_row(registration, session, earlier)
+	return row and row.kind, amount
+
+
+def get_discount_row(
+	registration: Document, session: Document, earlier: list[Document | frappe._dict]
+) -> tuple[Document | None, float]:
 	subtotal = get_subtotal(registration)
-	kind, most = None, 0.0
+	found, most = None, 0.0
 	for row in session.discounts:
 		amount = min(round_money(flt(row.amount) or subtotal * flt(row.percent) / 100), subtotal)
 		if amount > most and is_applicable(row, registration, earlier):
-			kind, most = row.kind, amount
-	return kind, most
+			found, most = row, amount
+	return found, most
 
 
 def is_applicable(row: Document, registration: Document, earlier: list[Document | frappe._dict]) -> bool:

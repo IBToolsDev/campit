@@ -58,6 +58,7 @@ class TestQuote(PaidOrderTestCase):
 				"items": [{"item": "Before Care", "price": 20, "quantity": 2, "amount": 40}],
 				"discount": 34,
 				"discount_kind": "Code",
+				"discount_until": None,
 				"sponsor": None,
 				"due": 306,
 				"due_today": 100,

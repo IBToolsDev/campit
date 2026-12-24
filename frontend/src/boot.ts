@@ -27,6 +27,8 @@ export interface Boot {
 	camp: { name: string; logo: string };
 	/** Free shows no money at all. */
 	payment_mode: "Free" | "Pay at Camp" | "Online";
+	/** Such as "USD". Only when families pay for camp. */
+	currency?: string | null;
 	/** Each one that is off hides its part of the app. */
 	switches: Record<
 		"enable_health_center" | "enable_staff_hiring" | "enable_decisions" | "security_codes",
@@ -35,6 +37,8 @@ export interface Boot {
 	user: { first_name: string; full_name: string; image: string | null; has_desk_access: boolean };
 	/** Whether the app opens, or what comes first (campit/accounts.py). */
 	account: { state: "ready" } | AboutYou | Invitation | OfficeLinks;
+	/** Whether the user is an Adult whose household has an account. Only when families pay for camp. */
+	has_account?: boolean;
 	/** Whether the camp named the user the leader of a church group. */
 	leads_group: boolean;
 	/** The user's Camp roles, such as "Camp Staff". */

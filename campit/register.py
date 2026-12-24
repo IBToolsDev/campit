@@ -28,7 +28,9 @@ from campit.cmp_camp.eligibility import (
 from campit.cmp_camp.household import get_editable_children, get_guardians, get_person
 from campit.cmp_camp.questions import get_questions
 from campit.cmp_camp.seats import CANCELLED, FEW_LEFT, GENDERS, counts_genders, get_least, get_spots
+from campit.cmp_money.amounts import get_paying_organization, get_price
 from campit.family import get_people
+from campit.payment_mode import is_paid
 
 OPEN, FEW, WAITLIST, REGISTERED, NOT_ELIGIBLE = (
 	"Open",
@@ -46,6 +48,8 @@ PERSON_FIELDS = ("name", "first_name", "full_name", "grade", "age", "photo")
 def get_register(session: str | None = None, join_code: str | None = None) -> dict:
 	"""Everything that Register shows. *session* is the camp week that the family came for, and *join_code* the
 	code of the group with which it comes.
+
+	When families pay for camp, each selection and each extra has a `price`, and the group says whether it `pays`.
 	"""
 	user = frappe.session.user
 	own = get_person(user)
@@ -82,6 +86,7 @@ def get_register(session: str | None = None, join_code: str | None = None) -> di
 			"join_code": group.join_code,
 			"organization": group.organization_name,
 			"session": group.event,
+			**({"pays": bool(get_paying_organization(group.name))} if is_paid() else {}),
 		},
 		"notice": _(NO_OPEN_GROUP)
 		if join_code and not group
@@ -171,7 +176,7 @@ def describe_session(session: Document, spots: frappe._dict) -> dict:
 		"starts": starts.isoformat(),
 		"ends": ends.isoformat(),
 		"selections": [
-			{"selection": row.selection, "description": row.description}
+			{"selection": row.selection, "description": row.description, **show_price(row, session)}
 			for row in session.selections
 			if not row.is_staff
 		],
@@ -181,6 +186,7 @@ def describe_session(session: Document, spots: frappe._dict) -> dict:
 				"description": row.description,
 				"is_limited": bool(row.is_limited),
 				"left": spots["items"][row.item]["left"],
+				**show_price(row, session),
 			}
 			for row in session.items
 		],
@@ -188,6 +194,10 @@ def describe_session(session: Document, spots: frappe._dict) -> dict:
 		"needs_approval": bool(session.sign_up_requires_approval),
 		"confirmation_text": session.confirmation_text,
 	}
+
+
+def show_price(row: Document, session: Document) -> dict:
+	return {"price": get_price(row, session)} if is_paid() else {}
 
 
 def get_notice(own: str | None, wanted: str | None, open_sessions: list[Document]) -> str | None:
