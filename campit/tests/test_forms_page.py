@@ -15,6 +15,7 @@ from campit.cmp_camp.test_questions import make_form
 from campit.cmp_camp.test_required_forms import FormTestCase
 from campit.cmp_health.doctype.cmp_health_profile.test_cmp_health_profile import make_profile
 from campit.forms_page import get_forms
+from campit.home import get_home, get_pass
 from campit.tests.people import make_household, make_person, make_user
 
 
@@ -52,6 +53,18 @@ class TestGetForms(FormsPageTestCase):
 		make_profile(self.ben, confirmed_by_family_on=nowdate())
 		ben = self.read()[self.ben]
 		self.assertEqual(({item["state"] for item in ben["items"]}, ben["ready"]), ({"Done"}, True))
+
+	def test_home_and_the_pass_count_what_is_open(self):
+		def read_to_do():
+			[card] = self.call(self.parent, get_home)["cards"]
+			self.assertEqual(self.call(self.parent, get_pass, card["registration"])["to_do"], card["to_do"])
+			return card["to_do"]
+
+		self.assertEqual(read_to_do(), [{"label": "2 to do", "route": "/forms"}])
+		add_response(self.waiver, self.registration)
+		self.assertEqual(read_to_do(), [{"label": "1 to do", "route": "/forms"}])
+		make_profile(self.ben, confirmed_by_family_on=nowdate())
+		self.assertEqual(read_to_do(), [])
 
 	def test_nobody_else_sees_the_child(self):
 		for user in (self.neighbor, self.lodger, make_user("Camp Family")):

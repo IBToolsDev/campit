@@ -21,6 +21,8 @@
 				{{ NEXT[camper.status] }}
 			</p>
 
+			<ToDo class="mt-2" :jobs="camper.to_do" :name="camper.attendee_name" />
+
 			<figure v-if="camper.qr_code" class="mt-6 text-center">
 				<!-- White in the dark mode too, or a scanner does not read it. -->
 				<img
@@ -73,6 +75,7 @@ import { formatDay, formatTime } from "@/dates";
 import { __ } from "@/translate";
 
 import CancelSheet from "./home/CancelSheet.vue";
+import ToDo from "./home/ToDo.vue";
 import type { Pass } from "./home/types";
 
 const router = useRouter();
