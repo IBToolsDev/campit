@@ -250,7 +250,8 @@ def forget_names(request: Document, method: str | None = None) -> None:
 	signature. `user_data_fields` cannot tell the two apart."""
 	if request.status != "Deleted":
 		return
-	# Frappe has put the name of the request in place of the user's.
-	filters = {"person.user": request.name, "signed_on": ("is", "not set")}
+	# Frappe has put the name of the request in place of the user's. Frappe 17 keeps a random user ID.
+	users = [user for user in (request.name, request.get("user")) if user]
+	filters = {"person.user": ("in", users), "signed_on": ("is", "not set")}
 	for name in frappe.get_all("Cmp Form Response", filters=filters, pluck="name"):
 		frappe.db.set_value("Cmp Form Response", name, "full_name", None, update_modified=False)
