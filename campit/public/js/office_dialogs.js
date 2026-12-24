@@ -179,13 +179,17 @@ campit.open_staff_dialog = function ({ session }) {
 			});
 	}
 
-	function show({ refusals = [], notes = [], questions = {} }) {
+	function show({ refusals = [], needs, notes = [], questions = {} }) {
 		const get_lines = (sentences, color) =>
 			sentences.map(
 				(text) => `<p class="text-${color}">${frappe.utils.escape_html(text)}</p>`
 			);
 		dialog.fields_dict.warnings.$wrapper.html(
-			[...get_lines(refusals, "danger"), ...get_lines(notes, "muted")].join("")
+			[
+				...get_lines(refusals, "danger"),
+				...get_lines(needs ? [needs] : [], "muted"),
+				...get_lines(notes, "warning"),
+			].join("")
 		);
 		dialog.set_df_property("questions", "hidden", $.isEmptyObject(questions) ? 1 : 0);
 		dialog.set_df_property(

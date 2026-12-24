@@ -5,7 +5,8 @@
 
 Only the office does this. `get_staff_warnings` says what stands in the way, and `add_staff` checks it again. Two
 things need a tick of the office: that someone is under the adult age, and that a pickup restriction keeps them from
-a child who comes there. Only Camp Managers read about the second one (campit/cmp_camp/pickup.py).
+a child who comes there. Only Camp Managers read about the second one (campit/cmp_camp/pickup.py), and about the staff
+checks that someone lacks.
 """
 
 import frappe
@@ -13,11 +14,14 @@ from frappe import _
 from frappe.model.document import Document
 
 from campit.cmp_camp.derived import get_age
+from campit.cmp_camp.doctype.cmp_question_set.cmp_question_set import APPLICATION
 from campit.cmp_camp.doctype.cmp_registration.cmp_registration import DESK, refuse
 from campit.cmp_camp.eligibility import get_camper, get_events, get_overlaps, get_staff_refusal
 from campit.cmp_camp.household import speaks_for_themselves
 from campit.cmp_camp.pickup import find_meetings
 from campit.cmp_camp.seats import CONFIRMED, get_taken, lock_orders
+from campit.cmp_staff.clearance import DONE, Checks, get_required_types
+from campit.cmp_staff.reports import describe
 from campit.office import get_guardian
 from campit.orders import make_order, retry_when_busy
 from campit.sealed import sealed_request
@@ -31,9 +35,9 @@ UNDER_AGE, RESTRICTION = "under_age", "restriction"
 def get_staff_warnings(person: str, sessions: str | list[str], selection: str) -> dict:
 	"""What the office reads before it places *person* as *selection* in the camp weeks *sessions*.
 
-	Returns {refusals, notes, is_under_age, meets_restricted_child, questions}. Each refusal is a sentence, and one
-	refuses all. The notes stop nothing. *questions* has what to tick, {what `add_staff` gets as confirmed: the
-	sentence}.
+	Returns {refusals, needs, notes, is_under_age, meets_restricted_child, questions}. Each refusal is a sentence, and
+	one refuses all. *needs* says which staff checks the position needs. The notes stop nothing. *questions* has what to
+	tick, {what `add_staff` gets as confirmed: the sentence}.
 	"""
 	check_caller(person)
 	sessions = [frappe.get_doc("Cmp Session", name) for name in read_list(sessions)]
@@ -42,7 +46,12 @@ def get_staff_warnings(person: str, sessions: str | list[str], selection: str) -
 	questions = get_questions(person, [session.name for session in sessions])
 	return {
 		"refusals": [refusal for refusal in refusals if refusal],
-		"notes": get_overlap_notes(person, sessions),
+		"needs": describe_needs(selection),
+		"notes": [
+			*get_application_notes(person),
+			*get_check_notes(person, sessions, selection),
+			*get_overlap_notes(person, sessions),
+		],
 		"is_under_age": UNDER_AGE in questions,
 		"meets_restricted_child": RESTRICTION in questions,
 		"questions": questions,
@@ -127,6 +136,48 @@ def get_questions(person: str, sessions: list[str]) -> dict[str, str]:
 		sentences = [sentence.format(row.person_name, row.child_name, row.camp_weeks) for row in meetings]
 		questions[RESTRICTION] = " ".join([*sentences, _("Take {0} anyway.").format(camper.first_name)])
 	return questions
+
+
+def describe_needs(selection: str) -> str:
+	names = [
+		_("{0} (adults only)").format(check_type.name) if check_type.adults_only else check_type.name
+		for check_type in get_required_types(selection)
+	]
+	if not names:
+		return _("{0} needs no staff check.").format(selection)
+	return _("{0} needs: {1}.").format(selection, ", ".join(names))
+
+
+def get_application_notes(person: str) -> list[str]:
+	# Without the lock of hiring.get_newest, because this answers a GET.
+	stage = frappe.db.get_value(
+		"Cmp Form Response",
+		{"person": person, "kind": APPLICATION},
+		"stage",
+		order_by="creation desc, name desc",
+	)
+	if stage != "Not Hired":
+		return []
+	return [_("The newest application of {0} is Not Hired.").format(get_camper(person).first_name)]
+
+
+def get_check_notes(person: str, sessions: list[Document], selection: str) -> list[str]:
+	"""A line for each staff check that keeps *person* from serving in one of *sessions*, and in which one when it is not
+	each of them.
+	"""
+	checks = Checks([person])
+	weeks = {}
+	for session in sessions:
+		for check in checks.get_states(person, selection, session.end_date):
+			if check.state != DONE:
+				weeks.setdefault((check.check_type, describe(check)), []).append(session.title)
+	first_name = get_camper(person).first_name
+	return [
+		_("{0}, {1}: {2}.").format(first_name, check_type, state)
+		if len(titles) == len(sessions)
+		else _("{0}, {1}: {2} for {3}.").format(first_name, check_type, state, ", ".join(titles))
+		for (check_type, state), titles in weeks.items()
+	]
 
 
 def get_overlap_notes(person: str, sessions: list[Document]) -> list[str]:

@@ -82,6 +82,7 @@ NO_FACTS = {
 	"cmp_health.reports.get_not_reviewed_card",
 	"cmp_health.review.review",
 	"cmp_staff.doctype.cmp_background_check_type.cmp_background_check_type.get_positions",
+	"cmp_staff.reports.get_not_cleared_card",
 	"connections.get_open_count",
 	"family.add_person",
 	"family.get_family",
@@ -176,6 +177,7 @@ REPORTS = {
 	"Camp Health Profiles Not Reviewed": {NURSE},
 	"Camp Missing Items": {OFFICE},
 	"Camp Session Roster": {OFFICE},
+	"Camp Staff Clearance": {OFFICE},
 }
 # The page of a child names its restriction to the office. No other record leads to a sealed one.
 RECORDS = {**SEALED_DOCTYPES, "Cmp Person": (OFFICE,)}
