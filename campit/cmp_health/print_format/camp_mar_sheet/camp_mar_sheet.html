@@ -1,0 +1,174 @@
+{%- from "campit/templates/prints/parts.html" import clock, head, photo, styles, week_line, who -%}
+{%- from "campit/templates/prints/roster.html" import allergies_of, badge -%}
+{%- set papers = get_camp_mar_sheets(doc.doctype, doc.name) -%}
+{%- set private = _("For Camp Health alone. Please lock it away.") -%}
+
+{#- One row of a dose. The rows of a correction stand below the first one, which is struck out and still says what it said. -#}
+{%- macro dose_of(chain) -%}
+	{%- for row in chain -%}
+	<div{% if not loop.last %} class="camp-old"{% endif %}>
+		{%- if row.status == "Given" %}{{ clock(row.given_on) }}{% else %}{{ _(row.status) }}{% endif -%}
+		{%- if row.sign %} {{ row.sign | e }}{% endif -%}
+		{%- if row.note %} <sup>{{ row.note }}</sup>{% endif -%}
+	</div>
+	{%- endfor -%}
+{%- endmacro -%}
+
+{%- macro medicine_of(medicine) -%}
+	<b>{{ medicine.medication_name | e }}</b>, {{ medicine.dose | e }}{% if medicine.route %}, {{ _(medicine.route) }}{% endif %}
+	{%- if medicine.reason %}. {{ _("For: {0}").format(medicine.reason) | e }}{% endif %}
+	{% if not medicine.registration %}<div>{{ badge(_("The nurse has not accepted this medicine yet")) }}</div>{% endif %}
+	{% if medicine.instructions %}<div class="camp-words">{{ medicine.instructions | e }}</div>{% endif %}
+	<div class="camp-small">
+		{%- if medicine.stopped_on %}{{ _("Stopped on {0}: {1}").format(frappe.utils.format_datetime(medicine.stopped_on, "short"), medicine.stop_reason or "") | e }} {% endif -%}
+		{%- if medicine.returned_on %}{{ _("Returned on {0}").format(frappe.utils.format_datetime(medicine.returned_on, "short")) }} {% endif -%}
+		{%- if medicine.count_per_dose %}{{ _("{0} for each dose. Received: {1}. Left: {2}.").format("%g" | format(medicine.count_per_dose), "%g" | format(medicine.count_received), "%g" | format(medicine.count_left)) }}{% endif -%}
+	</div>
+{%- endmacro -%}
+
+{{ styles() }}
+<style>
+	.camp-print .camp-medicine {
+		margin-top: 4mm;
+		page-break-inside: avoid;
+	}
+	.camp-print .camp-grid {
+		width: 99.5% !important;
+		margin-top: 1mm;
+		table-layout: fixed;
+	}
+	.camp-print .camp-grid td,
+	.camp-print .camp-grid th {
+		padding: 1mm !important;
+		border: 1px solid #525252;
+		font-size: 8.5pt;
+	}
+	.camp-print .camp-grid td {
+		height: 10mm;
+	}
+	.camp-print .camp-grid .camp-pass {
+		width: 24mm;
+	}
+	.camp-print .camp-grid .camp-off {
+		background: #e5e5e5;
+		color: #525252;
+		text-align: center;
+	}
+	.camp-print .camp-old {
+		text-decoration: line-through;
+	}
+	.camp-print .camp-log td {
+		height: 8mm;
+	}
+</style>
+<div class="camp-print">
+{% for sheet in papers.sheets %}
+{%- set person = sheet.person -%}
+<div{% if not loop.first %} class="camp-next-page"{% endif %}>
+	{{ head(person.full_name, [
+		_("Medicines at camp"),
+		week_line(sheet.place),
+		sheet.place.cabin,
+		_("As of {0} at {1}").format(frappe.format_date(papers.at), clock(papers.at)),
+	], private) }}
+	<table>
+		<tr>
+			<td class="camp-photo">{{ photo(person.photo) }}</td>
+			<td style="width: 45%">
+				{% if person.birth_date %}<div>{{ _("Born on {0}").format(frappe.format_date(person.birth_date)) }}</div>{% endif %}
+				<div>{{ _("Medicines without a prescription") }}: <b>{{ _("Answers for themselves") if sheet.permission == "Adult" else _(sheet.permission or "Not answered") }}</b></div>
+			</td>
+			<td>{{ allergies_of(person.flags) | trim or _("No allergies") }}</td>
+		</tr>
+	</table>
+
+	{% for grid in sheet.grids %}
+	<div class="camp-medicine">
+		{{ medicine_of(grid.medicine) }}
+		{% for table in grid.tables %}
+		<table class="camp-grid">
+			<tr>
+				<th class="camp-pass">{{ person.full_name | e }}</th>
+				{% for day in table.days %}<th>{{ frappe.utils.format_date(day, "EEE d") }}</th>{% endfor %}
+			</tr>
+			{% for pass in table.passes %}
+			<tr>
+				<td class="camp-pass">{{ pass.label | e }}</td>
+				{% for cell in pass.cells %}
+				{% if cell.dose %}<td>{{ dose_of(cell.dose) }}</td>
+				{% elif cell.is_due %}<td class="camp-empty"></td>
+				{% else %}<td class="camp-off">-</td>{% endif %}
+				{% endfor %}
+			</tr>
+			{% endfor %}
+		</table>
+		{% endfor %}
+	</div>
+	{% endfor %}
+
+	{% if sheet.notes %}
+	<h2>{{ _("Notes") }}</h2>
+	{% for note in sheet.notes %}<div>{{ loop.index }}. {{ note | e }}</div>{% endfor %}
+	{% endif %}
+
+	{% if sheet.as_needed %}
+	<h2>{{ _("Only When Needed, or Carried by the Camper") }}</h2>
+	<table class="camp-lines">
+		{% for medicine in sheet.as_needed %}
+		<tr>
+			<td>
+				{{ medicine_of(medicine) }}
+				{% if medicine.prn_instructions %}<div class="camp-words">{{ _("When: {0}").format(medicine.prn_instructions) | e }}</div>{% endif %}
+				{% if medicine.self_carry %}<div>{{ _("Carries it themselves") }}</div>{% endif %}
+			</td>
+		</tr>
+		{% endfor %}
+	</table>
+	{% endif %}
+
+	<h2>{{ _("Given Outside a Pass") }}</h2>
+	<table class="camp-lines camp-log">
+		<thead>
+			{{ who(person, 4) }}
+			<tr>
+				<th style="width: 30mm">{{ _("Day and Time") }}</th>
+				<th>{{ _("Medicine and Dose") }}</th>
+				<th style="width: 40%">{{ _("Why") }}</th>
+				<th style="width: 20mm">{{ _("Initials") }}</th>
+			</tr>
+		</thead>
+		<tbody>
+			{% for chain in sheet.given %}
+			{% for row in chain %}
+			<tr{% if not loop.last %} class="camp-old"{% endif %}>
+				<td>{{ frappe.utils.format_datetime(row.given_on or row.creation, "short") }}</td>
+				<td>{{ row.medication_name | e }}, {{ (row.dose_given or row.dose or "") | e }}{% if row.status != "Given" %}. {{ _(row.status) }}{% endif %}</td>
+				<td class="camp-words">{{ (row.reason or "") | e }}{% if row.notes %}
+{{ row.notes | e }}{% endif %}{% if row.corrects %}
+{{ _("Corrected: {0}").format(row.correction_reason) | e }}{% endif %}</td>
+				<td>{{ (row.sign or "") | e }}</td>
+			</tr>
+			{% endfor %}
+			{% endfor %}
+			{% for _row in range(4) %}<tr class="camp-empty"><td></td><td></td><td></td><td></td></tr>{% endfor %}
+		</tbody>
+	</table>
+
+	{% if sheet.refused %}
+	<h2>{{ _("The Camp Does Not Give This") }}</h2>
+	{% for medicine in sheet.refused %}<div class="camp-words">{{ medicine.medication_name | e }}: {{ (medicine.refusal_reason or "") | e }}</div>{% endfor %}
+	{% endif %}
+
+	<table class="camp-lines" style="margin-top: 6mm">
+		<tr>
+			<td style="width: 50%">{% if sheet.signs %}{% for sign, name in sheet.signs.items() %}<b>{{ sign | e }}</b> {{ name | e }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}</td>
+			<td>{{ _("Your initials and your name") }}:</td>
+		</tr>
+	</table>
+	<p class="camp-small">{{ _("Write the time and your initials into an empty box. A box with a line is not due. Write each dose from this paper into Med Pass later.") }}</p>
+</div>
+{% else %}
+	{{ head(_("Medicines at Camp"), [week_line(doc)], private) }}
+	<p>{{ _("Nobody in this camp week has a medicine.") }}</p>
+{% endfor %}
+</div>

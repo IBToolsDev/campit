@@ -17,7 +17,8 @@ their own campers (frontend/src/pages/staff/cabin/camper.ts), and nothing else. 
 	{%- endif -%}
 {%- endmacro -%}
 
-{%- macro flags_of(flags) -%}
+{#- What everyone must know who gives someone food or medicine. Camp MAR Sheet has it too. -#}
+{%- macro allergies_of(flags) -%}
 	{%- set before = flags.before_change -%}
 	{%- set severity = (flags.allergy_severity, before.allergy_severity) -%}
 	{%- set named = flags.allergies or flags.food_allergies or before.allergies or before.food_allergies -%}
@@ -30,7 +31,11 @@ their own campers (frontend/src/pages/staff/cabin/camper.ts), and nothing else. 
 	{{ words(_("Allergies"), flags.allergies, before.allergies) }}
 	{{ words(_("Food allergies"), flags.food_allergies, before.food_allergies) }}
 	{% if flags.has_allergies and not named %}<div>{{ _("The family did not say which.") }}</div>{% endif %}
-	{{ words(_("Diet"), flags.diet, before.diet) }}
+{%- endmacro -%}
+
+{%- macro flags_of(flags) -%}
+	{{ allergies_of(flags) }}
+	{{ words(_("Diet"), flags.diet, flags.before_change.diet) }}
 	{{ words(_("Activity limits"), flags.staff_activity_limits) }}
 	{% if flags.ask_nurse %}<div>{{ _("Ask the nurse about activity limits.") }}</div>{% endif %}
 	{{ words(_("Note from the nurse"), flags.staff_note) }}
@@ -46,7 +51,7 @@ their own campers (frontend/src/pages/staff/cabin/camper.ts), and nothing else. 
 	{{ head(
 		title,
 		[week_line(roster.week), _("Staff: {0}").format(names | join(", ")) if names, _("Campers: {0}").format(cabin.campers | length)],
-		is_private=False
+		private=False
 	) }}
 	<table class="camp-lines">
 		<thead>

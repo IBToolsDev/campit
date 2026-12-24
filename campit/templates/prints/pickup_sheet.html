@@ -69,7 +69,7 @@ and is licensed under MIT No Attribution (MIT-0). -#}
 {{ head(_("Pickup Sheet"), [
 	week_line(sheet.week),
 	_("As of {0} at {1}. Ask the director what has changed since then.").format(frappe.format_date(sheet.at), clock(sheet.at)),
-], is_private=False) }}
+], private=False) }}
 {% if sheet.campers %}
 <p>{{ _("A child leaves only with an adult who stands here. Is it somebody else? Keep the child, and call the director.") }}</p>
 <table class="camp-lines">

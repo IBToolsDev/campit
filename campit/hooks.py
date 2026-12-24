@@ -41,13 +41,22 @@ add_to_apps_screen = [
 	}
 ]
 
-# The dialogs and money buttons of the office, in the forms that open them.
+# The dialogs, the money and the prints of the office, in the forms that open them.
 doctype_js = {
 	"Cmp Household": ["public/js/office_dialogs.js", "public/js/office_money.js"],
-	**{
-		name: ["public/js/office_dialogs.js", "public/js/office_money.js", "public/js/cabin_dialogs.js"]
-		for name in ("Cmp Registration", "Cmp Session")
-	},
+	"Cmp Registration": [
+		"public/js/office_dialogs.js",
+		"public/js/office_money.js",
+		"public/js/cabin_dialogs.js",
+	],
+	"Cmp Session": [
+		"public/js/office_dialogs.js",
+		"public/js/office_money.js",
+		"public/js/cabin_dialogs.js",
+		"public/js/prints.js",
+	],
+	"Cmp Health Profile": "public/js/prints.js",
+	"Cmp Medication": "public/js/prints.js",
 	"Cmp Organization": "public/js/office_money.js",
 	"Cmp Payment": "public/js/office_money.js",
 }
@@ -67,6 +76,8 @@ jinja = {
 		"campit.cmp_camp.prints.get_camp_pickup_sheet",
 		"campit.cmp_camp.prints.get_camp_roster",
 		"campit.cmp_camp.prints.get_camp_schedule",
+		"campit.cmp_health.sheets.get_camp_health_sheets",
+		"campit.cmp_health.sheets.get_camp_mar_sheets",
 	]
 }
 

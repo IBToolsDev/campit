@@ -147,8 +147,8 @@ black and white printer must do, so a badge is words in a frame. -#}
 </style>
 {%- endmacro -%}
 
-{#- *is_private* is for a list of people. *lines* stand below the title. -#}
-{%- macro head(title, lines, is_private=True) -%}
+{#- *private* says who may read a paper with people on it, and is False for one without. *lines* stand below the title. -#}
+{%- macro head(title, lines, private=True) -%}
 <table class="camp-head">
 	<tr>
 		<td>
@@ -156,8 +156,8 @@ black and white printer must do, so a badge is words in a frame. -#}
 			<h1>{{ title | e }}</h1>
 			{% for line in lines if line %}<div>{{ line | e }}</div>{% endfor %}
 		</td>
-		{% if is_private %}
-		<td class="camp-private">{{ _("For staff of this camp week. Please shred it after camp.") }}</td>
+		{% if private %}
+		<td class="camp-private">{{ private if private is string else _("For staff of this camp week. Please shred it after camp.") }}</td>
 		{% endif %}
 	</tr>
 </table>
@@ -166,6 +166,11 @@ black and white printer must do, so a badge is words in a frame. -#}
 {#- The first row of a table that can go on on the next page, where nobody sees the title. A `thead` comes again there. -#}
 {%- macro again(what, columns) -%}
 <tr><th class="camp-again" colspan="{{ columns }}">{{ what | e }}. {{ _("For staff of this camp week. Please shred it after camp.") }}</th></tr>
+{%- endmacro -%}
+
+{#- The same for a sheet about one person, so that no page of it is without a name. -#}
+{%- macro who(person, columns) -%}
+<tr><th class="camp-again" colspan="{{ columns }}">{{ person.full_name | e }}{% if person.birth_date %}, {{ _("born on {0}").format(frappe.format_date(person.birth_date)) }}{% endif %}</th></tr>
 {%- endmacro -%}
 
 {%- macro week_line(week) -%}

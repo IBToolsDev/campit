@@ -1,0 +1,102 @@
+{%- from "campit/templates/prints/parts.html" import clock, head, photo, styles, week_line, who -%}
+{%- from "campit/templates/prints/roster.html" import badge -%}
+{%- set papers = get_camp_health_sheets(doc.doctype, doc.name) -%}
+{%- set private = _("For Camp Health alone. Please lock it away, and shred it after camp.") -%}
+{{ styles() }}
+<style>
+	.camp-print .camp-top {
+		width: 50%;
+	}
+</style>
+<div class="camp-print">
+{% for sheet in papers.sheets %}
+{%- set person, flags, form = sheet.person, sheet.person.flags, sheet.form -%}
+<div{% if not loop.first %} class="camp-next-page"{% endif %}>
+	{{ head(person.full_name, [
+		week_line(sheet.place) if sheet.place.event,
+		sheet.place.cabin,
+		_("As of {0} at {1}").format(frappe.format_date(papers.at), clock(papers.at)),
+	], private) }}
+
+	{% if not flags.is_confirmed or flags.needs_epinephrine or flags.allergy_severity == "Severe" %}
+	<p>
+		{% if flags.needs_epinephrine %}{{ badge(_("Epinephrine"), True) }}{% endif %}
+		{% if flags.allergy_severity == "Severe" %}{{ badge(_("Severe allergy"), True) }}{% endif %}
+		{% if not flags.is_confirmed %}{{ badge(_("The family has not finished this form for this summer.")) }}{% endif %}
+	</p>
+	{% endif %}
+
+	<table>
+		<tr>
+			<td class="camp-photo">{{ photo(person.photo) }}</td>
+			<td>
+				{% if person.birth_date %}<div>{{ _("Born on {0}").format(frappe.format_date(person.birth_date)) }}{% if person.age is not none %}, {{ _("age {0}").format(person.age) }}{% endif %}</div>{% endif %}
+				{% if person.gender %}<div>{{ _(person.gender) }}</div>{% endif %}
+				<div>{{ _("Review") }}: {{ _(form.review_status) }}{% if form.reviewed_on %}, {{ frappe.format_date(form.reviewed_on) }}{% endif %}</div>
+			</td>
+			<td class="camp-top">
+				<b>{{ _("Whom to Call") }}</b>
+				{% for row in sheet.phones %}<div>{{ (row.name or "") | e }} {{ row.phone | e }}</div>{% else %}<div>{{ _("Nobody has a phone number here. Ask the director.") }}</div>{% endfor %}
+			</td>
+		</tr>
+	</table>
+
+	{% if sheet.changes %}
+	<div class="camp-note">
+		<b>{{ _("The family changed this after the review") }}</b>
+		{% for change in sheet.changes %}<div class="camp-words">{{ change.label | e }}: {{ _("before: {0}, now: {1}").format(_(change.before) if change.before else _("nothing"), _(change.now) if change.now else _("nothing")) | e }}</div>{% endfor %}
+	</div>
+	{% endif %}
+
+	<table class="camp-lines">
+		<thead>{{ who(person, 2) }}</thead>
+		<tbody>
+			{% for section in sheet.sections %}
+			<tr>
+				<td style="width: 28%"><b>{{ (section.label or "") | e }}</b></td>
+				<td>
+					{% for fact in section.facts %}
+					<div class="camp-words">{{ fact.label | e }}{% if not fact.label.endswith("?") %}:{% endif %} <b>{{ fact.value | e }}</b></div>
+					{% endfor %}
+				</td>
+			</tr>
+			{% endfor %}
+		</tbody>
+	</table>
+
+	{% if sheet.medicines %}
+	<h2>{{ _("Medicines from the Family") }}</h2>
+	<table class="camp-lines">
+		<thead>
+			{{ who(person, 5) }}
+			<tr><th>{{ _("Medicine and Dose") }}</th><th>{{ _("When") }}</th><th>{{ _("What It Is For") }}</th><th>{{ _("Instructions") }}</th><th>{{ _("At Camp") }}</th></tr>
+		</thead>
+		<tbody>
+			{% for medicine in sheet.medicines %}
+			<tr>
+				<td><b>{{ medicine.medication_name | e }}</b><div>{{ medicine.dose | e }}{% if medicine.route %}, {{ _(medicine.route) }}{% endif %}</div></td>
+				<td>{{ medicine.times | join(", ") | e }}{% if medicine.prn_instructions %}<div class="camp-words">{{ medicine.prn_instructions | e }}</div>{% endif %}</td>
+				<td>{{ (medicine.reason or "") | e }}</td>
+				<td class="camp-words">{{ (medicine.instructions or "") | e }}{% if medicine.self_carry %}<div>{{ _("Carries it themselves") }}</div>{% endif %}</td>
+				<td>{{ _(medicine.camp.status if medicine.camp else "Pending") }}</td>
+			</tr>
+			{% endfor %}
+		</tbody>
+	</table>
+	{% endif %}
+</div>
+{% else %}
+	{{ head(_("Health Sheets"), [week_line(doc) if doc.doctype == "Cmp Session"], private) }}
+	<p>{{ _("Nobody has a health form yet.") }}</p>
+{% endfor %}
+
+{% if papers.without_form %}
+<div class="camp-next-page">
+	{{ head(_("Without a Health Form"), [week_line(doc)], private) }}
+	<p>{{ _("Nobody has written anything down for them. Call the family.") }}</p>
+	<table class="camp-lines">
+		{% for name in papers.without_form %}<tr><td>{{ name | e }}</td></tr>{% endfor %}
+	</table>
+</div>
+{% endif %}
+</div>

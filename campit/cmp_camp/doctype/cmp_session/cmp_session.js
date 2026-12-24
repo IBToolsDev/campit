@@ -35,6 +35,7 @@ frappe.ui.form.on("Cmp Session", {
 				campit.open_rotation_dialog(frm)
 			);
 		}
+		campit.add_print_buttons(frm);
 	},
 	session_type(frm) {
 		if (frm.is_new() && frm.doc.session_type) add_preset_rows(frm);

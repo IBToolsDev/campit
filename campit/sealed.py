@@ -3,7 +3,7 @@
 
 """The doctypes that hold children's health and safety data, and who may hold a permission row on each.
 
-A sealed doctype grants no share, export, import, email or delete right and has no System Manager row. It
+A sealed doctype grants no share, export, import, print, email or delete right and has no System Manager row. It
 keeps Track Views on and Track Changes off (a Version row copies the data to every System Manager), has no
 global search field, no web view, no Web Form and no place on a dashboard, and its module has
 `exclude_from_linked_with`, because Frappe counts linked records for people who cannot open them.
@@ -37,8 +37,6 @@ SEALED_DOCTYPES: dict[str, tuple[str, ...]] = {
 	"Cmp Pickup Restriction": ("Camp Manager",),
 	"Cmp Background Check": ("Camp Manager",),
 }
-# The Health Sheet and the MAR Sheet print from these two. No other sealed doctype prints.
-PRINTABLE_DOCTYPES = ("Cmp Health Profile", "Cmp Medication")
 
 # What an error about sealed data, an answer, a note or a reason has in its text: the doctype, its file, code that
 # reads the data, the staff app, the name of a field, or a row that such code holds, such as an item of readiness.py.

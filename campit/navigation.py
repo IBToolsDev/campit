@@ -12,6 +12,7 @@ import frappe
 from frappe.desk.doctype.dock.dock import permitted_workspaces
 from frappe.translate import get_translations_from_apps
 
+from campit.cmp_staff.duty import is_health_center_on
 from campit.payment_mode import is_paid
 from campit.roles import DESK_ROLES
 
@@ -35,7 +36,8 @@ def has_app_permission() -> bool:
 
 
 def extend_bootinfo(bootinfo) -> None:
-	"""On each desk load: name the doctypes, tell the forms whether money shows, and leave what the user can open.
+	"""On each desk load: name the doctypes, tell the forms whether money and the health center show, and leave what the
+	user can open.
 
 	Frappe would list a module for anyone who reads one of its doctypes, so a nurse would see the office's.
 	"""
@@ -47,6 +49,7 @@ def extend_bootinfo(bootinfo) -> None:
 		user.can_import = [doctype for doctype in user.can_import if not doctype.startswith("Cmp ")]
 
 	hide_switched_links(bootinfo.get("module_sidebars", {}))
+	bootinfo.campit_health_center = is_health_center_on()
 
 	paid = bootinfo.campit_paid = is_paid()
 	if not paid:

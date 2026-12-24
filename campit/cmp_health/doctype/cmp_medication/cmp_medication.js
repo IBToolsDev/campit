@@ -5,6 +5,7 @@ const GIVE_BACK = "campit.cmp_health.medicines.give_back";
 
 frappe.ui.form.on("Cmp Medication", {
 	refresh(frm) {
+		campit.add_print_buttons(frm);
 		if (frm.doc.registration) return show_copy(frm);
 		// One spelling for one medicine makes the lists of the nurse short.
 		frappe.db

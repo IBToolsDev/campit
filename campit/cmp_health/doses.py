@@ -73,6 +73,19 @@ def get_last(filters: dict, for_update: bool = False) -> list[frappe._dict]:
 	return [row for row in rows if row.name not in corrected]
 
 
+def get_chains(filters: dict) -> list[list[frappe._dict]]:
+	"""Each dose with all that was written about it: [the first row, ..., the one that counts]. *filters* as for
+	`get_last`.
+	"""
+	rows = frappe.get_all(DOSE, filters=filters, fields=list(FIELDS), order_by="creation, name")
+	corrections = {row.corrects: row for row in rows if row.corrects}
+	chains = [[row] for row in rows if not row.corrects]
+	for chain in chains:
+		while newer := corrections.get(chain[-1].name):
+			chain.append(newer)
+	return chains
+
+
 def get_given(people: list[str], since: datetime, for_update: bool = False) -> list[frappe._dict]:
 	"""Each dose that *people* got after *since*, whatever the medicine is called, the last one first."""
 	# A nurse can type a time from the day before the pass.

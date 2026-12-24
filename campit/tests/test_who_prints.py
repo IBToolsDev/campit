@@ -21,6 +21,8 @@ from campit.cmp_camp.prints import (
 	get_camp_roster,
 	get_camp_schedule,
 )
+from campit.cmp_health.doctype.cmp_health_profile.test_cmp_health_profile import make_medication, make_profile
+from campit.cmp_health.sheets import get_camp_health_sheets, get_camp_mar_sheets
 from campit.cmp_staff.duty import DIRECTOR, NURSE
 from campit.tests.people import make_user
 from campit.tests.reads import REFUSED, answer
@@ -36,6 +38,11 @@ WEEK_PRINTS = {
 	"Camp Daily Schedule": (get_camp_schedule, {DIRECTOR, NURSE, SAFEGUARDING}),
 	"Camp Pickup Sheet": (get_camp_pickup_sheet, {DIRECTOR}),
 	"Camp Session Packet": (get_camp_packet, {DIRECTOR}),
+}
+# Those of the nurse, for the camp week and for a record of its own: {name: (function, that record)}.
+HEALTH_PRINTS = {
+	"Camp Health Sheet": (get_camp_health_sheets, "Cmp Health Profile"),
+	"Camp MAR Sheet": (get_camp_mar_sheets, "Cmp Medication"),
 }
 # These are about one form or one bill, and say nothing that their record does not say.
 OTHER_PRINTS = {"Camp Family Statement", "Camp Organization Statement", "Camp Signed Form"}
@@ -87,7 +94,7 @@ class TestWhoPrints(GateTestCase):
 			try:
 				answer(call)
 			# Frappe wraps the refusal of the function in an error of the print format.
-			except (*REFUSED, frappe.PrintFormatError):
+			except (*REFUSED, frappe.ValidationError):
 				self.assertEqual(self.pages, [])
 				return False
 			finally:
@@ -99,16 +106,36 @@ class TestWhoPrints(GateTestCase):
 		for print_format, (method, readers) in WEEK_PRINTS.items():
 			self.assert_printed_by(readers, SESSION, self.week.name, print_format, method)
 
+	def test_the_nurse(self):
+		records = {
+			"Cmp Health Profile": make_profile(self.ben.name, conditions="Zebrafish").name,
+			"Cmp Medication": make_medication(self.ben.name).name,
+			SESSION: self.week.name,
+		}
+		for print_format, (method, doctype) in HEALTH_PRINTS.items():
+			for shown in (doctype, SESSION):
+				self.assert_printed_by({NURSE}, shown, records[shown], print_format, method)
+		self.set_switch("enable_health_center", 0)
+		self.assert_printed_by({NURSE}, SESSION, self.week.name, "Camp Health Sheet", get_camp_health_sheets)
+		for way, call in self.get_ways(
+			SESSION, self.week.name, "Camp MAR Sheet", get_camp_mar_sheets
+		).items():
+			with self.subTest(way):
+				self.assertFalse(self.prints(NURSE, way, call))
+
 	def test_every_print_is_here(self):
 		shipped = {record["name"] for record in get_shipped("Print Format")}
-		self.assertEqual(shipped, {*WEEK_PRINTS, *OTHER_PRINTS})
+		self.assertEqual(shipped, {*WEEK_PRINTS, *HEALTH_PRINTS, *OTHER_PRINTS})
 
 	def test_a_format_with_another_record(self):
 		"""Frappe does not ask for which record a format was made."""
-		for print_format, (method, _readers) in WEEK_PRINTS.items():
-			if print_format == "Camp Kitchen Sheet":
-				continue
-			with self.subTest(print_format), self.set_user(self.users[DIRECTOR]):
+		methods = {method for method, _readers in WEEK_PRINTS.values()} | {
+			method for method, _doctype in HEALTH_PRINTS.values()
+		}
+		reader = self.make_reader("Camp Manager")
+		frappe.get_doc("User", reader).add_roles("Camp Health")
+		for method in methods - {WEEK_PRINTS["Camp Kitchen Sheet"][0]}:
+			with self.subTest(method.__name__), self.set_user(reader):
 				self.assertRaisesRegex(
 					frappe.ValidationError, "Open the camp week", method, "Cmp Registration", self.bens.name
 				)

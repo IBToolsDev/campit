@@ -14,6 +14,7 @@ frappe.ui.form.on("Cmp Health Profile", {
 		const { email_problems = [] } = frm.doc.__onload || {};
 		frm.set_intro(email_problems.map(escape).join("<br>"), "orange");
 		show_medicines(frm);
+		campit.add_print_buttons(frm);
 		if (!frm.perm[0].write) return;
 
 		const is_reviewed = frm.doc.review_status === "Reviewed";

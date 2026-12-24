@@ -115,6 +115,12 @@ def is_health_center_on() -> bool:
 	return bool(frappe.get_cached_doc("Cmp Settings").enable_health_center)
 
 
+def require_health_center() -> None:
+	"""Refuse a print or a report of the health center while the camp has none."""
+	if not is_health_center_on():
+		frappe.throw(_("This camp does not use the health center. A camp manager can turn it on."))
+
+
 def has_refused_check(person: str | None) -> bool:
 	"""True after a background check with the result Not Cleared, which keeps *person* from every job."""
 	return bool(person) and any(
