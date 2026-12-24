@@ -198,7 +198,9 @@ class TestSearch(GateTestCase):
 			[("Micah Testfamily", "Counselor")],
 		)
 		[week] = [week for week in result["weeks"] if week["name"] == self.week.name]
-		self.assertEqual(week, {"name": self.week.name, "title": "Junior Week", "to_come": 2})
+		self.assertEqual(
+			week, {"name": self.week.name, "title": "Junior Week", "starts_on": None, "to_come": 2}
+		)
 		self.arrive(self.bens)
 		result = self.call(self.users[GATE], find_arrivals)
 		[week] = [week for week in result["weeks"] if week["name"] == self.week.name]
@@ -405,7 +407,7 @@ class TestCheckIn(GateTestCase):
 		self.assertRaises(frappe.ValidationError, self.arrive, self.bens, key="short")
 
 	def test_who_comes_a_day_early(self):
-		week = self.make_running_week("Canoe Trip", 1, 6)
+		week = self.make_running_week("Canoe Trip", 1, 6, health_form_needed="Not Needed")
 		camper, cook = (
 			self.register(make_person("Jotham", 12), week),
 			self.register(make_person("Titus", 40), week, selection="Counselor"),
@@ -416,6 +418,16 @@ class TestCheckIn(GateTestCase):
 		self.assertEqual(self.get_names(self.arrive(cook)), [cook.name])
 		result = self.arrive(camper, user=DIRECTOR, override_reason="A long drive")
 		self.assertEqual(self.get_names(result), [camper.name])
+		weeks = self.call(self.users[GATE], find_arrivals)["weeks"]
+		[found] = [found for found in weeks if found["name"] == week.name]
+		self.assertEqual((found["starts_on"], found["to_come"]), (getdate(week.start_date), 0))
+
+	def test_the_staff_need_their_forms_too(self):
+		self.week.db_set("health_form_needed", "Every Camper")
+		frappe.clear_document_cache("Cmp Session", self.week.name)
+		self.assertEqual(self.get_person(self.place)["missing"], ["Health form"])
+		self.assert_stopped(MISSING, self.place)
+		self.assert_stopped(MISSING, self.place, user=DIRECTOR, can_override=True)
 
 	def make_cleared(self, registration: Document) -> None:
 		make_check(registration.attendee, self.check_type, days=-30)
@@ -448,7 +460,7 @@ class TestCheckIn(GateTestCase):
 		self.assertEqual(weeks, ["Canoe Trip", None])
 
 	def test_a_cook_in_two_camp_weeks(self):
-		other = self.make_running_week("Family Camp", 0, 6)
+		other = self.make_running_week("Family Camp", 0, 6, health_form_needed="Not Needed")
 		second = self.register(self.people[COUNSELOR], other, selection="Counselor")
 		self.checks[COUNSELOR].db_set("expires_on", self.day(30))
 		result = self.arrive(self.place, second)

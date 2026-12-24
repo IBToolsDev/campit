@@ -51,7 +51,8 @@ export interface ArrivalCard extends Card<Arrival> {
 export interface Arrivals {
 	cards: ArrivalCard[];
 	has_more: boolean;
-	weeks: { name: string; title: string; to_come: number }[];
+	/** `starts_on` is there while the first day of the camp week lies ahead. */
+	weeks: { name: string; title: string; starts_on: string | null; to_come: number }[];
 }
 
 export interface Waiting {

@@ -40,7 +40,7 @@ from campit.cmp_camp.seats import CONFIRMED, PENDING, WAITLISTED
 from campit.cmp_health.counts import count_medicines
 from campit.cmp_staff.clearance import get_cleared
 from campit.cmp_staff.duty import can_see, is_health_center_on, refuse_camper
-from campit.orders import ORDER_KEY, refuse_unreadable, retry_when_busy
+from campit.orders import check_key, retry_when_busy
 from campit.sealed import sealed_request
 
 # What the gate may read of the items of readiness.py. Never that a staff check is missing, and nothing about money.
@@ -53,7 +53,8 @@ def find_arrivals(search: str | None = None, pass_key: str | None = None) -> dic
 	"""The cards for what someone typed or scanned: {cards, has_more, weeks}.
 
 	A card is {kind, key, title, people, code}, with the day code of the household. Without a search the cards are those
-	of the staff, and `weeks` has the number of campers who are still to come today: [{name, title, to_come}].
+	of the staff, and `weeks` has the number of campers who are still to come today: [{name, title, starts_on, to_come}].
+	`starts_on` is there while the first day of the camp week lies ahead, and then nobody is to come yet.
 	"""
 	weeks = get_arrival_weeks()
 	rows = leave_out_cancelled(get_rows(weeks))
@@ -65,7 +66,12 @@ def find_arrivals(search: str | None = None, pass_key: str | None = None) -> dic
 		cards, has_more = find_cards(rows, groups, search)
 	else:
 		waiting = [
-			{"name": week.name, "title": week.title, "to_come": len(get_waiting(week, rows))}
+			{
+				"name": week.name,
+				"title": week.title,
+				"starts_on": week.start_date if week.start_date > getdate() else None,
+				"to_come": len(get_waiting(week, rows)),
+			}
 			for week in weeks
 		]
 		for row in rows:
@@ -111,8 +117,7 @@ def check_in(registrations: str | list[str], client_key: str, override_reason: s
 	*client_key* and changes nothing.
 	"""
 	names = read_names(registrations)
-	if not ORDER_KEY.fullmatch(client_key):
-		refuse_unreadable()
+	check_key(client_key)
 	stays.lock_registrations(names)
 	weeks = get_arrival_weeks()
 	rows = get_checked_rows(names, weeks)

@@ -30,6 +30,7 @@
 						<button
 							type="button"
 							class="flex min-h-14 w-full items-center gap-3 rounded-5 border border-outline-gray-3 px-4 py-3 text-start"
+							:disabled="!!week.starts_on"
 							@click="open = week"
 						>
 							<span class="min-w-0 flex-1">
@@ -37,10 +38,15 @@
 									{{ week.title }}
 								</span>
 								<span class="block text-base text-ink-gray-7">
-									{{ __("Campers still to come: {0}", [week.to_come]) }}
+									{{
+										week.starts_on
+											? __("Starts on {0}", [formatDay(week.starts_on)])
+											: __("Campers still to come: {0}", [week.to_come])
+									}}
 								</span>
 							</span>
 							<span
+								v-if="!week.starts_on"
 								class="lucide-chevron-right size-5 shrink-0 rtl:-scale-x-100"
 								aria-hidden="true"
 							/>
@@ -69,6 +75,8 @@
 
 <script setup lang="ts">
 import { ref, useTemplateRef } from "vue";
+
+import { formatDay } from "@/dates";
 
 import ArriveCard from "./gate/ArriveCard.vue";
 import { useSearch } from "./gate/gate";
