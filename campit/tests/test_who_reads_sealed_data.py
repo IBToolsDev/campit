@@ -1,0 +1,467 @@
+# This source code is freely given for the sake of the gospel (Matthew 10:8)
+# and is licensed under MIT No Attribution (MIT-0).
+
+"""Who gets a health fact or a pickup restriction from Campit, over every method, record, report and file of it.
+
+The tables below say it. A new method or report without a line fails, so that someone decides who may read it.
+`campit/cmp_health/test_privacy.py` tries every way that Frappe itself has.
+"""
+
+import ast
+import json
+from io import BytesIO
+from unittest.mock import patch
+
+import frappe
+from frappe import client
+from frappe.desk.form.linked_with import get as get_linked
+from frappe.desk.form.load import getdoc
+from frappe.desk.query_report import run
+from frappe.handler import run_doc_method
+from frappe.utils import add_years, nowdate, set_request
+from frappe.utils.global_search import search
+from frappe.utils.response import download_private_file
+
+from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation import make_group
+from campit.cmp_camp.doctype.cmp_question_set.test_cmp_question_set import make_waiver
+from campit.cmp_camp.required_forms import add_response
+from campit.cmp_camp.test_pickup import add_pickup, restrict
+from campit.cmp_health.doctype.cmp_health_profile.test_cmp_health_profile import make_medication, make_profile
+from campit.cmp_health.review import review
+from campit.home import CANCEL_REASONS
+from campit.roles import APP_ROLES, DESK_ROLES
+from campit.sealed import SEALED_DOCTYPES
+from campit.tests.shipped import get_app_source, get_decorator, get_doctypes, get_shipped
+from campit.tests.test_orders import make_key
+from campit.tests.test_photos import get_picture
+from campit.tests.test_restrictions import RestrictionTestCase
+
+PROFILE = "Cmp Health Profile"
+# One word in each answer about health, and one in each text about the restriction.
+FACT, REASON = "Zebrafishallergy", "Quaggaverdict"
+
+GUARDIAN, NURSE, OFFICE = "the guardian", "Camp Health", "Camp Manager"
+# The whitelisted methods whose answer has one of the words, and for whom.
+FACTS = {
+	"cmp_camp.doctype.cmp_pickup_restriction.cmp_pickup_restriction.CmpPickupRestriction.settle": {OFFICE},
+	"cmp_health.records.compare_profiles": {NURSE},
+	"health_form.get_health_form": {GUARDIAN},
+}
+# The others give nobody a health fact or a restriction, and nobody a hint in a refusal.
+NO_FACTS = {
+	"accounts.answer_invitation",
+	"accounts.create_account",
+	"accounts.save_about_you",
+	"cmp_camp.doctype.cmp_form_response.cmp_form_response.CmpFormResponse.make_reservation",
+	"cmp_camp.doctype.cmp_message.cmp_message.CmpMessage.back_to_draft",
+	"cmp_camp.doctype.cmp_message.cmp_message.CmpMessage.send",
+	"cmp_camp.doctype.cmp_message.cmp_message.CmpMessage.send_test",
+	"cmp_camp.doctype.cmp_message.cmp_message.get_summary",
+	"cmp_camp.doctype.cmp_registration.cmp_registration.CmpRegistration.approve",
+	"cmp_camp.doctype.cmp_registration.cmp_registration.CmpRegistration.cancel",
+	"cmp_camp.doctype.cmp_registration.cmp_registration.CmpRegistration.decline",
+	"cmp_camp.doctype.cmp_registration.cmp_registration.CmpRegistration.move",
+	"cmp_camp.doctype.cmp_registration.cmp_registration.CmpRegistration.reinstate",
+	"cmp_camp.doctype.cmp_registration.cmp_registration.CmpRegistration.send_confirmation",
+	"cmp_camp.doctype.cmp_session.cmp_session.get_new_session_defaults",
+	"cmp_camp.numbers.get_confirmed_card",
+	"cmp_camp.numbers.get_missing_card",
+	"cmp_camp.numbers.get_places_left_card",
+	"cmp_camp.numbers.get_waiting_card",
+	"cmp_camp.numbers.get_waitlist_card",
+	"cmp_camp.pickup.receive_on_paper",
+	"cmp_camp.required_forms.delete_response",
+	"cmp_camp.required_forms.mark_for_correction",
+	"cmp_camp.required_forms.receive_on_paper",
+	"cmp_health.records.delete_health_records",
+	"cmp_health.records.join_profiles",
+	"cmp_health.reports.download_report",
+	"cmp_health.reports.get_not_reviewed_card",
+	"cmp_health.review.review",
+	"connections.get_open_count",
+	"family.add_person",
+	"family.get_family",
+	"family.save_household",
+	"family.save_person",
+	"family.save_preferences",
+	"form_page.get_form",
+	"form_page.submit_form",
+	"forms_page.get_forms",
+	"groups.get_groups",
+	"groups.hold_fewer",
+	"groups.invite_families",
+	"groups.save_cabin_notes",
+	"health_form.confirm_health_form",
+	"health_form.copy_from",
+	"health_form.remove_document",
+	"health_form.remove_medication",
+	"health_form.save_health_form",
+	"health_form.save_medication",
+	"health_form.upload_document",
+	"home.cancel_registration",
+	"home.get_home",
+	"home.get_pass",
+	"inquiries.send_inquiry",
+	"office.approve_registrations",
+	"office.get_exceptions",
+	"office.register_camper",
+	"orders.place_order",
+	"photos.get_photo",
+	"photos.remove_photo",
+	"photos.save_photo",
+	"pickup_list.add_pickup",
+	"pickup_list.confirm_pickup_list",
+	"pickup_list.get_pickup_photo",
+	"pickup_list.remove_pickup",
+	"pickup_list.remove_pickup_photo",
+	"pickup_list.save_pickup",
+	"pickup_list.save_pickup_photo",
+	"public_sessions.get_picture",
+	"register.get_register",
+	"setup.demo.sign_in",
+	"setup.sample_data.add_sample_data",
+	"setup.sample_data.delete_data",
+	"setup.sample_data.get_sample_data",
+	"setup.security.get_security",
+	"setup.security.send_test_email",
+	"setup.wizard.become_camp_manager",
+	"setup.wizard.get_setup",
+	"setup.wizard.save_setup",
+	"unsubscribe.unsubscribe",
+	"uploads.add_file",
+}
+# They commit, and answer nothing about a person.
+NOT_RUN = {"setup.sample_data.add_sample_data", "setup.sample_data.delete_data"}
+# Here they refuse everyone, for want of an email account, a demo site, a picture or another state of the record.
+ALWAYS_REFUSED = {
+	"accounts.create_account",
+	"cmp_camp.doctype.cmp_form_response.cmp_form_response.CmpFormResponse.make_reservation",
+	"cmp_camp.doctype.cmp_message.cmp_message.CmpMessage.back_to_draft",
+	"cmp_camp.doctype.cmp_message.cmp_message.CmpMessage.send",
+	"cmp_camp.doctype.cmp_message.cmp_message.CmpMessage.send_test",
+	"cmp_camp.doctype.cmp_registration.cmp_registration.CmpRegistration.approve",
+	"cmp_camp.doctype.cmp_registration.cmp_registration.CmpRegistration.decline",
+	"cmp_camp.doctype.cmp_registration.cmp_registration.CmpRegistration.reinstate",
+	"cmp_camp.doctype.cmp_registration.cmp_registration.CmpRegistration.send_confirmation",
+	"groups.invite_families",
+	"health_form.confirm_health_form",
+	"photos.get_photo",
+	"pickup_list.get_pickup_photo",
+	"public_sessions.get_picture",
+	"setup.demo.sign_in",
+	"setup.security.send_test_email",
+	"unsubscribe.unsubscribe",
+}
+
+# Each report, and who opens it. Only the one of the nurse is about health.
+REPORTS = {
+	"Camp Birthdays at Camp": {OFFICE},
+	"Camp Enrollment": {OFFICE},
+	"Camp Forms Status": {OFFICE},
+	"Camp Health Profiles Not Reviewed": {NURSE},
+	"Camp Missing Items": {OFFICE},
+	"Camp Session Roster": {OFFICE},
+}
+# The page of a child names its restriction to the office. No other record leads to a sealed one.
+RECORDS = {**SEALED_DOCTYPES, "Cmp Person": (OFFICE,)}
+# Where Frappe writes down what happens, for people who may not open the record itself.
+LOGS = (
+	"Access Log",
+	"Activity Log",
+	"Comment",
+	"Communication",
+	"Deleted Document",
+	"Email Queue",
+	"Error Log",
+	"Notification Log",
+	"ToDo",
+	"Version",
+	"View Log",
+)
+
+
+def to_text(value) -> str:
+	"""All that is in *value*, also in the documents of a response."""
+	return json.dumps(value, default=lambda part: part.as_dict() if hasattr(part, "as_dict") else str(part))
+
+
+class TestWhoReadsSealedData(RestrictionTestCase):
+	"""Ben has a health form, a medicine, their files, and a restriction that keeps his father from him."""
+
+	def setUp(self):
+		super().setUp()
+		for name in ("request", "form_dict", "response"):
+			self.addCleanup(setattr, frappe.local, name, getattr(frappe.local, name, None))
+		self.profile = make_profile(self.ben, conditions=FACT, food_allergies=FACT)
+		self.medicine = make_medication(self.ben, medication_name=FACT)
+		self.restriction = restrict(self.ben, self.dan, reason=REASON, description=REASON)
+		self.nurse = self.make_worker(NURSE)
+		with self.set_user(self.nurse):
+			review(self.profile.name, "Reviewed", FACT, FACT, self.profile.version)
+		self.profile.reload()
+
+		self.users = {
+			"a guest": "Guest",
+			"no role": self.make_worker(),
+			GUARDIAN: self.parent,
+			"the restricted guardian": self.father,
+			"the leader of the group": self.neighbor,
+			**{role: self.make_worker(role) for role in (*APP_ROLES, *DESK_ROLES) if role != NURSE},
+			NURSE: self.nurse,
+			"System Manager": self.make_worker("System Manager"),
+		}
+
+	def make_worker(self, *roles: str) -> str:
+		"""A new user with these roles and no other."""
+		email = f"{frappe.generate_hash(length=10)}@example.com"
+		user = {"doctype": "User", "email": email, "first_name": "Omar", "send_welcome_email": 0}
+		user = frappe.get_doc(user)
+		user.append_roles(*roles)
+		return user.insert(ignore_permissions=True).name
+
+	def ask(self, user: str, call) -> tuple[bool, bool]:
+		"""(whether *user* got an answer, whether they read about the health of Ben or the restriction).
+
+		What a refusal says counts too. Nothing that *call* did stays.
+		"""
+		frappe.db.savepoint("campit_ask")
+		frappe.local.response, frappe.local.form_dict = frappe._dict(docs=[]), frappe._dict()
+		frappe.local.message_log = []
+		try:
+			answer, has_answer = self.call(user, call), True
+		except Exception as error:
+			answer, has_answer = str(error), False
+		frappe.db.rollback(save_point="campit_ask")
+		read = to_text([answer, frappe.local.response, frappe.local.message_log])
+		return has_answer, any(word in read for word in (FACT, REASON, self.restriction.name))
+
+	def ask_all(self, call) -> tuple[set[str], set[str]]:
+		"""Those of the users who got an answer to *call*, and those who read about the child in it."""
+		answers = {who: self.ask(user, call) for who, user in self.users.items()}
+		return (
+			{who for who, (has_answer, _reads) in answers.items() if has_answer},
+			{who for who, (_has_answer, reads) in answers.items() if reads},
+		)
+
+	def test_each_method(self):
+		methods = {
+			path.removeprefix("campit."): function
+			for _module, path, function in get_app_source().get_whitelisted()
+		}
+		self.assertEqual(
+			methods.keys(), FACTS.keys() | NO_FACTS, "Write each new method into FACTS or NO_FACTS"
+		)
+		self.prepare_methods()
+		refused = set()
+		for name in sorted(methods.keys() - NOT_RUN):
+			with self.subTest(name):
+				answered, read = self.ask_all(self.make_call(name, methods[name]))
+				self.assertEqual(read, FACTS.get(name, set()))
+				if not answered:
+					refused.add(name)
+		self.assertEqual(refused, ALWAYS_REFUSED, "Give each method what it needs in prepare_methods")
+
+	def make_call(self, name: str, function: ast.FunctionDef):
+		"""What asks for the method *name* as the web app or a page of the office does."""
+		[*_modules, owner, method] = name.split(".")
+		given = {**self.values, **self.special.get(method, {})}
+		names = [argument.arg for argument in function.args.args if argument.arg in given]
+		values = {argument: given[argument] for argument in names}
+		is_get = "GET" in ast.unparse(get_decorator(function, "whitelist"))
+
+		def call():
+			data = None if is_get else {"file": (BytesIO(self.picture), "card.jpg")}
+			set_request(path="/", method="GET" if is_get else "POST", data=data)
+			# Each limit counts the calls from one place.
+			frappe.local.request_ip = frappe.generate_hash(length=10)
+			frappe.local.form_dict = frappe._dict(cmd=f"campit.{name}")
+			if owner in self.documents:
+				doctype, document = self.documents[owner]
+				return run_doc_method(method, dt=doctype, dn=document, args=values)
+			return frappe.get_attr(f"campit.{name}")(**values)
+
+		return call
+
+	def prepare_methods(self):
+		"""The records that the methods are about, and what each parameter means."""
+		self.picture = get_picture((60, 60))
+		self.session.reload().update({"capacity": 0}).save()
+		later = self.make_later_week()
+		group = make_group(self.session, 2, leader=self.ruth).name
+		self.registration.db_set("group_reservation", group)
+		waiver, paper = make_waiver(), make_waiver().name
+		signed = add_response(waiver, self.registration, person=self.anna, signer_name="Anna Smith")
+		pickup = add_pickup(self.home, "Rosa Diaz").name
+		message = {"doctype": "Cmp Message", "send_to": "Session", "event": self.session.name}
+		message = frappe.get_doc({**message, "subject": "Hello", "message": "<p>Come early.</p>"}).insert()
+		lilys = make_profile(self.lily, conditions=FACT, emergency_contact_name="Rosa Diaz")
+
+		self.documents = {
+			"CmpFormResponse": ("Cmp Form Response", signed),
+			"CmpMessage": ("Cmp Message", message.name),
+			"CmpPickupRestriction": ("Cmp Pickup Restriction", self.restriction.name),
+			"CmpRegistration": ("Cmp Registration", self.registration.name),
+		}
+		self.values = {
+			**dict.fromkeys(("person", "attendee", "name"), self.ben),
+			**dict.fromkeys(("session", "event"), self.session.name),
+			"names": [self.registration.name],
+			"registrations": [self.registration.name],
+			**dict.fromkeys(("profile", "keep"), self.profile.name),
+			**dict.fromkeys(("other", "remove"), lilys.name),
+			**dict.fromkeys(("order_key", "send_key"), make_key()),
+			**dict.fromkeys(("full_name", "person_name", "signer_name"), "Olive Hale"),
+			**dict.fromkeys(("reason", "override_reason", "note", "staff_note"), "The director said yes"),
+			"agreed": True,
+			"answers": {},
+			"birth_date": add_years(nowdate(), -8),
+			"cabin_notes": "Near the lake",
+			"cart": self.make_cart(later, self.ben),
+			"consents": [],
+			"doctype": "Cmp Person",
+			"email": f"{make_key()}@example.com",
+			"family_name": "Smith",
+			"field": "insurance_card",
+			"first_name": "Olive",
+			"form": waiver.name,
+			"gender": "Female",
+			"group": group,
+			"household": self.home,
+			"is_my_family": True,
+			"last_name": "Hale",
+			"login": "director",
+			"medication": self.medicine.name,
+			"message": message.name,
+			"modified": self.profile.version,
+			"people": [pickup],
+			"pickup": pickup,
+			"primary_phone": "+1 555 010 0123",
+			"query": "email=olive@example.com",
+			"received_on": nowdate(),
+			"registration": self.registration.name,
+			"report": "Camp Health Profiles Not Reviewed",
+			"response": signed,
+			"selection": "Camper",
+			"source": self.lily,
+			"spots_held": 1,
+			"staff_activity_limits": None,
+			"status": "Reviewed",
+			"values": {"diet": "Vegetarian"},
+			"version": waiver.version,
+		}
+		clash = {"household": self.home, "person": self.dan, "choice": "person"}
+		inquiry = {"organization": "Hill Chapel", "phone": "+1 555 010 0123", "group_size": "30"}
+		# By the name of the method.
+		self.special = {
+			"cancel_registration": {"reason": CANCEL_REASONS[0]},
+			"invite_families": {"emails": ["olive@example.com"]},
+			"join_profiles": {"modified": lilys.version},
+			"move": {"session": later.name},
+			"receive_on_paper": {"form": paper},
+			"register_camper": {"session": later.name},
+			"save_medication": {"values": {"dose": "2 tablets"}},
+			"save_setup": {"answers": {"camp_name": "Pine Hollow", "camp_type": "Day Camp"}},
+			"send_inquiry": {"answers": inquiry},
+			"settle": {"answers": [clash]},
+		}
+
+	def test_each_record(self):
+		"""Of every doctype, as a form, a list and a file of Frappe's API open it."""
+		for doctype, data in get_doctypes().items():
+			if data.get("istable"):
+				continue
+			names = [doctype] if data.get("issingle") else frappe.get_all(doctype, pluck="name")
+			with self.subTest(doctype):
+				readers = set(RECORDS.get(doctype, ()))
+				_answered, read = self.ask_all(lambda: [getdoc(doctype, name) for name in names])
+				self.assertEqual(read, readers if names else set())
+				if not data.get("issingle"):
+					_answered, read = self.ask_all(lambda: client.get_list(doctype, fields=["*"]))
+					self.assertEqual(read, set(SEALED_DOCTYPES.get(doctype, ())) if names else set())
+
+	def test_each_report(self):
+		reports = {report["name"] for report in get_shipped("Report")}
+		self.assertEqual(reports, REPORTS.keys(), "Write each new report into REPORTS")
+		frappe.db.set_value(PROFILE, self.profile.name, "review_status", "Not Reviewed")
+		for name, readers in REPORTS.items():
+			with self.subTest(name):
+				answered, read = self.ask_all(lambda: run(name))
+				self.assertEqual((answered, read), (readers, set()))
+				with self.set_user(self.users[next(iter(readers))]):
+					is_about_health = self.profile.name in to_text(run(name))
+				self.assertEqual(is_about_health, NURSE in readers)
+
+	def test_each_file(self):
+		readers = {
+			"photo": OFFICE,
+			"court_order": OFFICE,
+			"insurance_card": NURSE,
+			"immunization_record": NURSE,
+		}
+		attached = {
+			(doc.doctype, field.fieldname): doc
+			for doc in (self.profile, self.medicine, self.restriction)
+			for field in doc.meta.fields
+			if field.fieldtype in ("Attach", "Attach Image")
+		}
+		self.assertEqual({field for _doctype, field in attached}, readers.keys())
+		for (doctype, field), doc in attached.items():
+			file = {"doctype": "File", "file_name": f"{field}.txt", "content": field, "is_private": 1}
+			to = {"attached_to_doctype": doctype, "attached_to_name": doc.name, "attached_to_field": field}
+			file = frappe.get_doc({**file, **to}).insert()
+			frappe.db.set_value(doctype, doc.name, field, file.file_url)
+			set_request(path="/", method="GET")
+			for way, read in {
+				"its page": lambda: getdoc("File", file.name),
+				"its address": lambda: download_private_file(file.file_url),
+			}.items():
+				with self.subTest(field, way=way):
+					self.assertEqual(self.ask_all(read)[0], {readers[field]})
+
+	def test_nothing_of_it_is_found_anywhere_else(self):
+		self.work_and_fail()
+		for doctype in LOGS:
+			with self.subTest(doctype):
+				rows = to_text(frappe.get_all(doctype, fields=["*"], limit=0))
+				self.assertNotIn(FACT, rows)
+				self.assertNotIn(REASON, rows)
+		self.assertTrue(frappe.db.exists("View Log", {"reference_name": self.restriction.name}))
+
+		sealed = (PROFILE, "Cmp Medication", "Cmp Pickup Restriction")
+		for doctype, name in {
+			"Cmp Person": self.ben,
+			"Cmp Household": self.home,
+			"Cmp Registration": self.registration.name,
+		}.items():
+			for who, user in self.users.items():
+				with self.subTest(who, linked_with=doctype), self.set_user(user):
+					try:
+						linked = get_linked(doctype, name)
+					except frappe.PermissionError:
+						linked = {}
+					self.assertFalse(linked.keys() & set(sealed))
+					self.assertEqual([*search(FACT), *search(REASON)], [])
+
+	def work_and_fail(self):
+		"""The nurse and the office open and change the sealed records, and a mistake of the program ends each save."""
+		frappe.db.delete("Error Log")
+		breaks = {
+			self.profile: "campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile.refuse_public_files",
+			self.restriction: "campit.cmp_camp.pickup.get_names",
+		}
+		for (doc, broken), user, field in zip(
+			breaks.items(), (self.nurse, self.manager), ("diet", "reason"), strict=True
+		):
+			with self.set_user(user):
+				doc.reload().add_viewed(force=True)
+				word = FACT if doc is self.profile else REASON
+				client.set_value(doc.doctype, doc.name, field, f"{word} again")
+				frappe.local.form_dict = frappe._dict(value=word, doctype=doc.doctype)
+				with patch(broken, side_effect=RuntimeError(word)):
+					try:
+						client.set_value(doc.doctype, doc.name, field, f"{word} and again")
+					except Exception as error:
+						frappe.log_error(title=str(error))
+					else:
+						self.fail("The mistake did not come")
+		self.assertEqual(frappe.db.count("Error Log", {"method": "An error with health or safety data"}), 2)

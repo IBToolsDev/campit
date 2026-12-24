@@ -94,6 +94,9 @@ A sealed doctype has `exclude_from_linked_with = True` in its controller, or Fra
 the person how many hidden records link to them. Its files go into `sealed.SEALED_MARKS`, by which
 `empty_error_log` knows an error from them.
 
+`campit/tests/test_who_reads_sealed_data.py` has a table of who reads a health fact or a restriction. A new method
+or report needs a line in it, and it tries each one as every role.
+
 ## Health forms
 
 The profile holds everything, and only Camp Health reads it. Any other screen, print or method takes what staff may
