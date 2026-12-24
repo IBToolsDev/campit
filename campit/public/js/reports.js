@@ -43,7 +43,7 @@ campit.show_note_in_the_middle = function (report) {
 	const note = report.$report_message;
 	if (!note.is(":visible")) return;
 	note.hide();
-	report.toggle_message(true, frappe.utils.escape_html(note.text()));
+	report.toggle_message(true, frappe.ui.empty_state.html({ icon: "sheet", title: note.text() }));
 };
 
 // A report about health has no print, PDF or export. This download keeps no file and is written down.
