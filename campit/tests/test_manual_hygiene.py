@@ -179,7 +179,10 @@ class TestManualHygiene(UnitTestCase):
 		"""The pre-commit hook and the manual-pictures workflow name them, so that someone looks again."""
 		changed = ["frontend/src/pages/Home.vue", "campit/web_app.py"]
 
-		self.assertEqual([shot.name for shot in get_stale_shots(changed)], ["camp/home"])
+		names = [shot.name for shot in get_stale_shots(changed)]
+
+		self.assertIn("camp/home", names)
+		self.assertNotIn("camp/household", names)
 
 	def test_every_picture_knows_its_files(self):
 		"""A picture with no folder is never named when its screen changes."""

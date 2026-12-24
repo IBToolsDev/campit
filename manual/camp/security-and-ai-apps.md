@@ -1,7 +1,7 @@
 ---
 title: Security and AI apps
 emoji: 🛡️
-sidebar_position: 3
+sidebar_position: 11
 ---
 CampIT holds facts about children. An AI app or another program that a person connects to your site acts with that person's own permissions: it can read what they can read, and change what they can change. CampIT adds no extra guard against it, so look after who may connect.
 
@@ -11,7 +11,7 @@ An AI app that a nurse, or anyone else with the Camp Health role, connects can s
 
 ## Turn off AI access unless the camp needs it
 
-Frappe lets AI apps connect by default. A person with the System Manager role can open **System Settings**, go to the **AI Agents** tab, untick **Enable MCP** and save. MCP is how an AI app reads your site. Only people who use the office screens can connect through it.
+Frappe lets AI apps connect by default. A person with the System Manager role can open **System Settings**, go to the **AI Agents** tab, untick **Enable MCP** and save. MCP is how an AI app reads your site. Only people who use the office pages can connect through it.
 
 ## Turn off automatic app registration
 
@@ -24,6 +24,11 @@ An API key lets a program act as one user without their password, and without tw
 ## Where to check
 
 The **Security** card on **Camp Setup** shows the state of each of these settings, and of the email account and two-factor. It changes nothing for you. Each setting affects every app on the site.
+
+<picture>
+  <source srcset="../../campit/public/manual/camp/security-dark.webp" media="(prefers-color-scheme: dark)">
+  <img src="../../campit/public/manual/camp/security-light.webp" alt="The Security card on Camp Setup, one line for each setting">
+</picture>
 
 ## If something looks wrong
 

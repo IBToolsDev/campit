@@ -17,6 +17,9 @@ every picture public, so run this only on a site that holds just the sample data
     uv run docs/screenshots.py camp/home --url ... --password ... # one picture
     python docs/screenshots.py --stale <changed files>            # the pictures to look at again
 
+The users of MANUAL_SHOTS are sample logins, which have no password: set --password for each of them and for
+Administrator first. Guest signs in as nobody.
+
 The pictures go to campit/public/manual/<folder>/<picture>-<light|dark>.webp. A picture keeps its file
 name when it is taken again: the wiki and the desk notice that its content changed. --stale names the
 pictures whose screen a change touches: the pre-commit hook and the manual-pictures workflow run it.
@@ -40,6 +43,15 @@ PHONE = 390
 # Page around the parts of a picture, in CSS pixels.
 PADDING = 8
 
+# The pages under /camp that are not the Vue app.
+PUBLIC_PAGES = ("/camp/sign-in", "/camp_offline")
+# The sample logins (campit/setup/sample_data.py), and the records that a fresh sample camp numbers first.
+DIRECTOR = "rebecca.hale@campit.example.com"
+NURSE = "joanna.price@campit.example.com"
+PARENT = "sarah.miller@campit.example.com"
+MILLER_HOUSEHOLD = "/desk/cmp-household/CHH-0001"
+OWEN = "/desk/cmp-person/CPER-0028"  # a child in two households
+
 # The desk opens its Getting Started panel for a new login, and a form has a side panel that the text
 # does not talk about.
 STYLE = ".onb-panel, .layout-side-section, .sidebar-edge { display: none !important; }"
@@ -53,7 +65,7 @@ class ManualShot:
 	path: str
 	parts: tuple[str, ...]  # Playwright selectors; every element that one matches is in the picture
 	prepare: Callable | None = None
-	user: str = "Administrator"  # signs in with --password
+	user: str = "Administrator"  # signs in with --password; Guest is nobody
 	width: int = WIDE  # PHONE for a phone
 	height: int = 900  # the window, which also cuts a part that runs further down
 
@@ -63,13 +75,20 @@ class ManualShot:
 	@property
 	def screen_folders(self) -> list[str]:
 		"""The folders, from the app root, whose files draw the screen of the picture."""
+		if self.path.startswith(PUBLIC_PAGES):
+			return [os.path.join("campit", "www"), os.path.join("campit", "templates", "camp")]
 		route = self.path.split("?")[0].strip("/").split("/")
 		if route[0] == "camp":
 			return [os.path.join("frontend", "src")]
 		if route[0] != "desk" or len(route) < 2:
 			return []
+		if route[1] == "user":
+			# Frappe's form, which the picture takes for CampIT's role profiles.
+			return [os.path.join("campit", "fixtures")]
 		kinds, name = (
-			(("report",), route[2]) if route[1] == "query-report" else (("doctype", "page"), route[1])
+			(("report",), route[2])
+			if route[1] == "query-report"
+			else (("doctype", "page", "workspace"), route[1])
 		)
 		folder = name.lower().replace("%20", "_").replace(" ", "_").replace("-", "_")
 		return sorted(
@@ -79,8 +98,66 @@ class ManualShot:
 		)
 
 
+def choose_nurse_profile(page) -> None:
+	"""Show a role profile on the user, without saving it."""
+	page.evaluate(
+		"""() => {
+			cur_frm.add_child("role_profiles", { role_profile: "Camp Nurse" });
+			cur_frm.refresh_field("role_profiles");
+		}"""
+	)
+
+
+def show_section(label: str) -> Callable:
+	"""Scroll a form so that the section called *label* is at the top of the window."""
+
+	def scroll(page) -> None:
+		page.locator(f".form-section:has(.section-head:text-is('{label}'))").evaluate(
+			"section => section.scrollIntoView()"
+		)
+
+	return scroll
+
+
+def section(label: str) -> str:
+	return f".form-section:has(.section-head:text-is('{label}'))"
+
+
 MANUAL_SHOTS = [
-	ManualShot("camp/home", "/camp", ("body",), width=PHONE, height=844),
+	ManualShot("camp/home", "/camp", ("body",), user=PARENT, width=PHONE, height=620),
+	ManualShot("camp/sign-in", "/camp/sign-in", ("body",), user="Guest", width=PHONE, height=640),
+	ManualShot("camp/no-connection", "/camp_offline", ("body",), user="Guest", width=PHONE, height=560),
+	ManualShot("camp/office-pages", "/desk/camp", ("body",), user=DIRECTOR, width=1024, height=520),
+	ManualShot("camp/get-ready", "/desk/camp", (".onboarding-widget-box",), user=DIRECTOR),
+	ManualShot("camp/security", "/desk/camp-setup", (".camp-setup-security",), height=1400),
+	ManualShot("camp/sample-data", "/desk/camp-setup", (".camp-setup-sample",), height=2200),
+	ManualShot(
+		"camp/switches",
+		"/desk/cmp-settings",
+		(section("Switches"),),
+		user=DIRECTOR,
+		height=1400,
+	),
+	ManualShot(
+		"camp/household",
+		MILLER_HOUSEHOLD,
+		(".frappe-control[data-fieldname='members']",),
+		user=DIRECTOR,
+	),
+	ManualShot("camp/households", "/desk/cmp-household", (".frappe-list",), user=DIRECTOR, height=600),
+	ManualShot(
+		"camp/school-and-photos",
+		OWEN,
+		(section("School"), section("Camp")),
+		prepare=show_section("School"),
+		user=DIRECTOR,
+	),
+	ManualShot(
+		"camp/role-profile",
+		f"/desk/user/{NURSE}#roles_permissions_tab",
+		(".frappe-control[data-fieldname='role_profiles']",),
+		prepare=choose_nurse_profile,
+	),
 ]
 
 
@@ -100,12 +177,14 @@ def take(browser, base_url: str, password: str, shot: ManualShot, theme: str) ->
 		base_url=base_url,
 		color_scheme=theme,
 		viewport={"width": shot.width, "height": shot.height},
-		device_scale_factor=2,
+		# The office pages show a picture at its own width, so a phone at two pixels a point would fill the page.
+		device_scale_factor=1 if shot.width == PHONE else 2,
 		is_mobile=shot.width == PHONE,
 		has_touch=shot.width == PHONE,
 	)
 	page = context.new_page()
-	log_in(page, shot.user, password)
+	if shot.user != "Guest":
+		log_in(page, shot.user, password)
 	open_screen(page, shot, theme)
 	png = page.screenshot(clip=get_clip(page, shot), animations="disabled", caret="hide")
 	save(png, shot.get_image_path(theme))

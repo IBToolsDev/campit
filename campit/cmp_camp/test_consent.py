@@ -73,6 +73,7 @@ class TestConsent(ConsentTestCase):
 		self.assertFalse(self.is_allowed(EMAIL, CAMP_UPDATES))
 		self.say(EMAIL, None, GIVEN)
 		self.assertTrue(self.is_allowed(EMAIL, CAMP_UPDATES))
+		self.assertFalse(self.is_allowed(EMAIL, CAMP_PROMOTIONS))
 
 	def test_a_text_needs_a_yes_for_the_number_that_the_person_has_now(self):
 		self.say(SMS, CAMP_UPDATES, GIVEN)

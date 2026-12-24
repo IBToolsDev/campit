@@ -7,8 +7,6 @@ field, a hook, an endpoint or a page.
 
 ## Where things are
 
-Some of these arrive during the foundation work, so a path may not exist yet.
-
 | Path | What it holds |
 | --- | --- |
 | `campit/cmp_camp/`, `cmp_health/`, `cmp_staff/`, `cmp_money/` | The four modules, one for each sidebar. |
@@ -63,8 +61,9 @@ skips permissions, so a method names the fields that it returns. Delete sealed r
 
 A method takes the household from the signed-in user, never from the browser. Two parents can save at the same
 second, so a method that writes locks first (`household.get_own_person` or `check_can_edit` with
-`for_update=True`) and reads later, because a plain read answers from before the wait. The browser sends only
-the fields that changed, and a field that it leaves out keeps its value.
+`for_update=True`) and reads later, because a plain read answers from before the wait. It has
+`@orders.retry_when_busy` too. The browser sends only the fields that changed, and a field that it leaves out
+keeps its value.
 
 Anyone can type any address for an adult in their household. So nobody becomes that person before they say
 that this is their family (`accounts.is_invitation`).
