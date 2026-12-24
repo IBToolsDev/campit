@@ -210,6 +210,7 @@ campit.open_staff_dialog = function ({ session }) {
 			frappe.msgprint(__("Read the lines above the button, and tick each box to go on."));
 			return;
 		}
+		dialog.disable_primary_action();
 		frappe
 			.xcall("campit.cmp_camp.staff.add_staff", {
 				person,
@@ -226,6 +227,7 @@ campit.open_staff_dialog = function ({ session }) {
 				});
 			})
 			.catch(() => {
+				dialog.enable_primary_action();
 				// What the server asks can be new.
 				asked = undefined;
 				show_warnings();
@@ -234,7 +236,7 @@ campit.open_staff_dialog = function ({ session }) {
 };
 
 function format_days(start, end) {
-	const days = [start, end].map(frappe.datetime.str_to_user);
+	const days = [start, end].map((day) => frappe.datetime.str_to_user(day));
 	return start === end ? days[0] : __("{0} to {1}", days);
 }
 
