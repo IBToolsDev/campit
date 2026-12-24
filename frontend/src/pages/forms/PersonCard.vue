@@ -48,6 +48,7 @@ import { Avatar } from "frappe-ui";
 import { computed, useId } from "vue";
 
 import StatusText from "@/components/StatusText.vue";
+import { __ } from "@/translate";
 
 import ItemRow from "./ItemRow.vue";
 import type { PersonForms } from "./types";
