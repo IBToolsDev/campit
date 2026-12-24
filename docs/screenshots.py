@@ -130,6 +130,11 @@ def show_pass(page) -> None:
 	page.get_by_role("img", name="The pass of").wait_for()
 
 
+def open_health_form(page) -> None:
+	page.get_by_role("link", name="Health form").first.click()
+	page.get_by_role("group", name="Any allergies?").wait_for()
+
+
 def show_example_address(page) -> None:
 	"""Show the link of a group without the address of the site that the picture is taken on."""
 	page.get_by_text("/camp/join/").evaluate(
@@ -165,6 +170,7 @@ MANUAL_SHOTS = [
 	),
 	ManualShot("camp/pass", "/camp", ("body",), prepare=show_pass, user=PARENT, width=PHONE, height=700),
 	ManualShot("camp/pickup-list", "/camp/family", ("#pickup",), user=PARENT, width=PHONE, height=1600),
+	ManualShot("camp/forms", "/camp/forms", ("body",), user=PARENT, width=PHONE, height=560),
 	ManualShot(
 		"camp/group",
 		"/camp/group",
@@ -208,6 +214,15 @@ MANUAL_SHOTS = [
 		f"/desk/user/{NURSE}#roles_permissions_tab",
 		(".frappe-control[data-fieldname='role_profiles']",),
 		prepare=choose_nurse_profile,
+	),
+	ManualShot(
+		"health/family",
+		"/camp/forms",
+		("body",),
+		prepare=open_health_form,
+		user=PARENT,
+		width=PHONE,
+		height=700,
 	),
 	ManualShot(
 		"health/review",

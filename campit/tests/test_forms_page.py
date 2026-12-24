@@ -15,6 +15,7 @@ from campit.cmp_camp.test_questions import make_form
 from campit.cmp_camp.test_required_forms import FormTestCase
 from campit.cmp_health.doctype.cmp_health_profile.test_cmp_health_profile import make_profile
 from campit.forms_page import get_forms
+from campit.home import get_home, get_pass
 from campit.tests.people import make_household, make_person, make_user
 
 
@@ -53,6 +54,18 @@ class TestGetForms(FormsPageTestCase):
 		ben = self.read()[self.ben]
 		self.assertEqual(({item["state"] for item in ben["items"]}, ben["ready"]), ({"Done"}, True))
 
+	def test_home_and_the_pass_count_what_is_open(self):
+		def read_to_do():
+			[card] = self.call(self.parent, get_home)["cards"]
+			self.assertEqual(self.call(self.parent, get_pass, card["registration"])["to_do"], card["to_do"])
+			return card["to_do"]
+
+		self.assertEqual(read_to_do(), [{"label": "2 to do", "route": "/forms"}])
+		add_response(self.waiver, self.registration)
+		self.assertEqual(read_to_do(), [{"label": "1 to do", "route": "/forms"}])
+		make_profile(self.ben, confirmed_by_family_on=nowdate())
+		self.assertEqual(read_to_do(), [])
+
 	def test_nobody_else_sees_the_child(self):
 		for user in (self.neighbor, self.lodger, make_user("Camp Family")):
 			with self.subTest(user):
@@ -73,7 +86,9 @@ class TestGetForms(FormsPageTestCase):
 			self.assertNotIn("is_confidential", item)
 
 	def test_what_covers_two_camp_weeks_stands_there_once(self):
-		"""With the last camp week for which it is not done, because that covers the earlier one too."""
+		"""With the last camp week for which it is not done, because that covers the earlier one too. It is due before
+		the earlier one all the same."""
+		due_on = {item["form"]: item["due_on"] for item in self.read()[self.ben]["items"]}
 		travel = make_form(title="Travel", needed_for="Every Camper", valid_for="Per Session")
 		later = self.register(self.ben, self.make_week(60))
 		found = {}
@@ -87,6 +102,9 @@ class TestGetForms(FormsPageTestCase):
 				travel.name: [self.registration.name, later.name],
 			},
 		)
+		for item in self.read()[self.ben]["items"]:
+			if item["form"] != travel.name:
+				self.assertEqual(item["due_on"], due_on[item["form"]])
 
 	def test_a_health_form_of_a_later_season_waits_for_its_season(self):
 		self.registration.db_set("status", "Cancelled")
@@ -140,6 +158,8 @@ class TestAdults(FormsPageTestCase):
 		frappe.db.set_value("Cmp Person", self.ben, "user", user)
 		ben = self.read(user)[self.ben]
 		self.assertEqual(({item["opens"] for item in ben["items"]}, ben["signs_alone"]), ({None}, False))
+		[card] = self.call(user, get_home)["cards"]
+		self.assertEqual((card["attendee"], card["to_do"]), (self.ben, []))
 
 
 class TestPickupList(FormsPageTestCase):

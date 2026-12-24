@@ -27,16 +27,7 @@
 				</p>
 			</div>
 		</div>
-		<ul v-if="card.to_do.length" class="mt-3">
-			<li v-for="job in card.to_do" :key="job.label">
-				<RouterLink
-					:to="job.route"
-					class="flex min-h-11 items-center gap-2 text-base-medium text-ink-gray-9 underline underline-offset-4"
-				>
-					{{ job.label }}
-				</RouterLink>
-			</li>
-		</ul>
+		<ToDo class="mt-3" :jobs="card.to_do" :name="card.attendee_name" />
 		<div v-if="!isCancelled" class="mt-3 flex flex-wrap gap-2">
 			<!-- frappe-ui's own label would take the place of the longer name for a screen reader. -->
 			<Button
@@ -75,6 +66,7 @@ import { computed } from "vue";
 import StatusText, { NEXT, STATUSES } from "@/components/StatusText.vue";
 import { formatDays, getToday } from "@/dates";
 
+import ToDo from "./ToDo.vue";
 import type { Card } from "./types";
 
 const props = defineProps<{ card: Card }>();

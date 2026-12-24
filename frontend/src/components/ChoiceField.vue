@@ -2,10 +2,20 @@
      and is licensed under MIT No Attribution (MIT-0). -->
 <template>
 	<!-- One of a few answers, each as a row that a thumb hits. -->
-	<fieldset :aria-describedby="error ? `${id}-error` : undefined">
+	<fieldset
+		:aria-describedby="error ? `${id}-error` : description ? `${id}-description` : undefined"
+	>
 		<legend data-slot="label" class="mb-1.5">
 			{{ label }}<RequiredIndicator :required="!!required" />
 		</legend>
+		<p
+			v-if="description"
+			:id="`${id}-description`"
+			data-slot="description"
+			class="-mt-1 mb-2 text-ink-gray-6"
+		>
+			{{ description }}
+		</p>
 		<div class="grid gap-3" :class="{ 'grid-cols-2': isShort }">
 			<label
 				v-for="choice in choices"
@@ -39,6 +49,8 @@ import RequiredIndicator from "@/forms/RequiredIndicator.vue";
 
 const props = defineProps<{
 	label: string;
+	/** What helps to answer. */
+	description?: string;
 	choices: { value: string; label: string; description?: string }[];
 	required?: boolean;
 	error?: string;
@@ -46,5 +58,9 @@ const props = defineProps<{
 const chosen = defineModel<string>({ required: true });
 
 const id = useId();
-const isShort = computed(() => props.choices.every((choice) => !choice.description));
+/** More letters than this do not fit in half of a narrow phone. */
+const LONGEST_OF_TWO = 12;
+const isShort = computed(() =>
+	props.choices.every((choice) => !choice.description && choice.label.length <= LONGEST_OF_TWO)
+);
 </script>

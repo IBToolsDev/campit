@@ -57,7 +57,7 @@ The season of the camp week decides, and not the day of the signature. You choos
 
 ## Who signs
 
-A parent or guardian signs for the children, and can sign one waiver for several children at once. Each child then has a response of their own. A form with questions is answered for one child at a time. Everyone of adult age signs for themselves.
+[How families fill in forms](family-forms.md) shows what a parent sees. A parent or guardian signs for the children, and can sign one waiver for several children at once. Each child then has a response of their own. A form with questions is answered for one child at a time. Everyone of adult age signs for themselves.
 
 ## When you change the text
 
