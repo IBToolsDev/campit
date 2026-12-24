@@ -62,15 +62,20 @@ def remove() -> None:
 	"""Remove the users, their people and households, and the contacts that Frappe made for them."""
 	check_site()
 	emails = ("like", get_email("%"))
+	remove_people(emails)
+	for doctype, field in (("Contact", "user"), ("User", "name")):
+		for name in frappe.get_all(doctype, filters={field: emails}, pluck="name"):
+			delete(doctype, name)
+
+
+def remove_people(emails: tuple) -> None:
+	"""Remove the people who sign in with *emails* (a filter), and their households."""
 	people = frappe.get_all("Cmp Person", filters={"user": emails}, pluck="name")
 	households = frappe.get_all("Cmp Household Member", filters={"member": ("in", people)}, pluck="parent")
 	for name in set(households):
 		delete("Cmp Household", name)
 	for name in people:
 		delete("Cmp Person", name)
-	for doctype, field in (("Contact", "user"), ("User", "name")):
-		for name in frappe.get_all(doctype, filters={field: emails}, pluck="name"):
-			delete(doctype, name)
 
 
 def delete(doctype: str, name: str) -> None:

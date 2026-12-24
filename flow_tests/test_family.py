@@ -11,7 +11,7 @@ from conftest import get_accessibility_faults
 from playwright.sync_api import Page, expect
 from test_camp_app import DOUBLE_THE_TEXT, assert_no_sideways_scroll, open_tab, watch_errors
 
-PARENT, OTHER_ADULT, NEW_PARENT = "Camp Family", "Camp Counselor", "Camp User"
+PARENT, OTHER_ADULT, NEW_PARENT = "Camp Family", "Camp Counselor", "New Family"
 FAMILY = "/camp/family"
 # A red dot, which is enough of a photo.
 PHOTO = bytes.fromhex(
@@ -30,7 +30,7 @@ def household(password, run_on_site):
 
 def open_family(open_phone, name: str = PARENT, **kwargs) -> Page:
 	page = open_phone(name, **kwargs)
-	open_tab(page, FAMILY)
+	page.goto(FAMILY)
 	expect(page.get_by_role("heading", name="Children")).to_be_visible()
 	return page
 
@@ -76,7 +76,7 @@ def test_the_screen_fits_with_text_at_200_percent(open_phone, width):
 def test_a_parent_adds_a_child_with_a_photo(open_phone):
 	page = open_phone(PARENT)
 	errors = watch_errors(page)
-	open_tab(page, "/camp")
+	open_tab(page, "Home")
 	tap(page, "Your menu")
 	tap(page, "Family", "menuitem")
 
@@ -156,7 +156,7 @@ def test_a_second_parent_is_asked_before_they_join(open_phone, color_scheme):
 	page = open_family(open_phone)
 	open_sheet(page, "Add an adult")
 	page.get_by_label("First name").fill("Daniel")
-	page.get_by_label("Email", exact=True).fill("flow-camp-user@example.com")
+	page.get_by_label("Email", exact=True).fill("flow-new-family@example.com")
 	close_sheet(page, "Add")
 	expect(page.get_by_text("Daniel can make an account with this email address now.")).to_be_visible()
 
