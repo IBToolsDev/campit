@@ -12,10 +12,10 @@ from typing import Literal
 import frappe
 from frappe import _
 
-from campit.checkout import make_payment
+from campit.checkout import get_new_charges, make_payment
 from campit.cmp_camp.derived import ADULT
 from campit.cmp_camp.household import get_own_person, role_of
-from campit.cmp_camp.seats import CONFIRMED, PENDING, lock_orders
+from campit.cmp_camp.seats import CANCELLED, CONFIRMED, PENDING, lock_orders, retry_when_busy
 from campit.cmp_money.account import (
 	HOUSEHOLD,
 	ORGANIZATION,
@@ -29,7 +29,6 @@ from campit.cmp_money.account import (
 )
 from campit.cmp_money.amounts import round_money
 from campit.groups import check_own_group, get_group_account
-from campit.orders import retry_when_busy
 from campit.payment_mode import can_pay_online, require_paid
 
 STATEMENT = "Camp Family Statement"
@@ -95,8 +94,9 @@ def pay(amount: Literal["Balance", "Due"]) -> dict:
 	person, household = get_own_account()
 	lock_account(HOUSEHOLD, household)
 	due = get_due(HOUSEHOLD, household, for_update=True)
-	to_pay = due.balance if amount == "Balance" else due.amount
-	return {"payment": make_payment((HOUSEHOLD, household), refuse_nothing(to_pay), person)}
+	is_due_only = amount == "Due"
+	to_pay = refuse_nothing(due.amount if is_due_only else due.balance)
+	return {"payment": make_payment((HOUSEHOLD, household), to_pay, person, is_due_only=is_due_only)}
 
 
 @frappe.whitelist(methods=["POST"])
@@ -214,14 +214,14 @@ def get_own_account() -> tuple[str, str]:
 
 
 def is_on_its_way(**filters: str) -> bool:
-	"""True while the gateway has taken the money of a payment that *filters* find, and it still waits here."""
-	waiting = frappe.get_all("Cmp Payment", filters={"status": PENDING, **filters}, pluck="name")
-	charged = {
-		"reference_doctype": "Cmp Payment",
-		"reference_docname": ("in", waiting),
-		"status": "Completed",
-	}
-	return bool(waiting and frappe.db.exists("Integration Request", charged))
+	"""True while the gateway has taken the money of a payment that *filters* find, and the camp has not counted it.
+
+	That can be a payment that the family gave up.
+	"""
+	fields = ["name", "integration_request", "problem"]
+	filters = {"status": ("in", (PENDING, CANCELLED)), **filters}
+	payments = frappe.get_all("Cmp Payment", filters=filters, fields=fields)
+	return any(get_new_charges(payment) for payment in payments)
 
 
 def require_online() -> None:

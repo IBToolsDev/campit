@@ -16,6 +16,7 @@ from campit.account_page import (
 	pay_for_group,
 	save_payment_plan,
 )
+from campit.checkout import cancel_checkout, confirm_payment
 from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation import (
 	make_group,
 	make_organization,
@@ -23,7 +24,8 @@ from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation im
 from campit.groups import get_groups
 from campit.home import CANCEL_REASONS, cancel_registration, get_home, get_pass
 from campit.tests.money import MoneyTestCase
-from campit.tests.people import make_person, make_user
+from campit.tests.people import make_household, make_person, make_user
+from campit.tests.test_checkout import log_charge
 from campit.tests.test_navigation import set_payment_mode
 from campit.tests.test_orders import make_line
 from campit.www import camp_app
@@ -188,6 +190,11 @@ class TestPayingByCard(FamilyMoneyTestCase):
 		home, ruth = self.household.name, self.mother.name
 		self.assertEqual(self.get_payment(due), (home, None, None, 100, "Pending", ruth))
 		self.assertEqual(self.get_payment(everything), (home, None, None, 300, "Pending", ruth))
+		# The checkout works the amount out again.
+		is_due_only = [
+			frappe.db.get_value("Cmp Payment", row["payment"], "is_due_only") for row in (due, everything)
+		]
+		self.assertEqual(is_due_only, [1, 0])
 		# A second tap pays nothing twice.
 		self.assertEqual(self.call(pay, "Due"), due)
 
@@ -212,19 +219,35 @@ class TestPayingByCard(FamilyMoneyTestCase):
 		self.assertEqual(card["pay_at"], f"/register/done?order={key}")
 		self.assertEqual(card["hold_expires_on"], held["hold_expires_on"])
 
-		charge = {"reference_doctype": "Cmp Payment", "reference_docname": order["payment"]}
-		frappe.get_doc({"doctype": "Integration Request", "status": "Completed", **charge}).insert(
-			ignore_permissions=True
-		)
+		log_charge(order["payment"], 100)
 		self.assertTrue(self.call(get_placed_order, key)["is_on_its_way"])
 		self.assertTrue(self.call(get_account)["is_on_its_way"])
 
-		frappe.get_doc("Cmp Payment", order["payment"]).save_by_code(status="Paid")
+		confirm_payment(order["payment"])
 		placed = self.call(get_placed_order, key)
 		self.assertEqual((placed["paid"], placed["still_to_pay"]), (100, 200))
 		self.assertEqual((placed["payment"], placed["is_on_its_way"]), (None, False))
 		[sure] = placed["registrations"]
 		self.assertEqual((sure["status"], sure["confirmation_text"]), ("Confirmed", "Bring a towel"))
+
+	def test_done_tells_of_places_that_are_lost(self):
+		week = self.make_week(300, capacity=1)
+		order = self.order(make_line(self.anna, week), pay="Full")
+		self.call(cancel_checkout, order["payment"])
+		placed = self.call(get_placed_order, order["order_key"])
+		self.assertEqual(placed["registrations"][0]["status"], "Cancelled")
+		self.assertEqual(
+			(placed["still_to_pay"], placed["payment"], placed["is_refund_due"]), (0, None, False)
+		)
+
+		# The card was charged all the same, when the place was another camper's.
+		other = make_person("Carl", 9)
+		self.register(week, other, household=make_household("Other", {other.name: "Child"}).name)
+		log_charge(order["payment"], 300)
+		self.assertTrue(self.call(get_placed_order, order["order_key"])["is_on_its_way"])
+		confirm_payment(order["payment"])
+		placed = self.call(get_placed_order, order["order_key"])
+		self.assertEqual((placed["is_on_its_way"], placed["is_refund_due"]), (False, True))
 
 	def test_a_place_that_lost_its_payment_leads_to_the_account(self):
 		week = self.make_week(300)

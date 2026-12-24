@@ -41,7 +41,9 @@ def make(mode: str) -> dict[str, str]:
 	settings.save()
 
 	discounts = [{"kind": "Sibling", "amount": 50}, {"kind": "Code", "code": CODE, "percent": 50}]
-	first = change_week(f"{flow_camp.WEEK} 1", 300, deposit_amount=100, cancellation_fee=40, discounts=discounts)
+	first = change_week(
+		f"{flow_camp.WEEK} 1", 300, deposit_amount=100, cancellation_fee=40, discounts=discounts
+	)
 	change_week(f"{flow_camp.WEEK} 2", 0)
 	together = change_week(flow_groups.GROUP_WEEK, 200)
 	frappe.db.set_value("Cmp Group Reservation", group["group"], "payer", "Group Pays")
