@@ -17,6 +17,7 @@ from collections.abc import Iterable
 
 import frappe
 from frappe import _
+from frappe.desk.doctype.notification_log.notification_log import make_notification_logs
 from frappe.model.document import Document
 from frappe.utils import escape_html, get_fullname, getdate, nowdate
 from frappe.utils.user import get_users_with_role
@@ -144,8 +145,9 @@ def refuse_second_record(person: Document, household: set[str]) -> None:
 		child = children[row.child]
 		is_born_then = child.birth_date and getdate(child.birth_date) == getdate(person.birth_date)
 		if is_born_then and get_names(child) & get_names(person):
-			sentence = _("{0} tried to add {1} to another household.")
-			tell_managers(row.name, sentence, get_fullname(frappe.session.user), child.full_name)
+			# The refusal takes back what this request stores, so a job writes the notice. It gets no name: every
+			# System Manager reads what a job was given.
+			frappe.enqueue(report_refusal, restriction=row.name, now=frappe.in_test)
 			frappe.throw(_("We can't add this child here. Please call the camp."))
 		same = [
 			is_born_then,
@@ -155,6 +157,13 @@ def refuse_second_record(person: Document, household: set[str]) -> None:
 			name = " ".join(part for part in (person.first_name, person.last_name) if part)
 			sentence = _("{0} added {1} to their household. Look whether this is {2}.")
 			tell_managers(row.name, sentence, get_fullname(frappe.session.user), name, child.full_name)
+
+
+def report_refusal(restriction: str) -> None:
+	"""A job: tell the Camp Managers that the user wanted the child of *restriction* in another household."""
+	child = frappe.db.get_value(RESTRICTION, restriction, "child_name")
+	sentence = _("{0} tried to add {1} to another household.")
+	tell_managers(restriction, sentence, get_fullname(frappe.session.user), child)
 
 
 def find_clashes(household: str) -> list[frappe._dict]:
@@ -226,9 +235,9 @@ def keep_restricted(before: Document, after: Document) -> None:
 
 def tell_managers(restriction: str, sentence: str, *names: str) -> None:
 	"""Put *sentence* with *names* into the notifications of the Camp Managers, with a link to *restriction* and
-	never as an email. A Camp Manager who caused it reads it at once.
+	never as an email, and only once. A Camp Manager who caused it reads it at once.
 
-	It arrives also when the request ends with a refusal, and only once.
+	Not in a job of Frappe, which would show the names to every System Manager.
 	"""
 	title = sentence.format(*(frappe.bold(escape_html(name)) for name in names))
 	if frappe.has_permission(RESTRICTION, "read"):
@@ -241,12 +250,7 @@ def tell_managers(restriction: str, sentence: str, *names: str) -> None:
 		"from_user": frappe.session.user,
 		"dedupe_on": ["title", "document_name"],
 	}
-	frappe.enqueue(
-		"frappe.desk.doctype.notification_log.notification_log.make_notification_logs",
-		doc=frappe._dict(notice),
-		users=get_users_with_role("Camp Manager"),
-		now=frappe.in_test,
-	)
+	make_notification_logs(frappe._dict(notice), get_users_with_role("Camp Manager"))
 
 
 def get_active_restrictions(child: str | None = None) -> list[frappe._dict]:

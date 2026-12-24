@@ -5,6 +5,7 @@
 the child, whichever way they ask, and nothing tells anyone that there is a restriction."""
 
 import json
+from unittest.mock import patch
 
 import frappe
 from frappe.utils import add_days, add_years, nowdate
@@ -27,6 +28,7 @@ from campit.home import CANCEL_REASONS, cancel_registration, get_home, get_pass
 from campit.office import register_camper
 from campit.orders import place_order
 from campit.photos import get_photo, remove_photo, save_photo
+from campit.pickup_list import add_pickup
 from campit.register import get_register
 from campit.tests.people import make_household, make_person, make_user
 from campit.tests.test_home import HomeTestCase
@@ -264,8 +266,21 @@ class TestSecondRecord(RestrictionTestCase):
 				with self.subTest(user, **change):
 					self.assertEqual(self.assert_refused(user, add_person, **self.child | change), NOT_HERE)
 		self.assertEqual(frappe.db.count("Cmp Person"), before)
-		self.assertTrue(self.get_notices())
+		self.assertIn("tried to add <strong>Ben Testfamily</strong>", " ".join(self.get_notices()))
 		self.assertNotIn("court", " ".join(self.get_notices()))
+
+	def test_no_job_of_the_site_is_given_a_name(self):
+		"""Every System Manager reads the arguments of a job."""
+		with patch.object(frappe, "enqueue") as enqueue:
+			self.assert_refused(self.neighbor, add_person, **self.child)
+			jobs = [call.kwargs for call in enqueue.call_args_list]
+			enqueue.reset_mock()
+			self.call(self.neighbor, add_person, **self.child | {"last_name": "Miller"})
+			self.call(self.parent, add_pickup, "Dan Testfamily")
+			enqueue.assert_not_called()
+		restriction = frappe.db.get_value("Cmp Pickup Restriction", {"child": self.ben})
+		self.assertEqual(jobs, [{"restriction": restriction, "now": True}])
+		self.assertEqual(len(self.get_notices()), 2)
 
 	def test_nobody_renames_another_child_into_them(self):
 		for change in (

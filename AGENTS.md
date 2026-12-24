@@ -131,7 +131,8 @@ of a child for a family never trusts the Guardian tick alone:
 - Any other way to a child: leave out `pickup.get_restricted_children`.
 
 Nothing tells a family that there is a restriction: a refusal uses the words that everyone gets. Only
-`pickup.tell_managers` writes about one, to the Camp Managers, and without the reason.
+`pickup.tell_managers` writes about one, to the Camp Managers, and without the reason. A job about a restriction or
+someone's health gets the ID of the record and no name, because every System Manager reads what a job was given.
 
 ## What a family changes
 
