@@ -9,7 +9,8 @@ from frappe.model.document import Document
 from frappe.utils import cint, escape_html, get_datetime, get_link_to_form, get_time, getdate, nowdate
 from frappe.utils.data import get_url_to_list
 
-from campit.cmp_camp.doctype.cmp_registration.cmp_registration import refresh_titles
+from campit.cmp_camp.doctype.cmp_group_reservation import cmp_group_reservation
+from campit.cmp_camp.doctype.cmp_registration import cmp_registration
 from campit.payment_mode import is_online
 from campit.public_pages import can_send_email
 
@@ -54,7 +55,8 @@ class CmpSession(Document):
 
 	def on_update(self):
 		if self.get_doc_before_save() and self.has_value_changed("title"):
-			refresh_titles(event=self.name)
+			cmp_registration.refresh_titles(event=self.name)
+			cmp_group_reservation.refresh_titles(event=self.name)
 
 	def refuse_backward_pairs(self):
 		"""Refuse an end before its start, and a minimum above its maximum."""

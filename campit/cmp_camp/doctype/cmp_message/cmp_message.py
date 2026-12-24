@@ -1,0 +1,258 @@
+# This source code is freely given for the sake of the gospel (Matthew 10:8)
+# and is licensed under MIT No Attribution (MIT-0).
+
+"""An email or a text to the families of a camp week, a group, a household or a season.
+
+Only code sets the status, the time and the count. Once the office has pressed Send, nobody changes the message:
+some already read it. It can still go to people who came to its audience later (campit/cmp_camp/delivery.py).
+"""
+
+import re
+import textwrap
+from html import unescape
+
+import frappe
+from frappe import _
+from frappe.model.document import Document
+from frappe.utils import get_datetime, now_datetime, strip_html
+
+from campit.cmp_camp import delivery, recipients
+from campit.cmp_camp.audiences import AUDIENCE_FIELDS, get_subjects
+from campit.cmp_camp.delivery import DRAFT, SCHEDULED, SENDING, SENT, TEXT_CHANNEL
+from campit.cmp_camp.derived import ADULT
+from campit.cmp_camp.doctype.cmp_communication_consent.cmp_communication_consent import EMAIL, SMS
+from campit.cmp_camp.household import OTHER_ADULT
+from campit.cmp_camp.placeholders import check_placeholders
+from campit.cmp_camp.recipients import Copy, Reach, Subject
+
+PROTECTED_FIELDS = ("status", "sent_on", "recipients", "send_key")
+# What Household Members means. Nobody writes to a child.
+READING_ROLES = {"Adults": [ADULT], "Adults and Other Adults": [ADULT, OTHER_ADULT]}
+TITLE_LENGTH = 60
+# How many names the form shows for each reason.
+MOST_NAMES = 20
+# The address and the name of the file of a picture in the text.
+PRIVATE_PICTURE = re.compile(r'<img[^>]*src="(/private/files/[^"?]+)\?fid=(\w+)"')
+
+
+class CmpMessage(Document):
+	def validate(self):
+		if not self.flags.set_by_code:
+			self.refuse_after_sending()
+		self.check_audience()
+		if self.is_text:
+			self.subject = textwrap.shorten(self.text_message or "", TITLE_LENGTH, placeholder="...")
+		for field in self.content_fields:
+			check_placeholders(self.get(field), self.meta.get_translated_label(field))
+
+	def refuse_after_sending(self):
+		"""Keep the fields that only code sets, and every field once the message is on its way."""
+		before = self.get_doc_before_save()
+		if before and before.status == SCHEDULED:
+			frappe.throw(_("This message is waiting for its time. First choose Back to Draft."))
+		if before and before.status != DRAFT:
+			frappe.throw(_("This message was sent, so nobody can change it. You can duplicate it."))
+		for field in PROTECTED_FIELDS:
+			self.set(field, before.get(field) if before else self.meta.get_field(field).default)
+
+	def check_audience(self):
+		own_field = AUDIENCE_FIELDS.get(self.send_to)
+		for field in AUDIENCE_FIELDS.values():
+			if field != own_field:
+				self.set(field, None)
+		if own_field and not self.get(own_field):
+			frappe.throw(_("Choose the {0} to send to.").format(self.meta.get_translated_label(own_field)))
+		if not self.include_household:
+			self.household_roles = None
+
+	@property
+	def is_text(self) -> bool:
+		return self.channel == TEXT_CHANNEL
+
+	@property
+	def content_fields(self) -> tuple[str, ...]:
+		return ("text_message",) if self.is_text else ("subject", "message")
+
+	def get_reach(self) -> Reach:
+		"""Who gets it now, who has it, and who is left out."""
+		field = AUDIENCE_FIELDS.get(self.send_to)
+		return recipients.get_reach(
+			get_subjects(self.send_to, self.get(field) if field else None),
+			SMS if self.is_text else EMAIL,
+			self.purpose,
+			READING_ROLES.get(self.household_roles),
+			self.get_copies(),
+		)
+
+	def get_copies(self) -> list[Copy]:
+		"""What each person was sent, from the Communications that link to this message."""
+		if self.is_new():
+			return []
+		Communication = frappe.qb.DocType("Communication")
+		Link = frappe.qb.DocType("Communication Link")
+		rows = (
+			frappe.qb.from_(Communication)
+			.join(Link)
+			.on((Link.parent == Communication.name) & (Link.parenttype == "Communication"))
+			.select(
+				Communication.reference_name,
+				Communication.recipients,
+				Communication.phone_no,
+				Communication.delivery_status,
+			)
+			.where((Link.link_doctype == self.doctype) & (Link.link_name == self.name))
+			.where(Communication.reference_doctype == "Cmp Person")
+			.where(Communication.sent_or_received == "Sent")
+		).run(as_dict=True)
+		failures = {"Error", "Expired"}
+		if self.is_text and self.status == SENT:
+			# A job died while it asked the gateway, and nobody knows whether this text arrived.
+			failures.add("Sending")
+		return [
+			Copy(row.reference_name, row.phone_no or row.recipients, row.delivery_status in failures)
+			for row in rows
+		]
+
+	def count_copies(self) -> int:
+		return sum(not copy.is_failed for copy in self.get_copies())
+
+	def get_attachments(self) -> list[dict]:
+		"""The files of this message. The pictures in its text are files too, and the reader sees those already."""
+		files = frappe.get_all(
+			"File",
+			filters={"attached_to_doctype": self.doctype, "attached_to_name": self.name},
+			fields=["name", "file_url"],
+		)
+		text = self.message or ""
+		return [{"fid": file.name} for file in files if not file.file_url or file.file_url not in text]
+
+	@frappe.whitelist(methods=["POST"])
+	def send(self) -> None:
+		"""Send it to everyone who has no copy yet, or keep it for the time in Send At. Sends messages."""
+		load_for_change(self)
+		if self.status not in (DRAFT, SENT):
+			frappe.throw(_("This message is on its way already."))
+		self.require_ready()
+		if self.status == DRAFT and self.send_after and get_datetime(self.send_after) > now_datetime():
+			self.save_by_code(status=SCHEDULED)
+			return
+		if not self.get_reach().waiting:
+			frappe.throw(_("Nobody gets this message. Look at Who Gets It."))
+		self.save_by_code(status=SENDING)
+		delivery.queue(self.name)
+
+	@frappe.whitelist(methods=["POST"])
+	def back_to_draft(self) -> None:
+		"""Take a message that waits for its time back, so that the office can change it."""
+		load_for_change(self)
+		if self.status != SCHEDULED:
+			frappe.throw(_("This message is not waiting for a time any more."))
+		self.save_by_code(status=DRAFT)
+
+	@frappe.whitelist(methods=["POST"])
+	def send_test(self) -> str:
+		"""Send it as it is stored to the user alone. Returns the address or the number. Sends one message."""
+		load_for_change(self, for_update=False)
+		stored = self.message
+		self.require_ready()
+		if self.message != stored:
+			self.save_by_code()
+		return delivery.send_test(self)
+
+	def require_ready(self):
+		for field in self.content_fields:
+			text = self.get(field) or ""
+			if not unescape(strip_html(text)).strip() and "<img" not in text:
+				frappe.throw(_("{0} is empty.").format(self.meta.get_translated_label(field)))
+		if problem := delivery.get_sending_problem(self.channel):
+			frappe.throw(problem)
+		if not self.is_text:
+			self.publish_pictures()
+
+	def publish_pictures(self):
+		"""Let the readers see the pictures in the text, which Frappe keeps as private files."""
+		for old_url, name in set(PRIVATE_PICTURE.findall(self.message or "")):
+			file = frappe.get_doc("File", name)
+			file.check_permission("read")
+			file.is_private = 0
+			file.save(ignore_permissions=True)
+			self.message = self.message.replace(old_url, file.file_url)
+
+	def finish(self, status: str):
+		"""After the last copy, or when no other one can go out: Sent, or Draft when nobody has one."""
+		self.status = status
+		self.save_by_code(sent_on=now_datetime() if status == SENT else None, recipients=self.count_copies())
+
+	def save_by_code(self, **values):
+		"""Save *values*, protected fields too. The caller has checked the right to do this."""
+		self.update(values)
+		self.flags.set_by_code = True
+		try:
+			self.save(ignore_permissions=True)
+		finally:
+			self.flags.set_by_code = False
+
+
+def load_for_change(message: CmpMessage, for_update: bool = True) -> None:
+	"""Load *message* as it is stored now, for a user who may change it, and lock it for this request."""
+	frappe.get_doc(message.doctype, message.name).check_permission("write")
+	message.flags.for_update = for_update
+	message.reload()
+
+
+@frappe.whitelist(methods=["GET"])
+def get_summary(message: str) -> dict:
+	"""What the form of *message* shows before it is sent: how many people get it, who, and who is left out."""
+	message = frappe.get_doc("Cmp Message", message)
+	message.check_permission("read")
+	reach = message.get_reach()
+	names = get_names([recipient.person for recipient in reach.waiting[:MOST_NAMES]])
+	return {
+		"count": len(reach.waiting),
+		"people": names,
+		"got_it": len(reach.got_it),
+		"left_out": [
+			{
+				"reason": get_reason(reason, message),
+				"count": len(who),
+				"people": get_names(who[:MOST_NAMES]),
+			}
+			for reason, who in reach.left_out.items()
+		],
+		"problem": delivery.get_sending_problem(message.channel),
+	}
+
+
+def get_names(who: list[str | Subject]) -> list[dict]:
+	"""[{doctype, name, label}] of people, or of subjects, which can be a household."""
+	places = []
+	for one in who:
+		subject = one if isinstance(one, Subject) else Subject(one, None)
+		places.append(
+			("Cmp Person", subject.person) if subject.person else ("Cmp Household", subject.household)
+		)
+	titles = {}
+	for doctype, field in (("Cmp Person", "full_name"), ("Cmp Household", "family_name")):
+		names = [name for of_doctype, name in places if of_doctype == doctype]
+		rows = frappe.get_all(doctype, filters={"name": ("in", names)}, fields=["name", field], as_list=True)
+		titles.update({(doctype, name): title for name, title in rows})
+	return [
+		{"doctype": doctype, "name": name, "label": titles.get((doctype, name)) or name}
+		for doctype, name in places
+	]
+
+
+def get_reason(reason: str, message: CmpMessage) -> str:
+	purpose, is_text = _(message.purpose), message.is_text
+	return {
+		recipients.NO_READER: _("No guardian in the household"),
+		recipients.NO_ADDRESS: _("No phone number") if is_text else _("No email address"),
+		recipients.NOT_ALLOWED: (
+			_("Did not agree to {0} by text") if is_text else _("Did not agree to {0} by email")
+		).format(purpose),
+		recipients.BLOCKED: _("Email blocked by a site-wide unsubscribe"),
+		recipients.SHARED: _("Same phone number as someone who gets it")
+		if is_text
+		else _("Same email address as someone who gets it"),
+		recipients.FAILED: _("The text did not go out") if is_text else _("The email did not go out"),
+	}[reason]

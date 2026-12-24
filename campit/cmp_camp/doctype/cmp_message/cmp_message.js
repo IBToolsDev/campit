@@ -1,0 +1,198 @@
+// This source code is freely given for the sake of the gospel (Matthew 10:8)
+// and is licensed under MIT No Attribution (MIT-0).
+
+// CampIT sends these by itself (campit/cmp_camp/email_templates.py), and they use placeholders that a message
+// does not have.
+const OWN_TEMPLATES = [
+	"Camp Registration Confirmed",
+	"Camp Waitlisted",
+	"Camp Promoted",
+	"Camp Registration Changed",
+	"Camp Group Join Link",
+	"Camp Inquiry Received",
+];
+const AUDIENCES = {
+	event: "Session",
+	group_reservation: "Group Reservation",
+	household: "One Household",
+};
+
+frappe.ui.form.on("Cmp Message", {
+	setup(frm) {
+		frm.set_query("email_template", () => ({
+			filters: { name: ["not in", OWN_TEMPLATES] },
+		}));
+	},
+
+	onload(frm) {
+		// The + on a household or a group fills in only that field.
+		const field = Object.keys(AUDIENCES).find((fieldname) => frm.doc[fieldname]);
+		if (frm.is_new() && field) frm.set_value("send_to", AUDIENCES[field]);
+	},
+
+	refresh(frm) {
+		// Locking the form takes this right off it.
+		const can_send = Boolean(frm.perm[0].write);
+		show_status(frm);
+		if (frm.is_new()) {
+			ask_for_save(frm);
+			return;
+		}
+		if (frm.doc.status === "Draft" && can_send) {
+			frm.add_custom_button(__("Send Test to Me"), () => send_test(frm));
+			frm.add_custom_button(__("Send"), () => send(frm)).addClass("btn-primary");
+		}
+		if (frm.doc.status === "Scheduled" && can_send) {
+			frm.add_custom_button(__("Back to Draft"), () =>
+				frm.call("back_to_draft").then(() => frm.reload_doc())
+			);
+		}
+		show_who_gets_it(frm, can_send);
+	},
+
+	email_template(frm) {
+		if (!frm.doc.email_template) return;
+		frappe.db.get_doc("Email Template", frm.doc.email_template).then((template) => {
+			frm.set_value("subject", template.subject);
+			frm.set_value(
+				"message",
+				template.use_html ? template.response_html : template.response
+			);
+		});
+	},
+
+	channel: ask_for_save,
+	purpose: ask_for_save,
+	send_to: ask_for_save,
+	event: ask_for_save,
+	group_reservation: ask_for_save,
+	household: ask_for_save,
+	include_household: ask_for_save,
+	household_roles: ask_for_save,
+});
+
+function show_status(frm) {
+	const { status, send_after } = frm.doc;
+	if (status === "Scheduled") {
+		const time = frappe.datetime.str_to_user(send_after);
+		frm.set_intro(__("This message goes out by itself on {0}.", [time]), "blue");
+	} else if (status === "Sending") {
+		frm.set_intro(__("This message is on its way."), "blue");
+	} else if (status === "Sent") {
+		frm.set_intro(__("This message was sent, so nobody can change it."), "green");
+	}
+	if (status !== "Draft") {
+		// Not disable_form: the fields would stay locked after Back to Draft.
+		frm.set_read_only();
+		frm.disable_save();
+	}
+}
+
+function ask_for_save(frm) {
+	if (frm.doc.status !== "Draft") return;
+	const note = __("Save the message to see who gets it.");
+	frm.get_field("who_gets_it").$wrapper.html(`<p class="text-muted">${note}</p>`);
+}
+
+function get_summary(frm) {
+	return frappe
+		.call({
+			method: "campit.cmp_camp.doctype.cmp_message.cmp_message.get_summary",
+			type: "GET",
+			args: { message: frm.doc.name },
+		})
+		.then(({ message }) => message);
+}
+
+function show_who_gets_it(frm, can_send) {
+	const name = frm.doc.name;
+	get_summary(frm).then((summary) => {
+		// The user can be on another message by now.
+		if (frm.doc.name !== name || frm.is_dirty()) return;
+		frm.get_field("who_gets_it").$wrapper.html(get_summary_html(frm, summary));
+		if (summary.problem && frm.doc.status !== "Sent") frm.set_intro(summary.problem, "orange");
+		if (frm.doc.status === "Sent" && summary.count && can_send) {
+			frm.add_custom_button(__("Send to the Others"), () => send(frm));
+		}
+	});
+}
+
+function count_people(count) {
+	return count === 1 ? __("1 person") : __("{0} people", [count]);
+}
+
+function get_names(people, count) {
+	const names = people.map(({ doctype, name, label }) =>
+		frappe.utils.get_form_link(doctype, name, true, frappe.utils.escape_html(label))
+	);
+	if (count > people.length) names.push(__("and {0} more", [count - people.length]));
+	return names.join(", ");
+}
+
+function get_summary_html(frm, { count, people, got_it, left_out }) {
+	const is_sent = frm.doc.status === "Sent";
+	const parts = [];
+	if (got_it) parts.push(get_part(__("Got it: {0}", [count_people(got_it)])));
+	if (count || !is_sent) {
+		const who = count_people(count);
+		const title = is_sent ? __("No copy yet: {0}", [who]) : __("Gets it: {0}", [who]);
+		parts.push(get_part(title, get_names(people, count)));
+	}
+	const missed = left_out.reduce((sum, group) => sum + group.count, 0);
+	if (missed) {
+		const lines = left_out.map((group) => {
+			const reason = frappe.utils.escape_html(group.reason);
+			return `${reason}: ${get_names(group.people, group.count)}`;
+		});
+		parts.push(get_part(__("Left out: {0}", [count_people(missed)]), lines.join("<br>")));
+	}
+	const label = `<div class="control-label">${__("Who Gets It")}</div>`;
+	return `<div class="pb-4">${label}${parts.join("")}</div>`;
+}
+
+function get_part(title, text = "") {
+	return `<div class="mt-2 text-medium">${title}</div><div class="small">${text}</div>`;
+}
+
+function send(frm) {
+	const saved = frm.is_dirty() ? frm.save() : Promise.resolve();
+	saved
+		.then(() => get_summary(frm))
+		.then(({ count, problem }) => {
+			if (problem || (!count && !is_for_later(frm))) {
+				frappe.msgprint(problem || __("Nobody gets this message. Look at Who Gets It."));
+				return;
+			}
+			frappe.confirm(get_question(frm, count), () =>
+				frm.call("send").then(() => frm.reload_doc())
+			);
+		});
+}
+
+function is_for_later(frm) {
+	const { send_after, status } = frm.doc;
+	return status === "Draft" && send_after && send_after > frappe.datetime.now_datetime();
+}
+
+function get_question(frm, count) {
+	const people = count_people(count);
+	if (is_for_later(frm)) {
+		const time = frappe.datetime.str_to_user(frm.doc.send_after);
+		return __("Send this message on {0}? Today it goes to {1}.", [time, people]);
+	}
+	return frm.doc.channel === "Text Message"
+		? __("Text this to {0} now?", [people])
+		: __("Email this to {0} now?", [people]);
+}
+
+function send_test(frm) {
+	const saved = frm.is_dirty() ? frm.save() : Promise.resolve();
+	saved
+		.then(() => frm.call({ method: "send_test", doc: frm.doc, freeze: true }))
+		.then(({ message }) =>
+			frappe.show_alert({
+				message: __("Sent to {0}", [frappe.utils.escape_html(message)]),
+				indicator: "green",
+			})
+		);
+}

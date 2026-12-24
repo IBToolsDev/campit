@@ -1,0 +1,21 @@
+{#- The {{ registrations }} of an email: each camp week with its campers, how each of them stands, and the camp's note. -#}
+{% for week in weeks %}
+<table class="week" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top: 1px solid #c7c7c7; margin: 0 0 16px">
+	<tr>
+		<td colspan="2" style="padding: 12px 0 4px"><b>{{ week.title | e }}</b><br />{{ week.dates | e }}{% for time in week.times %}<br />{{ time | e }}{% endfor %}</td>
+	</tr>
+	{% for camper in week.campers %}
+	<tr>
+		<td valign="top" style="padding: 4px 12px 4px 0">
+			{{ camper.name | e }}{% if camper.details %}<br /><span class="quiet" style="font-size: 14px; color: #525252">{{ camper.details | join(" · ") | e }}</span>{% endif %}
+		</td>
+		<td valign="top" align="right" style="padding: 4px 0"><b>{{ camper.status | e }}</b></td>
+	</tr>
+	{% endfor %}
+	{% for sentence in week.notes %}
+	<tr>
+		<td colspan="2" style="padding: 8px 0 0">{{ sentence | e | replace("\n", "<br />") }}</td>
+	</tr>
+	{% endfor %}
+</table>
+{% endfor %}

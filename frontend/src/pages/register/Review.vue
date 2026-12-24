@@ -34,6 +34,9 @@
 					<p v-if="line.selection || line.items.length">
 						{{ [line.selection, ...line.items].filter(Boolean).join(", ") }}
 					</p>
+					<p v-if="register.group?.session === line.session">
+						{{ __("With {0}", [register.group.organization]) }}
+					</p>
 					<StatusText class="mt-1.5" v-bind="getExpected(line)" />
 					<div
 						v-if="getRefusal(line)"
@@ -107,6 +110,8 @@ async function send() {
 	isSending.value = false;
 	if (answer === true) return router.replace("/register/done");
 	problem.value = answer;
+	// The group may be closed, and then its code leaves the cart.
+	if (cart.join_code) await props.reload();
 	await nextTick();
 	document.querySelector(".refusal")?.scrollIntoView({ block: "center" });
 }

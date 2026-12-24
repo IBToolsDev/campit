@@ -36,6 +36,7 @@
 			<span class="text-lg-medium text-ink-gray-9">{{ wanted.title }}</span
 			><br />{{ formatDays(wanted.start_date, wanted.end_date) }}
 		</p>
+		<GroupCode v-if="register.group" :register="register" :reload="reload" />
 		<div class="space-y-3">
 			<PickRow
 				v-for="one in everyone"
@@ -66,6 +67,7 @@
 			:label="__('Add a child')"
 			@click="isAdding = true"
 		/>
+		<GroupCode v-if="!register.group" :register="register" :reload="reload" />
 	</StepPage>
 	<PersonSheet
 		v-model:open="isAdding"
@@ -89,6 +91,7 @@ import { __ } from "@/translate";
 
 import PersonSheet from "../family/PersonSheet.vue";
 import { cart, setPerson } from "./cart";
+import GroupCode from "./GroupCode.vue";
 import StepPage from "./StepPage.vue";
 import { canJoin, getAbout, type Step } from "./types";
 

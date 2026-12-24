@@ -14,6 +14,7 @@ from frappe.model.naming import NamingSeries
 from frappe.utils import add_days, add_years, getdate, now
 from frappe.utils.background_jobs import is_job_enqueued
 
+from campit.cmp_camp.audiences import SESSION
 from campit.cmp_camp.consent import allow_texts, record
 from campit.cmp_camp.derived import ADULT, CHILD, FINAL_GRADE, get_school_year_end
 from campit.cmp_camp.doctype.cmp_communication_consent.cmp_communication_consent import (
@@ -36,9 +37,11 @@ STARTED, ENDED = "campit_sample_start", "campit_sample_end"
 
 # What Delete All Data empties, in the order in which it deletes.
 RECORD_TYPES = (
+	"Cmp Message",
 	"Cmp Communication Consent",
 	"Cmp Form Response",
 	"Cmp Registration",
+	"Cmp Group Reservation",
 	"Cmp Session",
 	"Cmp Question Set",
 	"Cmp Organization",
@@ -148,6 +151,8 @@ SESSIONS = (
 	("Teen Week", "Resident Week", 44, 5, "Grade 9", "Grade 12", 40),
 	("Canoe Trip", "Weekend", 51, 2, "Grade 4", "Grade 12", 4),
 )
+# The church group: its camp week, the places that it holds, and how many of the children come with it.
+GROUP = (1, 12, 2)
 # Nobody comes to these yet, so whoever tries the camp app can sign a child up.
 OPEN_SESSIONS = (
 	("Day Camp 1", "Day Camp Week", 58, 4, "Kindergarten", "Grade 5", 30),
@@ -204,8 +209,10 @@ def create_sample_data() -> None:
 	children = add_households()
 	add_consents()
 	staff = add_staff()
-	add_registrations(add_sessions(), children, staff[-1])
-	add_organization()
+	sessions = add_sessions()
+	group = add_group(sessions[GROUP[0]])
+	add_registrations(sessions, children, staff[-1], group)
+	add_message(sessions[0])
 	frappe.db.set_global(STARTED, started)
 	frappe.db.set_global(ENDED, now())
 	show_progress(100, _("Adding the sample camp"))
@@ -312,22 +319,44 @@ def add_sessions() -> list[str]:
 	return sessions[: len(SESSIONS)]
 
 
-def add_registrations(sessions: list[str], children: list[str], counselor: str) -> None:
+def add_group(session: str) -> str:
+	"""Hold places for the church of the sample parent, who leads the group."""
+	organization = {
+		"doctype": "Cmp Organization",
+		"organization_name": "Grace Chapel",
+		"organization_type": "Church",
+		"email": f"office@{SAMPLE_DOMAIN}",
+	}
+	group = {
+		"doctype": "Cmp Group Reservation",
+		"organization": frappe.get_doc(organization).insert(ignore_permissions=True).name,
+		"event": session,
+		"leader": get_person(get_login_emails()["parent"]),
+		"spots_held": GROUP[1],
+	}
+	return frappe.get_doc(group).insert(ignore_permissions=True).name
+
+
+def add_registrations(sessions: list[str], children: list[str], counselor: str, group: str) -> None:
 	"""Each child in the camp weeks that fit, and a counselor whom the office has not approved yet."""
-	for session in sessions:
+	for number, session in enumerate(sessions):
 		most = frappe.get_cached_doc("Cmp Session", session).capacity + MOST_WAITING
-		for child in [child for child in children if not get_refusal(child, session)][:most]:
-			add_registration(session, child)
+		in_group = GROUP[2] if number == GROUP[0] else 0
+		for place, child in enumerate(
+			[child for child in children if not get_refusal(child, session)][:most]
+		):
+			add_registration(session, child, group if place < in_group else None)
 	add_registration(sessions[0], counselor)
 
 
-def add_registration(session: str, attendee: str) -> None:
+def add_registration(session: str, attendee: str, group: str | None = None) -> None:
 	registration = {
 		"doctype": "Cmp Registration",
 		"event": session,
 		"attendee": attendee,
 		"selection": next(iter(get_fitting_selections(attendee, session)), None),
 		"source": CAMP_APP,
+		"group_reservation": group,
 		"answers": [{"question": "shirt_size", "answer": "Adult Small"}],
 	}
 	registration = frappe.get_doc(registration)
@@ -335,14 +364,18 @@ def add_registration(session: str, attendee: str) -> None:
 	registration.insert(ignore_permissions=True)
 
 
-def add_organization() -> None:
-	organization = {
-		"doctype": "Cmp Organization",
-		"organization_name": "Grace Chapel",
-		"organization_type": "Church",
-		"email": f"office@{SAMPLE_DOMAIN}",
+def add_message(session: str) -> None:
+	"""A draft for the families of the first camp week."""
+	message = {
+		"doctype": "Cmp Message",
+		"send_to": SESSION,
+		"event": session,
+		"subject": _("What to bring to camp"),
+		"message": _(
+			"<p>Hello {{ first_name }},</p><p>Camp starts soon. Please bring a sleeping bag, a towel, a Bible and a water bottle, with your name on each.</p>"
+		),
 	}
-	frappe.get_doc(organization).insert(ignore_permissions=True)
+	frappe.get_doc(message).insert(ignore_permissions=True)
 
 
 def add_person(

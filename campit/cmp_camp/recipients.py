@@ -1,0 +1,177 @@
+# This source code is freely given for the sake of the gospel (Matthew 10:8)
+# and is licensed under MIT No Attribution (MIT-0).
+
+"""Who reads what the camp writes about someone, and whom no message can reach.
+
+`get_readers` is the one place that decides who gets a message. A rule that keeps someone away from a child, such
+as a pickup restriction, belongs there, and then it holds for every email and text.
+"""
+
+import re
+from collections.abc import Iterable
+from typing import NamedTuple
+
+import frappe
+from frappe import _
+
+from campit.cmp_camp.consent import (
+	allowed_people,
+	get_globally_unsubscribed,
+	is_globally_unsubscribed,
+)
+from campit.cmp_camp.derived import CHILD, get_age, get_life_stage
+from campit.cmp_camp.doctype.cmp_communication_consent.cmp_communication_consent import EMAIL
+
+# Why someone gets no copy of a message.
+NO_READER, NO_ADDRESS, NOT_ALLOWED = "no reader", "no address", "not allowed"
+BLOCKED, SHARED, FAILED = "blocked", "shared", "failed"
+
+
+class Subject(NamedTuple):
+	"""Someone a message is about, and the household that it goes to: for a child in two, the one that registered
+	them. Without a person it is for the household itself.
+	"""
+
+	person: str | None
+	household: str | None
+
+
+class Recipient(NamedTuple):
+	person: str
+	address: str
+
+
+class Copy(NamedTuple):
+	"""What one person was sent. A copy that failed does not count, until their address is another one."""
+
+	person: str
+	address: str
+	is_failed: bool
+
+
+class Reach(NamedTuple):
+	"""Who gets a message now, who has it already, and {reason: the people or subjects} for the others."""
+
+	waiting: list[Recipient]
+	got_it: list[str]
+	left_out: dict[str, list[str | Subject]]
+
+
+def get_readers(subjects: Iterable[Subject], roles: list[str] | None = None) -> dict[Subject, list[str]]:
+	"""{subject: who reads the messages about them}, the primary contact first.
+
+	An adult reads their own. For a child the guardians do, and nobody writes to the child. With *roles*, everyone
+	in the household who has one of these household roles reads along.
+	"""
+	subjects = list(dict.fromkeys(subjects))
+	children = get_children([subject.person for subject in subjects if subject.person])
+	families = get_families({subject.household for subject in subjects if subject.household})
+	readers = {}
+	for subject in subjects:
+		family = families.get(subject.household, [])
+		if subject.person and subject.person not in children:
+			own = [subject.person]
+		else:
+			own = [row.member for row in family if row.is_guardian]
+		also = [row.member for row in family if row.household_role in (roles or ())]
+		readers[subject] = list(dict.fromkeys([*own, *also]))
+	return readers
+
+
+def get_families(households: Iterable[str]) -> dict[str, list[frappe._dict]]:
+	"""{household: its member rows}, the primary contact first."""
+	names = ("in", list(households))
+	contacts = set(frappe.get_all("Cmp Household", filters={"name": names}, pluck="primary_contact"))
+	rows = frappe.get_all(
+		"Cmp Household Member",
+		filters={"parenttype": "Cmp Household", "parent": names},
+		fields=["parent", "member", "household_role", "is_guardian"],
+		order_by="idx",
+	)
+	families = {}
+	for row in sorted(rows, key=lambda row: row.member not in contacts):
+		families.setdefault(row.parent, []).append(row)
+	return families
+
+
+def get_children(people: list[str]) -> set[str]:
+	"""Those of *people* who are no adults, by their age or else by their part in the household."""
+	fields = ["name", "birth_date", "life_stage"]
+	rows = frappe.get_all("Cmp Person", filters={"name": ("in", people)}, fields=fields)
+	return {
+		row.name for row in rows if (get_life_stage(None, get_age(row.birth_date)) or row.life_stage) == CHILD
+	}
+
+
+def get_details(people: Iterable[str]) -> dict[str, frappe._dict]:
+	"""{person: full_name, primary_email and primary_phone}."""
+	fields = ["name", "full_name", "primary_email", "primary_phone"]
+	rows = frappe.get_all("Cmp Person", filters={"name": ("in", list(people))}, fields=fields)
+	return {row.name: row for row in rows}
+
+
+def get_email_problems(subjects: list[Subject]) -> list[str]:
+	"""A sentence for each reader of the messages about *subjects* whom no email reaches, for the office to call."""
+	readers = get_readers(subjects)
+	people = get_details(person for found in readers.values() for person in found)
+	if not people:
+		return [_("No adult gets the emails about this. Add a guardian to the household.")]
+
+	problems = []
+	for person in people.values():
+		if not person.primary_email:
+			problems.append(_("{0}: no email address").format(person.full_name))
+		elif is_globally_unsubscribed(person.primary_email):
+			problems.append(_("{0}: Email blocked by a site-wide unsubscribe").format(person.full_name))
+	return problems
+
+
+def get_reach(
+	subjects: Iterable[Subject],
+	channel: str,
+	purpose: str,
+	roles: list[str] | None = None,
+	copies: Iterable[Copy] = (),
+) -> Reach:
+	"""Whom a message about *subjects* reaches on *channel*, which is EMAIL or SMS, after *copies* of it went out.
+
+	Each address gets one copy, and only people who allow *purpose* there.
+	"""
+	readers = get_readers(subjects, roles)
+	people = get_details(person for found in readers.values() for person in found)
+	field = "primary_email" if channel == EMAIL else "primary_phone"
+	allowed = allowed_people(people, channel, purpose)
+	blocked = get_globally_unsubscribed(row[field] for row in people.values()) if channel == EMAIL else ()
+	got_it = {copy.person for copy in copies if not copy.is_failed}
+	used = {get_key(copy.address) for copy in copies if not copy.is_failed}
+	failed = {(copy.person, get_key(copy.address)) for copy in copies if copy.is_failed}
+
+	reach = Reach([], [], {})
+	for subject, found in readers.items():
+		if not found:
+			reach.left_out.setdefault(NO_READER, []).append(subject)
+	for person in dict.fromkeys(person for found in readers.values() for person in found):
+		address = people[person][field]
+		key = get_key(address)
+		if person in got_it:
+			reach.got_it.append(person)
+			continue
+		reasons = {
+			NO_ADDRESS: not address,
+			NOT_ALLOWED: person not in allowed,
+			BLOCKED: key in blocked,
+			FAILED: (person, key) in failed,
+			SHARED: key in used,
+		}
+		if reason := next((reason for reason, applies in reasons.items() if applies), None):
+			reach.left_out.setdefault(reason, []).append(person)
+		else:
+			used.add(key)
+			reach.waiting.append(Recipient(person, address))
+	return reach
+
+
+def get_key(address: str | None) -> str:
+	"""The same text for one address or phone number, however it is written."""
+	address = address or ""
+	return address.lower() if "@" in address else re.sub(r"\D", "", address)

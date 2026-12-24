@@ -1,0 +1,42 @@
+{% extends "campit/templates/camp/base.html" %}
+
+{% block content %}
+{% if not link %}
+{% include "campit/templates/camp/not_here.html" %}
+{% else %}
+<section id="ask" class="notice" {% if is_stopped %}hidden{% endif %}>
+	<!-- frontend/src/drawings/postcard.svg -->
+	<svg class="drawing" width="128" viewBox="0 12 96 56" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+		<path d="M22 20h52a3 3 0 0 1 3 3v34a3 3 0 0 1-3 3H22a3 3 0 0 1-3-3V23a3 3 0 0 1 3-3ZM49 27v26M26 31h16M26 38h16M26 45h10M56 45h14M56 52h14" />
+		<path fill="var(--accent)" stroke="var(--accent)" d="M61 27h9v10.5h-9Z" />
+	</svg>
+	<h1>{{ _("Stop emails about {0}?").format(_(link.purpose)) | e }}</h1>
+	{% if link.description %}<p>{{ _(link.description) | e }}</p>{% endif %}
+	<p>{{ _("They go to {0}.").format(link.email) | e }}</p>
+	<p class="error" role="alert" hidden></p>
+	<button class="button main-action" type="button">{{ _("Stop these emails") }}</button>
+	<p class="quiet">{{ _("You still hear from us about your own registrations, and when something is urgent.") }}</p>
+</section>
+
+<section id="stopped" class="notice" {% if not is_stopped %}hidden{% endif %}>
+	<!-- frontend/src/drawings/done.svg -->
+	<svg class="drawing" width="56" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+		<path d="M24 4a20 20 0 1 1 0 40 20 20 0 0 1 0-40Z" />
+		<path stroke="var(--accent)" d="m15 24.5 6.5 6.5L34 18" />
+	</svg>
+	<h1 tabindex="-1">{{ _("These emails have stopped") }}</h1>
+	<p>{{ _("{0} gets no more emails about {1}.").format(link.email, _(link.purpose)) | e }}</p>
+	<p class="quiet">{{ _("Do you want them again? Sign in to the camp app, open Family, and turn on {0}.").format(_("Email: {0}").format(_(link.purpose))) | e }}</p>
+	<a class="button" href="/camp">{{ _("Go to Home") }}</a>
+</section>
+
+<script type="application/json" id="page">
+	{{ {
+		"query": query,
+		"too_many": _("Too many requests. Please try again later."),
+		"no_connection": _("There is no internet connection."),
+		"failed": _("That did not work. Please try again, or call the camp."),
+	} | tojson }}
+</script>
+{% endif %}
+{% endblock %}

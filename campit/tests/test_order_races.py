@@ -15,6 +15,8 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, nowdate
 
+from campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation import lock_group
+from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation import make_group
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
 	make_open_session,
 	make_registration,
@@ -67,7 +69,11 @@ class RaceTestCase(IntegrationTestCase):
 
 	def delete_all(self):
 		frappe.db.rollback()
+		groups = {"event": ("in", self.sessions)}
+		organizations = frappe.get_all("Cmp Group Reservation", filters=groups, pluck="organization")
 		delete_documents("Cmp Registration", {"event": ("in", self.sessions)})
+		delete_documents("Cmp Group Reservation", groups)
+		delete_documents("Cmp Organization", {"name": ("in", organizations)})
 		delete_documents("Cmp Session", {"name": ("in", self.sessions)})
 		delete_documents("Cmp Household", {"name": ("in", self.households)})
 		delete_documents("Cmp Person", {"name": ("in", self.people)})
@@ -155,6 +161,54 @@ class TestWaitlist(RaceTestCase):
 				statuses = [registration.reload().status for registration in waiting]
 				self.assertEqual(statuses, ["Confirmed", "Waitlisted"])
 				self.enqueue.assert_called_once()
+
+
+class TestGroups(RaceTestCase):
+	def test_a_group_and_families_compete_for_the_last_places(self):
+		"""Two places are free, and one more is held for the group."""
+		session = self.make_session(capacity=3)
+		group = make_group(session, 1)
+		families, campers = self.make_people("Anna", "Ben", "Carl"), self.make_people("Dora", "Emma")
+		statuses = self.register_at_once(
+			*((session, person, {}) for person in families),
+			*((session, person, {"group_reservation": group.name}) for person in campers),
+		)
+		frappe.db.rollback()
+		self.assertCountEqual(statuses, ["Confirmed"] * 3 + ["Waitlisted"] * 2)
+		self.assertGreaterEqual(group.reload().spots_used, 1)
+
+	def test_places_are_held_or_given_to_families_and_never_both(self):
+		session = self.make_session(capacity=30)
+		church = make_group(session).organization
+		families = self.make_people("Anna", "Ben")
+		frappe.db.commit()
+		*statuses, reservation = run_at_once(
+			*(lambda person=person: make_registration(session, person).status for person in families),
+			lambda: make_group(session, 30, organization=church).name,
+		)
+
+		frappe.db.rollback()
+		is_held = frappe.db.exists("Cmp Group Reservation", {"event": session.name, "spots_held": 30})
+		if is_held:
+			self.assertEqual((statuses, reservation), (["Waitlisted"] * 2, is_held))
+		else:
+			self.assertIsInstance(reservation, frappe.ValidationError)
+			self.assertIn("Confirmed", statuses)
+
+	def test_a_place_that_a_group_gives_back_goes_to_the_waitlist_first(self):
+		session = self.make_session(capacity=1)
+		group = make_group(session, 1)
+		waiting, late = self.make_people("Anna", "Ben")
+		waiting = make_registration(session, waiting)
+		frappe.db.commit()
+
+		def give_back():
+			lock_group(group.name).update({"spots_held": 0}).save()
+
+		results = run_at_once(give_back, lambda: make_registration(session, late).status)
+		frappe.db.rollback()
+		self.assertEqual(results, [None, "Waitlisted"])
+		self.assertEqual(waiting.reload().status, "Confirmed")
 
 
 class TestOrders(RaceTestCase):

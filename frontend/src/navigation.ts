@@ -9,6 +9,7 @@ export const pages = [
 	{ label: __("Home"), icon: "lucide-house", route: "/" },
 	{ label: __("Register"), icon: "lucide-calendar-plus", route: "/register" },
 	{ label: __("Forms"), icon: "lucide-clipboard-list", route: "/forms" },
+	...(boot.leads_group ? [{ label: __("Group"), icon: "lucide-users-round", route: "/group" }] : []),
 ];
 
 /** The menu under the user's name. */

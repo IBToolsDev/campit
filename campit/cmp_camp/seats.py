@@ -10,6 +10,10 @@ What it takes: one place of the camp week, one of its selection, one for girls o
 counts them, and its extras. Someone in a staff selection takes only a place of that selection, because staff
 are not campers. A camper of unknown gender takes no girls' or boys' place until the office knows it.
 
+An open group reservation holds places of the camp week too: those that its campers have not taken yet. Only its
+own campers get one of them. It holds no place of a selection, a gender or an extra, because the camp does not
+know yet who comes.
+
 How two orders for the last place stay apart: each change takes `lock_sessions` first, and then counts with
 locking reads. A plain read would answer from before the wait. The order of the locks is the line of all orders,
 sessions by name, cabins, group reservations, the household, registrations.
@@ -30,6 +34,8 @@ FEW_LEFT = 5
 # What a registration takes, as the key of a count: this, or (kind, name) such as ("selection", "Camper").
 PLACES = "places"
 SELECTION, GENDER, ITEM = "selection", "gender", "item"
+# By group reservation: the places that its campers have, and those that it still holds for others.
+GROUP, HELD = "group", "held"
 
 
 def lock_orders() -> None:
@@ -124,7 +130,7 @@ def holds_place(Registration):
 def get_taken(
 	sessions: Iterable[Document], exclude: str | None = None, for_update: bool = False
 ) -> dict[str, Counter]:
-	"""{session: what its registrations take}, without the registration *exclude*.
+	"""{session: what its registrations and its groups take}, without the registration *exclude*.
 
 	*for_update* is for a count under `lock_sessions`.
 	"""
@@ -133,6 +139,14 @@ def get_taken(
 	if not sessions:
 		return taken
 
+	groups = frappe.db.get_values(
+		"Cmp Group Reservation",
+		{"event": ("in", list(sessions)), "status": "Open"},
+		["name", "event", "spots_held"],
+		order_by="name asc",
+		for_update=for_update,
+		as_dict=True,
+	)
 	Registration = frappe.qb.DocType("Cmp Registration")
 	Item = frappe.qb.DocType("Cmp Session Item")
 	condition = (
@@ -142,7 +156,9 @@ def get_taken(
 	)
 	registrations = (
 		frappe.qb.from_(Registration)
-		.select(Registration.event, Registration.attendee, Registration.selection)
+		.select(
+			Registration.event, Registration.attendee, Registration.selection, Registration.group_reservation
+		)
 		.where(condition)
 	)
 	items = (
@@ -159,9 +175,15 @@ def get_taken(
 	campers = {row.attendee for row in registrations if counts_genders(sessions[row.event])}
 	genders = get_genders(campers, for_update)
 	for row in registrations:
-		taken[row.event] += get_claims(sessions[row.event], row.selection, genders.get(row.attendee))
+		claims = get_claims(sessions[row.event], row.selection, genders.get(row.attendee))
+		taken[row.event] += claims
+		if row.group_reservation:
+			taken[row.event][GROUP, row.group_reservation] += claims[PLACES]
 	for event, item, quantity in items.run():
 		taken[event][ITEM, item] += cint(quantity)
+	for group in groups:
+		held = max(group.spots_held - taken[group.event][GROUP, group.name], 0)
+		taken[group.event].update({PLACES: held, (HELD, group.name): held})
 	return taken
 
 
@@ -175,14 +197,18 @@ def get_genders(people: set[str], for_update: bool) -> dict[str, str]:
 	)
 
 
-def get_spots(sessions: list[str]) -> dict[str, frappe._dict]:
+def get_spots(sessions: list[str], group: str | None = None) -> dict[str, frappe._dict]:
 	"""{session: what is left of it} for screens: a plain read, so it can be a moment old.
+
+	For a camper of the reservation *group*, the places that it still holds are left too.
 
 	`left` is None without a limit. A selection or a gender never has more left than the camp week, and the
 	camp week never more than its selections or its genders together.
 	"""
 	documents = {name: frappe.get_cached_doc("Cmp Session", name) for name in sessions}
 	taken = get_taken(documents.values())
+	for counts in taken.values():
+		counts[PLACES] -= counts[HELD, group]
 	return {name: describe_spots(session, taken[name]) for name, session in documents.items()}
 
 

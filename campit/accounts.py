@@ -20,6 +20,7 @@ from frappe.utils.user import get_users_with_role
 
 from campit.cmp_camp.consent import allow_texts, get_text_terms
 from campit.cmp_camp.derived import ADULT, CHILD
+from campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation import get_led_groups
 from campit.cmp_camp.household import OTHER_ADULT, get_person, members
 from campit.public_pages import (
 	APP,
@@ -159,9 +160,14 @@ def check_new_users() -> None:
 def get_tidy_email(email: str) -> str:
 	"""*email* in lower case, or a refusal when it is not one plain address."""
 	email = email.strip().lower()
-	if not email.isascii() or not EMAIL_MATCH_PATTERN.fullmatch(email):
+	if not is_email_address(email):
 		frappe.throw(_("Enter an email address, such as anna@example.com."), frappe.InvalidEmailAddressError)
 	return email
+
+
+def is_email_address(text: str) -> bool:
+	"""True when *text* is one plain address and nothing else."""
+	return text.isascii() and bool(EMAIL_MATCH_PATTERN.fullmatch(text))
 
 
 def get_tidy_name(name: str) -> str:
@@ -208,7 +214,8 @@ def link_or_ask() -> dict:
 
 	# An office often writes the parent's address on the child's page too.
 	others = [person for person in people if person not in invitations and person.life_stage != CHILD]
-	if len(others) == 1 and others[0].life_stage == ADULT:
+	# The office named a group leader itself, often without a birth date.
+	if len(others) == 1 and (others[0].life_stage == ADULT or get_led_groups(others[0].name)):
 		link(user, others[0].name)
 		frappe.local.flags.commit = True
 		return {"state": READY}

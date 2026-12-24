@@ -126,9 +126,14 @@
    "group": "Camp",
    "link_doctype": "Cmp Registration",
    "link_fieldname": "household"
+  },
+  {
+   "group": "Camp",
+   "link_doctype": "Cmp Message",
+   "link_fieldname": "household"
   }
  ],
- "modified": "2026-12-23 20:04:54.602116",
+ "modified": "2026-12-23 20:16:00.000000",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Household",

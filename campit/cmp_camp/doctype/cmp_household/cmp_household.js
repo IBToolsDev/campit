@@ -15,3 +15,11 @@ frappe.ui.form.on("Cmp Household", {
 		}
 	},
 });
+
+// Whom the camp cannot reach by email, so that the office calls them.
+frappe.ui.form.on("Cmp Household", {
+	refresh(frm) {
+		const problems = frm.doc.__onload?.email_problems || [];
+		frm.set_intro(problems.map(frappe.utils.escape_html).join("<br>"), "orange");
+	},
+});

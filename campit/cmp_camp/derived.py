@@ -52,10 +52,13 @@ def get_school_year_end(on_date: date) -> int:
 
 
 def get_school_year_start(on_date: date) -> date:
-	start_month = list(calendar.month_name).index(
-		frappe.get_cached_doc("Cmp Settings").school_year_start_month
-	)
-	return date(on_date.year if on_date.month >= start_month else on_date.year - 1, start_month, 1)
+	return get_year_start(frappe.get_cached_doc("Cmp Settings").school_year_start_month, on_date)
+
+
+def get_year_start(month: str, on_date: date) -> date:
+	"""The last first day of *month*, such as September, on or before *on_date*."""
+	number = list(calendar.month_name).index(month)
+	return date(on_date.year if on_date.month >= number else on_date.year - 1, number, 1)
 
 
 def get_grade_choices() -> list[dict]:

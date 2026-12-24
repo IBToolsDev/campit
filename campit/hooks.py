@@ -19,10 +19,14 @@ after_install = [
 	"campit.cmp_camp.doctype.cmp_settings.cmp_settings.save_defaults",
 	"campit.cmp_camp.doctype.cmp_relation_type.cmp_relation_type.insert_starter_list",
 	"campit.cmp_camp.doctype.cmp_communication_purpose.cmp_communication_purpose.insert_starter_purposes",
+	"campit.cmp_camp.email_templates.insert_starter_templates",
 	"campit.navigation.apply_payment_mode",
 ]
 before_migrate = ["campit.roles.add_missing_roles"]
-after_migrate = ["campit.navigation.apply_payment_mode"]
+after_migrate = [
+	"campit.cmp_camp.email_templates.insert_starter_templates",
+	"campit.navigation.apply_payment_mode",
+]
 
 # The CampIT tile on the Apps screen. It opens the first entry of the dock that the user can open.
 add_to_apps_screen = [
@@ -52,11 +56,11 @@ website_route_rules = [
 	{"from_route": "/camp/sign-in", "to_route": "camp_sign_in"},
 	{"from_route": "/camp/sessions", "to_route": "camp_sessions"},
 	{"from_route": "/camp/sessions/<name>", "to_route": "camp_session"},
-	{"from_route": "/camp/join/<code>", "to_route": "camp_signpost"},
-	{"from_route": "/camp/inquire", "to_route": "camp_signpost"},
+	{"from_route": "/camp/join/<code>", "to_route": "camp_join"},
+	{"from_route": "/camp/inquire", "to_route": "camp_inquire"},
 	{"from_route": "/camp/apply", "to_route": "camp_signpost"},
 	{"from_route": "/camp/reference/<key>", "to_route": "camp_signpost"},
-	{"from_route": "/camp/unsubscribe", "to_route": "camp_signpost"},
+	{"from_route": "/camp/unsubscribe", "to_route": "camp_unsubscribe"},
 	# The web app (frontend/) at /camp and every other path under it.
 	{"from_route": "/camp", "to_route": "camp_app"},
 	{"from_route": "/camp/<path:app_path>", "to_route": "camp_app"},
@@ -76,13 +80,23 @@ override_whitelisted_methods = {
 }
 
 scheduler_events = {
-	"daily": ["campit.cmp_camp.derived.refresh_people", "campit.setup.demo.reload_demo"],
-	"cron": {"*/5 * * * *": ["campit.cmp_camp.seats.refresh_waitlists"]},
+	"daily": [
+		"campit.cmp_camp.derived.refresh_people",
+		"campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation.close_due_groups",
+		"campit.setup.demo.reload_demo",
+	],
+	"cron": {
+		"*/5 * * * *": [
+			"campit.cmp_camp.seats.refresh_waitlists",
+			"campit.cmp_camp.delivery.send_due_messages",
+		]
+	},
 }
 
 doc_events = {
 	# on_change, not on_update: Frappe drops the cached settings between the two.
 	"Cmp Settings": {"on_change": "campit.navigation.apply_payment_mode"},
+	"Email Template": {"validate": "campit.cmp_camp.email_templates.check_template"},
 	# No email to a sample address, and none from a demo site.
 	"Email Queue": {"before_insert": "campit.setup.demo.hold_back_email"},
 	"File": {"before_insert": "campit.photos.refuse_public_upload"},

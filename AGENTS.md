@@ -13,6 +13,7 @@ field, a hook, an endpoint or a page.
 | `campit/cmp_camp/household.py`, `derived.py` | Who is in a household and who may change it. Age, grade and life stage. |
 | `campit/cmp_camp/seats.py`, `eligibility.py` | The places of a camp week and its waitlist. Who may register. |
 | `campit/orders.py` | Registering several campers for several camp weeks at once. |
+| `campit/groups.py`, `inquiries.py` | What the leader of a church group sees and does in the web app. How a group asks for places. |
 | `campit/roles.py`, `payment_mode.py`, `sealed.py` | Roles, the payment switch, the sealed doctypes. |
 | `campit/navigation.py` | The dock, sidebars and workspaces, and what Free mode hides. |
 | `campit/setup/` | The setup wizard, and sample data that removes itself fully. |
@@ -20,6 +21,9 @@ field, a hook, an endpoint or a page.
 | `campit/register.py`, `home.py` | What Register and Home of the web app show, and how a family cancels. |
 | `campit/family.py`, `photos.py` | What a family changes in the web app, and the photos of people. |
 | `campit/cmp_camp/consent.py` | Who may get which message, by email and by text. |
+| `campit/cmp_camp/recipients.py`, `sending.py` | Who reads what is about a child. Emails in the look of the camp. |
+| `campit/cmp_camp/audiences.py`, `delivery.py` | Whom Send To of a message means. Sending it, part by part, once to each person. |
+| `campit/unsubscribe.py` | The signed link at the end of a message, and the page that it opens. |
 | `campit/web_app.py`, `campit/www/`, `frontend/` | The web app at `/camp` (Vue and frappe-ui). |
 | `manual/`, `docs/build_manuals.py` | The user manual. The build writes the manual workspaces from it. |
 | `campit/tests/` | Tests that cover more than one doctype. The hygiene tests hold the rules below. |
@@ -85,6 +89,20 @@ Ask `consent.allowed_people` before a message to many, and `consent.allowed` bef
 that answers what the person just did, such as a confirmation, needs neither. An answer is a new row and never
 a change of the last one.
 
+`recipients.get_readers` alone decides who reads what is about someone. A rule that keeps a person away from a
+child goes there. Send with `sending.send_email`, which keeps a copy on the person's timeline, and never to the
+owner of a record: that is the office user who typed it in. No health detail and no answer goes into a message.
+
+The office writes texts with placeholders. Render them with `placeholders.render`, never with Frappe's Jinja,
+which would hand their author the whole database, and check them on save with `check_placeholders`.
+
+A job that writes to families makes one Cmp Message with `delivery.send_once` and a `send_key` that names what
+it is about and for when, so a second run sends nothing. A new audience is a value of Send To and its people in
+`audiences.get_subjects`.
+
+A link in an email changes nothing when it is opened, because mail scanners open every link. The page shows a
+button, and the button sends a POST. Never write Frappe's Email Unsubscribe: it stops the emails of every app.
+
 ## Desk navigation
 
 Each module has one sidebar and one workspace, both of the same name. `navigation.py` shows a user the dock
@@ -94,8 +112,9 @@ entry of a module only when the user can open its workspace, so give a new works
 
 Two families can want the last place at the same second. So a change that takes or frees a place calls
 `seats.lock_sessions` before it reads anything, and counts with `for_update=True`, because a plain read
-answers from before the wait. Locks go in one order: all orders, sessions by name, cabins, group reservations,
-the household, registrations.
+answers from before the wait. The count has the places that a group still holds too, which only its own campers
+get. Locks go in one order: all orders, sessions by name, cabins, group reservations, the household,
+registrations.
 
 The web app, the office and groups register people through `orders.make_order`: every line or none, and one
 result for each order key, however often it is sent. A method that takes these locks for a family has

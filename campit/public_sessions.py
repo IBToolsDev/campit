@@ -68,17 +68,22 @@ def get_list() -> list[tuple[str | None, list[dict]]]:
 	return list(groups.items())
 
 
-def get_page(name: str) -> dict | None:
-	"""One camp week with what families can choose; None when guests may not see it."""
+def get_page(name: str, group: frappe._dict | None = None) -> dict | None:
+	"""One camp week with what families can choose; None when guests may not see it.
+
+	With *group* from `find_open_group`, the page is for the families of that group.
+	"""
 	found = get_public_sessions(name=name) if name else []
 	if not found:
 		return None
 	session = found[0]
-	spot = get_spots([session.name])[session.name]
+	spot = get_spots([session.name], group.name if group else None)[session.name]
 	page = describe(session, spot)
 	if page["can_register"]:
 		page["state"] = get_places_left(spot)
 	register = f"/camp/register?session={quote(session.name)}"
+	if group:
+		register += f"&join={quote(group.join_code)}"
 	is_guest = frappe.session.user == "Guest"
 	return {
 		**page,

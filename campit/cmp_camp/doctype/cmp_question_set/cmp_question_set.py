@@ -24,6 +24,8 @@ class CmpQuestionSet(Document):
 		for row in self.questions:
 			if row.question_type in CHOICE_TYPES and not get_choices(row.options):
 				frappe.throw(_("Row {0}: list the choices, one on each line.").format(row.idx))
+			if self.kind == "Inquiry" and row.question_type == "Attach":
+				frappe.throw(_("Row {0}: a guest cannot add a file to an inquiry.").format(row.idx))
 			self.check_condition(row)
 
 	def name_the_answers(self):
