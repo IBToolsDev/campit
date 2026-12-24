@@ -9,7 +9,7 @@ The sample data is a made-up camp, so that you can try CampIT before you type in
 
 Tick **Add a sample camp so I can try CampIT** in the setup wizard, or open **Camp Setup** later and choose **Add a Sample Camp** on the **Sample Data** card. CampIT adds it in the background. Adding it a second time changes nothing.
 
-Every sample person has an address that ends in campit.example.com. CampIT never sends email to these addresses.
+Every sample email address ends in campit.example.com. CampIT never sends email to these addresses.
 
 <picture>
   <source srcset="../../campit/public/manual/camp/sample-data-dark.webp" media="(prefers-color-scheme: dark)">
@@ -18,7 +18,9 @@ Every sample person has an address that ends in campit.example.com. CampIT never
 
 ## Try a role
 
-A sample login has no password, so nobody can sign in with a known one. To see CampIT as one of them, open that **User** from the **Sample Data** card and choose **Impersonate**.
+A sample login has no password, so nobody can sign in with a known one. To see CampIT as one of them, open that **User** from the **Sample Data** card, type a **New Password** and save. Then sign in with it in a private window of your browser.
+
+With two-factor sign-in on, the office logins also need a code, which goes to an address that gets no email. Then sign in as **Administrator**, open the **User** and choose **Impersonate**. Only the Administrator has that button.
 
 ## Delete all data
 

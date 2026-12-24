@@ -3,7 +3,7 @@ title: Sign-in and two-factor
 emoji: 🔐
 sidebar_position: 10
 ---
-Two-factor sign-in asks for a code after the password, so a stolen password is not enough to open your camp's records. The staff who use the office pages (director, office, treasurer, nurse and safeguarding lead) should use it. A person with the System Manager role does these steps.
+Two-factor sign-in asks for a code after the password, so a stolen password is not enough to open the facts about your campers. The staff who use the office pages (director, office, treasurer, nurse and safeguarding lead) should use it. A person with the System Manager role does these steps.
 
 :::note
 Two-factor is one setting for the whole site. It affects every app on the site, such as a church app that shares it.

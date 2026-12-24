@@ -20,7 +20,7 @@ frappe.pages["camp-setup"].on_page_load = function (wrapper) {
 				<p class="text-p-sm text-ink-gray-6">${__(
 					"Work from the top down. CampIT changes none of these settings for you."
 				)}
-				<a href="/desk/camp-manual">${__("Read more in the manual")}</a></p>
+				<a href="/desk/camp-manual">${__("See Security and AI apps in the manual")}</a></p>
 				<ul></ul>
 			</section>
 			<section class="camp-setup-sample"></section>
@@ -144,7 +144,7 @@ async function show_sample_data($section, asked) {
 	const data = await frappe.xcall("campit.setup.sample_data.get_sample_data", {}, "GET");
 	const text = data.is_added
 		? __(
-				"The sample camp is here. To try a role, open the User of a sample login and choose Impersonate."
+				"The sample camp is here. To try a role, set a password on the User of a sample login and sign in with it in a private window."
 		  )
 		: __("A made-up camp with families, staff and five sample logins, to try CampIT with.");
 	$section.html(`

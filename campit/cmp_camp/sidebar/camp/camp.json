@@ -59,7 +59,7 @@
    "child": 0,
    "collapsible": 1,
    "hidden": 0,
-   "icon": "house",
+   "icon": "house-heart",
    "indent": 0,
    "is_default_module": 0,
    "keep_closed": 0,
@@ -131,7 +131,7 @@
    "type": "Link"
   }
  ],
- "modified": "2026-12-23 14:01:37.988997",
+ "modified": "2026-12-23 19:09:55.899907",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Camp",

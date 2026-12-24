@@ -59,8 +59,7 @@ def add_english_names(messages: dict) -> None:
 def apply_payment_mode(doc=None, method: str | None = None) -> None:
 	"""Hide the money workspaces while camp is free, and show them when it is not.
 
-	Runs when Cmp Settings is saved, after install and after each migrate, which can import a workspace
-	again as shown.
+	Runs when Cmp Settings is saved, after install and after each migrate, which can add a money workspace.
 	"""
 	hidden = 0 if is_paid() else 1
 	for name in MONEY_WORKSPACES:

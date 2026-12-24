@@ -221,7 +221,6 @@ def add_households() -> None:
 			"members": rows,
 			"address_line1": street,
 			"city": "Pine Hollow",
-			"state": "OH",
 			"pincode": f"4400{number}",
 		}
 		frappe.get_doc(household).insert(ignore_permissions=True)
