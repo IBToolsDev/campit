@@ -43,6 +43,7 @@ LINE_FIELDS = (
 	"name",
 	"title",
 	"creation",
+	"attendee",
 	"event",
 	"status",
 	"hold_expires_on",

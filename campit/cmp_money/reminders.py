@@ -3,14 +3,15 @@
 
 """Emails about money: receipts, answers about help with the cost, and reminders.
 
-They go to who sees the account of a household, or to who paid or asked, and their amounts stay out of the copy that the camp
-keeps (`sending.hide_amounts`). A reminder is one Cmp Message for each household and day of its plan.
+They go to who sees the account of a household, or to who paid or asked, and their amounts stay out of the copy
+that the camp keeps (`sending.hide_amounts`). A reminder is one Cmp Message for each household and day of its plan.
 """
 
 from datetime import date
 
 import frappe
 from frappe import _
+from frappe.model.document import Document
 from frappe.utils import add_days, add_months, cint, comma_and, formatdate, getdate
 from markupsafe import Markup
 
@@ -54,7 +55,10 @@ LAST_DAYS = 3
 
 
 def send_receipt(payment: str) -> None:
-	"""Thank the payer of *payment*, and say what the money was for. A payer without an address gets none."""
+	"""Thank the payer of *payment*, and say what the money was for. A payer without an address gets none.
+
+	Only who sees the account reads what is still to pay, and not a grandparent who paid a part of it.
+	"""
 	payment = frappe.get_doc("Cmp Payment", payment)
 	if payment.status != PAID or not payment.email or is_globally_unsubscribed(payment.email):
 		return
@@ -62,12 +66,13 @@ def send_receipt(payment: str) -> None:
 	values = get_values({"first_name": payment.payer_name, "full_name": payment.payer_name})
 	if payment.person:
 		values = get_person_values([payment.person])[payment.person]
-	balance = get_balance(*payment.account).balance
+	sees_account = bool(payment.organization) or payment.person in get_account_readers(payment.household)
+	balance = get_balance(*payment.account).balance if sees_account else 0
 	values.update(
 		payment_date=formatdate(payment.received_on),
 		amount=show_amount(payment.amount),
 		payment_method=_(payment.payment_method),
-		payment_for=list_what_it_paid(payment),
+		payment_for=list_what_it_paid(payment, sees_account),
 		still_to_pay=Markup(_("Still to pay: {0}")).format(show_amount(balance)) if balance else "",
 	)
 	subject, message = email_templates.get_template(email_templates.RECEIPT)
@@ -80,18 +85,26 @@ def send_receipt(payment: str) -> None:
 		queue_email(payment.email, subject, message, about)
 
 
-def list_what_it_paid(payment) -> Markup:
-	"""The registrations that *payment* covers as the account stands now, and what of it is credit."""
+def list_what_it_paid(payment: Document, sees_account: bool) -> Markup:
+	"""The registrations that *payment* covers as the account stands now, and what of it is credit.
+
+	Who does not see the account reads only of the campers whose emails they get, and of the rest whose account it
+	is on.
+	"""
 	lines = get_lines(*payment.account)
-	titles = {line.name: line.title for line in lines}
+	readers = get_readers(get_subject(line) for line in lines)
+	titles = {
+		line.name: line.title
+		for line in lines
+		if sees_account or payment.person in readers[get_subject(line)]
+	}
 	for row, parts in split_payments(get_payments(*payment.account), lines):
 		if row.name != payment.name:
 			continue
-		items = [
-			Markup("<li>{}: {}</li>").format(titles[name], show_amount(part)) for name, part in parts.items()
-		]
-		if credit := round_money(row.money - sum(parts.values())):
-			items.append(Markup("<li>{}: {}</li>").format(_("Credit"), show_amount(credit)))
+		amounts = [(titles[name], part) for name, part in parts.items() if name in titles]
+		if rest := round_money(row.money - sum(part for _title, part in amounts)):
+			amounts.append((_("Credit") if sees_account else payment.account_title, rest))
+		items = [Markup("<li>{}: {}</li>").format(title, show_amount(part)) for title, part in amounts]
 		return Markup("<ul>{}</ul>").format(Markup("").join(items))
 	return Markup("")
 

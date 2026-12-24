@@ -143,6 +143,27 @@ class TestReceiptsAndAnswers(EmailTestCase):
 		self.assertNotIn("350.00", copy)
 		self.assertIn("Junior Week", copy)
 
+	def test_a_payer_who_sees_no_account_reads_only_about_their_own_campers(self):
+		week = self.make_week(300, 30, title="Junior Week")
+		self.register(week)
+		self.register(self.make_week(100, 60, title="Family Week"), self.mother)
+		olga = f"{frappe.generate_hash(length=10)}@example.com"
+		send_receipt(self.pay(350, payer_name="Grandma Olga", email=olga).name)
+		[email] = get_queued(olga)
+		self.assertIn("Testfamily: ", email["text"])
+		self.assertIn("350.00", email["text"])
+		for words in ("Anna", "Junior Week", "Family Week", "Still to pay", "300.00", "50.00 "):
+			self.assertNotIn(words, email["text"])
+
+		paul, key = self.add_paul(), make_key()
+		self.register(week, self.paul, person=self.paul.name, order_key=key)
+		send_receipt(self.pay(320, person=self.paul.name, order_key=key).name)
+		[email] = get_queued(paul)
+		self.assertRegex(email["text"], r"Paul Testfamily, Junior Week: [^:]*300\.00")
+		self.assertRegex(email["text"], r"Testfamily: [^:]*20\.00")
+		for words in ("Anna", "Family Week", "Still to pay"):
+			self.assertNotIn(words, email["text"])
+
 	def test_the_answer_about_help_says_how_much(self):
 		registration = self.register(self.make_week(300), order_key=make_key())
 		registration.db_set({"aid_amount": 120, "amount_due": 180})
