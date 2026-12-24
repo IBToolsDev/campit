@@ -117,11 +117,11 @@ class TestTwoRequestsAtOnce(IntegrationTestCase):
 	def test_an_adult_whom_another_request_just_added_is_found(self):
 		"""This request began to read before the other one stored its household, which a plain read misses."""
 		mother = make_person("Anna", 35).name
-		frappe.db.commit()
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit (the other connection reads it)
 		self.assertFalse(frappe.db.exists("Cmp Household Member", {"member": mother}))
 		with self.secondary_connection():
 			first = make_household("First", {mother: "Adult"}).name
-			frappe.db.commit()
+			frappe.db.commit()  # nosemgrep: frappe-manual-commit (the other connection reads it)
 		try:
 			# A newer MariaDB refuses the read itself.
 			with (
@@ -133,7 +133,7 @@ class TestTwoRequestsAtOnce(IntegrationTestCase):
 			self._rollback_connections()
 			frappe.delete_doc("Cmp Household", first)
 			frappe.delete_doc("Cmp Person", mother)
-			frappe.db.commit()
+			frappe.db.commit()  # nosemgrep: frappe-manual-commit (the other connection reads it)
 
 
 class TestWhoMayEdit(IntegrationTestCase):

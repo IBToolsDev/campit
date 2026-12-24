@@ -236,7 +236,7 @@ def add_person(
 ) -> str:
 	"""A sample person, born so that the age counted from today, or the school grade, fits."""
 	# Not everyone has a birthday today.
-	days_past = sum(map(ord, first_name + last_name)) % 300
+	days_past = sum(ord(letter) for letter in first_name + last_name) % 300
 	values = {
 		"doctype": "Cmp Person",
 		"first_name": first_name,

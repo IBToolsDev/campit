@@ -60,12 +60,12 @@ def apply_setup(answers: dict) -> None:
 	settings.save(ignore_permissions=True)
 
 
-def setup_wizard_complete(args: dict | None) -> None:
+def setup_wizard_complete(answers: dict | None) -> None:
 	"""The end of the setup wizard. Another app's wizard, on a site in use, has no slide of CampIT."""
-	if not args or not args.get("camp_name"):
+	if not answers or not answers.get("camp_name"):
 		return
-	apply_setup(args)
-	if cint(args.get("add_sample_camp")):
+	apply_setup(answers)
+	if cint(answers.get("add_sample_camp")):
 		start_job("campit.setup.sample_data.create_sample_data")
 
 

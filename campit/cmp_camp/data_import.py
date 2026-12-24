@@ -32,7 +32,7 @@ def refuse_second_copy(person: Document) -> None:
 	if not person.is_new() or not same:
 		return
 
-	name = " ".join(filter(None, (person.first_name, person.last_name)))
+	name = " ".join(part for part in (person.first_name, person.last_name) if part)
 	if frappe.get_all("Cmp Person", filters={"full_name": name}, or_filters=same, limit=1):
 		frappe.throw(
 			_(

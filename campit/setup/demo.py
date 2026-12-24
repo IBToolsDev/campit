@@ -49,6 +49,7 @@ def get_logins() -> list[dict]:
 	]
 
 
+# nosemgrep: guest-whitelisted-method (only a demo site offers a login)
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 @rate_limit(limit=CALLS_FROM_ONE_PLACE, seconds=HOUR)
 def sign_in(login: str) -> str:

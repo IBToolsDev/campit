@@ -62,12 +62,14 @@ def get_workspace_path(folder: str) -> str:
 
 def get_workspace_name(folder: str) -> str:
 	"""The name of the workspace that a manual folder builds, such as "Camp Manual: Health"."""
+	# nosemgrep: frappe-security-file-traversal (a file of the app)
 	with open(get_workspace_path(folder), encoding="utf-8") as file:
 		return json.load(file)["name"]
 
 
 def read_source(path: str) -> tuple[dict, str]:
 	"""The front matter (simple key: value lines) and the Markdown body of *path*."""
+	# nosemgrep: frappe-security-file-traversal (a file of the app)
 	with open(path, encoding="utf-8") as file:
 		text = file.read()
 	match = FRONT_MATTER.match(text)
@@ -175,6 +177,7 @@ def get_image(source: str, alt: str, theme: str, manual: str) -> str:
 	path = os.path.normpath(os.path.join(SOURCES, manual, source))
 	if not path.startswith(PUBLIC + os.sep):
 		raise ValueError(f"{source} in the {manual} manual is not in campit/public, which the desk serves")
+	# nosemgrep: frappe-security-file-traversal (a file of the app)
 	with open(path, "rb") as file:
 		version = hashlib.sha1(file.read()).hexdigest()[:8]
 	url = "/assets/campit/" + os.path.relpath(path, PUBLIC).replace(os.sep, "/")
@@ -233,6 +236,7 @@ def write_workspace(path: str, blocks: list[dict], check: bool) -> bool:
 	`modified` moves to now only when the content changes, because migrate skips a workspace whose
 	`modified` is not newer than the copy on the site.
 	"""
+	# nosemgrep: frappe-security-file-traversal (a file of the app)
 	with open(path, encoding="utf-8") as file:
 		doc = json.load(file)
 	content = json.dumps(blocks)
@@ -241,6 +245,7 @@ def write_workspace(path: str, blocks: list[dict], check: bool) -> bool:
 	if not check:
 		doc["content"] = content
 		doc["modified"] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")
+		# nosemgrep: frappe-security-file-traversal (a file of the app)
 		with open(path, "w", encoding="utf-8") as file:
 			file.write(json.dumps(doc, indent=1, sort_keys=True) + "\n")
 	return True

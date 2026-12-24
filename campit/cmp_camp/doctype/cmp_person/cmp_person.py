@@ -19,7 +19,7 @@ class CmpPerson(Document):
 			check_imported_person(self)
 		self.refuse_impossible_years()
 		self.warn_of_login_that_comes_back()
-		self.full_name = " ".join(filter(None, (self.first_name, self.last_name)))
+		self.full_name = " ".join(part for part in (self.first_name, self.last_name) if part)
 		# An empty cell of an import has no default.
 		self.gender = self.gender or "Unverified"
 		self.update(get_derived_values(self, role_of(self.name)))

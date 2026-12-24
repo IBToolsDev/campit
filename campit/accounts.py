@@ -44,7 +44,7 @@ NAME_SIGNS = " .,-'\u2018\u2019\u00b7\u200c\u200d"
 READY, ABOUT_YOU, OFFICE = "ready", "about_you", "office"
 
 
-@frappe.whitelist(allow_guest=True, methods=["POST"])
+@frappe.whitelist(allow_guest=True, methods=["POST"])  # nosemgrep: guest-whitelisted-method (sign-up)
 @rate_limit(limit=CALLS_FROM_ONE_PLACE, seconds=HOUR)
 def create_account(email: str, full_name: str) -> None:
 	"""Send *email* a link to its new account, or word that it has one.
@@ -111,6 +111,7 @@ def send_account_email(user: Document, title: str, template: str, link: str | No
 		"link": link or sign_in,
 		"minutes": cint(frappe.get_system_settings("reset_password_link_expiry_duration")) // 60,
 	}
+	# nosemgrep: frappe-ssti (a template of CampIT, named in this file)
 	message = frappe.render_template(f"campit/templates/emails/{template}.html", values)
 	# Gmail and Outlook show no SVG, and CampIT's own logo is one.
 	logo = None if camp["logo"].lower().endswith(".svg") else get_url(camp["logo"])
@@ -141,6 +142,7 @@ def get_sender() -> str:
 
 def is_first_today(what: str, user: str) -> bool:
 	"""True once a day for each *user* and *what*, such as a reminder, however often someone causes it."""
+	# nosemgrep: frappe-cache-breaks-multitenancy (make_key puts the site in the key)
 	return bool(frappe.cache.set(frappe.cache.make_key(f"campit_{what}:{user}"), 1, nx=True, ex=DAY))
 
 
