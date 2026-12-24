@@ -41,6 +41,8 @@ The age and grade limits of a camp week are for campers. Staff also take no plac
 
 :::note
 When you choose someone who may not collect a child, or save a [pickup restriction](../camp/pickup.md) later, the director and the office get a notice in Campit each time the two would be in one camp week. Nobody else reads about it, and nothing about it is on the registration.
+
+You get a notice too when a name on the staff is only much like the one on a restriction. It stops nobody, so look whether it is the same person.
 :::
 
 ## Add a position

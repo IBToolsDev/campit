@@ -133,7 +133,8 @@ def get_questions(person: str, sessions: list[str]) -> dict[str, str]:
 			if age is None
 			else _("{0} is {1}. Take {0} anyway.").format(camper.first_name, age)
 		)
-	if meetings := find_meetings(person, sessions, as_staff=True):
+	meetings = [row for row in find_meetings(person, sessions, as_staff=True) if not row.is_alike]
+	if meetings:
 		sentence = _("{0} must not collect {1}, and both would be in {2}.")
 		sentences = [sentence.format(row.person_name, row.child_name, row.camp_weeks) for row in meetings]
 		questions[RESTRICTION] = " ".join([*sentences, _("Take {0} anyway.").format(camper.first_name)])
