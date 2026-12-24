@@ -45,7 +45,7 @@
    "set_only_once": 1
   },
   {
-   "description": "Sees the group and its campers in the family app, and gets the link by email.",
+   "description": "Sees the group and its campers in the camp app, and gets the link by email.",
    "fieldname": "leader",
    "fieldtype": "Link",
    "label": "Group Leader",
@@ -156,7 +156,7 @@
    "link_fieldname": "group_reservation"
   }
  ],
- "modified": "2026-12-23 19:47:59.398053",
+ "modified": "2026-12-24 00:09:17.733651",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Group Reservation",

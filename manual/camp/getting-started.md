@@ -22,6 +22,8 @@ The setup wizard of a new site asks for the camp's name, its phone number (you c
   <img src="../../campit/public/manual/camp/get-ready-light.webp" alt="The list Get your camp ready on the home page of the Camp part">
 </picture>
 
+The list **Get your camp ready** on the home page of the Camp part leads you to the test email, the settings, your first camp week and the list that families see.
+
 ## Secure the sign-in
 
 Follow [Sign-in and two-factor](sign-in-and-two-factor.md), in that order. Then read [Security and AI apps](security-and-ai-apps.md).

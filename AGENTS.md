@@ -14,12 +14,14 @@ field, a hook, an endpoint or a page.
 | `campit/cmp_camp/seats.py`, `eligibility.py` | The places of a camp week and its waitlist. Who may register. |
 | `campit/orders.py` | Registering several campers for several camp weeks at once. |
 | `campit/office.py`, `connections.py` | Registering a camper for a family that calls, and approving several at once. What Connections counts on a person. |
+| `campit/office_notices.py` | The notices in the app when registrations or inquiries wait for the office. |
 | `campit/cmp_camp/reports.py`, `numbers.py` | What the reports share. The number cards of the office. |
 | `campit/groups.py`, `inquiries.py` | What the leader of a church group sees and does in the web app. How a group asks for places. |
 | `campit/plain_text.py` | Keeps what people type as text, so that no page reads HTML in it. |
 | `campit/roles.py`, `payment_mode.py`, `sealed.py` | Roles, the payment switch, the sealed doctypes. |
 | `campit/navigation.py` | The dock, sidebars and workspaces, and what Free mode hides. |
 | `campit/setup/` | The setup wizard, and sample data that removes itself fully. |
+| `campit/public_sessions.py`, `campit/cmp_camp/questions.py` | The camp weeks that a guest sees. The forms that the camp makes, and the check of their answers. |
 | `campit/public_pages.py`, `accounts.py` | The pages under `/camp` for a guest, family accounts, and which person a login belongs to. |
 | `campit/register.py`, `home.py` | What Register and Home of the web app show, and how a family cancels. |
 | `campit/family.py`, `photos.py` | What a family changes in the web app, and the photos of people. |

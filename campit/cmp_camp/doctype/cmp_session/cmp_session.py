@@ -7,10 +7,12 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cint, escape_html, get_datetime, get_link_to_form, get_time, getdate, nowdate
-from frappe.utils.data import get_url_to_list
+from frappe.utils.data import get_url_to_list, quote
 
 from campit.cmp_camp.doctype.cmp_group_reservation import cmp_group_reservation
 from campit.cmp_camp.doctype.cmp_registration import cmp_registration
+from campit.cmp_camp.eligibility import get_double_booking, get_times
+from campit.cmp_camp.seats import CANCELLED, PLACES, get_taken
 from campit.payment_mode import is_online
 from campit.public_pages import can_send_email
 
@@ -50,10 +52,13 @@ class CmpSession(Document):
 		self.refuse_backward_pairs()
 		self.refuse_impossible_places()
 		self.refuse_repeated_selections()
+		self.refuse_removing_a_selection_in_use()
 		if self.publish and self.has_value_changed("publish"):
 			self.check_before_opening()
 
 	def on_update(self):
+		if self.get_doc_before_save():
+			self.tell_whom_the_change_touches()
 		if self.get_doc_before_save() and self.has_value_changed("title"):
 			cmp_registration.refresh_titles(event=self.name)
 			cmp_group_reservation.refresh_titles(event=self.name)
@@ -115,6 +120,63 @@ class CmpSession(Document):
 					_("The selection {0} is there twice.").format(frappe.bold(escape_html(row.selection)))
 				)
 			seen.add(row.selection.casefold())
+
+	def refuse_removing_a_selection_in_use(self):
+		"""A registration names its selection, so a selection with campers stays, under its name."""
+		before = self.get_doc_before_save()
+		kept = {row.selection for row in self.selections}
+		for row in before.selections if before else []:
+			if row.selection in kept:
+				continue
+			filters = {"event": self.name, "selection": row.selection, "status": ("!=", CANCELLED)}
+			if count := frappe.db.count("Cmp Registration", filters):
+				frappe.throw(
+					_(
+						"Registered as {0}: {1}. Move or cancel these registrations before you remove or rename it."
+					).format(frappe.bold(escape_html(row.selection)), count)
+				)
+
+	def tell_whom_the_change_touches(self):
+		"""Families are not told by themselves, so say whom new days, fewer places or unpublishing touch."""
+		filters = {"event": self.name, "status": ("!=", CANCELLED)}
+		registrations = frappe.get_all("Cmp Registration", filters=filters, fields=["name", "attendee"])
+		if not registrations:
+			return
+		sentences = [*self.get_day_effects(registrations), *self.get_place_effects()]
+		if self.has_value_changed("publish") and not self.publish:
+			sentences.append(
+				_("Their registrations stay, but the public list no longer shows the camp week.")
+			)
+		if not sentences:
+			return
+		link = f"/desk/cmp-message/new?send_to=Session&event={quote(self.name)}"
+		sentences.insert(0, _("Registered for this camp week: {0}.").format(len(registrations)))
+		sentences.append(f'<a href="{link}">{_("Write them a Message")}</a>')
+		frappe.msgprint("<br>".join(sentences), title=_("Families are registered"), indicator="orange")
+
+	def get_day_effects(self, registrations: list[frappe._dict]) -> list[str]:
+		if get_times(self) == get_times(self.get_doc_before_save()):
+			return []
+		sentences = [_("They are not told about the new days by themselves.")]
+		twice = [
+			frappe.db.get_value("Cmp Person", row.attendee, "full_name")
+			for row in registrations
+			if get_double_booking(row.attendee, self, exclude=row.name)
+		]
+		if twice:
+			names = ", ".join(escape_html(name) for name in sorted(twice))
+			sentences.append(_("Now also in another camp week on these days: {0}.").format(names))
+		return sentences
+
+	def get_place_effects(self) -> list[str]:
+		capacity = cint(self.capacity)
+		if not (capacity and self.has_value_changed("capacity")):
+			return []
+		taken = get_taken([self])[self.name][PLACES]
+		if taken <= capacity:
+			return []
+		sentence = _("Places taken: {0}, more than the Capacity of {1}. Nobody loses their place.")
+		return [sentence.format(taken, capacity)]
 
 	def check_before_opening(self):
 		"""Refuse to publish a camp week that families could not register for, and name each missing step."""

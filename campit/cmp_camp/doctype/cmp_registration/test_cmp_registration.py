@@ -72,7 +72,7 @@ class TestSaving(RegistrationTestCase):
 		self.assertEqual(
 			(registration.registrant_name, registration.email), ("Ruth Testfamily", "ruth@example.com")
 		)
-		self.assertEqual((registration.status, registration.source), ("Confirmed", "Desk"))
+		self.assertEqual((registration.status, registration.source), ("Confirmed", "Office"))
 		self.assertTrue(registration.pass_key)
 
 	def test_an_adult_without_a_household_registers_themselves(self):

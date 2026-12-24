@@ -117,7 +117,8 @@ class TestCampWeeks(RegisterTestCase):
 		over = make_open_session(title="Fall Retreat", sign_ups_close_on=add_to_date(now_datetime(), days=-1))
 		draft = make_open_session(title="Secret Week", publish=0)
 		self.assertIsNone(self.get_register(session=make_open_session().name)["notice"])
-		self.assertRegex(self.get_register(session=later.name)["notice"], "Teen Week opens on .*2099")
+		notice = self.get_register(session=later.name)["notice"]
+		self.assertRegex(notice, "Teen Week opens on .*2099 at 0?8:00")
 		self.assertIn("Fall Retreat is closed", self.get_register(session=over.name)["notice"])
 		# A week that is not published has no name yet, like one that does not exist.
 		notices = {self.get_register(session=name)["notice"] for name in (draft.name, "CSES-NONE")}
@@ -175,6 +176,33 @@ class TestChoices(RegisterTestCase):
 		choice = self.get_choice(teens)
 		self.assertEqual((choice["state"], choice["selections"]), ("Not eligible", []))
 		self.assertIn("13 and older", choice["reason"])
+
+	def test_a_child_who_waits_is_not_shown_as_registered_and_the_other_week_of_those_days_says_why(self):
+		full = make_open_session(**KIDS, capacity=1)
+		self.fill(full, 1)
+		approval = make_open_session(**KIDS, sign_up_requires_approval=1, **self.dates_in(90))
+		for session in (full, approval):
+			make_registration(session, frappe.get_doc("Cmp Person", self.ben))
+		same_days = make_open_session(**KIDS)
+
+		self.assertEqual(self.get_choice(full)["status"], "Waitlisted")
+		self.assertEqual(self.get_choice(approval)["status"], "Pending")
+		choice = self.get_choice(same_days)
+		self.assertEqual((choice["state"], choice["is_clash"]), ("Not eligible", True))
+		self.assertIn("another camp week on these days", choice["reason"])
+		too_young = make_open_session(session_type="Resident Week", min_age=13)
+		self.assertNotIn("is_clash", self.get_choice(too_young))
+
+	def dates_in(self, days: int) -> dict:
+		return {"start_date": add_days(nowdate(), days), "end_date": add_days(nowdate(), days + 5)}
+
+	def test_a_family_camp_starts_with_adult_or_child_by_age(self):
+		selections = [{"selection": name} for name in ("Adult", "Child", "Infant")]
+		camp = make_open_session(session_type="Family Camp", selections=selections)
+		register = self.get_register()
+		self.assertEqual(register["choices"][self.ben][camp.name]["preselect"], "Child")
+		self.assertEqual(register["choices"][self.anna][camp.name]["preselect"], "Adult")
+		self.assertNotIn("preselect", self.get_choice(make_open_session(**KIDS)))
 
 	def test_who_waits_for_the_camp(self):
 		self.assertFalse(self.get_choice(make_open_session(**KIDS))["needs_approval"])

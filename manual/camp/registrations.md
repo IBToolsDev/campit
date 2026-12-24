@@ -26,6 +26,8 @@ A child counts in the grade they'll be in three months after the first day. So a
 | Waitlisted | Waits for a free place |
 | Cancelled | Does not come, or was declined |
 
+The number **Waiting for You** on the home page of the Camp part counts them, and opens the list. When a family registers and someone waits, the Camp Director and the Camp Office also get a notice in CampIT, at most once a day.
+
 These wait for the office as Pending:
 
 - Every family registration, when **Registrations Need Approval** is ticked on the camp week.

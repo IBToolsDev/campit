@@ -43,7 +43,7 @@
 					<PickRow
 						:label="session.title"
 						:class="{ 'col-span-2': !isWeekOfDays(session) }"
-						:disabled="getState(one.name, session) === 'Registered'"
+						:disabled="!canJoin(getChoice(one.name, session.name))"
 						:model-value="
 							getState(one.name, session) === 'Registered' ||
 							!!getLine(one.name, session.name)
@@ -59,10 +59,13 @@
 							}}
 						</span>
 						<StatusText
-							v-if="WORDS[getState(one.name, session)]"
+							v-if="getWords(one.name, session)"
 							class="mt-1"
-							v-bind="WORDS[getState(one.name, session)]!"
+							v-bind="getWords(one.name, session)!"
 						/>
+						<span v-if="getChoice(one.name, session.name).is_clash" class="mt-1 block">
+							{{ getChoice(one.name, session.name).reason }}
+						</span>
 					</PickRow>
 					<Select
 						v-if="getOpenLine(one.name, session)"
@@ -91,7 +94,7 @@ import { computed, nextTick, ref } from "vue";
 import { useRouter } from "vue-router";
 
 import PickRow from "@/components/PickRow.vue";
-import StatusText from "@/components/StatusText.vue";
+import StatusText, { STATUSES } from "@/components/StatusText.vue";
 import { formatDays, formatShortDays } from "@/dates";
 import { __ } from "@/translate";
 
@@ -106,7 +109,6 @@ const router = useRouter();
 const WORDS: Partial<Record<State, { label: string; icon: string; ink: string }>> = {
 	"Few left": { label: __("Few left"), icon: "lucide-hourglass", ink: "text-ink-amber-8" },
 	Waitlist: { label: __("Join Waitlist"), icon: "lucide-list-ordered", ink: "text-ink-amber-8" },
-	Registered: { label: __("Registered"), icon: "lucide-circle-check", ink: "text-ink-green-8" },
 };
 
 const people = computed(() =>
@@ -116,10 +118,14 @@ const people = computed(() =>
 );
 const getChoice = (person: string, session: string) => props.register.choices[person]?.[session];
 const getState = (person: string, session: Session) => getChoice(person, session.name).state;
+const getWords = (person: string, session: Session) => {
+	const { state, status } = getChoice(person, session.name);
+	return status ? STATUSES[status] : WORDS[state];
+};
 const getSessions = (person: string) =>
 	props.register.sessions.filter((session) => {
 		const choice = getChoice(person, session.name);
-		return canJoin(choice) || choice?.state === "Registered";
+		return canJoin(choice) || choice?.state === "Registered" || !!choice?.is_clash;
 	});
 
 /** The weeks of a day camp stand two in a row: a family picks several of them. */

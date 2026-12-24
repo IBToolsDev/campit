@@ -7,8 +7,14 @@ import frappe
 from frappe.desk.desktop import get_workspaces
 from frappe.tests import IntegrationTestCase
 
-from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import make_open_session
+from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation import make_group
+from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
+	make_open_session,
+	make_registration,
+)
+from campit.cmp_camp.test_questions import make_form
 from campit.navigation import apply_payment_mode, extend_bootinfo, has_app_permission
+from campit.tests.people import make_person
 
 # The users of the test, with their roles.
 USERS = {
@@ -113,6 +119,25 @@ class TestNavigation(IntegrationTestCase):
 			with self.subTest(mode):
 				self.assertIn("Camper", html)
 				self.assertEqual([label for label in ("Deposit", "Price") if label in html], labels)
+
+	def test_a_print_for_a_family_shows_no_key_and_no_name_of_code(self):
+		set_payment_mode("Free")
+		form = make_form()
+		session = make_open_session(question_set=form.name, cancellation_fee=5)
+		answers = [{"question": form.questions[0].fieldname, "answer": "Youth Medium"}]
+		registration = make_registration(
+			session, make_person("Anna", 10), answers=answers, order_key="order-1"
+		)
+		group = make_group(session, payer="Each Family")
+		for doc in (registration, session, group):
+			html = frappe.get_print(doc.doctype, doc.name, doc=frappe.get_doc(doc.doctype, doc.name))
+			with self.subTest(doc.doctype):
+				shown = [
+					text
+					for text in (registration.pass_key, "order-1", "Answer Name", "Who Pays", "$")
+					if text in html
+				]
+				self.assertEqual(shown, [])
 
 	def test_migrate_hides_money_again(self):
 		frappe.db.set_value("Workspace", "Camp Money", "is_hidden", 0)

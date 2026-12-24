@@ -49,7 +49,7 @@ from campit.cmp_camp.seats import (
 )
 from campit.cmp_camp.sending import get_subject, send_again
 
-CAMP_APP, DESK = "Camp App", "Desk"
+CAMP_APP, DESK = "Camp App", "Office"
 DECLINED = N_("Declined by the camp")
 HOLD_OVER = N_("The time to pay ran out")
 PASS_KEY_LENGTH = 20

@@ -9,7 +9,7 @@
  "doctype": "Module Onboarding",
  "idx": 0,
  "is_complete": 0,
- "modified": "2026-12-23 14:02:16.732916",
+ "modified": "2026-12-24 00:05:22.276050",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Camp Get Your Camp Ready",
@@ -22,7 +22,10 @@
    "step": "Camp Settings"
   },
   {
-   "step": "Camp First Household"
+   "step": "Camp First Camp Week"
+  },
+  {
+   "step": "Camp Family View"
   }
  ],
  "title": "Get your camp ready"

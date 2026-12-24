@@ -6,7 +6,7 @@
 Nothing here tells of a camper, and the number of places left shows only when it is small.
 """
 
-from datetime import date
+from datetime import date, datetime
 from urllib.parse import quote
 
 import frappe
@@ -151,8 +151,14 @@ def get_state(session: frappe._dict, spot: frappe._dict, can_register: bool) -> 
 	if not session.allow_sign_ups:
 		return _("Call the camp to register")
 	if session.sign_ups_open_on and get_datetime(session.sign_ups_open_on) > now:
-		return _("Opens on {0}").format(format_date(getdate(session.sign_ups_open_on), "medium"))
+		return _("Opens on {0}").format(get_day_and_hour(session.sign_ups_open_on))
 	return _("Registration is closed")
+
+
+def get_day_and_hour(value: str | datetime) -> str:
+	"""When registration opens: the day alone would send a family to try again all day."""
+	moment = get_datetime(value)
+	return _("{0} at {1}").format(format_date(moment.date(), "medium"), format_time(moment.time(), "short"))
 
 
 def get_places(spot: frappe._dict) -> str | None:

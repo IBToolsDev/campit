@@ -14,7 +14,7 @@ Each page of a camp week has the link **Bringing a group? Ask us for places.** I
   <img src="../../campit/public/manual/camp/inquire-light.webp" alt="The page Bring a group on a phone, which asks for the camp week, the name, the email, the church and the phone">
 </picture>
 
-Each request is in **Form Responses**. Look there from time to time, because CampIT does not tell you about a new one. To get an email for each, a System Manager can add a **Notification** for Form Response.
+Each request is in **Form Responses**. When a new one comes, the Camp Director and the Camp Office get a notice in CampIT, at most once a day, so look at all the new ones. To get an email for each, a System Manager can add a **Notification** for Form Response.
 
 1. Open the response, and choose **Make Reservation**.
 2. Check the **Session** and the **Places Held**, and choose **Make**. CampIT finds the church and the leader when it knows them already, and adds them when it doesn't. Check that they are the right ones.

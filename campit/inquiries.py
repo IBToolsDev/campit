@@ -20,6 +20,7 @@ from campit.cmp_camp.derived import CHILD
 from campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation import REQUESTED
 from campit.cmp_camp.placeholders import get_values, render
 from campit.cmp_camp.sending import queue_email
+from campit.office_notices import tell_of_new_inquiry
 from campit.public_pages import HOUR, can_send_email, limit_calls_for
 from campit.public_sessions import get_public_sessions
 
@@ -79,6 +80,7 @@ def send_inquiry(full_name: str, email: str, answers: dict, session: str | None 
 		frappe.throw(_("Please write less. You can tell us the rest when we call you."))
 
 	response = add_response(form, full_name, email, answers, session)
+	tell_of_new_inquiry()
 	replied = frappe.cache.make_key(f"campit_inquiry_reply:{email}")
 	# nosemgrep: frappe-cache-breaks-multitenancy (make_key puts the site in the key)
 	if frappe.cache.set(replied, 1, nx=True, ex=DAY):

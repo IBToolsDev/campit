@@ -25,7 +25,7 @@ A **Person** is each parent, child and staff member. A **Household** is one fami
 | Other Adult | Someone who lives there, such as a lodger or a grown brother | No |
 | Child | A camper or a younger child, also one of 18 who is still in school | No |
 
-A **guardian** may look after the children's details and the address. Untick **Guardian** for an adult who must not. The camp app does not show households yet, so today the office makes these changes.
+A **guardian** may look after the children's details and the address. Untick **Guardian** for an adult who must not. Guardians change these themselves on [the Family screen](family-screen.md) of the camp app, and the office can change them too.
 
 ## A child with two homes
 

@@ -55,7 +55,7 @@ class TestRegisteringACamper(OfficeTestCase):
 
 		self.assertEqual(
 			[get_value(name, field) for field in ("source", "person", "household", "status")],
-			["Desk", mother.name, household.name, "Confirmed"],
+			["Office", mother.name, household.name, "Confirmed"],
 		)
 
 	def test_a_closed_camp_week_takes_a_camper_only_with_a_reason(self):
