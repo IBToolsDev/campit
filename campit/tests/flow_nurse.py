@@ -110,9 +110,11 @@ def make(count: int = 3) -> dict[str, str]:
 	return {"label": label}
 
 
-def set_pass(moment: datetime) -> tuple[str, str]:
-	"""Let the pass of this part of the day begin at *moment*. Returns the field of a medicine for it, and its label."""
-	label = next(name for hour, name in PASSES if moment.hour < hour)
+def set_pass(moment: datetime, label: str | None = None) -> tuple[str, str]:
+	"""Let the pass *label*, or the one of this part of the day, begin at *moment*. Returns the field of a medicine for
+	it, and its label.
+	"""
+	label = label or next(name for hour, name in PASSES if moment.hour < hour)
 	frappe.db.set_single_value("Cmp Settings", f"{label.lower()}_time", moment.strftime("%H:%M:%S"))
 	return f"at_{label.lower()}", label
 
@@ -169,11 +171,15 @@ def stay_on() -> None:
 
 def remove() -> None:
 	remove_all()
+	reset_passes()
+	flow_staff_app.remove()
+
+
+def reset_passes() -> None:
 	settings = frappe.get_meta("Cmp Settings")
 	for _hour, name in PASSES:
 		field = f"{name.lower()}_time"
 		frappe.db.set_single_value("Cmp Settings", field, settings.get_field(field).default)
-	flow_staff_app.remove()
 
 
 def remove_all() -> None:
