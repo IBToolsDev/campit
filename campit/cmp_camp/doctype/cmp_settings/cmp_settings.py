@@ -38,5 +38,14 @@ class CmpSettings(Document):
 
 def save_defaults() -> None:
 	"""Save the settings once on a new site: a Single that was never saved has no values in the database."""
-	if not frappe.db.get_singles_dict("Cmp Settings"):
-		frappe.get_single("Cmp Settings").save(ignore_permissions=True)
+	if frappe.db.get_singles_dict("Cmp Settings"):
+		return
+	settings = frappe.get_single("Cmp Settings")
+	if is_shared_site() and frappe.get_website_settings("disable_signup"):
+		settings.allow_family_accounts = 0
+	settings.save(ignore_permissions=True)
+
+
+def is_shared_site() -> bool:
+	"""True beside other apps, whose people decided about sign-up. On a new site Frappe's default says nothing."""
+	return bool(set(frappe.get_installed_apps()) - {"frappe", "payments", "campit"})

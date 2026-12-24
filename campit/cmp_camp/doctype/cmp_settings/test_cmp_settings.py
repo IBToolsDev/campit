@@ -3,6 +3,8 @@
 
 """The camp's settings: what a new site has, what they refuse, who reads them, and the payment switch."""
 
+from unittest.mock import patch
+
 import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import get_time
@@ -29,6 +31,24 @@ class TestCmpSettings(IntegrationTestCase):
 		self.assertEqual((settings.payment_mode, settings.adult_age), ("Free", "18"))
 		self.assertEqual(get_time(settings.breakfast_time).hour, 8)
 		self.assertFalse(is_paid())
+
+	def test_a_site_of_other_apps_that_takes_no_new_accounts_stays_closed(self):
+		ours = ["frappe", "payments", "campit"]
+		for apps, disable_signup, is_open in (
+			(ours, 1, "1"),
+			([*ours, "another_app"], 1, "0"),
+			([*ours, "another_app"], 0, "1"),
+		):
+			with (
+				self.subTest(apps=apps, disable_signup=disable_signup),
+				patch("frappe.get_installed_apps", return_value=apps),
+				patch("frappe.get_website_settings", return_value=disable_signup),
+			):
+				frappe.db.delete("Singles", {"doctype": "Cmp Settings"})
+				frappe.clear_document_cache("Cmp Settings")
+				save_defaults()
+				settings = frappe.db.get_singles_dict("Cmp Settings")
+				self.assertEqual(settings.allow_family_accounts, is_open)
 
 	def test_the_payment_mode_decides_who_may_ask_for_money(self):
 		for mode, paid, online in (

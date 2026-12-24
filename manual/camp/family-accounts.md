@@ -63,3 +63,7 @@ When both people have a login, CampIT refuses the merge. Ask the family which ac
 ## When only the office adds families
 
 Open **Camp Settings** and untick **Families Make Their Own Accounts**. The sign-in page then offers no new accounts, and a user whom CampIT does not know reads that the office will link their account.
+
+:::caution[When your camp shares the site]
+Your camp can have its site together with your church or another ministry. An account then signs in to that whole site, not only to the camp app. So ask the people who run the other apps before you let families make their own accounts. When CampIT is added to such a site and nobody can make an account there, it starts with the switch off.
+:::
