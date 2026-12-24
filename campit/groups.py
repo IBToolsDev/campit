@@ -24,6 +24,7 @@ from campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation import 
 from campit.cmp_camp.household import get_person
 from campit.cmp_camp.pickup import get_restricted_children
 from campit.cmp_camp.placeholders import get_person_values, get_values, render
+from campit.cmp_camp.readiness import get_missing_names
 from campit.cmp_camp.recipients import Recipient, get_details
 from campit.cmp_camp.seats import CANCELLED, CONFIRMED, GROUP, HELD, PENDING, get_taken, lock_orders
 from campit.cmp_camp.sending import queue_email, send_email
@@ -76,7 +77,8 @@ def count_places(group: str, people: set[str]) -> int:
 
 def get_campers(group: str, kept: set[str]) -> list[dict]:
 	"""Who comes with *group*, without those who are *kept* from the leader by a pickup restriction. Never more than
-	this: the leader is not their guardian.
+	this: the leader is not their guardian. "All forms" leaves out a confidential one, of which the leader hears
+	nothing.
 	"""
 	fields = ["attendee", "attendee_name", "selection", "status", "forms_status", "missing_items"]
 	filters = {"group_reservation": group, "status": ("!=", CANCELLED)}
@@ -86,8 +88,8 @@ def get_campers(group: str, kept: set[str]) -> list[dict]:
 			"attendee_name": row.attendee_name,
 			"selection": row.selection,
 			"status": row.status,
-			"has_all_forms": row.forms_status == "Complete",
-			"missing_items": (row.missing_items or "").splitlines(),
+			"has_all_forms": bool(row.forms_status) and not row.missing_items,
+			"missing_items": get_missing_names(row.missing_items),
 		}
 		for row in rows
 		if row.attendee not in kept

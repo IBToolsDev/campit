@@ -86,6 +86,16 @@ class TestGroupScreen(GroupScreenTestCase):
 			],
 		)
 
+	def test_a_leader_hears_nothing_of_a_confidential_form(self):
+		"""Its name is not among the missing items (campit/cmp_camp/readiness.py), and nothing hints at it."""
+		anna, ben, cara = self.join("Anna", "Ben", "Cara")
+		anna.db_set({"forms_status": "Complete", "missing_items": None})
+		ben.db_set({"forms_status": "Missing", "missing_items": None})
+		cara.db_set({"status": "Pending", "forms_status": None, "missing_items": None})
+		[group] = self.call(get_groups)
+		found = [(camper["has_all_forms"], camper["missing_items"]) for camper in group["campers"]]
+		self.assertEqual(found, [(True, []), (True, []), (False, [])])
+
 	def test_a_leader_sees_only_the_groups_that_they_lead_now(self):
 		for values in (
 			{"leader": make_person("Joan", 40).name},
