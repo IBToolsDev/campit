@@ -12,8 +12,11 @@ from frappe import _
 from frappe.utils import cint
 
 from campit.payment_mode import FREE, ONLINE
+from campit.roles import grant_camp_access
 from campit.setup.sample_data import start_job
 
+# Who may answer the questions. A System Manager sets up a site in use, and may have no Camp role yet.
+SETUP_ROLES = ("Camp Manager", "System Manager")
 PASS_TIMES = ("breakfast_time", "lunch_time", "dinner_time", "bedtime_time")
 
 
@@ -49,6 +52,7 @@ def apply_setup(answers: dict) -> None:
 		settings.set(fieldname, time if fieldname in used_times else None)
 
 	settings.camp_name = camp_name
+	settings.phone = (answers.get("phone") or "").strip()
 	settings.camp_type = camp_type
 	settings.payment_mode = answers.get("payment_mode") or FREE
 	settings.payment_gateway = answers.get("payment_gateway") if settings.payment_mode == ONLINE else None
@@ -67,16 +71,17 @@ def setup_wizard_complete(args: dict | None) -> None:
 
 @frappe.whitelist(methods=["GET"])
 def get_setup() -> dict:
-	"""What the questions on camp-setup start from, and whether this user may answer them."""
-	frappe.only_for(("Camp Manager", "System Manager"))
+	"""What the questions on camp-setup start from, and whether this user can open Camp Settings."""
+	frappe.only_for(SETUP_ROLES)
 	settings = frappe.get_doc("Cmp Settings")
 	return {
 		"is_set_up": bool(settings.is_set_up),
-		"can_change": settings.has_permission("write"),
+		# Not of the document, which puts a message on the page of a user who may not.
+		"is_camp_manager": frappe.has_permission("Cmp Settings", "write"),
 		"payment_gateways": frappe.get_all("Payment Gateway", pluck="name", order_by="name"),
 		"answers": {
 			fieldname: settings.get(fieldname)
-			for fieldname in ("camp_name", "camp_type", "payment_mode", "payment_gateway")
+			for fieldname in ("camp_name", "phone", "camp_type", "payment_mode", "payment_gateway")
 			if settings.get(fieldname)
 		},
 	}
@@ -85,12 +90,18 @@ def get_setup() -> dict:
 @frappe.whitelist(methods=["POST"])
 def save_setup(answers: str | dict) -> None:
 	"""Set up the camp from the page camp-setup, once: a second run would undo later changes."""
+	frappe.only_for(SETUP_ROLES)
 	answers = frappe.parse_json(answers)
-	settings = frappe.get_doc("Cmp Settings")
-	settings.check_permission("write")
-	if settings.is_set_up:
+	if frappe.db.get_single_value("Cmp Settings", "is_set_up"):
 		frappe.throw(_("Your camp is set up. Change it in Camp Settings."))
 	apply_setup(answers)
 	if cint(answers.get("add_sample_camp")):
 		frappe.only_for("System Manager")
 		start_job("campit.setup.sample_data.create_sample_data")
+
+
+@frappe.whitelist(methods=["POST"])
+def become_camp_manager() -> None:
+	"""Give a System Manager the role of the camp office, beside the roles that they have."""
+	frappe.only_for("System Manager")
+	grant_camp_access(frappe.session.user, "Camp Office")

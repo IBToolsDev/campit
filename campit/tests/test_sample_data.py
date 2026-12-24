@@ -98,6 +98,17 @@ class TestSampleData(IntegrationTestCase):
 		self.assertFalse(frappe.db.exists("Comment", {"reference_doctype": "Cmp Person"}))
 		self.assertEqual(frappe.get_roles(user), roles)
 
+	def test_the_spreadsheets_of_an_import_of_camp_records_are_deleted(self):
+		camp, camp_file = make_import("Cmp Person")
+		other, other_file = make_import("Contact")
+
+		sample_data.delete_all_data()
+
+		self.assertFalse(frappe.db.exists("Data Import", camp))
+		self.assertFalse(frappe.db.exists("File", camp_file))
+		self.assertTrue(frappe.db.exists("Data Import", other))
+		self.assertTrue(frappe.db.exists("File", other_file))
+
 	def test_nothing_is_deleted_after_an_online_payment(self):
 		make_person("Anna")
 		with patch.object(sample_data, "has_online_payment", return_value=True):
@@ -131,6 +142,19 @@ class TestSampleData(IntegrationTestCase):
 
 		queued = frappe.sendmail([sample], subject="Hello", message="Hello")
 		self.assertEqual(queued.status, "Sent")
+
+
+def make_file(**values) -> str:
+	file = {"doctype": "File", "file_name": f"{frappe.generate_hash(length=8)}.csv", "is_private": 1}
+	content = f"First Name\n{frappe.generate_hash()}"
+	return frappe.get_doc({**file, "content": content, **values}).insert(ignore_permissions=True).name
+
+
+def make_import(doctype: str) -> tuple[str, str]:
+	"""An import of *doctype* and the spreadsheet attached to it."""
+	values = {"doctype": "Data Import", "reference_doctype": doctype, "import_type": "Insert New Records"}
+	name = frappe.get_doc(values).insert(ignore_permissions=True).name
+	return name, make_file(attached_to_doctype="Data Import", attached_to_name=name)
 
 
 def make_email_account() -> None:
@@ -176,6 +200,28 @@ class TestDemoSite(IntegrationTestCase):
 			self.assertFalse(demo.is_demo_site())
 			self.assertRaises(frappe.PermissionError, self.sign_in, "director")
 		self.assertTrue(frappe.db.exists("Cmp Person", person))
+
+	def test_the_reload_deletes_what_visitors_left_under_a_sample_login(self):
+		with patch.dict(frappe.conf, {"campit_demo": 1}):
+			demo.reload_now()
+			data_import, attached = make_import("Contact")
+			loose = make_file()
+			note = frappe.get_doc({"doctype": "Note", "title": frappe.generate_hash()}).insert().name
+			director = sample_data.get_login_emails()["director"]
+			for doctype, name in (("Data Import", data_import), ("File", loose), ("Note", note)):
+				frappe.db.set_value(doctype, name, "owner", director, update_modified=False)
+			kept = make_file()
+
+			demo.reload_now()
+
+		for doctype, name in (
+			("Data Import", data_import),
+			("File", attached),
+			("File", loose),
+			("Note", note),
+		):
+			self.assertFalse(frappe.db.exists(doctype, name), f"{doctype} {name}")
+		self.assertTrue(frappe.db.exists("File", kept))
 
 	def test_a_demo_site_reloads_and_offers_the_sample_logins(self):
 		with patch.dict(frappe.conf, {"campit_demo": 1}):

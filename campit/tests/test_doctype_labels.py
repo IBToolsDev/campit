@@ -11,6 +11,8 @@ import frappe
 from frappe import _
 from frappe.tests import IntegrationTestCase
 
+from campit.navigation import extend_bootinfo
+
 APP_DIR = Path(frappe.get_app_path("campit"))
 PREFIX = "Cmp "
 
@@ -56,3 +58,13 @@ class TestDoctypeLabels(IntegrationTestCase):
 		name = PREFIX + "Money"
 
 		self.assertEqual(_(name, lang="en"), "Money")
+
+	def test_a_language_without_a_translation_shows_the_english_name(self):
+		# A translation of the language stays.
+		translated, untranslated = PREFIX + "Household", PREFIX + "Money"
+		bootinfo = frappe._dict(__messages={translated: "Hogar"})
+
+		extend_bootinfo(bootinfo)
+
+		self.assertEqual(bootinfo["__messages"][untranslated], "Money")
+		self.assertEqual(bootinfo["__messages"][translated], "Hogar")

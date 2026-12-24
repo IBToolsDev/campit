@@ -25,6 +25,15 @@ class TestGetYourCampReady(IntegrationTestCase):
 			with self.subTest(profile=profile), self.set_user(make_user(profile)):
 				self.assertEqual(get_permitted_onboardings().get("Cmp Camp"), seen)
 
+	def test_a_system_manager_who_is_no_camp_manager_does_not_see_the_card(self):
+		user = make_user("Camp Family")
+		frappe.get_doc("User", user).add_roles("System Manager")
+		onboarding = frappe.get_doc("Module Onboarding", ONBOARDING)
+
+		with self.set_user(user):
+			# What Frappe asks before it puts the card on a workspace.
+			self.assertFalse(set(onboarding.get_allowed_roles()) & set(frappe.get_roles()))
+
 	def test_a_camp_manager_may_open_each_step(self):
 		with self.set_user(self.manager):
 			for step in self.steps:

@@ -22,8 +22,6 @@ import re
 APP_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCES = os.path.join(APP_ROOT, "manual")
 PUBLIC = os.path.join(APP_ROOT, "campit", "public")
-# The Frappe Wiki space that syncs manual/: manual/<folder>/<page>.md is at <ONLINE_MANUAL>/<folder>/<page>.
-ONLINE_MANUAL = "https://docs.ibtools.org/campit"
 
 FRONT_MATTER = re.compile(r"\A---\n(.*?)\n---\n", re.S)
 HEADING = re.compile(r"^(#{1,3}) (.+)$")

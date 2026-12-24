@@ -152,7 +152,7 @@
   },
   {
    "default": "18",
-   "description": "A person who is in no household is an adult from this age.",
+   "description": "A person who is in no household is an adult from this age. From this age, a guardian can no longer change them.",
    "fieldname": "adult_age",
    "fieldtype": "Int",
    "label": "Adult Age",

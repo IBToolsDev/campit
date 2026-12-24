@@ -20,7 +20,7 @@ frappe.pages["camp-setup"].on_page_load = function (wrapper) {
 				<p class="text-p-sm text-ink-gray-6">${__(
 					"Work from the top down. CampIT changes none of these settings for you."
 				)}
-				<a href="/desk/camp-manual">${__("Read more in the manual")}</a></p>
+				<a href="/desk/camp-manual">${__("See Security and AI apps in the manual")}</a></p>
 				<ul></ul>
 			</section>
 			<section class="camp-setup-sample"></section>
@@ -40,18 +40,17 @@ async function show_questions($section) {
 	const setup = await frappe.xcall("campit.setup.wizard.get_setup", {}, "GET");
 	const heading = setup.is_set_up ? __("Your camp is set up") : __("Your Camp");
 	$section.html(`<h2 class="text-xl-semibold text-ink-gray-9">${heading}</h2>`);
-	if (setup.is_set_up) {
-		$section.append(
-			`<p class="text-p-sm"><a href="/desk/cmp-settings">${__("Open Camp Settings")}</a></p>`
-		);
-		return;
+	if (!setup.is_camp_manager) {
+		offer_camp_manager($section);
 	}
-	if (!setup.can_change) {
-		$section.append(
-			`<p class="text-p-sm text-ink-gray-6">${__(
-				"Someone with the role Camp Manager answers these questions."
-			)}</p>`
-		);
+	if (setup.is_set_up) {
+		if (setup.is_camp_manager) {
+			$section.append(
+				`<p class="text-p-sm"><a href="/desk/cmp-settings">${__(
+					"Open Camp Settings"
+				)}</a></p>`
+			);
+		}
 		return;
 	}
 
@@ -68,6 +67,24 @@ async function show_questions($section) {
 			variant: "solid",
 			size: "md",
 			onclick: () => save(form),
+		})
+		.appendTo($section);
+}
+
+// For a System Manager: Camp Settings, households and the checklist are for the camp office.
+function offer_camp_manager($section) {
+	$section.append(
+		`<p class="text-p-sm text-ink-gray-6">${__(
+			"To open Camp Settings and add households, you need the role Camp Manager."
+		)}</p>`
+	);
+	frappe.ui
+		.button({
+			label: __("Work as Camp Manager"),
+			onclick: async () => {
+				await frappe.xcall("campit.setup.wizard.become_camp_manager");
+				window.location.reload();
+			},
 		})
 		.appendTo($section);
 }
@@ -127,7 +144,7 @@ async function show_sample_data($section, asked) {
 	const data = await frappe.xcall("campit.setup.sample_data.get_sample_data", {}, "GET");
 	const text = data.is_added
 		? __(
-				"The sample camp is here. To try a role, open the User of a sample login and choose Impersonate."
+				"The sample camp is here. To try a role, set a password on the User of a sample login and sign in with it in a private window."
 		  )
 		: __("A made-up camp with families, staff and five sample logins, to try CampIT with.");
 	$section.html(`
@@ -174,7 +191,8 @@ async function show_sample_data($section, asked) {
 
 function confirm_delete($section, data) {
 	const rows = data.own_counts
-		.map(({ label, count }) => `<li>${frappe.utils.escape_html(label)}: ${count}</li>`)
+		// The server gives the internal name where the language has none for it.
+		.map(({ label, count }) => `<li>${frappe.utils.escape_html(__(label))}: ${count}</li>`)
 		.join("");
 	const heading = data.is_added
 		? __("Added after the sample data, and deleted too:")

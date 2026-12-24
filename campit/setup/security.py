@@ -12,6 +12,7 @@ from frappe import _
 from frappe.utils import cint
 
 from campit.roles import APP_ROLES, DESK_ROLES
+from campit.setup.demo import is_held_back
 
 OK, NOTE, WARNING, DANGER = "ok", "note", "warning", "danger"
 SETTING = "/desk/system-settings?scroll_to="
@@ -42,6 +43,9 @@ def send_test_email() -> str:
 	"""Send the user an email now, so that a problem with the email account shows here. Returns the address."""
 	frappe.only_for(("Camp Manager", "System Manager"))
 	address = frappe.db.get_value("User", frappe.session.user, "email")
+	# Frappe would mark it Sent, though nothing goes out.
+	if is_held_back(address):
+		frappe.throw(_("This site sends no email to a demo or sample login."))
 	queued = frappe.sendmail(
 		recipients=[address], subject=_("Test email from CampIT"), message=_("Your camp can send email.")
 	)

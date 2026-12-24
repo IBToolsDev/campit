@@ -35,7 +35,15 @@ class TestSetup(IntegrationTestCase):
 	def setUp(self):
 		super().setUp()
 		settings = self.get_settings()
-		settings.update({"camp_name": None, "payment_mode": "Free", "payment_gateway": None, "is_set_up": 0})
+		settings.update(
+			{
+				"camp_name": None,
+				"phone": None,
+				"payment_mode": "Free",
+				"payment_gateway": None,
+				"is_set_up": 0,
+			}
+		)
 		settings.save()
 
 	def get_settings(self):
@@ -93,6 +101,7 @@ class TestSetup(IntegrationTestCase):
 			{"camp_name": "  "},
 			{"camp_type": None},
 			{"camp_type": "Space Camp"},
+			{"phone": "call us"},
 			{"payment_mode": "Sometimes"},
 			{"payment_mode": "Online", "payment_gateway": "No Such Gateway"},
 		):
@@ -122,7 +131,7 @@ class TestSetup(IntegrationTestCase):
 	def test_a_camp_manager_answers_the_questions_once(self):
 		with self.set_user(self.manager):
 			setup = wizard.get_setup()
-			self.assertEqual((setup["is_set_up"], setup["can_change"]), (False, True))
+			self.assertEqual((setup["is_set_up"], setup["is_camp_manager"]), (False, True))
 			self.assertIn(self.gateway, setup["payment_gateways"])
 
 			# A page sends an object as text.
@@ -137,10 +146,30 @@ class TestSetup(IntegrationTestCase):
 			self.assertRaises(frappe.PermissionError, wizard.save_setup, answers)
 			enqueue.assert_not_called()
 
-	def test_a_system_manager_who_is_no_camp_manager_only_reads(self):
+	def test_a_system_manager_who_is_no_camp_manager_finishes_the_setup(self):
+		roles = set(frappe.get_roles(self.system_manager))
 		with self.set_user(self.system_manager):
-			self.assertFalse(wizard.get_setup()["can_change"])
-			self.assertRaises(frappe.PermissionError, wizard.save_setup, ANSWERS)
+			frappe.clear_messages()
+			self.assertFalse(wizard.get_setup()["is_camp_manager"])
+			# A message would open as an error dialog over the page.
+			self.assertFalse(frappe.get_message_log())
+
+			wizard.save_setup(ANSWERS)
+			wizard.become_camp_manager()
+			self.assertTrue(wizard.get_setup()["is_camp_manager"])
+		self.assertEqual(set(frappe.get_roles(self.system_manager)), roles | {"Camp Manager"})
+
+	def test_only_a_system_manager_takes_the_role_of_camp_manager(self):
+		for user in (self.manager, self.staff):
+			with self.subTest(user=user), self.set_user(user):
+				self.assertRaises(frappe.PermissionError, wizard.become_camp_manager)
+
+	def test_the_phone_number_of_the_camp_is_optional(self):
+		wizard.apply_setup({**ANSWERS, "phone": " +1 555 010 0199 "})
+		self.assertEqual(self.get_settings().phone, "+1 555 010 0199")
+
+		wizard.apply_setup(ANSWERS)
+		self.assertFalse(self.get_settings().phone)
 
 	def test_camp_staff_have_no_camp_setup(self):
 		with self.set_user(self.staff):

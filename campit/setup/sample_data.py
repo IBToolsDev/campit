@@ -221,7 +221,6 @@ def add_households() -> None:
 			"members": rows,
 			"address_line1": street,
 			"city": "Pine Hollow",
-			"state": "OH",
 			"pincode": f"4400{number}",
 		}
 		frappe.get_doc(household).insert(ignore_permissions=True)
@@ -262,6 +261,7 @@ def delete_all_data() -> None:
 	title = _("Deleting all data")
 	show_progress(10, title)
 	delete_communications()
+	delete_imports()
 	delete_documents("ToDo", {"reference_type": ("in", RECORD_TYPES)})
 	delete_documents("File", {"attached_to_doctype": ("in", RECORD_TYPES)})
 	for number, doctype in enumerate(RECORD_TYPES):
@@ -304,6 +304,13 @@ def delete_communications() -> None:
 			delete_documents("Communication", {"name": name})
 		elif is_ours:
 			message.db_set({"reference_doctype": None, "reference_name": None}, update_modified=False)
+
+
+def delete_imports() -> None:
+	"""Delete the imports of camp records with their logs and spreadsheets, which hold names and birth dates."""
+	imports = frappe.get_all("Data Import", filters={"reference_doctype": ("in", RECORD_TYPES)}, pluck="name")
+	delete_documents("File", {"attached_to_doctype": "Data Import", "attached_to_name": ("in", imports)})
+	delete_documents("Data Import", {"name": ("in", imports)})
 
 
 def delete_logins() -> None:

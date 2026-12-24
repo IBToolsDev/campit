@@ -108,6 +108,16 @@ class TestSecurityCard(IntegrationTestCase):
 		self.assertIn(f'href="/desk/{slug(manual.name)}"', script.read_text())
 		self.assertIn("Security and AI apps", manual.content)
 
+	def test_no_test_email_is_claimed_for_a_demo_site(self):
+		with (
+			patch.dict(frappe.conf, {"campit_demo": 1}),
+			patch.object(frappe, "sendmail") as sendmail,
+			self.set_user(self.manager),
+		):
+			frappe.db.set_global("campit_demo", 1)
+			self.assertRaises(frappe.ValidationError, send_test_email)
+			sendmail.assert_not_called()
+
 	def test_camp_staff_get_nothing(self):
 		with self.set_user(self.staff):
 			self.assertRaises(frappe.PermissionError, get_security)
