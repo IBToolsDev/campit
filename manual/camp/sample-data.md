@@ -24,6 +24,8 @@ With two-factor sign-in on, the office logins also need a code, which goes to an
 
 As the parent, open `/camp` and [sign up a child](family-registration.md) for Day Camp 1. No other family has done so yet.
 
+The sample camp has prices and checks too. You see them when you set **Payments** in Camp Settings to **Pay at Camp**: the Miller family still has something to pay, and the Kim family paid too much. You can go back to **Free** at any time while only the sample families have open accounts.
+
 ## Delete all data
 
 :::caution
