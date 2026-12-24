@@ -15,9 +15,11 @@ from campit.cmp_camp.readiness import get_family_items
 from campit.cmp_camp.required_forms import DONE, list_once
 from campit.home import get_own_registrations
 from campit.photos import get_photo_address
+from campit.sealed import sealed_request
 
 
 @frappe.whitelist(methods=["GET"])
+@sealed_request
 def get_forms() -> dict:
 	"""{people: [{person, first_name, photo, items, ready, signs_alone}]}, the next camp week first.
 

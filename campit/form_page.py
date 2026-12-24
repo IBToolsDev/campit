@@ -33,9 +33,11 @@ from campit.cmp_camp.required_forms import (
 from campit.home import get_own_registrations
 from campit.orders import MOST_LINES, ORDER_KEY, retry_when_busy
 from campit.photos import get_photo_address
+from campit.sealed import sealed_request
 
 
 @frappe.whitelist(methods=["GET"])
+@sealed_request
 def get_form(form: str, registration: str) -> dict:
 	"""*form* as someone needs it for *registration*, and everyone else for whom the user can send it.
 
@@ -110,6 +112,7 @@ def can_read_answers(form: Document, response: Document, registration: frappe._d
 
 @frappe.whitelist(methods=["POST"])
 @retry_when_busy
+@sealed_request
 def submit_form(
 	form: str,
 	registrations: list[str],

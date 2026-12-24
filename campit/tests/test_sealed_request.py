@@ -10,8 +10,10 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils.error import log_error_snapshot
 
 from campit.sealed import SealedError, sealed_request
+from campit.tests.shipped import get_app_source, get_decorator
 
 FACT = "peanuts and bee stings"
+FORM_MODULES = ("campit.form_page", "campit.forms_page", "campit.cmp_camp.required_forms")
 
 
 @sealed_request
@@ -49,11 +51,27 @@ class TestSealedRequest(IntegrationTestCase):
 			# A job, or a report that Frappe runs, names no doctype.
 			(f'File "campit/cmp_health/review.py", line 10, in send_question\nquestion = "{FACT}"', "x"),
 			(f'File "campit/health_form.py", line 10, in change\nvalues = "{FACT}"', "x"),
+			# The answers to a form, when the office saves them and when Campit reads them.
+			(
+				f'File "document.py", line 10, in save\n{{"doctype": "Cmp Form Response", "answer": "{FACT}"}}',
+				"x",
+			),
+			(f'File "campit/form_page.py", line 10, in send_form\nanswers = "{FACT}"', "x"),
+			(f'File "campit/cmp_camp/readiness.py", line 10, in make_item\nnote = "{FACT}"', "x"),
 		):
 			with self.subTest(title):
 				log = frappe.log_error(title=title, message=error).reload()
 				self.assertNotIn(FACT, frappe.as_json(log.as_dict()))
 				self.assertIn("line", log.error)
+
+	def test_every_method_about_forms_is_sealed(self):
+		methods = {
+			name: get_decorator(function, "sealed_request")
+			for module, name, function in get_app_source().get_whitelisted()
+			if module in FORM_MODULES or name in ("campit.home.get_home", "campit.home.get_pass")
+		}
+		self.assertGreater(len(methods), 7)
+		self.assertEqual([name for name, decorator in methods.items() if not decorator], [])
 
 	def test_every_other_error_stays_as_it_is(self):
 		log = frappe.log_error(title="No printer", message="Traceback of the printer").reload()

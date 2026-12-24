@@ -86,8 +86,8 @@ skips permissions, so a method names the fields that it returns. Delete sealed r
 `delete_permanently=True`, or Frappe keeps a full copy in Deleted Document.
 
 Frappe copies the whole request into its Error Log when a server error happens. So a method that takes or
-returns such data has `@sealed.sealed_request`, under `@orders.retry_when_busy`, and never calls
-`frappe.log_error`.
+returns such data, or the answers to a form, has `@sealed.sealed_request`, under `@orders.retry_when_busy`, and
+never calls `frappe.log_error`.
 The office saves these records with Frappe's own methods: for them `sealed.empty_error_log` empties the row.
 
 A sealed doctype has `exclude_from_linked_with = True` in its controller, or Frappe tells everyone who can open

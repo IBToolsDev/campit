@@ -34,6 +34,7 @@ from campit.cmp_camp.doctype.cmp_question_set.cmp_question_set import (
 )
 from campit.cmp_camp.questions import is_own_private_file
 from campit.cmp_camp.seats import CONFIRMED, is_staff_selection
+from campit.sealed import sealed_request
 
 # The states of a form. The third is also the status of a response that the office sends back.
 MISSING, EXPIRED, NEEDS_CORRECTION, DONE = N_("Missing"), N_("Expired"), N_("Needs Correction"), N_("Done")
@@ -200,6 +201,7 @@ def add_response(form: frappe._dict | Document, registration: frappe._dict | Doc
 
 
 @frappe.whitelist(methods=["POST"])
+@sealed_request
 def receive_on_paper(form: str, registration: str, received_on: str, scan: str | None = None) -> str:
 	"""Note that the office has *form* on paper. Returns the response, which has no answers and no signature.
 
@@ -226,6 +228,7 @@ def receive_on_paper(form: str, registration: str, received_on: str, scan: str |
 
 
 @frappe.whitelist(methods=["POST"])
+@sealed_request
 def mark_for_correction(response: str, note: str) -> None:
 	"""Ask the family for a new *response*. They read *note* in the camp app."""
 	frappe.only_for("Camp Manager")
@@ -239,6 +242,7 @@ def mark_for_correction(response: str, note: str) -> None:
 
 
 @frappe.whitelist(methods=["POST"])
+@sealed_request
 def delete_response(response: str) -> None:
 	"""Delete *response* with its files for good, such as an old waiver that the camp need not show any more.
 

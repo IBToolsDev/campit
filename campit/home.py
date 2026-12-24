@@ -23,6 +23,7 @@ from campit.cmp_camp.seats import CANCELLED, CONFIRMED, lock_orders
 from campit.orders import retry_when_busy
 from campit.photos import get_photo_address
 from campit.register import get_open_sessions
+from campit.sealed import sealed_request
 
 CANCEL_REASONS = (
 	N_("Our plans changed"),
@@ -34,6 +35,7 @@ CANCEL_REASONS = (
 
 
 @frappe.whitelist(methods=["GET"])
+@sealed_request
 def get_home() -> dict:
 	"""The cards of the camp weeks that are not over, the next one first and the cancelled ones last."""
 	rows = get_own_registrations({"event.end_date": (">=", nowdate())})
@@ -52,6 +54,7 @@ def get_home() -> dict:
 
 
 @frappe.whitelist(methods=["GET"])
+@sealed_request
 def get_pass(registration: str) -> dict:
 	"""One card with all that a family needs on the first day. The code on the pass names nobody."""
 	row = get_own_registration(registration)
