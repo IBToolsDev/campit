@@ -19,6 +19,7 @@ from campit.cmp_camp.consent import (
 	allowed_people,
 	get_globally_unsubscribed,
 	is_globally_unsubscribed,
+	people_to_invite,
 )
 from campit.cmp_camp.derived import ADULT, CHILD, get_age, get_life_stage
 from campit.cmp_camp.doctype.cmp_communication_consent.cmp_communication_consent import EMAIL
@@ -240,15 +241,17 @@ def get_reach(
 	purpose: str,
 	roles: list[str] | None = None,
 	copies: Iterable[Copy] = (),
+	is_invitation: bool = False,
 ) -> Reach:
 	"""Whom a message about *subjects* reaches on *channel*, which is EMAIL or SMS, after *copies* of it went out.
 
-	Each address gets one copy, and only people who allow *purpose* there.
+	Each address gets one copy, and only people who allow *purpose* there. An invitation to the next season asks
+	`consent.people_to_invite` instead.
 	"""
 	readers = get_readers(subjects, roles)
 	people = get_details(person for found in readers.values() for person in found)
 	field = "primary_email" if channel == EMAIL else "primary_phone"
-	allowed = allowed_people(people, channel, purpose)
+	allowed = people_to_invite(people, channel) if is_invitation else allowed_people(people, channel, purpose)
 	blocked = get_globally_unsubscribed(row[field] for row in people.values()) if channel == EMAIL else ()
 	reached = {person for found in leave_out_shared(readers, people, field).values() for person in found}
 	got_it = {copy.person for copy in copies if not copy.is_failed}

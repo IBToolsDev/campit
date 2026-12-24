@@ -17,7 +17,7 @@ from frappe import _
 from frappe.rate_limiter import rate_limit
 from frappe.utils.verified_command import get_signed_params
 
-from campit.cmp_camp.consent import allowed_people, record
+from campit.cmp_camp.consent import leave_out_refusals, record
 from campit.cmp_camp.doctype.cmp_communication_consent.cmp_communication_consent import (
 	EMAIL,
 	UNSUBSCRIBE_LINK,
@@ -53,7 +53,8 @@ def read_link(query: str) -> Link | None:
 
 
 def get_allowed(link: Link) -> set[str]:
-	return allowed_people(link.people, EMAIL, link.purpose)
+	"""Whose no is still to be written down. An invitation to the next season also goes to people who never said yes."""
+	return leave_out_refusals(link.people, EMAIL, link.purpose)
 
 
 # nosemgrep: guest-whitelisted-method (the link of an email, which is signed)

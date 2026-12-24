@@ -1,0 +1,44 @@
+---
+title: Invite families again
+emoji: 👋
+sidebar_position: 10
+---
+The families who were at camp last season are the first to hear that registration is open again. Campit knows who they are, and leaves out everyone who is registered already.
+
+## Send the invitation
+
+1. Publish a camp week of the new season, and open its registration.
+2. In the sidebar, open **Messages** and choose **Add Message**.
+3. In **Send To**, choose **Returning Families**. The **Purpose** is then Camp Promotions.
+4. Write the **Subject** and the **Message**, with a link to your camp weeks, and save.
+5. Look at **Who Gets It**, and choose **Send**.
+
+The message says for which season it is. When no family can register for that season yet, Campit tells you, and asks once more before it sends.
+
+Send it again after some weeks: open the same message and choose **Send to the Others**. That is for families who got no copy. To write to everyone who has not registered yet, make a new message with **Returning Families**. The list is new each time.
+
+## Who gets it
+
+The families of campers who had a confirmed place last season and are not back.
+
+<picture>
+  <source srcset="../../campit/public/manual/camp/returning-families-dark.webp" media="(prefers-color-scheme: dark)">
+  <img src="../../campit/public/manual/camp/returning-families-light.webp" alt="Who Gets It on a message to Returning Families, with the season, the names of three parents, one who said no, and one camper whom no camp week fits">
+</picture>
+
+| A camper who | Is invited |
+| --- | --- |
+| Registered again, also when they wait for a place or for the office | No |
+| Registered again and cancelled | Yes |
+| Cancelled last season | No |
+| Was at a camp week, and has a place at a retreat now | Yes. A camp week, a retreat and a family camp are three different things |
+| Serves on the staff now | No |
+| Is too old for every camp week that you published | No. **Who Gets It** counts them under **No camp week fits** |
+
+When your camp skipped a year, Campit goes back to the season before that. Someone who is 18 or older gets the invitation at their own address. A child who moved to another household is invited there. Two children of one family make one email. Nobody gets it whom a [pickup restriction](pickup.md) keeps from the child.
+
+## Who said no
+
+By email, the invitation goes to all of these families, unless they said no to Camp Promotions. It is the only message with this purpose that needs no yes, because they know the camp. It ends with a link that stops such emails, and the camp app has the button **Don't Invite Me** on the [Family screen](family-screen.md#messages-from-the-camp). Campit keeps the no for the next seasons too.
+
+A text goes only to those who said yes. See [Consent to messages](message-consent.md).

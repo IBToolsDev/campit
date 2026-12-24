@@ -45,7 +45,9 @@ LINK_MARK = "<!--unsubscribe_url-->"
 PICTURE = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII="
 
 
-class MessageTestCase(SendingTestCase):
+class DeliveryTestCase(SendingTestCase):
+	"""Messages that go out in the test: their queue is a mock."""
+
 	def setUp(self):
 		super().setUp()
 		self.queue = self.enterContext(patch.object(delivery, "queue"))
@@ -55,16 +57,6 @@ class MessageTestCase(SendingTestCase):
 		commit()
 		self.enterContext(patch.object(frappe.db, "commit", commit))
 		self.enterContext(patch.object(frappe.db, "rollback", lambda: rollback(save_point="stored")))
-		self.week = self.make_week()
-		make_registration(self.week, self.anna, household=self.household.name)
-
-	def add_family(self, first_name: str = "Joan", **values) -> object:
-		"""One more family with a child in the camp week. Returns the mother."""
-		mother = make_person(first_name, 38, **{"primary_email": make_address(), **values})
-		child = make_person("Noah", 9)
-		household = self.make_family(mother, child)
-		make_registration(self.week, child, household=household.name)
-		return mother
 
 	def make_message(self, **values):
 		message = {
@@ -88,6 +80,23 @@ class MessageTestCase(SendingTestCase):
 
 	def get_waiting(self, message) -> list[str]:
 		return [recipient.person for recipient in message.get_reach().waiting]
+
+
+class MessageTestCase(DeliveryTestCase):
+	"""A camp week with Anna in it."""
+
+	def setUp(self):
+		super().setUp()
+		self.week = self.make_week()
+		make_registration(self.week, self.anna, household=self.household.name)
+
+	def add_family(self, first_name: str = "Joan", **values) -> object:
+		"""One more family with a child in the camp week. Returns the mother."""
+		mother = make_person(first_name, 38, **{"primary_email": make_address(), **values})
+		child = make_person("Noah", 9)
+		household = self.make_family(mother, child)
+		make_registration(self.week, child, household=household.name)
+		return mother
 
 
 class TestAudience(MessageTestCase):

@@ -1,0 +1,185 @@
+# This source code is freely given for the sake of the gospel (Matthew 10:8)
+# and is licensed under MIT No Attribution (MIT-0).
+
+"""The seasons of the camp: which one comes, which one was last, who was at camp, and who is back.
+
+`derived.get_season` alone says what a season is. A season is known here by its first day, and a camp week belongs
+to the season of its own first day, published or not.
+
+Only `get_seasons` checks its reader. A function that takes a season also takes None, which another one here can return,
+and then finds nothing: to `derived.get_season`, no day means today.
+"""
+
+from collections import Counter
+from collections.abc import Iterable
+from datetime import date, timedelta
+
+import frappe
+from frappe import _
+from frappe.utils import format_date, getdate
+
+from campit.cmp_camp.derived import get_season
+from campit.cmp_camp.seats import CANCELLED, CONFIRMED
+
+CAMP, RETREAT, FAMILY_CAMP = "Camp", "Retreat", "Family Camp"
+# Someone is back only for a camp of the same kind, or a place at the retreat in October would hide a child from the
+# invitation to the summer camp.
+KINDS = {
+	"Resident Week": CAMP,
+	"Day Camp Week": CAMP,
+	"Day": CAMP,
+	"Weekend": RETREAT,
+	"Retreat": RETREAT,
+	"Family Camp": FAMILY_CAMP,
+}
+
+
+def get_kind(session_type: str) -> str:
+	"""The kind of camp of *session_type*. A type that the camp added itself is a camp."""
+	return KINDS.get(session_type, CAMP)
+
+
+def get_coming_season() -> date:
+	"""The season of the next camp week that has not begun. Without one, it is the season after the last week of the kind
+	Camp, or the one of today when that is later. A camp week has begun on its first day.
+
+	A retreat in October does not end its season: the summer camp of that season is still to be made. Only where there
+	has never been a week of the kind Camp does the last one of any kind count.
+	"""
+	today = getdate()
+	if upcoming := get_nearest_start((">", today), "start_date asc"):
+		return get_season(upcoming)[0]
+
+	current = get_season(today)[0]
+	others = [session_type for session_type, kind in KINDS.items() if kind != CAMP]
+	latest = get_nearest_start(
+		("<=", today), "start_date desc", session_type=("not in", others)
+	) or get_nearest_start(("<=", today), "start_date desc")
+	return max(get_season(latest)[1] + timedelta(days=1), current) if latest else current
+
+
+def get_last_season(coming: date | None = None) -> date | None:
+	"""The newest season before *coming*, or else before the coming one, in which a camper had a Confirmed place."""
+	first_day = get_season(coming)[0] if coming else get_coming_season()
+	rows = frappe.get_all(
+		"Cmp Registration",
+		filters={"status": CONFIRMED, "is_staff": 0, "event.start_date": ("<", first_day)},
+		fields=["event.start_date as start_date"],
+		order_by="event.start_date desc",
+		limit=1,
+	)
+	return get_season(rows[0].start_date)[0] if rows else None
+
+
+def get_next_season(season: date | None) -> date | None:
+	"""The first season after *season* that has a camp week."""
+	if not season:
+		return None
+	start = get_nearest_start((">", get_season(season)[1]), "start_date asc")
+	return get_season(start)[0] if start else None
+
+
+def get_closing_season() -> date | None:
+	"""The newest season with a camp week that is over."""
+	today = getdate()
+	start = get_nearest_start(("<", today), "start_date desc", end_date=("<", today))
+	return get_season(start)[0] if start else None
+
+
+def get_chosen_season(filters: dict | None) -> date | None:
+	"""The season in the filters of a report, or else the newest one with a camp week that is over."""
+	season = (filters or {}).get("season")
+	return get_season(getdate(season))[0] if season else get_closing_season()
+
+
+def get_nearest_start(days: tuple, order_by: str, **filters: tuple) -> date | None:
+	"""The day on which a camp week begins, of those that the filter *days* finds the first one in this order."""
+	filters["start_date"] = days
+	return frappe.db.get_value("Cmp Session", filters, "start_date", order_by=order_by)
+
+
+def get_name(season: date | None) -> str | None:
+	"""The years in which the camp weeks of *season* begin: "2027" or "2026/2027". None without a camp week."""
+	if not season:
+		return None
+	filters = {"start_date": ("between", get_season(season))}
+	return name_years(frappe.get_all("Cmp Session", filters=filters, pluck="start_date"))
+
+
+def name_years(days: list[date]) -> str | None:
+	return "/".join(str(year) for year in sorted({day.year for day in days})) or None
+
+
+@frappe.whitelist(methods=["GET"])
+def get_seasons() -> list[dict]:
+	"""{season, name, has_past_week, has_week_to_come} of each season with a camp week, the newest first. A camp week is
+	past when its last day is, and to come until its first day.
+
+	A retreat in October 2026 is in another season than the summer of 2026, and both have the name 2026 until the camp
+	has a camp week in 2027. Such a pair gets its first month too.
+	"""
+	frappe.only_for("Camp Manager")
+	seasons = {}
+	fields = ["start_date", "end_date"]
+	for week in frappe.get_list("Cmp Session", fields=fields, order_by="start_date desc", limit=0):
+		seasons.setdefault(get_season(week.start_date)[0], []).append(week)
+	names = {season: name_years([week.start_date for week in weeks]) for season, weeks in seasons.items()}
+	count = Counter(names.values())
+	today = getdate()
+	rows = []
+	for season, weeks in seasons.items():
+		name = names[season]
+		if count[name] > 1:
+			name = _("{0} ({1})").format(name, format_date(weeks[-1].start_date, "MMMM"))
+		rows.append(
+			{
+				"season": season,
+				"name": name,
+				"has_past_week": any(week.end_date < today for week in weeks),
+				"has_week_to_come": weeks[0].start_date > today,
+			}
+		)
+	return rows
+
+
+def get_campers(season: date | None) -> list[frappe._dict]:
+	"""Each Confirmed place of a camper in *season*, the first camp week first. Someone in two camp weeks has two."""
+	if not season:
+		return []
+	return frappe.get_all(
+		"Cmp Registration",
+		filters={"status": CONFIRMED, "is_staff": 0, "event.start_date": ("between", get_season(season))},
+		# `recipients.get_subject` needs is_staff.
+		fields=[
+			"name as registration",
+			"attendee",
+			"household",
+			"is_staff",
+			"event",
+			"event.session_type as session_type",
+		],
+		order_by="event.start_date, attendee_name, name",
+	)
+
+
+def get_back(people: Iterable[str], season: date | None, confirmed_only: bool = False) -> dict[str, set[str]]:
+	"""{person: the kinds of camps for which they are back in *season*} for each of *people*, an empty set for none.
+
+	A camper is back when `get_kind(session_type) in back[attendee]`. Each registration counts that is not Cancelled, or
+	with *confirmed_only* each Confirmed one. A place on the staff counts for every kind.
+	"""
+	back = {person: set() for person in people}
+	if not (back and season):
+		return back
+	rows = frappe.get_all(
+		"Cmp Registration",
+		filters={
+			"attendee": ("in", list(back)),
+			"status": CONFIRMED if confirmed_only else ("!=", CANCELLED),
+			"event.start_date": ("between", get_season(season)),
+		},
+		fields=["attendee", "is_staff", "event.session_type as session_type"],
+	)
+	for row in rows:
+		back[row.attendee].update(KINDS.values() if row.is_staff else [get_kind(row.session_type)])
+	return back

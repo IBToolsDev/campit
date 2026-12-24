@@ -13,7 +13,7 @@ Each message has a purpose.
 | --- | --- | --- |
 | **Camp Updates**: news about their camp weeks | Everyone who did not say no | Only those who said yes |
 | **Camp Safety**: urgent messages | Everyone. Nobody can turn off these emails | Only those who said yes |
-| **Camp Promotions**: new camp weeks and offers | Only those who said yes | Only those who said yes |
+| **Camp Promotions**: new camp weeks and offers | Only those who said yes. The email to [Returning Families](returning-families.md) goes to everyone who did not say no | Only those who said yes |
 
 A purpose that you add yourself in **Communication Purposes** works like Camp Promotions: it needs a yes.
 

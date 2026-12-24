@@ -1,6 +1,6 @@
 {
  "charts": [],
- "content": "[{\"id\": \"camp_health-intro\", \"type\": \"paragraph\", \"data\": {\"text\": \"Read each health form before the camp week, and write down what staff must know.\", \"col\": 12}}, {\"id\": \"camp_health-in-health-center\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"In the Health Center Now\", \"col\": 4}}, {\"id\": \"camp_health-missed\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Missed Doses Since Yesterday\", \"col\": 4}}, {\"id\": \"camp_health-open-visits\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Open Visits\", \"col\": 4}}, {\"id\": \"camp_health-card-0\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Health Forms to Review\", \"col\": 6}}, {\"id\": \"camp_health-card-1\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Medications Pending\", \"col\": 6}}, {\"id\": \"camp_health-profile\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Health Forms\", \"col\": 4}}, {\"id\": \"camp_health-report\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Not Reviewed\", \"col\": 4}}, {\"id\": \"camp_health-allergies\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Allergies by Cabin\", \"col\": 4}}, {\"id\": \"camp_health-medication\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Medications\", \"col\": 4}}, {\"id\": \"camp_health-order\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Standing Orders\", \"col\": 4}}, {\"id\": \"camp_health-incidents\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Incidents\", \"col\": 4}}, {\"id\": \"camp_health-passes\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Medications by Pass Time\", \"col\": 4}}, {\"id\": \"camp_health-missed-doses\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Missed Doses\", \"col\": 4}}, {\"id\": \"camp_health-log\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Health Log\", \"col\": 4}}]",
+ "content": "[{\"id\": \"camp_health-intro\", \"type\": \"paragraph\", \"data\": {\"text\": \"Read each health form before the camp week, and write down what staff must know.\", \"col\": 12}}, {\"id\": \"camp_health-in-health-center\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"In the Health Center Now\", \"col\": 4}}, {\"id\": \"camp_health-missed\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Missed Doses Since Yesterday\", \"col\": 4}}, {\"id\": \"camp_health-open-visits\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Open Visits\", \"col\": 4}}, {\"id\": \"camp_health-card-0\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Health Forms to Review\", \"col\": 4}}, {\"id\": \"camp_health-card-1\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Medications Pending\", \"col\": 4}}, {\"id\": \"camp_health-with-nurse\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Medicines With the Nurse\", \"col\": 4}}, {\"id\": \"camp_health-profile\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Health Forms\", \"col\": 4}}, {\"id\": \"camp_health-report\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Not Reviewed\", \"col\": 4}}, {\"id\": \"camp_health-allergies\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Allergies by Cabin\", \"col\": 4}}, {\"id\": \"camp_health-medication\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Medications\", \"col\": 4}}, {\"id\": \"camp_health-order\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Standing Orders\", \"col\": 4}}, {\"id\": \"camp_health-incidents\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Incidents\", \"col\": 4}}, {\"id\": \"camp_health-passes\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Medications by Pass Time\", \"col\": 4}}, {\"id\": \"camp_health-missed-doses\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Missed Doses\", \"col\": 4}}, {\"id\": \"camp_health-log\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Health Log\", \"col\": 4}}]",
  "creation": "2026-12-23 14:01:37.988997",
  "custom_blocks": [],
  "docstatus": 0,
@@ -13,7 +13,7 @@
  "is_hidden": 0,
  "label": "Camp Health",
  "links": [],
- "modified": "2026-12-24 11:22:43.331187",
+ "modified": "2026-12-24 12:29:02.657737",
  "modified_by": "Administrator",
  "module": "Cmp Health",
  "name": "Camp Health",
@@ -37,6 +37,10 @@
   {
    "label": "Medications Pending",
    "number_card_name": "Camp Medications Pending"
+  },
+  {
+   "label": "Medicines With the Nurse",
+   "number_card_name": "Camp Medicines With the Nurse"
   }
  ],
  "owner": "Administrator",

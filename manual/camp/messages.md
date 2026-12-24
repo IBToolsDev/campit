@@ -27,7 +27,8 @@ To send it at another time, fill in **Send At** before you choose Send. Until th
 | On Site | Everyone who is at camp now, of every camp week. A child's guardians in each of their homes get it. The adult staff don't, because they are there. When something urgent happens, use [Urgent Message](today-and-urgent-messages.md#send-an-urgent-message) in the camp app: it goes by email and by text at once |
 | Group Reservation | The confirmed campers of that group, and its leader |
 | One Household | The guardians of that household |
-| Everyone This Season | Everyone with a confirmed place in a camp week of this season, the staff too |
+| Everyone This Season | Everyone with a confirmed place in a camp week of this season, the staff too. The message keeps the season in which you wrote it, and says which one that is |
+| Returning Families | The families who were at camp last season and are not registered again. See [Invite families again](returning-families.md) |
 | Missing Forms | Those in one camp week who still have a form to fill in, the staff too. Leave **Session** empty for everyone whose first form is due in the next four weeks, except those who got an email about that camp week today |
 
 Campit writes to the last ones by itself every Monday. See [The weekly reminder](missing-forms.md#the-weekly-reminder).
@@ -42,14 +43,15 @@ The season starts in the month that **Camp Settings** gives in **Season Starts I
 
 - **No guardian in the household**: open the household and tick **Guardian** for an adult, or add one.
 - **No email address** or **No phone number**: type one into the person.
-- **Did not agree**: they turned off this purpose, or it needs a yes that they never gave. See [Consent to messages](message-consent.md).
+- **Did not agree** or **Said no**: they turned off this purpose, or it needs a yes that they never gave. See [Consent to messages](message-consent.md).
+- **No camp week fits**: for Returning Families, a camper who is too old now.
 - **Email blocked by a site-wide unsubscribe**: they once turned off every email from this site.
 - **Same email address as someone who gets it**: two people share an address, and it gets one copy.
 - **The email did not go out**: the mail server refused it. Check the address.
 
 ## Choose the right purpose
 
-The **Purpose** decides who may get the message. Camp Updates is news about their camp weeks. Camp Promotions is for new camp weeks and offers, and goes only to people who said yes to those.
+The **Purpose** decides who may get the message. Camp Updates is news about their camp weeks. Camp Promotions is for new camp weeks and offers, and goes only to people who said yes to those. One of them needs no yes: the email to [Returning Families](returning-families.md#who-said-no).
 
 :::caution
 Use Camp Safety only when something is urgent. It reaches people who turned off all other emails, and has no link to stop it.

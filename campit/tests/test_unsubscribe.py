@@ -11,7 +11,7 @@ from unittest.mock import patch
 import frappe
 from frappe.email.doctype.email_queue.email_queue import SendMailContext
 
-from campit.cmp_camp.consent import allowed, record
+from campit.cmp_camp.consent import allowed, people_to_invite, record
 from campit.cmp_camp.doctype.cmp_communication_consent.cmp_communication_consent import (
 	CAMP_APP,
 	EMAIL,
@@ -68,6 +68,21 @@ class TestUnsubscribe(MessageTestCase, PageTestCase):
 		self.assertEqual((answer.status, answer.method), (WITHDRAWN, UNSUBSCRIBE_LINK))
 		self.assertEqual(frappe.db.count("Email Unsubscribe"), unsubscribes)
 		self.assertEqual(self.get_waiting(self.make_message()), [])
+
+	def test_an_invitation_can_be_stopped_by_someone_who_never_said_yes(self):
+		"""Returning Families is the one offer that goes to them. The link is the same as in any other offer."""
+		record(self.mother.name, EMAIL, CAMP_PROMOTIONS, GIVEN, CAMP_APP)
+		query = self.get_link(purpose=CAMP_PROMOTIONS)
+		frappe.db.delete("Cmp Communication Consent", {"person": self.mother.name})
+		_status, html = self.open_as_guest("camp/unsubscribe", query)
+		self.assertRegex(html, r'<section id="stopped"[^>]*hidden>')
+		before = self.count_answers()
+		self.press(query)
+		self.press(query)
+		self.assertEqual(self.count_answers(), before + 1)
+		self.assertEqual(people_to_invite([self.mother.name], EMAIL), set())
+		_status, html = self.open_as_guest("camp/unsubscribe", query)
+		self.assertRegex(html, r'<section id="ask"[^>]*hidden>')
 
 	def test_a_mail_scanner_that_opens_the_link_changes_nothing(self):
 		query, before = self.get_link(), self.count_answers()

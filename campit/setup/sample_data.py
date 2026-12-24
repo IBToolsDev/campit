@@ -8,11 +8,14 @@ one line in RECORD_TYPES. Don't backdate the `creation` of a sample record: it t
 records that the camp added.
 """
 
+from collections import Counter
+from datetime import date
+
 import frappe
 from frappe import _
 from frappe.model.document import Document
 from frappe.model.naming import NamingSeries
-from frappe.utils import add_days, add_years, get_datetime, getdate, now
+from frappe.utils import add_days, add_years, date_diff, get_datetime, getdate, now
 from frappe.utils.background_jobs import is_job_enqueued
 
 from campit.cmp_camp.audiences import SESSION
@@ -262,6 +265,47 @@ CANCELLATION_FEE = 50
 # Each family has paid for everything, but the family of the sample parent still owes, and one paid too much.
 OWES, PAID_TOO_MUCH = "Miller", "Kim"
 FIRST_CHECK = 1041
+# The season before, 53 weeks before the first camp week of this one. Of its families only these two did not come back.
+DAYS_AGO = 341
+LAST_HOUSEHOLDS = (
+	(
+		"Foster",
+		"62 Mill Road",
+		("Claire", "Foster", "Female", ADULT, None, 37),
+		("Samuel", "Foster", "Male", CHILD, "Son", 4),
+	),
+	(
+		"Wallace",
+		"15 Station Street",
+		("Thomas", "Wallace", "Male", ADULT, None, 48),
+		("Lucy", "Wallace", "Female", CHILD, "Daughter", 11),
+		# He has finished school since, so no camp week fits him any more.
+		("Aaron", "Wallace", "Male", CHILD, "Son", 13),
+	),
+)
+# Its camp weeks: the title, the copy of it in this season, and the campers. Ethan, Isabella, Hannah and Priscilla are
+# back, and Lily is not.
+LAST_SESSIONS = (
+	(
+		"Day Camp",
+		"Day Camp 1",
+		(("Ethan", "Miller"), ("Lily", "Miller"), ("Isabella", "Ramirez"), ("Samuel", "Foster")),
+	),
+	(
+		"Teen Week",
+		"Teen Week",
+		(("Hannah", "Bennett"), ("Priscilla", "Kim"), ("Lucy", "Wallace"), ("Aaron", "Wallace")),
+	),
+)
+# How long before it the families paid for it.
+LAST_PAID_DAYS = 20
+LAST_INCIDENT = {
+	"incident_type": "Injury",
+	"severity": "Minor",
+	"area": "Playground",
+	"narrative": "Samuel fell off the swing and scraped his knee. He cried a little, and then he played on.",
+	"action_taken": "We washed his knee and put a bandage on it. His mother heard of it when she came for him.",
+}
 # As many more children than the Canoe Trip has places want to come. They are on its waitlist.
 MOST_WAITING = 2
 # Health forms: the child, what the family typed, a medicine, and what the nurse wrote for staff. Without that the
@@ -376,6 +420,7 @@ def add_records() -> None:
 	group = add_group(sessions[GROUP[0]])
 	add_registrations(sessions, children, group)
 	places = add_places(sessions)
+	add_last_season()
 	add_payments(children)
 	add_health_forms()
 	add_signatures(children)
@@ -412,12 +457,12 @@ def add_staff() -> None:
 		add_person(first_name, last_name, gender, age=age)
 
 
-def add_households() -> list[str]:
-	"""Make the households with their people. Returns the children."""
+def add_households(households: tuple = HOUSEHOLDS) -> list[str]:
+	"""Make *households* with their people. Returns the children."""
 	people, children = {}, []
 	parent = get_login_users()["parent"]
 	relations = set(frappe.get_all("Cmp Relation Type", pluck="name"))
-	for number, (family_name, street, *members) in enumerate(HOUSEHOLDS):
+	for number, (family_name, street, *members) in enumerate(households):
 		rows = []
 		for first_name, last_name, gender, role, relation, years in members:
 			key = (first_name, last_name)
@@ -536,6 +581,56 @@ def add_sessions() -> list[str]:
 	return sessions[: len(SESSIONS)]
 
 
+def add_last_season() -> None:
+	"""Two camp weeks of last season, for which each family has paid, with an incident that nobody has reviewed."""
+	add_households(LAST_HOUSEHOLDS)
+	start = add_days(getdate(), -DAYS_AGO)
+	sessions = [
+		add_past_session(f"{title} {start.year}", copy_title, start, campers)
+		for title, copy_title, campers in LAST_SESSIONS
+	]
+	filters, prices = {"event": ("in", sessions)}, Counter()
+	for row in frappe.get_all("Cmp Registration", filters=filters, fields=["household", "amount_due"]):
+		prices[row.household] += row.amount_due
+	for number, household in enumerate(sorted(prices), start=1):
+		paid_on = add_days(start, -LAST_PAID_DAYS)
+		add_check(household, prices[household], FIRST_CHECK - number, paid_on)
+
+	incident = {
+		"doctype": "Cmp Incident",
+		"event": sessions[0],
+		"occurred_on": f"{add_days(start, 2)} 14:30:00",
+		"persons": [{"person": get_newest("Cmp Person", first_name="Samuel", last_name="Foster")}],
+		**LAST_INCIDENT,
+	}
+	frappe.get_doc(incident).insert(ignore_permissions=True)
+
+
+def add_past_session(title: str, copy_title: str, start: date, campers: tuple) -> str:
+	"""A camp week of *campers* that is over, from which the one with *copy_title* was copied. Returns its name.
+
+	It is off the website, as nobody publishes a camp week that is over. The office lets each camper in with a reason,
+	which does not stay.
+	"""
+	copy = frappe.get_doc("Cmp Session", get_newest("Cmp Session", title=copy_title))
+	session = frappe.copy_doc(copy, ignore_no_copy=False)
+	end = add_days(start, date_diff(copy.end_date, copy.start_date))
+	session.update({"title": title, "start_date": start, "end_date": end})
+	session.insert(ignore_permissions=True)
+	copy.db_set("copied_from", session.name, update_modified=False)
+	for first_name, last_name in campers:
+		registration = add_registration(
+			session.name,
+			get_newest("Cmp Person", first_name=first_name, last_name=last_name),
+			selection=get_offered(session)[0],
+			source=DESK,
+			answers=[{"question": "shirt_size", "answer": "Youth Medium"}],
+			override_reason="Sample",
+		)
+		registration.db_set({"override_reason": None, "overridden_by": None}, update_modified=False)
+	return session.name
+
+
 def add_group(session: str) -> str:
 	"""Hold places for the church of the sample parent, who leads the group."""
 	organization = {
@@ -615,13 +710,18 @@ def add_payments(children: list[str]) -> None:
 			continue
 		# The deposit of one camp week, and a check of 50 too much.
 		amount = {OWES: SESSIONS[0][-1], PAID_TOO_MUCH: owed + 50}.get(household.family_name, owed)
-		frappe.new_doc("Cmp Payment").save_by_code(
-			household=household.name,
-			amount=amount,
-			payment_method="Check",
-			transaction_reference=str(FIRST_CHECK + number),
-			status=PAID,
-		)
+		add_check(household.name, amount, FIRST_CHECK + number, getdate())
+
+
+def add_check(household: str, amount: float, number: int, received_on: date) -> None:
+	frappe.new_doc("Cmp Payment").save_by_code(
+		household=household,
+		amount=amount,
+		payment_method="Check",
+		transaction_reference=str(number),
+		received_on=received_on,
+		status=PAID,
+	)
 
 
 def add_applications() -> None:
@@ -719,7 +819,7 @@ def add_signatures(children: list[str]) -> None:
 		for number, child in enumerate(children):
 			if form.title == MEDICAL_CONSENT and number % 3 == 0:
 				continue
-			filters = {"attendee": child, "status": CONFIRMED}
+			filters = {"attendee": child, "status": CONFIRMED, "event.end_date": (">=", getdate())}
 			if not (names := frappe.get_all("Cmp Registration", filters=filters, pluck="name", limit=1)):
 				continue
 			household = frappe.db.get_value("Cmp Household Member", {"member": child}, "parent")

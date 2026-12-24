@@ -3,18 +3,22 @@
 
 """The audiences of a message: whom Send To means. `recipients.get_readers` then decides who reads for each."""
 
-from datetime import datetime
+from collections.abc import Iterable
+from datetime import date, datetime
 
 import frappe
+from frappe.model.document import Document
 from frappe.utils import add_days, flt, getdate, nowdate
 
 from campit.cmp_camp.delivery import EMAIL_CHANNEL
 from campit.cmp_camp.derived import get_season
+from campit.cmp_camp.eligibility import CAMPER_FIELDS, can_fit, is_open_for_sign_up
 from campit.cmp_camp.household import get_account_readers, members, speaks_for_themselves
 from campit.cmp_camp.on_site import get_on_site
 from campit.cmp_camp.pickup import get_restricted_children
 from campit.cmp_camp.readiness import get_all_items, get_rows, is_to_fill_in
 from campit.cmp_camp.recipients import Subject, get_children, get_grown_children, get_subject
+from campit.cmp_camp.seasons import get_back, get_campers, get_kind, get_last_season
 from campit.cmp_camp.seats import CONFIRMED
 from campit.cmp_money.account import HOUSEHOLD as HOUSEHOLD_DOCTYPE
 from campit.cmp_money.account import get_balance, get_balances
@@ -22,6 +26,8 @@ from campit.payment_mode import is_paid
 
 SESSION, STAFF, CABIN, GROUP = "Session", "Staff of a Session", "Cabin", "Group Reservation"
 HOUSEHOLD, SEASON = "One Household", "Everyone This Season"
+# Those who were at camp in the season before `season_start`, and are not back in it.
+RETURNING = "Returning Families"
 MISSING_FORMS = "Missing Forms"
 # Everyone at camp now, whatever their camp week, but the adult staff.
 AT_CAMP = "On Site"
@@ -38,6 +44,8 @@ AUDIENCE_FIELDS = {
 	CABIN: ("event", "cabin"),
 	GROUP: ("group_reservation",),
 	HOUSEHOLD: ("household",),
+	SEASON: ("season_start",),
+	RETURNING: ("season_start",),
 	MISSING_FORMS: ("event",),
 	UNPAID: ("household",),
 }
@@ -50,8 +58,8 @@ REMIND_DAYS = 28
 
 
 def get_subjects(send_to: str, name: str | None = None, cabin: str | None = None) -> list[Subject]:
-	"""Whom *send_to* means, for the session, group or household *name*, and for the *cabin* of a session. Of the
-	registrations only the confirmed ones: nobody else comes.
+	"""Whom *send_to* means, for the session, group, household or season *name*, and for the *cabin* of a session. Of the
+	registrations only the confirmed ones: nobody else comes. Everyone This Season without a season means the one of today.
 	"""
 	if send_to == UNPAID:
 		return [Subject(person, household) for household, person, _owed in get_owing(name)]
@@ -74,9 +82,11 @@ def get_subjects(send_to: str, name: str | None = None, cabin: str | None = None
 		)
 		return [*([Subject(leader, None)] if leader and not is_kept else []), *campers]
 
+	if send_to == RETURNING:
+		return get_returning(getdate(name))[0]
 	if send_to != SEASON:
 		raise NotImplementedError(send_to)
-	season = ("between", get_season(getdate()))
+	season = ("between", get_season(getdate(name)))
 	sessions = frappe.get_all("Cmp Session", filters={"start_date": season}, pluck="name")
 	return get_registered({"event": ("in", sessions)})
 
@@ -90,6 +100,64 @@ def get_at_camp(before: datetime | None = None) -> list[Subject]:
 	children = get_children(list(staff))
 	adults = (staff - children) | set(get_grown_children(children))
 	return [Subject(row.person, None, bool(row.is_staff)) for row in rows if row.person not in adults]
+
+
+def get_returning(coming: date) -> tuple[list[Subject], list[str]]:
+	"""(the campers of the last season who are not back in the season *coming*, those of them whom no camp week of it fits).
+
+	Who is back goes by the kind of camp (`seasons.get_kind`). Someone who was at two kinds and is back for one of them
+	is invited to the other only when there is a camp week for it, because their family has registered already.
+	"""
+	places = get_campers(get_last_season(coming))
+	back = get_back((place.attendee for place in places), coming)
+	missing = [place for place in places if get_kind(place.session_type) not in back[place.attendee]]
+	if not missing:
+		return [], []
+	people = {place.attendee for place in missing}
+	rows = frappe.get_all("Cmp Person", filters={"name": ("in", people)}, fields=["name", *CAMPER_FIELDS])
+	campers = {row.name: row for row in rows}
+	weeks = [week for week in get_published(coming) if week.start_date > getdate()]
+	fits = {
+		person: {get_kind(week.session_type) for week in weeks if can_fit(camper, week)}
+		for person, camper in campers.items()
+	}
+	homes = get_homes_of(people)
+
+	subjects, misfits = [], []
+	for place in missing:
+		person = place.attendee
+		if back[person]:
+			if get_kind(place.session_type) not in fits[person]:
+				continue
+		elif weeks and not fits[person]:
+			misfits.append(person)
+			continue
+		subject = get_subject(place)
+		if place.household not in homes[person]:
+			# A child who has moved out since. An invitation goes where the child lives today.
+			subject = Subject(person, None)
+		subjects.append(subject)
+	return subjects, list(dict.fromkeys(misfits))
+
+
+def get_published(season: date) -> list[Document]:
+	filters = {"publish": 1, "start_date": ("between", get_season(season))}
+	names = frappe.get_all("Cmp Session", filters=filters, pluck="name")
+	return [frappe.get_cached_doc("Cmp Session", name) for name in names]
+
+
+def can_register(season: date) -> bool:
+	"""True when families can register for a camp week of *season* now."""
+	return any(is_open_for_sign_up(week) for week in get_published(season))
+
+
+def get_homes_of(people: Iterable[str]) -> dict[str, set[str]]:
+	"""{person: the households in which they are} for each of *people*."""
+	homes = {person: set() for person in people}
+	filters = {"parenttype": "Cmp Household", "member": ("in", list(homes))}
+	for row in frappe.get_all("Cmp Household Member", filters=filters, fields=["member", "parent"]):
+		homes[row.member].add(row.parent)
+	return homes
 
 
 def get_owing(household: str | None) -> list[tuple[str, str, float]]:

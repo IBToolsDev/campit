@@ -97,6 +97,8 @@ export interface Messages {
 		description: string | null;
 		is_on: boolean;
 		is_fixed: boolean;
+		/** Off without an answer, so that the invitation to the next season still comes. */
+		can_refuse: boolean;
 	}[];
 	phone: string | null;
 	texts: boolean;

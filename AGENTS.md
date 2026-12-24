@@ -13,6 +13,8 @@ field, a hook, an endpoint or a page.
 | `campit/cmp_camp/household.py`, `derived.py` | Who is in a household and who may change it. Age, grade and life stage. |
 | `campit/cmp_camp/seats.py`, `eligibility.py` | The places of a camp week and its waitlist. Who may register. |
 | `campit/cmp_camp/cabins.py`, `campit/public/js/cabin_dialogs.js` | Who sleeps in which cabin, what the cabin board shows, and the schedule of a cabin. The dialogs of the office for them. |
+| `campit/cmp_camp/seasons.py` | Which season comes and which was the last one. Who was at camp in a season, and who is back. |
+| `campit/cmp_camp/season_close.py` | What is still open after the last camp week, for the report Season Close, and the thank-you of a season. |
 | `campit/orders.py` | Registering several campers for several camp weeks at once. |
 | `campit/office.py`, `connections.py` | Registering a camper for a family that calls, and approving several at once. What Connections counts on a person. |
 | `campit/cmp_camp/staff.py` | Placing one person of the staff in several camp weeks at once, and who is placed. |
@@ -313,6 +315,11 @@ which would hand their author the whole database, and check them on save with `c
 A job that writes to families makes one Cmp Message with `delivery.send_once` and a `send_key` that names what
 it is about and for when, so a second run sends nothing. A new audience is a value of Send To and its people in
 `audiences.get_subjects`.
+
+A message to Everyone This Season or Returning Families keeps its season in `season_start`, which only the server
+sets, so it means the same people on whatever day it goes out. The invitation to Returning Families is the one offer
+that needs no yes: `consent.people_to_invite` asks only for a no. So each place where somebody can say no must keep it
+from people who never said yes, as `unsubscribe.py` and `family.can_refuse` do.
 
 Only `urgent.send_urgent` makes an urgent message: an email and a text, two Cmp Messages with one `send_key`. Its jobs
 go before all others, and its emails leave with the job. Nobody changes or stops one, and a copy of one is a normal draft.

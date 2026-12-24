@@ -5,7 +5,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, now_datetime
 
-from campit.cmp_camp.consent import allowed, allowed_people, is_same_number, record
+from campit.cmp_camp.consent import allowed, allowed_people, is_same_number, people_to_invite, record
 from campit.cmp_camp.doctype.cmp_communication_consent.cmp_communication_consent import (
 	CAMP_APP,
 	EMAIL,
@@ -74,6 +74,26 @@ class TestConsent(ConsentTestCase):
 		self.say(EMAIL, None, GIVEN)
 		self.assertTrue(self.is_allowed(EMAIL, CAMP_UPDATES))
 		self.assertFalse(self.is_allowed(EMAIL, CAMP_PROMOTIONS))
+
+	def test_the_invitation_to_the_next_season_goes_by_email_to_everyone_without_a_no(self):
+		def is_invited(channel: str) -> bool:
+			return people_to_invite([self.person], channel) == {self.person}
+
+		self.assertEqual((is_invited(EMAIL), is_invited(SMS)), (True, False))
+		for purpose, status, is_expected in (
+			(CAMP_UPDATES, WITHDRAWN, True),
+			(CAMP_PROMOTIONS, WITHDRAWN, False),
+			(None, GIVEN, False),
+			(CAMP_PROMOTIONS, GIVEN, True),
+			(None, WITHDRAWN, False),
+		):
+			with self.subTest(purpose=purpose, status=status):
+				self.say(EMAIL, purpose, status)
+				self.assertEqual(is_invited(EMAIL), is_expected)
+				self.assertFalse(is_invited(SMS))
+		self.say(SMS, CAMP_PROMOTIONS, GIVEN)
+		self.assertTrue(is_invited(SMS))
+		self.assertEqual(people_to_invite([], EMAIL), set())
 
 	def test_a_text_needs_a_yes_for_the_number_that_the_person_has_now(self):
 		self.say(SMS, CAMP_UPDATES, GIVEN)
