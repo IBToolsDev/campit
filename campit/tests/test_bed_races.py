@@ -20,7 +20,7 @@ from campit.tests.people import make_person, make_user
 from campit.tests.test_order_races import RaceTestCase, run_at_once
 
 
-class TestCabinRaces(RaceTestCase):
+class TestBedRaces(RaceTestCase):
 	def setUp(self):
 		super().setUp()
 		self.cabins = []
