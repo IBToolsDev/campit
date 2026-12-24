@@ -26,11 +26,12 @@
   "email",
   "phone",
   "camp_section",
+  "cabin",
+  "bed_label",
   "roommate_request",
   "column_break_camp",
   "group_reservation",
   "organization",
-  "bed_label",
   "notes_section",
   "notes",
   "items_section",
@@ -226,6 +227,25 @@
    "label": "At Camp"
   },
   {
+   "description": "Only a place that fits is taken, so you choose it with the button and not here.",
+   "fieldname": "cabin",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Cabin",
+   "no_copy": 1,
+   "options": "Cmp Cabin",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "depends_on": "cabin",
+   "description": "Such as Top 3.",
+   "fieldname": "bed_label",
+   "fieldtype": "Data",
+   "label": "Bed",
+   "no_copy": 1
+  },
+  {
    "description": "Friends, as the family typed them.",
    "fieldname": "roommate_request",
    "fieldtype": "Small Text",
@@ -251,12 +271,6 @@
    "fieldtype": "Link",
    "label": "Church or Group",
    "options": "Cmp Organization"
-  },
-  {
-   "fieldname": "bed_label",
-   "fieldtype": "Data",
-   "hidden": 1,
-   "label": "Bed"
   },
   {
    "fieldname": "notes_section",
@@ -535,8 +549,13 @@
   }
  ],
  "index_web_pages_for_search": 0,
- "links": [],
- "modified": "2026-12-24 02:44:43.534771",
+ "links": [
+  {
+   "link_doctype": "Cmp Check In",
+   "link_fieldname": "registration"
+  }
+ ],
+ "modified": "2026-12-24 03:57:29.113798",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Registration",

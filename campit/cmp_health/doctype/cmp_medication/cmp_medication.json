@@ -29,7 +29,21 @@
   "instruction_section",
   "instructions",
   "column_break_instruction",
-  "self_carry"
+  "self_carry",
+  "camp_section",
+  "family_medication",
+  "first_dose_on",
+  "count_per_dose",
+  "count_left",
+  "column_break_camp",
+  "accepted_on",
+  "accepted_by",
+  "refusal_reason",
+  "stopped_on",
+  "stopped_by",
+  "stop_reason",
+  "returned_on",
+  "count_returned"
  ],
  "fields": [
   {
@@ -182,11 +196,124 @@
    "fieldname": "self_carry",
    "fieldtype": "Check",
    "label": "Carries It Themselves"
+  },
+  {
+   "depends_on": "registration",
+   "fieldname": "camp_section",
+   "fieldtype": "Section Break",
+   "label": "At Camp"
+  },
+  {
+   "description": "What the family wrote down. This is the camp's own copy of it for one camp week.",
+   "fieldname": "family_medication",
+   "fieldtype": "Link",
+   "label": "From the Family",
+   "no_copy": 1,
+   "options": "Cmp Medication",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "description": "The time of the first pass at which it is due.",
+   "fieldname": "first_dose_on",
+   "fieldtype": "Datetime",
+   "label": "First Dose at Camp",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "default": "1",
+   "description": "Such as 0.5 for half a tablet.",
+   "fieldname": "count_per_dose",
+   "fieldtype": "Float",
+   "label": "Count for Each Dose",
+   "no_copy": 1,
+   "non_negative": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "count_left",
+   "fieldtype": "Float",
+   "label": "Count Left",
+   "no_copy": 1,
+   "non_negative": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_camp",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "accepted_on",
+   "fieldname": "accepted_on",
+   "fieldtype": "Datetime",
+   "label": "Accepted On",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "depends_on": "accepted_by",
+   "fieldname": "accepted_by",
+   "fieldtype": "Link",
+   "label": "Accepted By",
+   "no_copy": 1,
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "depends_on": "refusal_reason",
+   "fieldname": "refusal_reason",
+   "fieldtype": "Small Text",
+   "label": "Why It Was Refused",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "depends_on": "stopped_on",
+   "fieldname": "stopped_on",
+   "fieldtype": "Datetime",
+   "label": "Stopped On",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "depends_on": "stopped_by",
+   "fieldname": "stopped_by",
+   "fieldtype": "Link",
+   "label": "Stopped By",
+   "no_copy": 1,
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "depends_on": "stop_reason",
+   "fieldname": "stop_reason",
+   "fieldtype": "Small Text",
+   "label": "Why It Was Stopped",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "depends_on": "returned_on",
+   "fieldname": "returned_on",
+   "fieldtype": "Datetime",
+   "label": "Returned On",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "depends_on": "returned_on",
+   "fieldname": "count_returned",
+   "fieldtype": "Float",
+   "label": "Count Returned",
+   "no_copy": 1,
+   "non_negative": 1,
+   "read_only": 1
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-24 00:13:49.119081",
+ "modified": "2026-12-24 03:57:29.113798",
  "modified_by": "Administrator",
  "module": "Cmp Health",
  "name": "Cmp Medication",

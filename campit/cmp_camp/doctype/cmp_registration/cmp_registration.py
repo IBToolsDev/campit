@@ -74,6 +74,7 @@ PROTECTED_FIELDS = (
 	"source",
 	"order_key",
 	"pass_key",
+	"cabin",
 	"forms_status",
 	"missing_items",
 	"swim_level",

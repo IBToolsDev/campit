@@ -53,6 +53,8 @@ def get_subjects(send_to: str, name: str | None) -> list[Subject]:
 		)
 		return [*([Subject(leader, None)] if leader and not is_kept else []), *campers]
 
+	if send_to != SEASON:
+		raise NotImplementedError(send_to)
 	season = ("between", get_season(getdate()))
 	sessions = frappe.get_all("Cmp Session", filters={"start_date": season}, pluck="name")
 	return get_registered({"event": ("in", sessions)})

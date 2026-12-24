@@ -8,6 +8,7 @@
  "field_order": [
   "channel",
   "purpose",
+  "is_urgent",
   "column_break_status",
   "status",
   "send_after",
@@ -16,6 +17,7 @@
   "recipients_section",
   "send_to",
   "event",
+  "cabin",
   "group_reservation",
   "household",
   "include_household",
@@ -48,6 +50,15 @@
    "label": "Purpose",
    "options": "Cmp Communication Purpose",
    "reqd": 1
+  },
+  {
+   "depends_on": "is_urgent",
+   "description": "Sent from the camp app with Urgent Message.",
+   "fieldname": "is_urgent",
+   "fieldtype": "Check",
+   "label": "Urgent",
+   "no_copy": 1,
+   "read_only": 1
   },
   {
    "fieldname": "column_break_status",
@@ -95,25 +106,34 @@
   },
   {
    "default": "Session",
-   "description": "Everyone with a confirmed place. Session is the campers without the staff, and Everyone This Season has both. Missing Forms: only those who still have a form to fill in, the staff too. For a child, the guardians get the message.",
+   "description": "Everyone with a confirmed place. Session is the campers without the staff, and Everyone This Season has both. On Site: the campers who are at camp now, of every session. Missing Forms: only those who still have a form to fill in, the staff too. For a child, the guardians get the message.",
    "fieldname": "send_to",
    "fieldtype": "Select",
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Send To",
-   "options": "Session\nStaff of a Session\nGroup Reservation\nOne Household\nEveryone This Season\nMissing Forms",
+   "options": "Session\nStaff of a Session\nCabin\nOn Site\nGroup Reservation\nOne Household\nEveryone This Season\nMissing Forms",
    "reqd": 1
   },
   {
-   "depends_on": "eval:[\"Session\",\"Staff of a Session\",\"Missing Forms\"].includes(doc.send_to)",
+   "depends_on": "eval:[\"Session\",\"Staff of a Session\",\"Cabin\",\"Missing Forms\"].includes(doc.send_to)",
    "description": "For Missing Forms you can leave it empty: then everyone gets it whose forms are due in the next four weeks.",
    "fieldname": "event",
    "fieldtype": "Link",
    "in_standard_filter": 1,
    "label": "Session",
-   "mandatory_depends_on": "eval:[\"Session\",\"Staff of a Session\"].includes(doc.send_to)",
+   "mandatory_depends_on": "eval:[\"Session\",\"Staff of a Session\",\"Cabin\"].includes(doc.send_to)",
    "options": "Cmp Session",
    "search_index": 1
+  },
+  {
+   "depends_on": "eval:doc.send_to==\"Cabin\"",
+   "description": "The families of its campers in this session get the message.",
+   "fieldname": "cabin",
+   "fieldtype": "Link",
+   "label": "Cabin",
+   "mandatory_depends_on": "eval:doc.send_to==\"Cabin\"",
+   "options": "Cmp Cabin"
   },
   {
    "depends_on": "eval:doc.send_to==\"Group Reservation\"",
@@ -206,7 +226,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-24 03:07:20.000000",
+ "modified": "2026-12-24 03:57:29.113798",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Message",

@@ -1,0 +1,214 @@
+{
+ "actions": [],
+ "autoname": "CVIS-.#####",
+ "creation": "2026-12-24 03:57:29.113798",
+ "description": "One visit to the health center. Only Camp Health opens it.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "person",
+  "event",
+  "registration",
+  "column_break_top",
+  "visit_on",
+  "status",
+  "seen_by",
+  "visit_section",
+  "complaint",
+  "assessment",
+  "vitals",
+  "column_break_visit",
+  "treatment",
+  "outcome",
+  "parent_section",
+  "parent_contacted",
+  "parent_contacted_on",
+  "column_break_parent",
+  "parent_contact_notes",
+  "more_section",
+  "incident",
+  "send_key"
+ ],
+ "fields": [
+  {
+   "fieldname": "person",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Person",
+   "options": "Cmp Person",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "event",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Session",
+   "options": "Cmp Session",
+   "search_index": 1
+  },
+  {
+   "fieldname": "registration",
+   "fieldtype": "Link",
+   "label": "Registration",
+   "options": "Cmp Registration",
+   "search_index": 1
+  },
+  {
+   "fieldname": "column_break_top",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Now",
+   "fieldname": "visit_on",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "Date and Time",
+   "reqd": 1
+  },
+  {
+   "default": "Open",
+   "description": "Open until you choose an outcome. After that nobody changes the visit: add a comment.",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Open\nClosed",
+   "read_only": 1,
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "seen_by",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Seen By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "visit_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "complaint",
+   "fieldtype": "Small Text",
+   "label": "What Is Wrong",
+   "reqd": 1
+  },
+  {
+   "fieldname": "assessment",
+   "fieldtype": "Small Text",
+   "label": "What You See"
+  },
+  {
+   "fieldname": "vitals",
+   "fieldtype": "Small Text",
+   "label": "Temperature, Pulse and More"
+  },
+  {
+   "fieldname": "column_break_visit",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Never write a medicine here. Record the dose, so that the next nurse finds it.",
+   "fieldname": "treatment",
+   "fieldtype": "Small Text",
+   "label": "What You Did"
+  },
+  {
+   "fieldname": "outcome",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Outcome",
+   "options": "\nReturned to Activity\nRested in Health Center\nSent Home\nSent to Doctor or Hospital\nOther"
+  },
+  {
+   "fieldname": "parent_section",
+   "fieldtype": "Section Break",
+   "label": "Parent"
+  },
+  {
+   "fieldname": "parent_contacted",
+   "fieldtype": "Check",
+   "label": "A Parent Was Called"
+  },
+  {
+   "depends_on": "parent_contacted",
+   "fieldname": "parent_contacted_on",
+   "fieldtype": "Datetime",
+   "label": "Called On"
+  },
+  {
+   "fieldname": "column_break_parent",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Needed when the camper goes home, or to a doctor or a hospital.",
+   "fieldname": "parent_contact_notes",
+   "fieldtype": "Small Text",
+   "label": "What They Said"
+  },
+  {
+   "fieldname": "more_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "description": "When it was an accident with a report of its own.",
+   "fieldname": "incident",
+   "fieldtype": "Link",
+   "label": "Incident",
+   "options": "Cmp Incident",
+   "search_index": 1
+  },
+  {
+   "fieldname": "send_key",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Send Key",
+   "no_copy": 1,
+   "print_hide": 1,
+   "read_only": 1,
+   "unique": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-24 03:57:29.113798",
+ "modified_by": "Administrator",
+ "module": "Cmp Health",
+ "name": "Cmp Health Visit",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 0,
+   "email": 0,
+   "export": 0,
+   "print": 0,
+   "read": 1,
+   "report": 1,
+   "role": "Camp Health",
+   "share": 0,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "show_title_field_in_link": 1,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [
+  {
+   "color": "Orange",
+   "title": "Open"
+  },
+  {
+   "color": "Gray",
+   "title": "Closed"
+  }
+ ],
+ "title_field": "person",
+ "track_views": 1
+}

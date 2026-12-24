@@ -51,7 +51,7 @@ class TestDeleteList(UnitTestCase):
 		)
 
 	def test_a_new_doctype_is_found(self):
-		self.assertEqual(get_unlisted({"Cmp Cabin": {}, "Cmp Row": {"istable": 1}}), ["Cmp Cabin"])
+		self.assertEqual(get_unlisted({"Cmp Tent": {}, "Cmp Row": {"istable": 1}}), ["Cmp Tent"])
 
 
 class TestSampleData(IntegrationTestCase):

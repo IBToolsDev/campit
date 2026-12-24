@@ -2,15 +2,22 @@ Cmp Answer,Answer
 Cmp Authorized Pickup,Authorized Pickup
 Cmp Background Check Type,Staff Check Type
 Cmp Background Check,Staff Check
+Cmp Cabin,Cabin
 Cmp Camp,Camp
+Cmp Check In,Check In
 Cmp Communication Consent,Communication Consent
 Cmp Communication Purpose,Communication Purpose
+Cmp Decision,Decision
 Cmp Form Response,Form Response
 Cmp Group Reservation,Group Reservation
 Cmp Health Profile,Health Form
+Cmp Health Visit,Health Visit
 Cmp Health,Health
 Cmp Household Member,Household Member
 Cmp Household,Household
+Cmp Incident Person,Incident Person
+Cmp Incident,Incident
+Cmp Medication Dose,Medication Dose
 Cmp Medication,Medication
 Cmp Message,Message
 Cmp Money,Money

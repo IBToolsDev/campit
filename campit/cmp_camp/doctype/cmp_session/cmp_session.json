@@ -411,7 +411,7 @@
    "link_fieldname": "event"
   }
  ],
- "modified": "2026-12-24 01:51:48.537405",
+ "modified": "2026-12-24 04:07:51.058100",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Session",
@@ -431,6 +431,10 @@
   {
    "read": 1,
    "role": "Camp Health"
+  },
+  {
+   "read": 1,
+   "role": "Camp Safeguarding"
   }
  ],
  "row_format": "Dynamic",

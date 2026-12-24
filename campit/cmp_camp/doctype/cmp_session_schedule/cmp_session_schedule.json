@@ -10,6 +10,8 @@
   "end",
   "description",
   "audience",
+  "cabin",
+  "is_rotation",
   "is_header",
   "place",
   "notes"
@@ -30,20 +32,38 @@
    "label": "End"
   },
   {
-   "columns": 4,
+   "columns": 3,
    "fieldname": "description",
    "fieldtype": "Small Text",
    "in_list_view": 1,
    "label": "Description"
   },
   {
-   "columns": 2,
+   "columns": 1,
    "default": "Everyone",
    "fieldname": "audience",
    "fieldtype": "Select",
    "in_list_view": 1,
    "label": "For",
    "options": "Everyone\nGirls\nBoys\nStaff\nCabin"
+  },
+  {
+   "columns": 2,
+   "depends_on": "eval:doc.audience===\"Cabin\"",
+   "fieldname": "cabin",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Cabin",
+   "mandatory_depends_on": "eval:doc.audience===\"Cabin\"",
+   "options": "Cmp Cabin",
+   "search_index": 1
+  },
+  {
+   "fieldname": "is_rotation",
+   "fieldtype": "Check",
+   "hidden": 1,
+   "label": "Made by Fill Rotation",
+   "read_only": 1
   },
   {
    "description": "Show this line as a heading, such as Monday.",
@@ -65,7 +85,7 @@
  "index_web_pages_for_search": 0,
  "istable": 1,
  "links": [],
- "modified": "2026-12-23 14:23:53.588174",
+ "modified": "2026-12-24 03:57:29.113798",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Session Schedule",
