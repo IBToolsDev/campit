@@ -26,14 +26,11 @@ CONTACTS = (
 	("emergency_contact_name", "emergency_contact_phone"),
 	("emergency_contact_2_name", "emergency_contact_2_phone"),
 )
-# What the family types once for several children.
-SHARED_FIELDS = (
-	"insurance_company",
-	"insurance_policy_number",
-	"physician_name",
-	"physician_phone",
-	*(field for contact in CONTACTS for field in contact),
-)
+INSURANCE = ("insurance_company", "insurance_policy_number")
+# What the family types once for several children. The fields of a group belong together: a phone number says nothing
+# without its name.
+SHARED_GROUPS = (INSURANCE, ("physician_name", "physician_phone"), *CONTACTS)
+SHARED_FIELDS = tuple(field for group in SHARED_GROUPS for field in group)
 # All that a family fills in. A field that is not in here belongs to the nurse.
 FAMILY_FIELDS = (
 	*(field for question, details in DETAILS.items() for field in (question, *details)),
