@@ -9,6 +9,8 @@ import pytest
 from conftest import get_accessibility_faults
 from playwright.sync_api import Page, expect
 
+# A user whom the web app asks nothing about themselves first.
+USER = "Camp Staff"
 TABS = {"Home": "/camp", "Register": "/camp/register", "Forms": "/camp/forms"}
 # Every text at twice its size. A larger browser font would not do: many of frappe-ui's sizes are in pixels.
 DOUBLE_THE_TEXT = """() => {
@@ -42,10 +44,15 @@ def assert_no_sideways_scroll(page: Page):
 	assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
 
 
+def check_screen(page: Page):
+	assert get_accessibility_faults(page) == []
+	assert_no_sideways_scroll(page)
+
+
 @pytest.mark.parametrize("color_scheme", ["light", "dark"])
 @pytest.mark.parametrize("path", TABS.values(), ids=TABS.keys())
 def test_a_tab_is_accessible_and_logs_no_error(open_phone, path, color_scheme):
-	page = open_phone("Camp User", color_scheme)
+	page = open_phone(USER, color_scheme)
 	errors = watch_errors(page)
 	open_tab(page, path)
 
@@ -55,20 +62,21 @@ def test_a_tab_is_accessible_and_logs_no_error(open_phone, path, color_scheme):
 
 
 def test_the_tab_bar_opens_each_tab(open_phone):
-	page = open_phone("Camp User")
+	page = open_phone(USER)
 	errors = watch_errors(page)
 	open_tab(page, "/camp")
 
 	for name in reversed(TABS):
 		page.get_by_role("navigation").get_by_text(name, exact=True).tap()
-		expect(page.locator("main h1")).to_have_text(name if name != "Home" else re.compile("Welcome"))
+		expect(page).to_have_title(re.compile(f"^{name} "))
+		expect(page.locator("main h1")).to_be_visible()
 	assert errors == []
 
 
 @pytest.mark.parametrize("width", [390, 320])
 @pytest.mark.parametrize("path", TABS.values(), ids=TABS.keys())
 def test_a_tab_fits_the_screen(open_phone, path, width):
-	page = open_phone("Camp User", width=width)
+	page = open_phone(USER, width=width)
 	open_tab(page, path)
 
 	assert_no_sideways_scroll(page)
@@ -77,7 +85,7 @@ def test_a_tab_fits_the_screen(open_phone, path, width):
 @pytest.mark.parametrize("width", [390, 320])
 @pytest.mark.parametrize("path", TABS.values(), ids=TABS.keys())
 def test_a_tab_fits_the_screen_with_text_at_200_percent(open_phone, path, width):
-	page = open_phone("Camp User", width=width)
+	page = open_phone(USER, width=width)
 	open_tab(page, path)
 	title = "parseFloat(getComputedStyle(document.querySelector('main h1')).fontSize)"
 	before = page.evaluate(title)

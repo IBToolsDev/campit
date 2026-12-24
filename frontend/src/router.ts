@@ -45,7 +45,8 @@ const router = createRouter({
 			meta: { title: __("Home") },
 		},
 		{
-			path: "/register",
+			// One page for all steps, so that the tab stays the open one (pages/Register.vue).
+			path: "/register/:step(sessions|questions|review|done)?/:person?",
 			name: "register",
 			component: page(() => import("./pages/Register.vue")),
 			meta: { title: __("Register") },

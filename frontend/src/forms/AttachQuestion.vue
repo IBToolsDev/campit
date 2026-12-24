@@ -40,7 +40,7 @@
 
 <script setup lang="ts">
 import { Button } from "frappe-ui";
-import { computed, ref } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 
 import RequiredIndicator from "./RequiredIndicator.vue";
 import { __ } from "@/translate";
@@ -53,9 +53,15 @@ const props = defineProps<{
 	description?: string;
 	error?: string;
 }>();
-const emit = defineEmits<{ "update:modelValue": [value: string] }>();
+const emit = defineEmits<{
+	"update:modelValue": [value: string];
+	uploading: [isUploading: boolean];
+}>();
 
 const isUploading = ref(false);
+watch(isUploading, (isNow) => emit("uploading", isNow));
+// Another answer can hide this question before the file has arrived.
+onBeforeUnmount(() => emit("uploading", false));
 const failure = ref("");
 const problem = computed(() => failure.value || props.error);
 

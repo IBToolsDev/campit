@@ -7,6 +7,7 @@ The tests run outside the site, against its address. They make and remove their 
 campit/tests/flow_users.py through a bench command.
 """
 
+import json
 import os
 import secrets
 import shlex
@@ -45,7 +46,7 @@ def site_url(request) -> str:
 
 @pytest.fixture(scope="session")
 def run_on_site(request, site_url):
-	"""Call a function of CampIT on the site."""
+	"""Call a function on the site, and return its answer when that is a dictionary."""
 	command = request.config.getoption("--site-command") or f"bench --site {urlsplit(site_url).hostname}"
 
 	def run(method: str, **kwargs):
@@ -53,6 +54,8 @@ def run_on_site(request, site_url):
 		done = subprocess.run([*shlex.split(command), *arguments], capture_output=True, text=True)
 		if done.returncode:
 			pytest.exit(f"{method} failed on the site:\n{done.stdout}{done.stderr}", returncode=4)
+		answer = done.stdout.strip().rpartition("\n")[2]
+		return json.loads(answer) if answer.startswith("{") else None
 
 	return run
 
@@ -66,6 +69,13 @@ def password(run_on_site):
 	run_on_site("campit.tests.flow_users.remove")
 
 
+@pytest.fixture
+def weeks(password, run_on_site):
+	"""{title: name} of the camp weeks in campit/tests/flow_camp.py, new for each test."""
+	yield run_on_site("campit.tests.flow_camp.make")
+	run_on_site("campit.tests.flow_camp.remove")
+
+
 @pytest.fixture(scope="session")
 def browser():
 	with sync_playwright() as playwright:
@@ -76,17 +86,13 @@ def browser():
 
 @pytest.fixture(scope="session")
 def sign_in(browser, site_url, password):
-	"""The session of a flow user (a role or a role profile) and the page that Frappe sends them to.
-
-	This is the one place that knows how a user signs in.
-	"""
+	"""The session of a flow user (a role or a role profile) and the page that Frappe sends them to."""
 	sessions = {}
 
 	def sign_in(name: str) -> tuple[dict, str]:
 		if name not in sessions:
 			context = browser.new_context(base_url=site_url)
-			email = f"flow-{name.lower().replace(' ', '-')}@example.com"
-			answer = context.request.post("/api/method/login", form={"usr": email, "pwd": password})
+			answer = context.request.post("/api/method/login", form={"usr": get_email(name), "pwd": password})
 			assert answer.ok, f"{name} could not sign in: {answer.status} {answer.text()}"
 			sessions[name] = (context.storage_state(), answer.json()["home_page"])
 			context.close()
@@ -97,7 +103,9 @@ def sign_in(browser, site_url, password):
 
 @pytest.fixture
 def open_phone(browser, site_url, sign_in):
-	"""A phone on which a flow user is signed in. The test fails if a page asks another host for anything."""
+	"""A phone on which a flow user is signed in, or a guest with None. The test fails if a page asks another host
+	for anything.
+	"""
 	contexts, elsewhere = [], []
 
 	def block_other_hosts(route):
@@ -107,10 +115,10 @@ def open_phone(browser, site_url, sign_in):
 			elsewhere.append(route.request.url)
 			route.abort()
 
-	def open_phone(name: str, color_scheme: str = "light", width: int = PHONE["width"]) -> Page:
+	def open_phone(name: str | None, color_scheme: str = "light", width: int = PHONE["width"]) -> Page:
 		context = browser.new_context(
 			base_url=site_url,
-			storage_state=sign_in(name)[0],
+			storage_state=sign_in(name)[0] if name else None,
 			viewport={**PHONE, "width": width},
 			is_mobile=True,
 			has_touch=True,
@@ -124,6 +132,10 @@ def open_phone(browser, site_url, sign_in):
 	for context in contexts:
 		context.close()
 	assert not elsewhere, f"Pages asked other hosts for: {elsewhere}"
+
+
+def get_email(name: str) -> str:
+	return f"flow-{name.lower().replace(' ', '-')}@example.com"
 
 
 def get_accessibility_faults(page: Page) -> list[str]:
