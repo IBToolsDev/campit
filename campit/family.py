@@ -37,14 +37,17 @@ from campit.cmp_camp.household import (
 	can_change_household,
 	check_can_edit,
 	get_editable_children,
+	get_household_to_change,
 	get_own_person,
 	get_person,
 	members,
+	refuse_household_change,
 	role_of,
 )
 from campit.cmp_camp.pickup import get_restricted_children, refuse_second_record
 from campit.orders import retry_when_busy
 from campit.photos import get_photo_address
+from campit.pickup_list import get_pickup_list
 from campit.public_pages import get_contact
 
 HOUSEHOLD_FIELDS = (
@@ -72,6 +75,7 @@ PERSON_FIELDS = (
 	"graduation_year",
 	"grade",
 	"photo",
+	"photo_permission",
 )
 
 
@@ -115,6 +119,7 @@ def get_family() -> dict:
 		},
 		"adults": adults,
 		"children": children,
+		"pickup": get_pickup_list(household) if can_edit and children else None,
 		"grades": get_grade_choices(),
 		"countries": frappe.get_all("Country", pluck="name", order_by="name") if can_edit else [],
 		"camp_country": frappe.db.get_single_value("System Settings", "country"),
@@ -140,7 +145,7 @@ def add_person(
 
 	A second tap, or a second try after a lost connection, returns the same person.
 	"""
-	household = get_household_to_change()
+	household = get_or_open_household()
 	values = get_tidy_values(
 		{
 			"first_name": first_name,
@@ -168,24 +173,14 @@ def add_person(
 	return get_people([person.name])[0]
 
 
-def get_household_to_change() -> Document:
-	"""The household of the signed-in guardian, locked. An adult who is in none gets one of their own.
-
-	Each read before the last lock is a locking one (see `get_own_person`).
-	"""
-	own = get_own_person(for_update=True)
-	if family := frappe.db.get_value("Cmp Person", own, "family", for_update=True):
-		household = frappe.get_doc("Cmp Household", family, for_update=True)
-		if can_change_household(own, family):
-			return household
-	else:
-		person = frappe.get_doc("Cmp Person", own)
-		if person.life_stage != CHILD:
-			return open_household(person)
-	frappe.throw(
-		_("Only a guardian of the household can change this. If you should be one, please call the camp."),
-		frappe.PermissionError,
-	)
+def get_or_open_household() -> Document:
+	"""The household of the signed-in guardian, locked. An adult who is in none gets one of their own."""
+	if household := get_household_to_change():
+		return household
+	person = frappe.get_doc("Cmp Person", get_own_person())
+	if person.life_stage == CHILD:
+		refuse_household_change()
+	return open_household(person)
 
 
 def get_tidy_values(given: dict) -> dict:
@@ -234,6 +229,7 @@ def save_person(
 	gender: str | None = None,
 	graduation_year: int | None = None,
 	primary_phone: str | None = None,
+	photo_permission: str | None = None,
 ) -> dict:
 	"""Change the details of *person* that are given: the user, or a child whose guardian they are. An empty text or
 	a 0 clears a detail. The email address is no such detail: the camp knows by it whose account it is.
@@ -248,6 +244,7 @@ def save_person(
 			"gender": gender,
 			"graduation_year": graduation_year,
 			"primary_phone": primary_phone,
+			"photo_permission": photo_permission,
 		}
 	)
 	doc = frappe.get_doc("Cmp Person", person)
@@ -276,7 +273,7 @@ def save_household(
 	home_church_name: str | None = None,
 ) -> None:
 	"""Change the details of the signed-in guardian's household that are given."""
-	household = get_household_to_change()
+	household = get_or_open_household()
 	household.update(
 		get_tidy_values(
 			{

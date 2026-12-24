@@ -51,23 +51,44 @@ def refuse_public_upload(file: Document, method: str | None = None) -> None:
 
 
 def get_photo_address(person: str, photo: str | None) -> str | None:
-	"""Where the web app gets the *photo* of *person*. A new photo has a new address, so that it shows at once."""
+	"""Where the web app gets the *photo* of *person*."""
+	return get_address("campit.photos.get_photo", photo, person=person)
+
+
+def get_address(method: str, photo: str | None, **parameters: str) -> str | None:
+	"""The address of *method*, which answers with *photo*. A new photo has a new address, so that it shows at once."""
 	if not photo:
 		return None
 	version = hashlib.sha256(photo.encode()).hexdigest()[:8]
-	return f"/api/method/campit.photos.get_photo?{urlencode({'person': person, 'v': version})}"
+	return f"/api/method/{method}?{urlencode({**parameters, 'v': version})}"
 
 
 @frappe.whitelist(methods=["GET"])
 def get_photo(person: str) -> None:
 	"""The photo of *person*, for someone who may change this person."""
 	check_can_edit(person)
-	photo = frappe.db.get_value("Cmp Person", person, "photo")
-	if not photo:
-		frappe.throw(_("There is no photo of this person."), frappe.DoesNotExistError)
+	send_photo(frappe.db.get_value("Cmp Person", person, "photo"))
 
-	file = frappe.get_doc("File", {"file_url": photo})
-	content_type = guess_type(file.file_name)[0]
+
+@frappe.whitelist(methods=["POST"])
+def save_photo(person: str) -> str:
+	"""Take the uploaded file as the photo of *person*, instead of the one before. Returns its address."""
+	check_can_edit(person, for_update=True)
+	doc = frappe.get_doc("Cmp Person", person)
+	take_photo(doc)
+	return get_photo_address(person, doc.photo)
+
+
+@frappe.whitelist(methods=["POST"])
+def remove_photo(person: str) -> None:
+	check_can_edit(person, for_update=True)
+	replace_photo(frappe.get_doc("Cmp Person", person), None)
+
+
+def send_photo(photo: str | None) -> None:
+	"""Answer the request with the file at the address *photo*. The caller checks who may see it."""
+	file = photo and frappe.get_doc("File", {"file_url": photo})
+	content_type = file and guess_type(file.file_name)[0]
 	if content_type not in SHOWN_TYPES:
 		frappe.throw(_("There is no photo of this person."), frappe.DoesNotExistError)
 	frappe.local.response.update(
@@ -81,40 +102,30 @@ def get_photo(person: str) -> None:
 	)
 
 
-@frappe.whitelist(methods=["POST"])
-def save_photo(person: str) -> str:
-	"""Take the uploaded file as the photo of *person*, instead of the one before. Returns its address."""
-	check_can_edit(person, for_update=True)
+def take_photo(doc: Document) -> None:
+	"""Give *doc* the uploaded file as its photo, instead of the one before."""
 	upload = frappe.request.files.get("file")
 	content = get_small_photo(upload.stream.read() if upload else b"")
-	doc = frappe.get_doc("Cmp Person", person)
 	file = frappe.get_doc(
 		{
 			"doctype": "File",
 			"file_name": f"photo-{frappe.generate_hash(length=10)}.jpg",
 			"content": content,
 			"is_private": 1,
-			"attached_to_doctype": "Cmp Person",
-			"attached_to_name": person,
+			"attached_to_doctype": doc.doctype,
+			"attached_to_name": doc.name,
 			"attached_to_field": "photo",
 		}
 	).insert(ignore_permissions=True)
 	replace_photo(doc, file.file_url)
-	return get_photo_address(person, doc.photo)
 
 
-@frappe.whitelist(methods=["POST"])
-def remove_photo(person: str) -> None:
-	check_can_edit(person, for_update=True)
-	replace_photo(frappe.get_doc("Cmp Person", person), None)
-
-
-def replace_photo(person: Document, photo: str | None) -> None:
-	"""Give *person* the *photo*, and delete the file of the one before."""
-	before = person.photo
-	person.photo = photo
-	person.save(ignore_permissions=True)
-	filters = {"file_url": before, "attached_to_doctype": "Cmp Person", "attached_to_name": person.name}
+def replace_photo(doc: Document, photo: str | None) -> None:
+	"""Give *doc* the *photo*, and delete the file of the one before."""
+	before = doc.photo
+	doc.photo = photo
+	doc.save(ignore_permissions=True)
+	filters = {"file_url": before, "attached_to_doctype": doc.doctype, "attached_to_name": doc.name}
 	for file in frappe.get_all("File", filters=filters, pluck="name") if before and before != photo else ():
 		frappe.delete_doc("File", file, ignore_permissions=True, delete_permanently=True)
 

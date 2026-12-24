@@ -15,6 +15,7 @@ from collections.abc import Iterable
 
 import frappe
 from frappe import _
+from frappe.model.document import Document
 
 from campit.cmp_camp.derived import (
 	ADULT,
@@ -78,6 +79,28 @@ def can_change_household(person: str, household: str) -> bool:
 	"""True for a guardian of *household* whom no pickup restriction keeps from a child in it."""
 	return person in get_guardians(household) and get_restricted_children(person).isdisjoint(
 		members(household)
+	)
+
+
+def get_household_to_change() -> Document | None:
+	"""The household of the signed-in guardian, locked, or None for someone who is in none.
+
+	Each read before the last lock is a locking one (see `get_own_person`).
+	"""
+	own = get_own_person(for_update=True)
+	family = frappe.db.get_value("Cmp Person", own, "family", for_update=True)
+	if not family:
+		return None
+	household = frappe.get_doc("Cmp Household", family, for_update=True)
+	if not can_change_household(own, family):
+		refuse_household_change()
+	return household
+
+
+def refuse_household_change() -> None:
+	frappe.throw(
+		_("Only a guardian of the household can change this. If you should be one, please call the camp."),
+		frappe.PermissionError,
 	)
 
 
