@@ -138,7 +138,7 @@ def refuse_second_record(person: Document, household: set[str]) -> None:
 			is_born_then,
 			*(is_same_name(child[part], person.get(part)) for part in ("first_name", "last_name")),
 		]
-		if sum(map(bool, same)) > 1:
+		if len([part for part in same if part]) > 1:
 			name = " ".join(part for part in (person.first_name, person.last_name) if part)
 			sentence = _("{0} added {1} to their household. Look whether this is {2}.")
 			tell_managers(row.name, sentence, get_fullname(frappe.session.user), name, child.full_name)
@@ -306,7 +306,7 @@ def get_names(person: frappe._dict | Document | None, *typed: str | None) -> set
 		names += [(first, last), (last, first), (first, middle, last)]
 		# Without a nickname this would be the last name alone, and mean the whole family.
 		names += [(person.nickname, last)] if person.nickname else []
-	return {key for parts in names if (key := "".join(map(get_name_key, parts)))}
+	return {key for parts in names if (key := "".join(get_name_key(part) for part in parts))}
 
 
 def get_name_key(name: str | None) -> str:
