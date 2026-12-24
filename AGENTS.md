@@ -12,6 +12,7 @@ field, a hook, an endpoint or a page.
 | `campit/cmp_camp/`, `cmp_health/`, `cmp_staff/`, `cmp_money/` | The four modules, one for each sidebar. |
 | `campit/cmp_camp/household.py`, `derived.py` | Who is in a household and who may change it. Age, grade and life stage. |
 | `campit/cmp_camp/seats.py`, `eligibility.py` | The places of a camp week and its waitlist. Who may register. |
+| `campit/cmp_camp/seasons.py` | Which season comes and which was the last one. Who was at camp in a season, and who is back. |
 | `campit/orders.py` | Registering several campers for several camp weeks at once. |
 | `campit/office.py`, `connections.py` | Registering a camper for a family that calls, and approving several at once. What Connections counts on a person. |
 | `campit/cmp_camp/staff.py` | Placing one person of the staff in several camp weeks at once, and who is placed. |

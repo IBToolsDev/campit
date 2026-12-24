@@ -74,6 +74,7 @@ NO_FACTS = {
 	"cmp_camp.required_forms.delete_response",
 	"cmp_camp.required_forms.mark_for_correction",
 	"cmp_camp.required_forms.receive_on_paper",
+	"cmp_camp.seasons.get_seasons",
 	"cmp_camp.staff.add_staff",
 	"cmp_camp.staff.get_staff_warnings",
 	"cmp_health.records.delete_health_records",

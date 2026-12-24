@@ -1,0 +1,306 @@
+# This source code is freely given for the sake of the gospel (Matthew 10:8)
+# and is licensed under MIT No Attribution (MIT-0).
+
+"""Which season comes and which was last, what a season is called, who was at camp, and who is back."""
+
+import frappe
+from frappe.utils import add_days, getdate
+
+from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
+	RegistrationTestCase,
+	make_open_session,
+	make_registration,
+)
+from campit.cmp_camp.doctype.cmp_session.test_cmp_session import make_session
+from campit.cmp_camp.seasons import (
+	CAMP,
+	FAMILY_CAMP,
+	KINDS,
+	RETREAT,
+	get_back,
+	get_campers,
+	get_coming_season,
+	get_kind,
+	get_last_season,
+	get_name,
+	get_next_season,
+	get_seasons,
+)
+from campit.roles import APP_ROLES, DESK_ROLES
+from campit.tests.clock import at
+from campit.tests.people import make_household, make_person, make_user
+from campit.tests.shipped import get_doctypes
+
+SELECTIONS = [{"selection": "Camper"}, {"selection": "Counselor", "is_staff": 1}]
+
+
+class SeasonTestCase(RegistrationTestCase):
+	"""A camp without a camp week, whose season starts in September."""
+
+	def setUp(self):
+		super().setUp()
+		# Each camp week of the site counts, so there are only those of the test.
+		self.clear()
+		self.start_in("September")
+
+	def clear(self) -> None:
+		for doctype in ("Cmp Registration", "Cmp Session"):
+			frappe.db.delete(doctype)
+
+	def start_in(self, month: str) -> None:
+		self.enterContext(self.change_settings("Cmp Settings", season_start_month=month))
+
+	def make_weeks(self, *days: str) -> None:
+		"""A camp week from each of *days* that no family sees."""
+		for day in days:
+			make_session(start_date=day, end_date=add_days(day, 5)).insert()
+
+	def make_week(self, day: str, session_type: str = "Resident Week", days: int = 5, **values):
+		"""A camp week from *day* that takes campers and staff."""
+		dates = {"start_date": day, "end_date": add_days(day, days)}
+		return make_open_session(session_type=session_type, selections=SELECTIONS, **dates, **values)
+
+	def register(self, person, week, status: str = "Confirmed", selection: str = "Camper") -> str:
+		"""A place in *week*, given on the day before it began. Returns the name of the registration."""
+		# With a reason the office also takes someone for a camp week that is not published.
+		place = {"selection": selection, "override_reason": "The director said yes"}
+		with at(add_days(week.start_date, -1)):
+			registration = make_registration(week, person, **place)
+		registration.db_set("status", status)
+		return registration.name
+
+
+class TestSeasons(SeasonTestCase):
+	def assert_coming(self, cases: tuple) -> None:
+		"""Each case is (the camp weeks, today, the coming season)."""
+		for days, today, season in cases:
+			with self.subTest(days=days, today=today):
+				self.clear()
+				self.make_weeks(*days)
+				with at(f"{today} 12:00:00"):
+					self.assertEqual(get_coming_season(), getdate(season))
+
+	def test_the_coming_season_is_the_one_of_the_next_camp_week(self):
+		self.assert_coming(
+			(
+				((), "2027-08-10", "2026-09-01"),
+				(("2027-07-04",), "2027-03-10", "2026-09-01"),
+				(("2027-06-20", "2027-07-18"), "2027-07-01", "2026-09-01"),
+				# From the first day of the last camp week on, before anybody made one for the next summer.
+				(("2027-06-20", "2027-07-18"), "2027-07-17", "2026-09-01"),
+				(("2027-06-20", "2027-07-18"), "2027-07-18", "2027-09-01"),
+				(("2027-06-20", "2027-07-18"), "2027-07-24", "2027-09-01"),
+				(("2027-07-18", "2028-07-16", "2029-07-15"), "2027-07-24", "2027-09-01"),
+				# A retreat in March and a week in July.
+				(("2027-03-05", "2027-07-18"), "2027-03-11", "2026-09-01"),
+				(("2027-07-18", "2027-10-08", "2028-07-16"), "2027-10-14", "2027-09-01"),
+				(("2027-07-18", "2027-10-08"), "2027-10-14", "2028-09-01"),
+				# A summer without camp.
+				(("2026-07-05",), "2027-10-14", "2027-09-01"),
+				(("2026-07-05",), "2028-01-14", "2027-09-01"),
+				(("2026-07-05", "2028-07-02"), "2026-08-14", "2027-09-01"),
+			)
+		)
+
+	def test_a_camp_week_belongs_to_the_season_of_its_first_day(self):
+		self.assert_coming(
+			(
+				# On the last day of a season, and into the next one.
+				(("2027-08-31",), "2027-08-30", "2026-09-01"),
+				(("2027-08-31",), "2027-08-31", "2027-09-01"),
+				(("2027-08-31",), "2027-09-03", "2027-09-01"),
+				(("2027-09-01",), "2027-08-31", "2027-09-01"),
+			)
+		)
+
+	def test_a_season_that_starts_in_january(self):
+		self.start_in("January")
+		self.assert_coming(
+			(
+				(("2027-07-04",), "2027-07-03", "2027-01-01"),
+				(("2027-07-04",), "2027-07-10", "2028-01-01"),
+				# Over New Year.
+				(("2026-12-28",), "2026-12-27", "2026-01-01"),
+				(("2026-12-28",), "2026-12-30", "2027-01-01"),
+				(("2026-12-28",), "2027-01-01", "2027-01-01"),
+			)
+		)
+
+	def test_a_season_that_ends_on_29_february(self):
+		self.start_in("March")
+		self.assert_coming(
+			(
+				(("2028-02-29",), "2028-02-28", "2027-03-01"),
+				(("2028-02-29",), "2028-02-29", "2028-03-01"),
+				(("2028-03-01",), "2028-02-29", "2028-03-01"),
+			)
+		)
+
+	def test_the_last_season_is_one_with_campers(self):
+		anna, ben = make_person("Anna", 10), make_person("Ben", 10)
+		with at("2027-08-10 12:00:00"):
+			self.assertIsNone(get_last_season())
+			self.register(anna, self.make_week("2024-07-07"))
+			first = self.make_week("2025-07-06")
+			self.register(anna, first)
+			# A summer to which nobody came.
+			empty = self.make_week("2026-07-05")
+			self.register(anna, empty, "Cancelled")
+			self.register(ben, empty, "Waitlisted")
+			self.register(make_person("Micah", 30), empty, selection="Counselor")
+			self.assertEqual(get_last_season(), getdate("2024-09-01"))
+
+			# The office takes an old camp week off the site.
+			first.db_set("publish", 0)
+			self.assertEqual(get_last_season(), getdate("2024-09-01"))
+
+			# This summer counts once it is over, and not while a camp week is still to come.
+			self.register(ben, self.make_week("2027-07-04"))
+			later = self.make_week("2027-08-15")
+			self.assertEqual(get_last_season(), getdate("2024-09-01"))
+			later.delete()
+			self.assertEqual(get_last_season(), getdate("2026-09-01"))
+
+	def test_the_next_season_is_one_with_a_camp_week(self):
+		self.make_weeks("2025-07-06", "2025-08-31", "2027-10-08", "2028-07-02")
+		self.assertEqual(get_next_season(getdate("2024-09-01")), getdate("2027-09-01"))
+		self.assertIsNone(get_next_season(getdate("2027-09-01")))
+
+	def test_the_name_has_the_years_in_which_the_camp_weeks_begin(self):
+		season = getdate("2026-09-01")
+		self.assertIsNone(get_name(season))
+		# Over New Year.
+		self.make_weeks("2026-12-28")
+		self.assertEqual(get_name(season), "2026")
+		self.make_weeks("2027-07-04", "2027-08-31", "2027-09-01")
+		self.assertEqual(get_name(season), "2026/2027")
+
+	def test_no_season_is_not_the_one_of_today(self):
+		anna = make_person("Anna", 10)
+		self.register(anna, self.make_week(getdate()))
+		self.assertEqual((get_name(None), get_next_season(None), get_campers(None)), (None, None, []))
+		self.assertEqual(get_back([anna.name], None), {anna.name: set()})
+
+
+class TestFilter(SeasonTestCase):
+	def test_each_season_with_a_camp_week_is_there_once(self):
+		self.make_weeks("2024-07-07", "2025-10-10", "2026-07-05", "2026-07-12", "2027-07-04")
+		with self.set_user(make_user("Camp Office")):
+			self.assertEqual(
+				get_seasons(),
+				[
+					{"season": getdate("2026-09-01"), "name": "2027"},
+					{"season": getdate("2025-09-01"), "name": "2025/2026"},
+					{"season": getdate("2023-09-01"), "name": "2024"},
+				],
+			)
+
+	def test_two_seasons_of_one_year_have_different_names(self):
+		self.make_weeks("2025-07-06", "2026-06-14", "2026-07-05", "2026-10-09")
+		names = [row["name"] for row in get_seasons()]
+		self.assertEqual(names, ["2026 (October)", "2026 (June)", "2025"])
+
+	def test_only_a_camp_manager_asks(self):
+		self.make_weeks("2027-07-04")
+		mother, child = make_person("Ruth", 40, user=make_user("Camp Family")), make_person("Anna", 10)
+		make_household("Testfamily", {mother.name: "Adult", child.name: "Child"})
+		users = {"a guest": "Guest", "a parent": mother.user}
+		for role in (*APP_ROLES, *DESK_ROLES, "System Manager"):
+			user = {"doctype": "User", "first_name": "Omar", "send_welcome_email": 0}
+			user["email"] = f"{frappe.generate_hash(length=10)}@example.com"
+			users[role] = frappe.get_doc({**user, "roles": [{"role": role}]}).insert().name
+
+		with self.set_user(users.pop("Camp Manager")):
+			self.assertEqual([row["name"] for row in get_seasons()], ["2027"])
+		for who, user in users.items():
+			with self.subTest(who), self.set_user(user):
+				self.assertRaises(frappe.PermissionError, get_seasons)
+
+
+class TestCampers(SeasonTestCase):
+	"""The season of the summer of 2027, for Anna and Ben."""
+
+	def setUp(self):
+		super().setUp()
+		self.season = getdate("2026-09-01")
+		self.anna, self.ben = make_person("Anna", 10), make_person("Ben", 10)
+
+	def test_the_campers_are_those_with_a_confirmed_place(self):
+		household = make_household("Testfamily", {self.anna.name: "Child", self.ben.name: "Child"})
+		last_day = self.make_week("2027-08-31", "Retreat", publish=0)
+		junior = self.make_week("2027-07-04")
+		names = [
+			self.register(self.anna, junior),
+			self.register(self.ben, junior),
+			self.register(self.anna, last_day),
+		]
+		self.register(make_person("Micah", 30), junior, selection="Counselor")
+		for status in ("Pending", "Waitlisted", "Cancelled"):
+			self.register(make_person("Clara", 10), junior, status)
+		for day in ("2026-08-31", "2027-09-01"):
+			self.register(make_person("Levi", 10), self.make_week(day))
+
+		campers = get_campers(self.season)
+		self.assertEqual([row.registration for row in campers], names)
+		self.assertEqual({row.is_staff for row in campers}, {0})
+		self.assertEqual(
+			[(row.attendee, row.household, row.event, row.session_type) for row in campers],
+			[
+				(self.anna.name, household.name, junior.name, "Resident Week"),
+				(self.ben.name, household.name, junior.name, "Resident Week"),
+				(self.anna.name, household.name, last_day.name, "Retreat"),
+			],
+		)
+
+	def test_a_camper_is_back_for_the_kinds_that_they_come_to(self):
+		self.register(self.anna, self.make_week("2026-10-09", "Retreat"))
+		self.assertEqual(self.get_back(), {self.anna.name: {RETREAT}, self.ben.name: set()})
+
+		self.register(self.anna, self.make_week("2027-06-14", "Day Camp Week"))
+		self.register(self.ben, self.make_week("2027-08-31", "Family Camp", publish=0))
+		self.assertEqual(self.get_back(), {self.anna.name: {CAMP, RETREAT}, self.ben.name: {FAMILY_CAMP}})
+		for days in ("2025-09-01", "2027-09-01"):
+			self.assertEqual(self.get_back(getdate(days)), {self.anna.name: set(), self.ben.name: set()})
+
+	def test_each_registration_counts_that_is_not_cancelled(self):
+		week = self.make_week("2027-07-04")
+		name = self.register(self.anna, week)
+		for status, is_back, has_come_back in (
+			("Pending", True, False),
+			("Waitlisted", True, False),
+			("Confirmed", True, True),
+			("Cancelled", False, False),
+		):
+			with self.subTest(status):
+				frappe.db.set_value("Cmp Registration", name, "status", status)
+				self.assertEqual(self.get_back()[self.anna.name], {CAMP} if is_back else set())
+				came = self.get_back(confirmed_only=True)[self.anna.name]
+				self.assertEqual(came, {CAMP} if has_come_back else set())
+
+	def test_a_place_on_the_staff_counts_for_every_kind(self):
+		name = self.register(self.anna, self.make_week("2027-07-04"), selection="Counselor")
+		self.assertEqual(self.get_back()[self.anna.name], {CAMP, RETREAT, FAMILY_CAMP})
+
+		frappe.db.set_value("Cmp Registration", name, "status", "Cancelled")
+		self.assertEqual(self.get_back()[self.anna.name], set())
+
+	def test_many_people_take_one_query(self):
+		self.register(self.anna, self.make_week("2027-07-04"))
+		self.get_back()
+		people = [self.anna.name, *(f"CPER-TEST-{number}" for number in range(499))]
+		with self.assertQueryCount(1):
+			back = get_back(people, self.season)
+		self.assertEqual((len(back), back[self.anna.name]), (500, {CAMP}))
+		with self.assertQueryCount(0):
+			self.assertEqual(get_back([], self.season), {})
+
+	def get_back(self, season=None, **values) -> dict[str, set[str]]:
+		return get_back((person.name for person in (self.anna, self.ben)), season or self.season, **values)
+
+	def test_each_session_type_has_a_kind(self):
+		fields = {field["fieldname"]: field for field in get_doctypes()["Cmp Session"]["fields"]}
+		types = [option for option in fields["session_type"]["options"].split("\n") if option]
+		self.assertEqual(sorted(types), sorted(KINDS), "Write a new session type into seasons.KINDS")
+		self.assertEqual([get_kind(name) for name in types], [KINDS[name] for name in types])
+		# One that the camp added itself.
+		self.assertEqual(get_kind("Canoe Trip"), CAMP)
