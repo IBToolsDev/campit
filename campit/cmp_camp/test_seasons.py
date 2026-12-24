@@ -185,7 +185,7 @@ class TestSeasons(SeasonTestCase):
 			self.register(ben, self.make_week("2027-07-04"))
 			later = self.make_week("2027-08-15")
 			self.assertEqual(get_last_season(), getdate("2024-09-01"))
-			later.delete()
+			later.delete(ignore_permissions=True)
 			self.assertEqual(get_last_season(), getdate("2026-09-01"))
 
 		# As a message sees it that was written before (Cmp Message.season_start).
