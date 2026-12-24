@@ -38,6 +38,8 @@ field, a hook, an endpoint or a page.
 | `campit/staff_app.py`, `frontend/src/pages/staff/` | The staff app at `/camp/staff`: the jobs of a user, their tabs, and the photo of a camper. |
 | `campit/cmp_staff/duty.py`, `gate.py` | Who may do which job in the staff app now, and whom they may see. How the office gives someone the gate. |
 | `campit/cmp_camp/on_site.py`, `campit/cmp_health/counts.py` | Who is at camp now. Numbers about medicines and visits, for screens that may not name one. |
+| `campit/cmp_camp/stays.py` | The rules of a stay: one open stay for each person, and what an undo gives back. The only code that saves a Cmp Check In. |
+| `campit/arrive.py`, `depart.py`, `campit/cmp_camp/gate_search.py`, `day_codes.py` | The tabs Arrive and Depart, and the search that they share. The pickup code of the day. |
 | `campit/staff_applications.py`, `references.py` | Applying to serve at camp and the Staff screen of the web app. The referees, who answer by a key without an account. |
 | `campit/cmp_camp/hiring.py` | The stages of an application, what a move does, and what the office is told before it hires someone. |
 | `campit/uploads.py` | The photos and PDFs that a family adds to a form. `save_upload` checks them and makes photos small. |
@@ -296,8 +298,25 @@ A Cmp Check In is one stay, and `on_site.py` alone says who is here. Never read 
 camp, a row that was left open yesterday no longer counts. Only code saves one (`save_by_code`). The desk, an import and the
 API are refused, or a child could be released without the look at who takes them home.
 
-Whoever is at camp cannot be cancelled or moved: `refuse_while_on_site`. When it is not known whether a child may
-leave, the child stays and the director comes.
+Whoever is at camp cannot be cancelled or moved: `refuse_while_on_site`.
+
+`stays.py` saves the rows. A method locks with `lock_registrations`, or with `lock_stays`, before it reads anything, and
+then calls `begin`, `end` or `undo`. Nothing is deleted: an undo keeps what the row said in a comment of the type Info.
+Frappe sends the text of a "Comment" to each browser with the row open, and the reason of a release must not go there.
+
+## With whom a child leaves
+
+When it is not known whether a child may leave, the child stays and the director comes. So each change of `depart.py` needs
+a test for each refusal that it touches.
+
+- `release` reads `pickup.get_allowed_adults` again under the lock, for each child alone. What the app sends is a key from
+  the card. A name counts only from a Camp Manager, with a reason, and each other Camp Manager gets a notice.
+- A child with a restriction never leaves with a group. A Camp Manager whom the restriction means can't release this child.
+- While the second question about one child is open, nobody of the same tap leaves.
+- The gate reads the description and the photo of a restriction, and never the name, the reason or the number. A pass and
+  a day code only find a card. They prove nothing.
+- The card names no medicine, no confidential form and no staff check. `arrive.KINDS` holds the kinds of missing items
+  that the gate may read. A new kind stays out until somebody adds it there.
 
 ## The payment switch
 

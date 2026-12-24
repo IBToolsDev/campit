@@ -12,7 +12,7 @@ Someone who works at camp and has no family in Campit starts there when they sig
 | Job | Who has it | Their tabs |
 | --- | --- | --- |
 | Counselor | Everyone with a confirmed [place on the staff](staff-in-camp-weeks.md) of a camp week | Cabin, [Schedule](../camp/schedule.md#what-a-counselor-sees), Report |
-| Gate | A gate volunteer, and everyone with the Camp Manager role | Arrive, Depart |
+| Gate | A gate volunteer, and everyone with the Camp Manager role | [Arrive](arrival-day.md), [Depart](departure.md) |
 | Nurse | Everyone with the Camp Health role, while the health center is on in **Settings** | Med Pass, Visits, Arrivals |
 | Director | Everyone with the Camp Manager role | Today, Message |
 

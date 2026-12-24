@@ -27,7 +27,13 @@ export interface Register {
 	cabin_label: string;
 	give_url: string | null;
 	/** The group whose code the family has. Its places count as free in the choices. */
-	group: { join_code: string; organization: string; session: string } | null;
+	group: {
+		join_code: string;
+		organization: string;
+		session: string;
+		/** Whether its leader takes the campers home. */
+		travels_together: boolean;
+	} | null;
 	/** Why the camp week that the family came for takes no registrations now, or the code of a group does not work. */
 	notice: string | null;
 }

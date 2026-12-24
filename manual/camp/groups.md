@@ -78,6 +78,22 @@ There the leader can also:
 - **Give back places** that the group doesn't need. The campers who wait get them at once, and the leader can't take them back. When the group grows again, raise **Places Held** yourself.
 - Write **Notes for the camp**, such as who wants to stay together. You read them in **Cabin Notes**, and what you write there the leader reads.
 
+## A group that travels together
+
+When a group comes and goes by bus, tick **Travels Together** on its reservation. It needs a **Group Leader** first, because it is the leader who takes the campers home. So tick it only when you trust this adult with every child of the group.
+
+| What changes | How |
+| --- | --- |
+| Before they register | The page of the link says that the leader takes each camper home, so that the parents know it before they agree. |
+| On Home of the camp app | Each camper has the line **Travels home with** and the name of the church. |
+| At the gate | [Arrive](../staff/arrival-day.md#a-bus-and-the-last-ones) and [Depart](../staff/departure.md#a-group-by-bus) have one card for the whole group. |
+
+The parents and the pickup list of each family still count. A mother can come and take her daughter home early.
+
+A child with a [pickup restriction](pickup.md#for-the-office-someone-who-must-not-collect-a-child) never leaves with the group. The gate looks at the card of this child alone.
+
+When you tick it after families have registered, write to them, because they agreed to something else. When you take the leader away, Campit takes the tick away, too.
+
 ## Give families the link
 
 The leader does this in the camp app. To do it yourself, open the group and choose **Copy Link for Families**, and put the link in the church's own message to its families.

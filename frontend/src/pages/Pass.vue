@@ -21,6 +21,7 @@
 				{{ NEXT[camper.status] }}
 			</p>
 
+			<PickupCode v-if="camper.pickup_code" class="mt-3" :code="camper.pickup_code" />
 			<ToDo class="mt-2" :jobs="camper.to_do" :name="camper.attendee_name" />
 
 			<figure v-if="camper.qr_code" class="mt-6 text-center">
@@ -75,6 +76,7 @@ import { formatDay, formatTime } from "@/dates";
 import { __ } from "@/translate";
 
 import CancelSheet from "./home/CancelSheet.vue";
+import PickupCode from "./home/PickupCode.vue";
 import ToDo from "./home/ToDo.vue";
 import type { Pass } from "./home/types";
 
@@ -88,11 +90,20 @@ const getMoment = (day: string, time: string | null) =>
 	time ? __("{0}, {1}", [formatDay(day), formatTime(time)]) : formatDay(day);
 
 const facts = computed(() => {
-	const { start_date, start_time, end_date, end_time, selection, position, items } =
-		camper.value!;
+	const {
+		start_date,
+		start_time,
+		end_date,
+		end_time,
+		selection,
+		position,
+		items,
+		travels_with,
+	} = camper.value!;
 	return [
 		[__("Arrive"), getMoment(start_date, start_time)],
 		[__("Leave"), getMoment(end_date, end_time)],
+		[__("Way home"), travels_with && __("With {0}", [travels_with])],
 		[position ? __("Position") : __("Comes as"), selection],
 		[__("Extras"), items.join(", ")],
 	].filter(([, value]) => value) as [string, string][];

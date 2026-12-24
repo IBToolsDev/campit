@@ -19,6 +19,7 @@ from campit.cmp_camp.pickup import (
 	report_clashes,
 	report_workers,
 )
+from campit.cmp_camp.stays import join_stays
 from campit.cmp_health import records
 from campit.photos import refuse_public_photo
 from campit.roles import GATE_ROLE
@@ -168,4 +169,5 @@ class CmpPerson(Document):
 			household.save(ignore_permissions=True)
 			report_clashes(home, {new})
 		keep_restricted(doubled, self)
+		join_stays(new)
 		self.refresh_names()
