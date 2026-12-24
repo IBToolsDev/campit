@@ -16,7 +16,8 @@ from frappe import _
 from frappe.utils import add_days, getdate, now_datetime
 
 from campit.cmp_camp.derived import get_age
-from campit.cmp_camp.on_site import get_midnight, get_on_site, get_stays, is_day_session
+from campit.cmp_camp.doctype.cmp_check_in.cmp_check_in import UNDONE
+from campit.cmp_camp.on_site import CHECK_IN, get_midnight, get_on_site, get_stays, is_day_session
 from campit.cmp_camp.report.camp_birthdays_at_camp.camp_birthdays_at_camp import get_birthday
 from campit.cmp_camp.seats import CONFIRMED
 from campit.cmp_health.counts import get_people_in_health_center
@@ -45,8 +46,8 @@ def get_cabin() -> dict:
 
 	Each camper has registration, person, first_name, last_name, age, has_photo, photo_permission, birthday (when it is in
 	this camp week), swim_level and swim_tested_on (empty until a test in this camp week), flags (`flags.get_flags`) and
-	place: here, health_center, left or not_here. The headcount shows the phone of the camp also when Report Missing
-	can't be sent.
+	place: here, health_center, left or not_here, or None while nobody of the camp week was ever checked in. The
+	headcount shows the phone of the camp also when Report Missing can't be sent.
 	"""
 	weeks = check_duty(COUNSELOR)
 	return {
@@ -89,8 +90,13 @@ def get_campers(week: frappe._dict) -> list[dict]:
 	return rows
 
 
-def get_places(week: frappe._dict, campers: list[frappe._dict]) -> dict[str, str]:
-	"""{registration: where the camper is now}. Whoever goes home from a day camp comes again the next day."""
+def get_places(week: frappe._dict, campers: list[frappe._dict]) -> dict[str, str | None]:
+	"""{registration: where the camper is now}. Whoever goes home from a day camp comes again the next day.
+
+	A camp that does not use Arrive knows it of nobody.
+	"""
+	if not frappe.db.exists(CHECK_IN, {"event": week.name, "status": ("!=", UNDONE)}):
+		return dict.fromkeys(camper.registration for camper in campers)
 	here = {row.registration for row in get_on_site([week.name])}
 	nurse = get_people_in_health_center([week.name]) if is_health_center_on() else set()
 	since = get_midnight(add_days(now_datetime(), -1)) if is_day_session(week) else datetime.min

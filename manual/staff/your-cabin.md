@@ -42,6 +42,8 @@ The card never shows a diagnosis, a medicine, an address or a phone number. When
 
 Campers who are in the health center, who have left or who are not here yet stand below, under **Not in the Count**. A camper comes into the count as soon as someone checks them in at arrival. Campit does not store a headcount.
 
+When nobody of the camp week is checked in, the headcount counts everyone in the cabin, and says so. This is always the case at a camp that does not use **Arrive**.
+
 ## When a camper is missing
 
 1. Choose **Report Missing** on the headcount.

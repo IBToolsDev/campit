@@ -13,7 +13,7 @@ from requests.exceptions import ConnectionError
 from campit.accounts import get_address
 from campit.cabin_life import get_cabin, get_swim_list, report_missing, save_swim_level
 from campit.cmp_camp import alarms, delivery
-from campit.cmp_camp.doctype.cmp_check_in.cmp_check_in import RELEASED
+from campit.cmp_camp.doctype.cmp_check_in.cmp_check_in import RELEASED, UNDONE
 from campit.cmp_camp.doctype.cmp_check_in.test_cmp_check_in import make_check_in
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import make_registration
 from campit.cmp_camp.test_pickup import restrict
@@ -147,8 +147,15 @@ class TestCabin(CabinTestCase):
 
 
 class TestPlaces(CabinTestCase):
-	def test_where_a_camper_is(self):
+	def test_a_camp_that_does_not_use_arrive_knows_nobody_s_place(self):
+		"""The headcount counts everyone then, or a counselor would count nobody."""
+		self.assertIsNone(self.get_place())
+		stay = make_check_in(self.make_camper("Cora"))
 		self.assertEqual(self.get_place(), "not_here")
+		stay.save_by_code(status=UNDONE)
+		self.assertIsNone(self.get_place())
+
+	def test_where_a_camper_is(self):
 		stay = make_check_in(self.anna, arrived_on=f"{self.day(-2)} 15:00")
 		self.assertEqual(self.get_place(), "here")
 

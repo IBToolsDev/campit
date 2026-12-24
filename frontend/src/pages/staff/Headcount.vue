@@ -32,6 +32,13 @@
 					</template>
 					<template v-else>{{ __("None of your campers is at camp now.") }}</template>
 				</p>
+				<p v-if="countsEveryone" class="mt-2 text-p-lg text-ink-amber-8">
+					{{
+						__(
+							"Nobody of this camp week is checked in, so this counts everyone in the cabin."
+						)
+					}}
+				</p>
 				<ul class="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-5">
 					<li v-for="camper in expected" :key="camper.registration">
 						<label
@@ -112,14 +119,17 @@ import StatusText from "@/components/StatusText.vue";
 import { formatTime } from "@/dates";
 import { __ } from "@/translate";
 
-import { getName, getPhoto, PLACES, useCabin } from "./cabin/camper";
+import { getName, getPhoto, PLACES, useCabin, type Camper } from "./cabin/camper";
 import MissingSheet from "./cabin/MissingSheet.vue";
 import PersonPhoto from "./PersonPhoto.vue";
 
 const cabin = useCabin();
 const campers = computed(() => cabin.data?.weeks.flatMap((week) => week.campers) ?? []);
-const expected = computed(() => campers.value.filter((camper) => camper.place === "here"));
-const elsewhere = computed(() => campers.value.filter((camper) => camper.place !== "here"));
+/** Without a place nobody knows better: this camp does not use Arrive, or nobody has come yet. */
+const isExpected = ({ place }: Camper) => !place || place === "here";
+const expected = computed(() => campers.value.filter(isExpected));
+const elsewhere = computed(() => campers.value.filter((camper) => !isExpected(camper)));
+const countsEveryone = computed(() => campers.value.some(({ place }) => !place));
 
 /** The registrations that the counselor tapped. */
 const ticked = ref<string[]>([]);
