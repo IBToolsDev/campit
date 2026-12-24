@@ -205,7 +205,7 @@ def test_a_wrong_number_and_a_lost_connection(open_phone, family, read_health, r
 	anna.see(CONTACTS)
 	anna.fill(Name_of_the_first_person="Rosa Diaz", Phone_of_the_first_person="see above")
 	anna.go_on()
-	expect(page.get_by_text("Enter a phone number, such as +1 555 010 0199.")).to_be_visible()
+	expect(page.get_by_text("Enter a phone number with at least 7 digits, such as +1 555 010 0199.")).to_be_visible()
 	anna.fill(Phone_of_the_first_person="+1 555 010 0142")
 	anna.go_on()
 	anna.see(SIGN)

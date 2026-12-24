@@ -6,7 +6,7 @@ from frappe import N_, _
 from frappe.model.document import Document
 from frappe.utils import get_datetime, getdate, now_datetime
 
-from campit.cmp_camp.pickup import find_restrictions, tell_managers
+from campit.cmp_camp.pickup import check_phone, find_restrictions, tell_managers
 from campit.cmp_camp.recipients import Subject, get_email_problems
 from campit.cmp_health.doctype.cmp_medication.cmp_medication import get_medications
 from campit.photos import refuse_public_files
@@ -86,6 +86,8 @@ class CmpHealthProfile(Document):
 		refuse_public_files(self, *DOCUMENTS)
 		self.restore_review_fields()
 		self.tidy_answers()
+		for _name, phone in CONTACTS:
+			check_phone(self.get(phone))
 		if self.confirmed_by_family_on and getdate(self.confirmed_by_family_on) > getdate():
 			frappe.throw(_("The day on which the form was finished is in the future."))
 		if self.takes_medications == NO and get_medications(self.person):

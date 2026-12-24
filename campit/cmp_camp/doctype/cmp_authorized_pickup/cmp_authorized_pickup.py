@@ -10,7 +10,7 @@ from frappe.utils import escape_html
 
 from campit.cmp_camp.derived import ADULT, CHILD
 from campit.cmp_camp.household import members
-from campit.cmp_camp.pickup import report_pickup
+from campit.cmp_camp.pickup import check_phone, report_pickup
 from campit.photos import refuse_public_photo
 
 
@@ -20,6 +20,7 @@ class CmpAuthorizedPickup(Document):
 		self.person_name = (self.person_name or "").strip()
 		if not self.person_name:
 			frappe.throw(_("Enter the name."))
+		check_phone(self.phone)
 		roles = dict(
 			frappe.get_all(
 				"Cmp Household Member",

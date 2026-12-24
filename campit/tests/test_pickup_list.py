@@ -83,6 +83,7 @@ class TestTheList(PickupListTestCase):
 			(" ", {}),
 			("https://evil.example", {}),
 			("Omar", {"phone": "not a number"}),
+			("Omar", {"phone": "+1 555 23"}),
 			("Omar", {"valid_until": add_days(nowdate(), -1)}),
 			("Omar", {"relationship": "No such word"}),
 			("Omar", {"camper": self.clara}),

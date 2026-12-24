@@ -293,7 +293,7 @@ function markPhones(sentence: string) {
 			values[fieldname] &&
 			sentence.includes(values[fieldname]!.trim())
 	);
-	const message = __("Enter a phone number, such as +1 555 010 0199.");
+	const message = __("Enter a phone number with at least 7 digits, such as +1 555 010 0199.");
 	errors.value = Object.fromEntries(wrong.map(({ fieldname }) => [fieldname, message]));
 }
 </script>

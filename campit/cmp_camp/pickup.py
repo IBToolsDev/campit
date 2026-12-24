@@ -24,7 +24,7 @@ from frappe.utils.user import get_users_with_role
 from campit.cmp_camp.derived import ADULT, get_renewal_day
 
 RESTRICTION, PICKUP = "Cmp Pickup Restriction", "Cmp Authorized Pickup"
-# A shorter number says too little about whose it is.
+# A shorter number reaches nobody, and says too little about whose it is.
 SHORTEST_PHONE = 7
 
 
@@ -336,6 +336,17 @@ def is_same_name(one: str | None, other: str | None) -> bool:
 
 def is_same_phone(one: str | None, other: str | None) -> bool:
 	"""True for one number, also when only one of the two has the code of the country or the area."""
-	keys = ["".join(sign for sign in phone or "" if sign.isdecimal()).lstrip("0") for phone in (one, other)]
+	keys = [get_digits(phone).lstrip("0") for phone in (one, other)]
 	short, long = sorted(keys, key=len)
 	return len(short) >= SHORTEST_PHONE and long.endswith(short)
+
+
+def check_phone(phone: str | None) -> None:
+	"""Refuse a *phone* number about a child that nobody can call."""
+	if phone and len(get_digits(phone)) < SHORTEST_PHONE:
+		sentence = _("{0} is too short. A phone number has at least {1} digits, such as +1 555 010 0199.")
+		frappe.throw(sentence.format(escape_html(phone), SHORTEST_PHONE), frappe.InvalidPhoneNumberError)
+
+
+def get_digits(phone: str | None) -> str:
+	return "".join(sign for sign in phone or "" if sign.isdecimal())

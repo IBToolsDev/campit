@@ -203,6 +203,18 @@ class TestAnswers(HealthFormTestCase):
 			with self.subTest(time), self.assertRaises(frappe.ValidationError):
 				self.call(self.parent, save_medication, self.ben, None, {**MEDICINE, "other_time": time})
 
+	def test_an_emergency_phone_number_can_be_called(self):
+		"""Someone types "911" or half a number, and at camp nobody answers."""
+		for field in ("emergency_contact_phone", "emergency_contact_2_phone"):
+			for phone in ("911", "+1 555 23", "(555) 010 ext"):
+				with (
+					self.subTest(field, phone=phone),
+					self.assertRaisesRegex(frappe.InvalidPhoneNumberError, "at least 7 digits"),
+				):
+					self.save({field: phone})
+		modified = self.save({"emergency_contact_phone": "+49 30 1234567", "physician_phone": "911"})
+		self.save({"emergency_contact_2_phone": "555 0172"}, modified)
+
 	def test_a_sibling_takes_the_contacts(self):
 		self.save(HEALTHY)
 		lily = make_person("Lily", 6).name
