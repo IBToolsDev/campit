@@ -247,11 +247,12 @@ class TestSummary(FormTestCase):
 			self.waiver.update({"needed_for": "Every Staff Member"}).save()
 			self.session.reload().update({"health_form_needed": "Not Needed"}).save()
 			make_form(title="Travel", needed_for="Every Camper").delete()
-		self.assertEqual(enqueue.call_count, 4)
-		for call in enqueue.call_args_list:
-			self.assertIs(call.args[0], refresh_open)
-			self.assertTrue(call.kwargs["deduplicate"] and call.kwargs["enqueue_after_commit"])
-		self.assertEqual(len({call.kwargs["job_id"] for call in enqueue.call_args_list}), 1)
+		# Frappe queues a job of its own for the deleted form.
+		jobs = [call.kwargs for call in enqueue.call_args_list if call.args[0] == refresh_open]
+		self.assertEqual(len(jobs), 4)
+		for job in jobs:
+			self.assertEqual(job, jobs[0])
+			self.assertTrue(job["deduplicate"] and job["enqueue_after_commit"])
 		self.refresh_all()
 		self.assertEqual(self.get_summary(), ("Complete", None))
 
