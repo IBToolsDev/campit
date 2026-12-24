@@ -55,13 +55,14 @@ def read_people(people: list[dict], weeks: list[frappe._dict]) -> tuple[list[dic
 	"""The rows of the incident, and the camp week of the first camper among them."""
 	own = {registration: week.name for week in weeks for registration in get_own_campers(week)}
 	rows, events = [], []
-	for someone in map(frappe._dict, people):
+	for person in people:
+		someone = frappe._dict(person)
 		role = someone.role if someone.role in ROLES else ROLES[0]
 		if not someone.registration:
 			rows.append({"person_name": someone.person_name, "role": role})
 		elif someone.registration in own:
-			person = frappe.db.get_value("Cmp Registration", someone.registration, "attendee")
-			rows.append({"person": person, "role": role})
+			attendee = frappe.db.get_value("Cmp Registration", someone.registration, "attendee")
+			rows.append({"person": attendee, "role": role})
 			events.append(own[someone.registration])
 		else:
 			refuse_camper()

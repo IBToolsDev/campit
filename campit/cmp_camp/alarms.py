@@ -69,7 +69,7 @@ def tell(role: str, news: str, *ways: Callable) -> bool:
 
 def send_notice(reader: str, news: str) -> None:
 	"""Background job: a notice in the app."""
-	frappe.set_user("Administrator")
+	frappe.set_user("Administrator")  # nosemgrep: frappe-setuser (a job of its own)
 	_subject, sentence, link, _words = NEWS[news]
 	log = {"type": "Alert", "title": _(sentence), "document_type": "Cmp Incident", "link": link}
 	make_notification_logs(frappe._dict(log, from_user=frappe.session.user), [reader])
@@ -77,7 +77,7 @@ def send_notice(reader: str, news: str) -> None:
 
 def send_email(reader: str, news: str) -> None:
 	"""Background job: an email that goes out now, and not with the next run of the queue."""
-	frappe.set_user("Administrator")
+	frappe.set_user("Administrator")  # nosemgrep: frappe-setuser (a job of its own)
 	subject, sentence, link, words = NEWS[news]
 	address = get_url(link, allow_header_override=False)
 	message = f'<p>{escape_html(_(sentence))}</p><p><a href="{address}">{escape_html(_(words))}</a></p>'
@@ -87,7 +87,7 @@ def send_email(reader: str, news: str) -> None:
 
 def send_mobile_text(reader: str, news: str) -> None:
 	"""Background job: a text to the mobile number of the user, when they have one and the camp sends texts."""
-	frappe.set_user("Administrator")
+	frappe.set_user("Administrator")  # nosemgrep: frappe-setuser (a job of its own)
 	number = frappe.db.get_value("User", reader, "mobile_no")
 	if number and not get_sending_problem(TEXT_CHANNEL):
 		send_text(number, _(NEWS[news][1]))
