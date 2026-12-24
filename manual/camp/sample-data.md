@@ -3,7 +3,9 @@ title: Sample data
 emoji: 🧪
 sidebar_position: 7
 ---
-The sample data is a made-up camp, so that you can try Campit before you type in your own families. It holds ten households, a few staff members and five sample logins: a camp director, a nurse, a counselor, a gate volunteer and a parent. Most of its children have signed waivers, some miss one, and one must sign again. Four have a health form, and one of these waits for the nurse. Two people are on a pickup list, and one must not collect a child. Two people applied to serve: one is hired, and one waits for an interview and for a second reference. Two counselors serve in the first camp weeks, and one of them is not cleared yet. Three staff members have staff checks, and one of these has ended. Only a person with the System Manager role can add or delete it.
+The sample data is a made-up camp, so that you can try Campit before you type in your own families. It holds eighteen households, a few staff members and five sample logins: a camp director, a nurse, a counselor, a gate volunteer and a parent. Most of its children have signed waivers, some miss one, and one must sign again. Four have a health form, and one of these waits for the nurse. Two people are on a pickup list, and one must not collect a child. Two people applied to serve: one is hired, and one waits for an interview and for a second reference. Two counselors serve in the first camp weeks, and one of them is not cleared yet. Three staff members have staff checks, and one of these has ended. Only a person with the System Manager role can add or delete it.
+
+Two of its camp weeks run now, so that the camp app has something to show on the same day. Adventure Week has nights and began three days ago, and Explorer Day Camp began yesterday. The dates follow the day on which you add the sample camp, and they stay as they are. After a few days, delete the sample camp and add it again.
 
 ## Add the sample camp
 
@@ -23,6 +25,15 @@ A sample login has no password, so nobody can sign in with a known one. To see C
 With two-factor sign-in on, the office logins also need a code, which goes to an address that gets no email. Then sign in as **Administrator**, open the **User** and choose **Impersonate**. Only the Administrator has that button.
 
 As the parent, open `/camp` and [sign up a child](family-registration.md) for Day Camp 1. No other family has done so yet.
+
+The four others work in the [camp app for staff](../staff/staff-app.md) at `/camp/staff`. This is what waits for each of them:
+
+| Sample login | What to try |
+|---|---|
+| Micah Turner, counselor | Count the campers of the cabin Eagle. One of the eleven is at the dentist. Open the card of Mateo Morales, who made a decision. |
+| Walter Boyd, gate volunteer | On **Arrive**, look for Carter: three children who are late, and two of them still miss something. On **Depart**, look for Kim and release both children. Then look for Nguyen, and read the red box: one person must not collect this child. Look for Hope Fellowship to find a group that came by bus. |
+| Joanna Price, nurse | On **Med Pass**, one dose is late and one was missed. One camper is in the health center, and the medicine of Noah Nguyen still waits on **Arrivals**. |
+| Rebecca Hale, director | **Today** has two red lines: a child of the day camp whom nobody released yesterday, and a staff member whose check has ended. Three campers have no cabin yet, and one incident is new. |
 
 The sample camp has prices and checks too. You see them when you set **Payments** in Camp Settings to **Pay at Camp**: the Miller family still has something to pay and forms to fill in, and the Kim family paid too much. The sample parent is Sarah Miller, so she finds both in the camp app. You can go back to **Free** at any time while only the sample families have open accounts.
 
