@@ -59,11 +59,20 @@ FORMS_OF_CAMP_TYPE = {
 }
 
 
+# How Frappe's text editor keeps a point of a list. Without it, a read-only text shows no bullets.
+EDITOR_POINT = '<li data-list="bullet"><span class="ql-ui" contenteditable="false"></span>'
+
+
 def add_starter_forms() -> None:
 	"""Give a camp that is set up the starter forms of its type. One whose title exists is skipped."""
 	settings = frappe.get_cached_doc("Cmp Settings")
 	if settings.is_set_up:
 		add_forms(FORMS_OF_CAMP_TYPE.get(settings.camp_type, (RELEASE_WAIVER, MEDICAL_CONSENT)))
+
+
+def get_body(title: str) -> str:
+	text = "".join(TEXTS[title].splitlines()).replace("<li>", EDITOR_POINT)
+	return f'<div class="ql-editor read-mode">{text}</div>'
 
 
 def add_forms(titles: tuple[str, ...]) -> None:
@@ -74,7 +83,7 @@ def add_forms(titles: tuple[str, ...]) -> None:
 			"doctype": "Cmp Question Set",
 			"title": title,
 			"kind": "Waiver",
-			"body": TEXTS[title].strip(),
+			"body": get_body(title),
 			"requires_signature": 1,
 			"needed_for": "Every Camper",
 			"valid_for": "Annual",

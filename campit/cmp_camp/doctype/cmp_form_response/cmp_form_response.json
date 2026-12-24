@@ -26,6 +26,7 @@
   "full_name",
   "signature_section",
   "agreement_text",
+  "signer_section",
   "signer_name",
   "agreed",
   "agreement_version",
@@ -213,6 +214,11 @@
    "set_only_once": 1
   },
   {
+   "depends_on": "agreement_version",
+   "fieldname": "signer_section",
+   "fieldtype": "Section Break"
+  },
+  {
    "fieldname": "signer_name",
    "fieldtype": "Data",
    "label": "Full Name Typed",
@@ -321,7 +327,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-23 23:59:05.114728",
+ "modified": "2026-12-24 00:09:14.767599",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Form Response",
