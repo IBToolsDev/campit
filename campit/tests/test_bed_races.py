@@ -14,6 +14,7 @@ from frappe.utils import add_days, nowdate
 from campit.cmp_camp.cabins import place
 from campit.cmp_camp.doctype.cmp_cabin.test_cmp_cabin import make_cabin
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import make_registration
+from campit.cmp_camp.pickup import RESTRICTION
 from campit.cmp_camp.test_pickup import restrict
 from campit.setup.sample_data import delete_documents
 from campit.tests.people import make_person, make_user
@@ -28,7 +29,10 @@ class TestBedRaces(RaceTestCase):
 
 	def delete_all(self):
 		frappe.db.rollback()
-		delete_documents("Cmp Pickup Restriction", {"child": ("in", self.people)})
+		names = frappe.get_all(RESTRICTION, filters={"child": ("in", self.people)}, pluck="name")
+		# The camp managers hear of a restriction on somebody who works at camp.
+		delete_documents("Notification Log", {"document_type": RESTRICTION, "document_name": ("in", names)})
+		delete_documents(RESTRICTION, {"name": ("in", names)})
 		frappe.db.commit()
 		super().delete_all()
 		delete_documents("Cmp Cabin", {"name": ("in", self.cabins)})
