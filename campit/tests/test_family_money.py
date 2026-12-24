@@ -21,6 +21,7 @@ from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation im
 	make_group,
 	make_organization,
 )
+from campit.cmp_camp.doctype.cmp_registration.cmp_registration import DESK
 from campit.groups import get_groups
 from campit.home import CANCEL_REASONS, cancel_registration, get_home, get_pass
 from campit.tests.money import MoneyTestCase
@@ -197,7 +198,7 @@ class TestPayingByCard(FamilyMoneyTestCase):
 		return frappe.db.get_value("Cmp Payment", answer["payment"], fields)
 
 	def test_an_adult_pays_what_is_due_or_everything(self):
-		self.register(self.make_week(300, 60, deposit_amount=100), source="Desk")
+		self.register(self.make_week(300, 60, deposit_amount=100), source=DESK)
 		due, everything = self.call(pay, "Due"), self.call(pay, "Balance")
 		home, ruth = self.household.name, self.mother.name
 		self.assertEqual(self.get_payment(due), (home, None, None, 100, "Pending", ruth))

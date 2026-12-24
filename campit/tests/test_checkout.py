@@ -23,7 +23,12 @@ from campit.checkout import (
 	start_checkout,
 )
 from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation import make_group
-from campit.cmp_camp.doctype.cmp_registration.cmp_registration import GAVE_UP, HOLD_HOURS, HOLD_OVER
+from campit.cmp_camp.doctype.cmp_registration.cmp_registration import (
+	DESK,
+	GAVE_UP,
+	HOLD_HOURS,
+	HOLD_OVER,
+)
 from campit.cmp_camp.doctype.cmp_session.test_cmp_session import make_session
 from campit.cmp_camp.sending import send_change
 from campit.cmp_money.account import HOUSEHOLD, ORGANIZATION
@@ -373,7 +378,7 @@ class TestCharges(CheckoutTestCase):
 	def test_money_for_a_place_that_is_gone_is_reported(self):
 		payment, names = self.order_both()
 		self.let_time_run_out(*names)
-		self.register_carl(source="Desk")
+		self.register_carl(source=DESK)
 		log_charge(payment, 600)
 		self.enqueue.reset_mock()
 		payment.on_payment_authorized("Completed")

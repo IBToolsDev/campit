@@ -9,7 +9,7 @@ from datetime import timedelta
 from unittest.mock import patch
 
 import frappe
-from frappe.utils import add_days, get_datetime, getdate, now_datetime, nowdate
+from frappe.utils import add_days, add_to_date, get_datetime, getdate, now_datetime, nowdate
 
 from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation import make_group
 from campit.cmp_camp.doctype.cmp_registration.cmp_registration import DESK, HOLD_HOURS, LATER_HOLD_DAYS
@@ -345,7 +345,8 @@ class TestOnline(PaidOrderTestCase):
 		pending.approve()
 		status, until = self.get_money(pending, "status", "hold_expires_on")
 		self.assertEqual((status, until), ("Pending", get_datetime(week.start_date)))
-		begun = self.make_week(300, 0, sign_up_requires_approval=1)
+		closes = add_to_date(now_datetime(), days=1)
+		begun = self.make_week(300, 0, sign_up_requires_approval=1, sign_ups_close_on=closes)
 		late = self.register(begun, self.ben)
 		late.approve()
 		self.assertEqual(self.get_money(late), ("Confirmed", 0, "Unpaid"))
