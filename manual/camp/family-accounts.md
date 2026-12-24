@@ -7,7 +7,7 @@ A parent makes their own account for the camp app, with an email address and a p
 
 ## How a parent signs in
 
-A parent opens your site's address with `/camp` after it. On the sign-in page they choose **Create an account** and type their name and email address. CampIT sends an email with a link, and there they choose a password. **Forgot password** on the same page sends a new link.
+A parent opens your site's address with `/camp` after it. On the sign-in page they choose **Create an account** and type their name and email address. CampIT sends an email that says "Welcome to" with your camp's name, and its button opens the page where they choose a password. The link in it works for 20 minutes. After that, **Forgot password** on the sign-in page sends a new one.
 
 <picture>
   <source srcset="../../campit/public/manual/camp/sign-in-dark.webp" media="(prefers-color-scheme: dark)">

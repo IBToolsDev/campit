@@ -4,14 +4,18 @@
 """Family accounts: how a guest gets one, and which person a user of the web app is."""
 
 import unicodedata
+from email.utils import formataddr
 from urllib.parse import quote
 
 import frappe
 from frappe import _
 from frappe.core.doctype.user.user import STANDARD_USERS, throttle_user_creation
+from frappe.core.utils import html_to_plain_text
 from frappe.desk.doctype.notification_log.notification_log import enqueue_create_notification
+from frappe.email.doctype.email_account.email_account import EmailAccount
+from frappe.model.document import Document
 from frappe.rate_limiter import rate_limit
-from frappe.utils import EMAIL_MATCH_PATTERN, escape_html, get_fullname, get_url
+from frappe.utils import EMAIL_MATCH_PATTERN, cint, escape_html, get_fullname, get_url
 from frappe.utils.user import get_users_with_role
 
 from campit.cmp_camp.derived import ADULT, CHILD
@@ -27,6 +31,7 @@ from campit.public_pages import (
 )
 from campit.roles import APP_ROLES, DESK_ROLES, grant_camp_access
 from campit.setup.demo import is_demo_site
+from campit.web_app import get_camp
 
 DAY = 24 * HOUR
 NAME_LENGTH = 80
@@ -61,7 +66,7 @@ def create_account(email: str, full_name: str) -> None:
 
 
 def open_account(email: str, full_name: str) -> None:
-	"""Make the account of *email*, which has no password before its holder chooses one from Frappe's email."""
+	"""Make the account of *email*, which has no password before its holder chooses one from the first email."""
 	if user := frappe.db.get_value("User", {"email": email}):
 		remind_holder(user)
 		return
@@ -73,11 +78,14 @@ def open_account(email: str, full_name: str) -> None:
 			"email": email,
 			"first_name": first_name or last_name,
 			"last_name": last_name if first_name else None,
+			"send_welcome_email": 0,
 			# Frappe opens it after the first password.
 			"redirect_url": APP,
 		}
 	).insert(ignore_permissions=True)
 	grant_camp_access(user.name, "Camp Family")
+	title = _("Welcome to {0}").format(get_camp()["name"])
+	send_account_email(user, title, "camp_welcome", link=user._reset_password())
 
 
 def remind_holder(name: str) -> None:
@@ -85,19 +93,50 @@ def remind_holder(name: str) -> None:
 	if name in STANDARD_USERS or not is_first_today("reminded", name):
 		return
 
-	user = frappe.get_doc("User", name)
+	send_account_email(frappe.get_doc("User", name), _("You already have an account"), "camp_has_account")
+
+
+def send_account_email(user: Document, title: str, template: str, link: str | None = None) -> None:
+	"""Send *user* the email *template* about their own account, in the look of the camp.
+
+	Its button opens *link*, or else the sign-in page.
+	"""
+	camp = get_camp()
+	sign_in = get_url(SIGN_IN, allow_header_override=False)
+	values = {
+		"camp": camp,
+		"title": title,
+		"user": user,
+		"sign_in": sign_in,
+		"link": link or sign_in,
+		"minutes": cint(frappe.get_system_settings("reset_password_link_expiry_duration")) // 60,
+	}
+	message = frappe.render_template(f"campit/templates/emails/{template}.html", values)
+	# Gmail and Outlook show no SVG, and CampIT's own logo is one.
+	logo = None if camp["logo"].lower().endswith(".svg") else get_url(camp["logo"])
 	frappe.sendmail(
 		recipients=user.email,
-		subject=_("You already have an account"),
-		template="camp_has_account",
-		args={
-			"first_name": user.first_name,
-			"is_enabled": user.enabled,
-			"sign_in": get_url(SIGN_IN, allow_header_override=False),
-		},
-		with_container=True,
-		wrapper="templates/emails/auth_email.html",
+		sender=get_sender(),
+		subject=title,
+		template="camp_message",
+		args={"camp": camp, "logo": logo, "message": message, "text": html_to_plain_text(message)},
+		wrapper="campit/templates/emails/camp_frame.html",
+		add_css=False,
+		add_unsubscribe_link=0,
+		# The link in it opens the account.
+		redact_message_after_send=True,
+		# Someone waits for it, and the link stops working soon.
+		now=True,
+		retry=3,
 	)
+
+
+def get_sender() -> str:
+	"""The camp's name, with the address of its own email account or else of the site's."""
+	own = frappe.get_cached_doc("Cmp Settings").email_account
+	address = own and frappe.get_cached_value("Email Account", own, "email_id")
+	account = EmailAccount.find_outgoing(match_by_email=address, _raise_error=True)
+	return formataddr((get_camp()["name"], account.email_id))
 
 
 def is_first_today(what: str, user: str) -> bool:
@@ -127,7 +166,7 @@ def get_tidy_email(email: str) -> str:
 def get_tidy_name(name: str) -> str:
 	"""*name* with single spaces, or a refusal.
 
-	Frappe's email greets with it, and a guest can send that email to a stranger. So a name has no digit and no
+	The first email greets with it, and a guest can send that email to a stranger. So a name has no digit and no
 	sign of an address or of HTML, and a period always ends a word: "evil.example" would become a link.
 	"""
 	name = " ".join(name.replace(".", ". ").split())

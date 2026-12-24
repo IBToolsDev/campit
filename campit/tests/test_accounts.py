@@ -3,12 +3,15 @@
 
 """How a guest gets a family account, and what the sign-in tells a guest about the accounts of others."""
 
+import re
+from html import unescape
 from unittest.mock import MagicMock, patch
 from urllib.parse import parse_qs, urlsplit
 
 import frappe
 from frappe.auth import HTTPRequest
 from frappe.core.doctype.user.user import update_password
+from frappe.email.doctype.email_account.email_account import EmailAccount
 from frappe.tests import IntegrationTestCase
 from frappe.twofactor import set_default
 from frappe.utils import set_request
@@ -31,6 +34,8 @@ class AccountTestCase(IntegrationTestCase):
 		self.sendmail = self.enterContext(patch("frappe.sendmail"))
 		self.enqueue = self.enterContext(patch("campit.accounts.frappe.enqueue"))
 		self.enterContext(patch("campit.accounts.can_send_email", return_value=True))
+		account = frappe._dict(email_id="office@example.com")
+		self.enterContext(patch.object(EmailAccount, "find_outgoing", return_value=account))
 		self.enterContext(patch("campit.accounts.throttle_user_creation"))
 		set_request(path="/", method="POST")
 		frappe.local.request_ip = frappe.generate_hash(length=10)
@@ -42,6 +47,16 @@ class AccountTestCase(IntegrationTestCase):
 	def make_user(self, **values) -> str:
 		user = {"doctype": "User", "email": get_new_address(), "first_name": "Ruth", "send_welcome_email": 0}
 		return frappe.get_doc(user | values).insert().name
+
+	def get_message(self) -> str:
+		"""The HTML of the last email."""
+		return self.sendmail.call_args.kwargs["args"]["message"]
+
+	def get_link(self) -> str:
+		"""Where the button of the last email leads. The text under it has to say the same address."""
+		link, text = re.findall(r'<a href="([^"]+)"', self.get_message())[:2]
+		self.assertEqual(link, text)
+		return unescape(link)
 
 	def ask_for_account(self, email: str, full_name: str = "Anna Smith"):
 		"""create_account as a guest."""
@@ -159,10 +174,20 @@ class TestOpenAccount(AccountTestCase):
 		open_account(email, "Anna")
 		self.sendmail.assert_called_once()
 		self.assertEqual(self.sendmail.call_args.kwargs["recipients"], email)
-		link = self.sendmail.call_args.kwargs["args"]["link"]
+		key = parse_qs(urlsplit(self.get_link()).query)["key"][0]
 		frappe.local.login_manager = MagicMock()
-		key = parse_qs(urlsplit(link).query)["key"][0]
 		self.assertEqual(update_password("a long pass-phrase 7", key=key), "/camp")
+
+	def test_the_first_email_comes_from_the_camp(self):
+		with self.change_settings("Cmp Settings", camp_name="Pine & Lake Camp", logo="/files/pine.png"):
+			open_account(get_new_address(), "Anna Smith")
+		email = self.sendmail.call_args.kwargs
+		self.assertEqual(email["subject"], "Welcome to Pine & Lake Camp")
+		self.assertEqual(email["sender"], "Pine & Lake Camp <office@example.com>")
+		self.assertTrue(email["args"]["logo"].endswith("/files/pine.png"))
+		self.assertIn("Welcome to Pine &amp; Lake Camp", email["args"]["message"])
+		self.assertIn("Choose your password", email["args"]["text"])
+		self.assertTrue(email["redact_message_after_send"])
 
 	def test_the_holder_of_a_known_address_gets_one_email_a_day(self):
 		known = self.make_user()
@@ -171,11 +196,8 @@ class TestOpenAccount(AccountTestCase):
 			open_account(known, "Somebody Else")
 		self.sendmail.assert_called_once()
 		self.assertEqual(self.sendmail.call_args.kwargs["recipients"], known)
-		html = frappe.render_template(
-			"campit/templates/emails/camp_has_account.html", self.sendmail.call_args.kwargs["args"]
-		)
-		self.assertIn("/camp/sign-in", html)
-		self.assertNotIn("Somebody", html)
+		self.assertEqual(urlsplit(self.get_link()).path, "/camp/sign-in")
+		self.assertNotIn("Somebody", self.get_message())
 		user = frappe.get_doc("User", known)
 		self.assertEqual((user.first_name, user.reset_password_key), ("Ruth", password_key))
 		self.assertFalse(user.roles)
@@ -184,10 +206,8 @@ class TestOpenAccount(AccountTestCase):
 		known = self.make_user(enabled=0)
 		open_account(known, "Ruth")
 		self.assertFalse(frappe.db.get_value("User", known, "enabled"))
-		args = self.sendmail.call_args.kwargs["args"]
-		html = frappe.render_template("campit/templates/emails/camp_has_account.html", args)
-		self.assertIn("turned off", html)
-		self.assertNotIn("/camp/sign-in", html)
+		self.assertIn("turned off", self.get_message())
+		self.assertNotIn("/camp/sign-in", self.get_message())
 
 	def test_the_administrator_gets_no_email(self):
 		email = get_new_address()

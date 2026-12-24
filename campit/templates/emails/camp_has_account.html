@@ -1,17 +1,10 @@
-<h1 class="email-title">{{ _("You already have an account") }}</h1>
-<div class="email-body">
-	<p>{{ _("Hi {0}, someone asked for a new account with this email address, but you have one.").format(first_name | e) }}</p>
-	{% if is_enabled %}
-	<p>{{ _("Sign in with it. If you do not know your password, choose Forgot password on that page.") }}</p>
-	<div class="email-action">
-		<a class="email-btn email-btn-primary" href="{{ sign_in }}">{{ _("Sign in") }}</a>
-	</div>
-	<div class="email-copy">
-		<p>{{ _("Or copy and paste:") }}</p>
-		<a href="{{ sign_in }}">{{ sign_in }}</a>
-	</div>
-	{% else %}
-	<p>{{ _("It is turned off, so you cannot sign in with it. Please call the camp.") }}</p>
-	{% endif %}
-	<p class="email-ignore">{{ _("If this was not you, you can ignore this email. Your account is as it was.") }}</p>
-</div>
+<h1 style="margin: 0 0 16px; font-size: 22px; line-height: 28px">{{ title | e }}</h1>
+<p>{{ _("Hi {0}, someone asked for a new account with this email address, but you have one.").format(user.first_name | e) }}</p>
+{% if user.enabled %}
+<p>{{ _("Sign in with it. If you do not know your password, choose Forgot password on that page.") }}</p>
+{% set button = _("Sign in") %}
+{% include "campit/templates/emails/camp_button.html" %}
+{% else %}
+<p>{{ _("It is turned off, so you cannot sign in with it. Please call the camp.") }}</p>
+{% endif %}
+<p class="quiet" style="font-size: 14px; line-height: 20px">{{ _("If this was not you, you can ignore this email. Your account is as it was.") }}</p>

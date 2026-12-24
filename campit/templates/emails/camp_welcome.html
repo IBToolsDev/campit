@@ -1,0 +1,8 @@
+<h1 style="margin: 0 0 16px; font-size: 22px; line-height: 28px">{{ title | e }}</h1>
+<p>{{ _("Hi {0}, here is your account for the camp app. Choose a password, and you can sign in with {1}.").format(user.first_name | e, user.email | e) }}</p>
+{% set button = _("Choose your password") %}
+{% include "campit/templates/emails/camp_button.html" %}
+{% if minutes %}
+<p>{{ _("The link works for {0} minutes. After that, choose Forgot password on this page: {1}").format(minutes, '<a href="' ~ (sign_in | e) ~ '">' ~ (sign_in | e) ~ "</a>") }}</p>
+{% endif %}
+<p class="quiet" style="font-size: 14px; line-height: 20px">{{ _("If you did not ask for this account, you can ignore this email.") }}</p>
