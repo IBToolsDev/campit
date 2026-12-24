@@ -80,6 +80,8 @@ Being hired puts nobody in charge of children. For that, a person also needs [a 
 
 If Campit says that the person has no account, open the person and choose the account in **Login**.
 
+The staff pages belong to the account in **Login**. When you choose another account there, the new one gets them and the old one loses them. When you [merge two people](../camp/family-accounts.md#when-someone-is-in-campit-twice), the newest application of both decides.
+
 ## When someone leaves the staff
 
 Move the card to **Not Hired**, or back to another stage. Campit takes the staff pages away and leaves the person's own family pages as they are. It tells you when there is more to do:

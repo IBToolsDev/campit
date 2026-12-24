@@ -10,6 +10,7 @@ from campit.accounts import get_address
 from campit.cmp_camp.data_import import check_imported_person, join_households
 from campit.cmp_camp.derived import CHILD, get_derived_values
 from campit.cmp_camp.doctype.cmp_registration.cmp_registration import refresh_titles
+from campit.cmp_camp.hiring import follow_login, settle_access
 from campit.cmp_camp.household import role_of
 from campit.cmp_camp.pickup import (
 	RESTRICTION,
@@ -73,6 +74,8 @@ class CmpPerson(Document):
 			self.refresh_names()
 		if self.has_value_changed("birth_date") or self.has_value_changed("life_stage"):
 			refresh_people(self.name)
+		if self.has_value_changed("user"):
+			follow_login(self, before.user)
 
 	def refresh_names(self):
 		"""Write the full name where another record shows it, and the address and phone where they registered."""
@@ -165,5 +168,6 @@ class CmpPerson(Document):
 			report_clashes(home, {new})
 		keep_restricted(doubled, self)
 		self.refresh_names()
-		# The forms and the staff checks of both are theirs now.
+		# The forms, the staff checks and the applications of both are theirs now.
 		refresh_people(new)
+		settle_access(self)

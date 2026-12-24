@@ -10,6 +10,7 @@ import frappe
 from frappe.client import bulk_update, set_value
 from frappe.desk.form.load import getdoc
 from frappe.desk.form.save import savedocs
+from frappe.model.rename_doc import update_document_title
 from frappe.utils import add_days, add_to_date, cstr, get_datetime, now_datetime, nowdate
 
 from campit.accounts import get_address
@@ -293,6 +294,55 @@ class TestLosingAccess(HiringTestCase):
 		self.assertIn(places[0].name, said)
 		self.assertNotIn("Week Two", said)
 		self.assertEqual(places[0].reload().status, "Confirmed")
+
+	def set_login(self, user: str | None, person: str | None = None) -> None:
+		doc = frappe.get_doc("Cmp Person", person or self.person)
+		doc.user = user
+		self.call(self.office, doc.save)
+
+	def test_the_access_goes_with_the_login(self):
+		self.hire()
+		other = make_user("Camp Family")
+		self.set_login(other)
+		self.assertEqual((self.is_staff(), self.is_staff(other)), (False, True))
+		self.assertIn("Camp User", frappe.get_roles(self.micah))
+		self.set_login(None)
+		self.assertFalse(self.is_staff(other))
+
+	def test_the_office_reads_that_the_old_account_keeps_the_access(self):
+		user = frappe.get_doc("User", self.micah)
+		user.append("role_profiles", {"role_profile": "Camp Nurse"})
+		user.save()
+		self.hire()
+		self.get_said()
+		self.set_login(None)
+		self.assertIn("Ask a System Manager", self.get_said())
+
+	def test_another_login_of_someone_who_was_never_hired_changes_no_access(self):
+		"""A System Manager gave it to these accounts."""
+		grant_camp_access(self.micah, STAFF_PROFILE)
+		other = make_user("Camp Counselor")
+		self.set_login(other)
+		self.assertTrue(self.is_staff() and self.is_staff(other))
+
+	def test_of_two_records_of_one_person_the_newest_application_decides(self):
+		for stages, is_staff in ((("Hired", "Not Hired"), False), (("Not Hired", "Hired"), True)):
+			for keeps_first_login in (True, False):
+				users, people = [], []
+				for stage in stages:
+					user = make_user("Camp Family")
+					users.append(user)
+					people.append(make_person("Micah", 22, user=user, primary_email=get_address(user)).name)
+					application = self.apply(user)
+					self.move(application, stage)
+					self.backdate(application, len(stages) - len(users))
+				with self.subTest(stages, keeps_first_login=keeps_first_login):
+					# Campit asks the office to clear one of the two.
+					self.set_login(None, people[keeps_first_login])
+					merge = {"docname": people[0], "name": people[1], "merge": True}
+					self.call(self.office, update_document_title, doctype="Cmp Person", **merge)
+					kept, cleared = users if keeps_first_login else reversed(users)
+					self.assertEqual((self.is_staff(kept), self.is_staff(cleared)), (is_staff, False))
 
 
 class TestWarnings(HiringTestCase):

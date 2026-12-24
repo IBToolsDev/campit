@@ -209,7 +209,8 @@ Both are a Cmp Form Response. So code that reads responses asks for the kind.
 
 - An application has a `person` and a `stage`. The board, the list, the form and the API all save the stage, so
   `hiring.check_stage` and `follow_stage` run in the controller. Hired gives the profile Camp Counselor, and leaving it
-  takes that away through `roles.take_camp_access`. The newest application of a person decides. Being Hired is no right
+  takes that away through `roles.take_camp_access`. The newest application of a person decides, also after a merge, and
+  the access goes with their Login (`hiring.follow_login`). Being Hired is no right
   over a child: ask for a place in the camp week and `clearance.is_cleared`.
 - A reference is stored before it is answered, with the status Requested. Until then only `save_by_code` changes it,
   after the caller has locked it and checked the right. It keeps the answer out of Version, which more people read.

@@ -88,6 +88,28 @@ def follow_stage(application: Document, before: str) -> None:
 		end_access(application, user)
 
 
+def follow_login(person: Document, before: str | None) -> None:
+	"""Let the access of the staff go with the Login of *person*, which was the account *before*.
+
+	Of someone who was never Hired the camp has not given it, so an account keeps what a System Manager gave it.
+	"""
+	hired = {"person": person.name, "kind": APPLICATION, "stage": HIRED}
+	if before and frappe.db.exists(RESPONSE, hired):
+		take_access(before, f"{person.full_name} ({get_address(before)})")
+	settle_access(person)
+
+
+def settle_access(person: Document) -> None:
+	"""Give the access of the staff to the account of *person*, or take it, as the newest application says."""
+	newest = get_newest(person.name)
+	if not (person.user and newest):
+		return
+	if newest.stage == HIRED:
+		grant_camp_access(person.user, STAFF_PROFILE)
+	elif newest.stage == NOT_HIRED:
+		take_access(person.user, person.full_name)
+
+
 def follow_deletion(application: Document) -> None:
 	"""Take the access of the staff from whoever was Hired with *application*, which is deleted now."""
 	if application.stage != HIRED:
@@ -154,17 +176,23 @@ def has_applied_or_serves(person: str) -> bool:
 	return bool(frappe.db.exists("Cmp Session", {"name": ("in", weeks), "end_date": (">=", nowdate())}))
 
 
-def end_access(application: Document, user: str | None) -> None:
-	"""Take the access of the staff from *user*, and tell the office what it has to do itself."""
-	name = frappe.bold(escape_html(application.full_name))
-	if user and (kept := take_camp_access(user, STAFF_PROFILE)):
+def take_access(user: str, name: str) -> None:
+	"""Take the access of the staff from *user*, or tell the office, which knows them as *name*, why it stays."""
+	if kept := take_camp_access(user, STAFF_PROFILE):
 		frappe.msgprint(
 			_(
 				"{0} still has the role {1}, because another role profile gives it. Ask a System Manager to change the role profiles of this account."
-			).format(name, comma_and(sorted(kept), add_quotes=False)),
+			).format(frappe.bold(escape_html(name)), comma_and(sorted(kept), add_quotes=False)),
 			title=_("The access is not taken away"),
 			indicator="orange",
 		)
+
+
+def end_access(application: Document, user: str | None) -> None:
+	"""Take the access of the staff from *user*, and tell the office what it has to do itself."""
+	name = frappe.bold(escape_html(application.full_name))
+	if user:
+		take_access(user, application.full_name)
 	if places := get_staff_registrations(
 		{"attendee": application.person, "event.end_date": (">=", nowdate())}
 	):
