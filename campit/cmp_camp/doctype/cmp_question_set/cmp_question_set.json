@@ -176,7 +176,7 @@
   },
   {
    "depends_on": "eval:doc.needed_for !== \"Not Required\"",
-   "description": "Leave it empty for every camp week.",
+   "description": "Leave it empty for every camp week. When Copy Season copies this one, the copy needs the form too.",
    "fieldname": "event",
    "fieldtype": "Link",
    "label": "Only for Session",
@@ -216,7 +216,7 @@
    "link_fieldname": "question_set"
   }
  ],
- "modified": "2026-12-24 01:46:36.728300",
+ "modified": "2026-12-24 10:39:01.715651",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Question Set",

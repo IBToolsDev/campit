@@ -160,6 +160,12 @@ def choose_people(page) -> None:
 		page.locator(".cabin-board-waiting li label").nth(number).click()
 
 
+def open_copy_season(page) -> None:
+	"""Show what the copies of the camp weeks would be, without making them."""
+	page.get_by_role("button", name="Copy Season", exact=True).click()
+	page.locator(".modal.show").get_by_text("Look at the").wait_for()
+
+
 def show_rotation(page) -> None:
 	"""Let the cabins take turns at the activities, without saving it."""
 	page.locator(".section-head:has-text('Schedule')").click()
@@ -365,6 +371,15 @@ MANUAL_SHOTS = [
 		prepare=choose_people,
 		user=DIRECTOR,
 		width=1180,
+		height=820,
+	),
+	ManualShot(
+		"camp/copy-season",
+		"/desk/cmp-session",
+		("body",),
+		prepare=open_copy_season,
+		user=DIRECTOR,
+		width=1024,
 		height=820,
 	),
 	ManualShot(
