@@ -19,7 +19,7 @@ A parent opens **Forms** and taps **Health form** on the card of the child.
 
 <picture>
   <source srcset="../../campit/public/manual/health/family-dark.webp" media="(prefers-color-scheme: dark)">
-  <img src="../../campit/public/manual/health/family-light.webp" alt="The first step of the health form on a phone, which asks about allergies and a special diet with Yes and No">
+  <img src="../../campit/public/manual/health/family-light.webp" alt="The first step of a finished health form on a phone: when it was finished, who reads it, and the questions about allergies and a special diet">
 </picture>
 
 A star means that Campit needs an answer. After a **No**, the form asks nothing more about it. After a **Yes**, it asks what you must know.

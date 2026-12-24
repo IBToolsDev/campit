@@ -7,7 +7,7 @@ Each camper and each staff member has one health form. It stays from year to yea
 
 ## Where a form comes from
 
-A parent or guardian fills it in on their phone, step by step. They can stop and go on later. Adults fill in their own.
+A parent or guardian fills it in on their phone, [step by step](family-health-form.md). They can stop and go on later. Adults fill in their own.
 
 To finish, the family must answer each of these:
 
