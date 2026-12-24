@@ -252,6 +252,9 @@ def sync_people(people: Iterable[str], household: str, is_moved: bool = True) ->
 		households = [row.parent for row in rows]
 		fields = ["name", "family", "birth_date", "graduation_year", "age", "grade", "life_stage"]
 		person = frappe.db.get_value("Cmp Person", name, fields, as_dict=True)
+		if not person:
+			# Someone removed them past Frappe's link check. The household can still be changed and deleted.
+			continue
 		family = person.family if person.family in households else next(iter(households), None)
 		role = rows[0].household_role if rows else None
 		save_changes(person, {"family": family, **get_derived_values(person, role)})

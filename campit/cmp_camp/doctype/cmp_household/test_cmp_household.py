@@ -99,6 +99,19 @@ class TestCmpHousehold(IntegrationTestCase):
 		self.assertEqual((son.family, get_family(son)), (first, first))
 		self.assertEqual(members(second), [])
 
+	def test_a_household_outlives_a_person_who_was_removed_around_the_link_check(self):
+		mother, son = make_person("Anna", 35), make_person("Ben", 9)
+		household = make_household("Testfamily", {mother.name: "Adult", son.name: "Child"})
+		frappe.db.delete("Cmp Person", {"name": son.name})
+
+		household.members = household.members[:1]
+		household.save()
+		self.assertEqual((members(household.name), get_family(mother)), ([mother.name], household.name))
+
+		frappe.db.delete("Cmp Person", {"name": mother.name})
+		household.delete()
+		self.assertFalse(frappe.db.exists("Cmp Household", household.name))
+
 	def test_an_adult_is_in_one_household(self):
 		mother, son = make_person("Anna", 35), make_person("Ben", 9)
 		make_household("First", {mother.name: "Adult", son.name: "Child"})
