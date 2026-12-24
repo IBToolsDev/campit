@@ -5,14 +5,15 @@
 
 import frappe
 from frappe import _
-from frappe.utils import cint, escape_html, get_datetime, get_link_to_form, get_time, getdate, nowdate
+from frappe.utils import cint, escape_html, flt, get_datetime, get_link_to_form, get_time, getdate, nowdate
 from frappe.utils.data import get_url_to_list, quote
 
 from campit.cmp_camp.doctype.cmp_group_reservation import cmp_group_reservation
 from campit.cmp_camp.doctype.cmp_registration import cmp_registration
 from campit.cmp_camp.eligibility import get_double_booking, get_times
 from campit.cmp_camp.seats import CANCELLED, PLACES, SharedDocument, get_taken, retry_when_busy
-from campit.payment_mode import get_card_problem, get_test_gateways, is_online
+from campit.cmp_money.amounts import CODE, EARLY_BIRD
+from campit.payment_mode import get_card_problem, get_test_gateways, is_online, is_paid
 from campit.public_pages import can_send_email
 
 SESSION_TYPE_OF_CAMP_TYPE = {
@@ -67,6 +68,7 @@ class CmpSession(SharedDocument):
 		self.refuse_impossible_places()
 		self.refuse_repeated_selections()
 		self.refuse_removing_a_selection_in_use()
+		self.refuse_idle_discounts()
 		if self.publish and self.has_value_changed("publish"):
 			self.check_before_opening()
 
@@ -148,6 +150,22 @@ class CmpSession(SharedDocument):
 					_(
 						"Registered as {0}: {1}. Move or cancel these registrations before you remove or rename it."
 					).format(frappe.bold(escape_html(row.selection)), count)
+				)
+
+	def refuse_idle_discounts(self):
+		"""Refuse a discount that nobody can ever get. Free hides the table, so there it stops nobody."""
+		if not is_paid():
+			return
+		for row in self.discounts:
+			if row.kind == CODE and not (row.code or "").strip():
+				frappe.throw(_("Row {0} of Discounts needs a Code for families to type.").format(row.idx))
+			if row.kind == EARLY_BIRD and not row.valid_until:
+				frappe.throw(_("Row {0} of Discounts needs its last day in Valid Until.").format(row.idx))
+			if not (flt(row.amount) or flt(row.percent)):
+				frappe.throw(
+					_("Row {0} of Discounts takes nothing off. Give it an Amount or a Percent.").format(
+						row.idx
+					)
 				)
 
 	def tell_whom_the_change_touches(self):

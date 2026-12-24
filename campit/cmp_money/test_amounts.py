@@ -105,8 +105,23 @@ class TestDiscounts(MoneyTestCase):
 	def test_a_discount_is_never_more_than_the_price(self):
 		self.assertEqual(self.get_discount({"kind": "Freely Given", "amount": 500}, price=120), 120)
 
+	def test_a_discount_that_nobody_can_get_is_refused(self):
+		code = {"kind": "Code", "code": " ", "amount": 10}
+		for row, words in (
+			(code, "needs a Code"),
+			({"kind": "Early Bird", "amount": 10}, "needs its last day"),
+			({"kind": "Sibling"}, "takes nothing off"),
+		):
+			with self.subTest(words), self.assertRaises(frappe.ValidationError) as refusal:
+				self.make_week(300, discounts=[row])
+			self.assertIn(words, str(refusal.exception))
+
+		# Free hides the discounts, so nobody could put it right there.
+		set_payment_mode("Free")
+		self.make_week(300, discounts=[code])
+
 	def test_an_early_bird_registers_until_the_last_day(self):
-		for valid_until, discount in ((TODAY, 25), (YESTERDAY, 0), (None, 0)):
+		for valid_until, discount in ((TODAY, 25), (YESTERDAY, 0)):
 			with self.subTest(valid_until):
 				row = {"kind": "Early Bird", "amount": 25, "valid_until": valid_until}
 				self.assertEqual(self.get_discount(row), discount)
