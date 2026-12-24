@@ -4,8 +4,8 @@
 """Who is in a household, what part they play in it, and who may change whom.
 
 An Adult is responsible for the household and its account, and a guardian too unless the office takes that away.
-An Other Adult lives there and has no say over the children. An adult is in one household. A Child can be in two, and
-then the guardians of both may change the child.
+An Other Adult lives there and has no say over the children. An adult is in one household. A Child can be in
+two, and then the guardians of both may change the child.
 
 The role decides, and not a birthday: a guardian registers a Child of 18 years who is still in school. But from
 the adult age on such a child speaks for themselves too, and only they and the office change their details.
