@@ -38,6 +38,7 @@ from campit.cmp_staff.clearance import get_staff_registrations
 from campit.form_page import refuse_unreadable
 from campit.office_notices import tell_of_new_application
 from campit.orders import ORDER_KEY, retry_when_busy
+from campit.public_pages import get_contact
 from campit.references import check_addresses, request_reference
 from campit.sealed import sealed_request
 
@@ -61,8 +62,8 @@ def get_closed_text() -> str:
 def get_application_form() -> dict:
 	"""The questions of an application, and whether the signed-in user can send one.
 
-	{form, references_needed, person, needs_birth_date, can_apply, why_not}. Someone without a birth date adds it
-	first (`family.save_person`), and then this answers again.
+	{form, references_needed, person, needs_birth_date, can_apply, why_not, contact}. Someone without a birth date
+	adds it first (`family.save_person`), and then this answers again.
 	"""
 	person = get_own_person()
 	forms = get_forms()
@@ -74,6 +75,7 @@ def get_application_form() -> dict:
 		"needs_birth_date": not frappe.db.get_value("Cmp Person", person, "birth_date"),
 		"can_apply": not why_not,
 		"why_not": why_not,
+		"contact": get_contact(),
 	}
 
 
@@ -214,12 +216,13 @@ def get_staff_page() -> dict:
 	"""The Staff screen of the signed-in user: how far the application is, the camp weeks, and what is still to do.
 
 	{application: {name, stage, text, sent_on, can_withdraw, referees: [{name, is_answered}]} or None, can_apply,
-	weeks, items}
+	contact, weeks, items}
 	"""
 	person = get_own_person()
 	return {
 		"application": get_application(person),
 		"can_apply": not get_refusal(person, get_forms()),
+		"contact": get_contact(),
 		"weeks": [],
 		"items": [],
 	}

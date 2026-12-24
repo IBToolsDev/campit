@@ -292,16 +292,24 @@ class TestStaffPage(ApplicationTestCase):
 				self.assertEqual((page["weeks"], page["items"]), ([], []))
 				self.assertFalse(page["can_apply"])
 
+	def get_shown(self) -> tuple[bool, bool]:
+		"""Whether the web app shows Micah the tab Staff, and the way to an application."""
+		set_request(path="/camp")
+		context = frappe._dict()
+		self.call(self.micah, camp_app.get_context, context)
+		boot = context.boot["campit"]
+		return boot["has_staff_page"], boot["takes_applications"]
+
 	def test_the_tab_shows_while_there_is_something_to_see(self):
-		self.assertFalse(has_staff_page(self.micah))
 		self.assertFalse(has_staff_page(self.office))
+		self.assertEqual(self.get_shown(), (False, True))
 		application = self.apply()
-		self.assertTrue(has_staff_page(self.micah))
+		self.assertEqual(self.get_shown(), (True, True))
 		# Also when the camp takes no more applications.
-		frappe.db.set_single_value("Cmp Settings", "enable_staff_hiring", 0)
-		self.assertTrue(has_staff_page(self.micah))
+		self.enterContext(self.change_settings("Cmp Settings", enable_staff_hiring=0))
+		self.assertEqual(self.get_shown(), (True, False))
 		self.call(self.micah, withdraw_application, application.name)
-		self.assertFalse(has_staff_page(self.micah))
+		self.assertEqual(self.get_shown(), (False, False))
 
 	def test_the_tab_shows_to_staff_of_a_camp_week_without_an_application(self):
 		session = make_open_session(

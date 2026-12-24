@@ -9,16 +9,6 @@
    "parent": "Camp Staff Applications",
    "parentfield": "card_fields",
    "parenttype": "Kanban Board"
-  },
-  {
-   "doctype": "Kanban Board Field",
-   "fieldname": "creation",
-   "icon": "calendar",
-   "idx": 2,
-   "name": "camp-card_fields-2",
-   "parent": "Camp Staff Applications",
-   "parentfield": "card_fields",
-   "parenttype": "Kanban Board"
   }
  ],
  "columns": [
@@ -98,7 +88,7 @@
  "idx": 0,
  "is_standard": "Yes",
  "kanban_board_name": "Camp Staff Applications",
- "modified": "2026-12-24 01:51:29.785919",
+ "modified": "2026-12-24 02:14:45.365959",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Camp Staff Applications",

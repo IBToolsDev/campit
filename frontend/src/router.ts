@@ -83,6 +83,13 @@ const router = createRouter({
 			meta: { title: __("Group") },
 		},
 		{
+			// One page for the whole application, so that the tab stays the open one (pages/Serve.vue).
+			path: "/serve/:step(apply|referees)?",
+			name: "serve",
+			component: page(() => import("./pages/Serve.vue")),
+			meta: { title: __("Staff") },
+		},
+		{
 			path: "/family",
 			name: "family",
 			component: page(() => import("./pages/Family.vue")),

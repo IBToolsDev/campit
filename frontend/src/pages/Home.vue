@@ -36,6 +36,14 @@
 					:label="__('Register for a camp week')"
 				/>
 			</template>
+			<!-- For someone who came to serve and made an account first, which leads to this page. -->
+			<RouterLink
+				v-if="boot.takes_applications && !boot.has_staff_page"
+				to="/serve"
+				class="mt-6 inline-flex min-h-11 items-center self-center text-base-medium text-ink-gray-7 underline underline-offset-4"
+			>
+				{{ __("Would you like to serve at camp?") }}
+			</RouterLink>
 		</LoadState>
 	</PageBody>
 	<CancelSheet
