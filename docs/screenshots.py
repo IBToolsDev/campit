@@ -402,7 +402,12 @@ MANUAL_SHOTS = [
 		height=420,
 	),
 	ManualShot(
-		"camp/kitchen-sheet", get_print_path("Camp Kitchen Sheet"), (PAPER,), user=DIRECTOR, width=860
+		"camp/kitchen-sheet",
+		get_print_path("Camp Kitchen Sheet"),
+		(PAPER,),
+		user=DIRECTOR,
+		width=860,
+		height=680,
 	),
 	ManualShot(
 		"camp/cabin-roster",
