@@ -41,6 +41,18 @@ class TestCmpPerson(IntegrationTestCase):
 			with self.subTest(values):
 				self.assertRaises(frappe.ValidationError, make_person, "Anna", **values)
 
+	def test_a_public_file_of_a_person_is_refused_at_the_upload(self):
+		file = {
+			"doctype": "File",
+			"file_name": "anna.txt",
+			"content": frappe.generate_hash(),
+			"attached_to_doctype": "Cmp Person",
+			"attached_to_name": make_person("Anna").name,
+		}
+		self.assertRaises(frappe.ValidationError, frappe.get_doc(file).insert)
+		self.assertTrue(frappe.get_doc(file | {"is_private": 1}).insert())
+		self.assertTrue(frappe.get_doc(file | {"attached_to_doctype": None}).insert())
+
 	def test_one_login_belongs_to_one_person(self):
 		user = make_user("Camp Family")
 		make_person("Anna", user=user)

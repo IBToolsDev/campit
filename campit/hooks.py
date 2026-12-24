@@ -73,6 +73,7 @@ doc_events = {
 	"Cmp Settings": {"on_change": "campit.navigation.apply_payment_mode"},
 	# No email to a sample address, and none from a demo site.
 	"Email Queue": {"before_insert": "campit.setup.demo.hold_back_email"},
+	"File": {"before_insert": "campit.photos.refuse_public_upload"},
 }
 
 # What Frappe gives a user who asks for their data, and blanks when they ask to be forgotten. Never by owner:
