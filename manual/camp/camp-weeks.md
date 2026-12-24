@@ -35,6 +35,8 @@ Tick **Publish** when the camp week is ready for families. If something is still
 | Dates that are still to come | Set the **First Day** and the **Last Day**. |
 | A payment gateway, only when families pay online | Choose one in **Camp Settings**. |
 
+It also names the [sample waivers](forms-and-waivers.md#start-with-the-sample-waivers) that you do not use yet, and publishes the camp week all the same.
+
 The sample camp is made up, so CampIT publishes it without an email account.
 
 The list shows where each one stands.

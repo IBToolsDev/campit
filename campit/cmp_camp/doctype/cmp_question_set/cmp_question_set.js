@@ -2,6 +2,15 @@
 // and is licensed under MIT No Attribution (MIT-0).
 
 frappe.ui.form.on("Cmp Question Set", {
+	refresh(frm) {
+		if (frm.doc.is_sample)
+			frm.set_intro(
+				__(
+					"This text is a sample. Let your camp's own lawyer or insurance company read it, change what does not fit, and then tick Active. If your camp does not need it, choose Not Required under Needed For."
+				),
+				"orange"
+			);
+	},
 	kind(frm) {
 		// What most waivers need. The camp changes it where it does not fit.
 		if (frm.is_new() && frm.doc.kind === "Waiver")

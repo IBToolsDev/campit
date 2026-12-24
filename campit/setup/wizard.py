@@ -14,6 +14,7 @@ from frappe.utils import cint
 from campit.payment_mode import FREE, ONLINE
 from campit.roles import grant_camp_access
 from campit.setup.sample_data import start_job
+from campit.setup.starter_forms import add_starter_forms
 
 # Who may answer the questions. A System Manager sets up a site in use, and may have no Camp role yet.
 SETUP_ROLES = ("Camp Manager", "System Manager")
@@ -32,7 +33,8 @@ def get_presets() -> dict[str, dict]:
 
 
 def apply_setup(answers: dict) -> None:
-	"""Write the *answers* and the defaults of the camp type. A second run gives the same settings.
+	"""Write the *answers* and the defaults of the camp type. A second run gives the same settings
+	and adds no form again.
 
 	The caller checks who may do this: the setup wizard runs as a System Manager, who has no row on Cmp Settings.
 	"""
@@ -58,6 +60,7 @@ def apply_setup(answers: dict) -> None:
 	settings.payment_gateway = answers.get("payment_gateway") if settings.payment_mode == ONLINE else None
 	settings.is_set_up = 1
 	settings.save(ignore_permissions=True)
+	add_starter_forms()
 
 
 def setup_wizard_complete(answers: dict | None) -> None:

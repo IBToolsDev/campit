@@ -10,6 +10,7 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, nowdate
 
 from campit.cmp_camp.doctype.cmp_session.cmp_session import CmpSession, get_new_session_defaults
+from campit.cmp_camp.test_questions import make_form
 from campit.tests.people import make_user
 
 CAN_SEND = "campit.cmp_camp.doctype.cmp_session.cmp_session.can_send_email"
@@ -141,6 +142,26 @@ class TestCmpSession(IntegrationTestCase):
 		with patch(CAN_SEND, return_value=False):
 			session.capacity = 0
 			session.save()
+
+	def test_a_sample_waiver_that_waits_is_named_and_stops_nothing(self):
+		frappe.db.set_value("Cmp Question Set", {"is_sample": 1}, "is_sample", 0)
+		waiver = {
+			"title": "Swim & Climb",
+			"kind": "Waiver",
+			"body": "I agree.",
+			"needed_for": "Every Camper",
+		}
+		waiver = make_form(**waiver, questions=[], is_active=0, is_sample=1)
+		frappe.clear_messages()
+		make_session(publish=1, capacity=40).insert()
+		[message] = frappe.get_message_log()
+		self.assertIn("Swim &amp; Climb", message.message)
+		self.assertIn(f"/{waiver.name}", message.message)
+
+		waiver.update({"is_active": 1}).save()
+		frappe.clear_messages()
+		make_session(publish=1, capacity=40).insert()
+		self.assertFalse(frappe.get_message_log())
 
 	def test_the_sample_camp_needs_no_email_account(self):
 		with patch(CAN_SEND, return_value=False), patch.dict(frappe.flags, {"campit_sample": True}):
