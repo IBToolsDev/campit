@@ -51,12 +51,29 @@ PUBLIC_PAGES = ("/camp/sign-in", "/camp/inquire", "/camp_offline")
 # The sample logins (campit/setup/sample_data.py), and the records that a fresh sample camp numbers first.
 DIRECTOR = "rebecca.hale@campit.example.com"
 NURSE = "joanna.price@campit.example.com"
+COUNSELOR = "micah.turner@campit.example.com"
 PARENT = "sarah.miller@campit.example.com"
 MILLER_HOUSEHOLD = "/desk/cmp-household/CHH-0001"
 OWEN = "/desk/cmp-person/CPER-0028"  # a child in two households
 JUNIOR_WEEK = "/desk/cmp-session/CSES-0001"
 ETHANS_REGISTRATION = "/desk/cmp-registration/CREG-000001"  # must sign one waiver again
 NOAHS_HEALTH_FORM = "/desk/cmp-health-profile/CHPR-0004"  # waits for the nurse
+
+# What the cabins take turns at, one for each cabin or more.
+ACTIVITIES = (
+	"Archery",
+	"Canoeing",
+	"Crafts",
+	"Climbing Wall",
+	"Nature Walk",
+	"Soccer",
+	"Fishing",
+	"Pottery",
+	"Zip Line",
+	"Drama",
+	"Woodworking",
+	"Gaga Ball",
+)
 
 # The desk opens its Getting Started panel for a new login, and a form has a side panel that the text
 # does not talk about.
@@ -131,6 +148,22 @@ def choose_staff(page) -> None:
 	for week in ("Middle School Week", "Day Camp 1"):
 		dialog.get_by_role("checkbox", name=week).check()
 	dialog.get_by_text("Take Hannah anyway").wait_for()
+
+
+def choose_people(page) -> None:
+	"""Choose two people who have no cabin, without moving them."""
+	for number in (2, 3):
+		page.locator(".cabin-board-waiting li label").nth(number).click()
+
+
+def show_rotation(page) -> None:
+	"""Let the cabins take turns at the activities, without saving it."""
+	page.locator(".section-head:has-text('Schedule')").click()
+	page.get_by_role("button", name="Fill Rotation", exact=True).click()
+	activities = page.locator(".modal.show [data-fieldname='activities'] textarea")
+	activities.fill("\n".join(ACTIVITIES))
+	page.get_by_role("button", name="Show Result", exact=True).click()
+	page.locator(".modal.show table.table-bordered").wait_for()
 
 
 def choose_weeks(page) -> None:
@@ -215,6 +248,24 @@ MANUAL_SHOTS = [
 		(".frappe-control[data-fieldname='members']",),
 		user=DIRECTOR,
 	),
+	ManualShot(
+		"camp/cabin-board",
+		"/desk/camp-cabin-board",
+		("body",),
+		prepare=choose_people,
+		user=DIRECTOR,
+		width=1180,
+		height=820,
+	),
+	ManualShot(
+		"camp/rotation",
+		JUNIOR_WEEK,
+		("body",),
+		prepare=show_rotation,
+		user=DIRECTOR,
+		height=760,
+	),
+	ManualShot("camp/schedule", "/camp/staff/schedule", ("body",), user=COUNSELOR, width=PHONE, height=760),
 	ManualShot("camp/before-camp", ETHANS_REGISTRATION, (section("Before Camp"),), user=DIRECTOR),
 	ManualShot("camp/households", "/desk/cmp-household", (".frappe-list",), user=DIRECTOR, height=600),
 	ManualShot(

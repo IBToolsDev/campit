@@ -16,7 +16,7 @@ Campit starts with **Payments** on **Free**, and then shows no money at all. "Fr
 | Camp Name | The name that families see. |
 | Phone | The number that families see when they need help. |
 | Camp Type | Filled in at setup. A later change does not change the switches. |
-| Word for Cabin | Your word, such as Cabin, Group or Room. The camp app uses it when it asks whom a camper wants to be with. |
+| Word for Cabin | Your word, such as Cabin, Group or Room. The camp app uses it when it asks whom a camper wants to be with, and the [Cabin Board](cabins.md) uses it too. |
 | Logo | Shows in the camp app, also before sign-in. It must be a public file. |
 | Color | The color of the buttons in the camp app. Choose a dark one, because the text on it is white. |
 

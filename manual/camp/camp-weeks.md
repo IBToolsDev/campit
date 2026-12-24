@@ -56,6 +56,10 @@ Choose **Calendar** at the top of the list to see the camp weeks on a calendar. 
 
 Campit saves your change and says whom it touches: how many registered, who is then in two camp weeks on the same days, and whether more places are taken than the new **Capacity**. It does not write to anyone by itself, so choose **Write the campers a Message** or **Write the staff a Message** there. A selection that someone registered as cannot be removed or renamed, and keeps its tick at **Staff**.
 
+## Cabins and schedule
+
+**Cabin Board** on the camp week shows who sleeps where. See [Cabins](cabins.md). [The schedule of a camp week](schedule.md) says how to write what happens on each day.
+
 ## Copy a camp week
 
 Open a camp week, choose **Duplicate** in the menu, and set the new title and dates. The copy has the same selections, extras, discounts and schedule. It is not published.

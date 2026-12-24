@@ -12,6 +12,7 @@ field, a hook, an endpoint or a page.
 | `campit/cmp_camp/`, `cmp_health/`, `cmp_staff/`, `cmp_money/` | The four modules, one for each sidebar. |
 | `campit/cmp_camp/household.py`, `derived.py` | Who is in a household and who may change it. Age, grade and life stage. |
 | `campit/cmp_camp/seats.py`, `eligibility.py` | The places of a camp week and its waitlist. Who may register. |
+| `campit/cmp_camp/cabins.py`, `campit/public/js/cabin_dialogs.js` | Who sleeps in which cabin, what the cabin board shows, and the schedule of a cabin. The dialogs of the office for them. |
 | `campit/orders.py` | Registering several campers for several camp weeks at once. |
 | `campit/office.py`, `connections.py` | Registering a camper for a family that calls, and approving several at once. What Connections counts on a person. |
 | `campit/cmp_camp/staff.py` | Placing one person of the staff in several camp weeks at once, and who is placed. |
@@ -257,6 +258,15 @@ result for each order key, however often it is sent. A method that takes these l
 
 Only `approve`, `decline`, `cancel`, `reinstate`, `move` and `promote_waitlist` change the status of a
 registration. Each of them gives a freed place to the waitlist and queues the message to the family.
+
+## Cabins and the schedule
+
+- `cabins.place` is the only way into a cabin, because `cabin` is a protected field of a registration. It locks the camp
+  week, the cabin and then the registrations before it counts the beds, and they count over every camp week on the same
+  days. The controller of the registration empties `cabin` and `bed_label` when someone cancels, waits or moves away.
+- `get_misfit` can say that two people cannot share a cabin. Only a Camp Manager may read that sentence.
+- What shows the schedule to a counselor or prints it takes its lines from `cabins.get_lines`, so that all of them agree.
+- `is_rotation` marks a line of Fill Rotation. The next one replaces it, and no line that somebody typed.
 
 ## Staff in camp weeks
 
