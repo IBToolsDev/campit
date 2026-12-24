@@ -11,6 +11,7 @@ from campit import hooks
 from campit.cmp_health.doctype.cmp_health_profile.test_cmp_health_profile import make_medication, make_profile
 from campit.cmp_health.records import compare_profiles, delete_health_records, join_profiles
 from campit.sealed import SEALED_DOCTYPES
+from campit.tests.logs import empty_log, get_rows
 from campit.tests.people import make_person, make_user
 from campit.tests.test_photos import get_picture
 from campit.uploads import save_upload
@@ -22,7 +23,7 @@ class RecordsTestCase(IntegrationTestCase):
 		self.anna, self.ann = make_person("Anna", 10).name, make_person("Ann", 10).name
 		self.kept = make_profile(self.anna, food_allergies="Peanuts")
 		self.doubled = make_profile(self.ann, food_allergies="Peanuts and cashews", physician_name="Dr. Lane")
-		self.logs = frappe.db.count("Access Log")
+		empty_log("Access Log")
 
 	def call(self, user: str, method, *args, **kwargs):
 		with self.set_user(user):
@@ -42,7 +43,7 @@ class TestJoin(RecordsTestCase):
 		)
 		self.assertIn({"label": "Physician", "values": [None, "Dr. Lane"]}, found["rows"])
 		self.assertNotIn("Conditions", [row["label"] for row in found["rows"]], "Nobody filled it in")
-		self.assertEqual(frappe.db.count("Access Log"), self.logs + 1)
+		self.assertEqual(len(get_rows("Access Log")), 1)
 
 	def test_one_stays_with_the_medicines_of_both(self):
 		medicines = [make_medication(self.anna).name, make_medication(self.ann).name]
@@ -54,10 +55,10 @@ class TestJoin(RecordsTestCase):
 			"Cmp Medication", filters={"name": ("in", medicines)}, fields=["person", "person_name"]
 		)
 		self.assertEqual({(row.person, row.person_name) for row in rows}, {(self.anna, "Anna Testfamily")})
-		log = frappe.get_last_doc("Access Log")
+		[log] = get_rows("Access Log")
 		self.assertEqual((log.user, log.reference_document), (self.nurse, self.kept.name))
 		self.assertIn(self.doubled.name, log.filters)
-		self.assertNotIn("cashews", frappe.as_json(log.as_dict()))
+		self.assertNotIn("cashews", frappe.as_json(log))
 
 	def test_a_no_to_medicines_is_a_yes_when_the_other_form_has_one(self):
 		self.kept.update({"takes_medications": "No"}).save()
@@ -91,7 +92,7 @@ class TestJoin(RecordsTestCase):
 			):
 				with self.subTest(profile, method=method.__name__), self.assertRaises(frappe.PermissionError):
 					self.call(user, method, *args)
-		self.assertEqual(frappe.db.count("Access Log"), self.logs)
+		self.assertEqual(get_rows("Access Log"), [])
 
 
 class TestMergeOfPeople(RecordsTestCase):
@@ -129,13 +130,13 @@ class TestDelete(RecordsTestCase):
 		self.assert_gone("Cmp Medication", medicine)
 		self.assert_gone("File", file.name)
 		self.assertTrue(frappe.db.exists("Cmp Health Profile", self.doubled.name))
-		log = frappe.get_last_doc("Access Log")
+		[log] = get_rows("Access Log")
 		self.assertEqual((log.user, log.method), (self.nurse, "Delete Health Records"))
 		self.assertIn(self.anna, log.filters)
-		self.assertNotIn("Peanuts", frappe.as_json(log.as_dict()))
+		self.assertNotIn("Peanuts", frappe.as_json(log))
 
 		self.call(self.nurse, delete_health_records, self.anna)
-		self.assertEqual(frappe.db.count("Access Log"), self.logs + 1, "A second tap deletes nothing")
+		self.assertEqual(get_rows("Access Log"), [log], "A second tap deletes nothing")
 
 	def test_a_data_request_of_the_site_gives_no_sealed_record(self):
 		"""It would put the whole health form into a file that a System Manager opens."""

@@ -319,6 +319,9 @@ a sample record. On a demo site (`demo.is_demo_site()`), take no real payment.
 - Tests use `from frappe.tests import IntegrationTestCase` or `UnitTestCase`, made-up names and `example.com`
   addresses. Test behavior and refusals.
 - A new rule that fails with no error gets a hygiene test, with a planted breach that proves it.
+- Campit runs on Frappe 16 and 17. Frappe 17 keeps Access Log, Activity Log, Error Log, Route History and Web Page
+  View in a database of their own: `frappe.db` does not reach them, often without an error, and a list ends after 20
+  rows. Delete such rows with `sample_data.delete_rows`, and read them in a test with `campit/tests/logs.py`.
 - Run tests on a test site, never on a site with a camp's data. Before a pull request, run in `apps/campit`:
 
 ```bash

@@ -23,6 +23,7 @@ from campit.home import get_pass
 from campit.pickup_list import add_pickup as add_to_list
 from campit.pickup_list import confirm_pickup_list, save_pickup
 from campit.sealed import SealedError
+from campit.tests.logs import log_error
 from campit.tests.people import make_household, make_person, make_user
 from campit.tests.test_restrictions import RestrictionTestCase
 
@@ -356,7 +357,7 @@ class TestWhoReadsOfIt(OfficeTestCase):
 				except Exception as error:
 					self.assertTrue(isinstance(error, SealedError) or "Court order" in str(error))
 					if not isinstance(error, SealedError):
-						log = frappe.log_error(title=str(error)).reload()
+						log = log_error(str(error))
 						self.assertIn("line", log.error)
 						self.assertNotIn("Court order", str(log.as_dict()))
 				else:

@@ -20,6 +20,7 @@ from campit.form_page import get_form
 from campit.home import get_own_registrations
 from campit.register import get_register
 from campit.setup import demo, sample_data
+from campit.tests.logs import SEPARATE_LOGS, get_rows
 from campit.tests.people import make_household, make_person, make_user
 from campit.tests.shipped import get_doctypes
 
@@ -28,11 +29,11 @@ FRAMEWORK_TABLES = {"tabError Log", "tabScheduled Job Log"}
 
 
 def get_row_counts() -> dict[str, int]:
-	counts = {}
-	for table in frappe.db.get_tables():
-		if table not in FRAMEWORK_TABLES:
-			counts[table] = frappe.db.sql(f"select count(*) from `{table}`")[0][0]
-	return counts
+	counts = {
+		table: frappe.db.sql(f"select count(*) from `{table}`")[0][0] for table in frappe.db.get_tables()
+	}
+	counts.update({f"tab{log}": len(get_rows(log)) for log in SEPARATE_LOGS})
+	return {table: count for table, count in counts.items() if table not in FRAMEWORK_TABLES}
 
 
 def get_series() -> dict[str, int]:
