@@ -106,6 +106,11 @@ Two parents and the nurse can have one form open. So each write takes the `modif
 `check_is_seen` refuses another one. A save by the family sets `flags.from_family`, and only `set_review` changes the
 fields of the review. The office cannot merge two people who both have a health form.
 
+On the phone, an answer of a form lives in the open page only: never in the browser's storage, an address or a page
+title. `frontend/src/api.ts` sends it: `post` throws a `Refusal` when the server said no, and any other error means
+that nobody knows whether it arrived. `useKey` gives the same `send_key` until the content changes, so a second tap
+is safe.
+
 No report of Cmp Health offers a print or an export. It leaves only through `reports.download_report`, which keeps no
 file and writes an Access Log row.
 

@@ -8,7 +8,7 @@
 			v-if="problems.length"
 			ref="summary"
 			tabindex="-1"
-			class="rounded-5 border border-outline-red-3 p-3 text-base text-ink-gray-8"
+			class="problems rounded-5 border border-outline-red-3 p-3 text-base text-ink-gray-8"
 		>
 			<p class="text-base-semibold">{{ __("Please check these answers") }}</p>
 			<ul>
@@ -34,7 +34,7 @@
 				:label="question.label"
 				:required="!!question.is_required"
 				:description="question.help_text || undefined"
-				:error="errors[question.fieldname]"
+				:error="getError(question)"
 				:model-value="getValues(question, answers[question.fieldname])[0] === 'Yes'"
 				@update:model-value="set(question, !!$event)"
 			/>
@@ -62,9 +62,9 @@
 				<p
 					:id="`${getId(question)}-note`"
 					class="text-p-sm"
-					:class="errors[question.fieldname] ? 'is-error' : 'text-ink-gray-6'"
+					:class="getError(question) ? 'is-error' : 'text-ink-gray-6'"
 				>
-					{{ errors[question.fieldname] || question.help_text }}
+					{{ getError(question) || question.help_text }}
 				</p>
 			</fieldset>
 
@@ -74,10 +74,22 @@
 				:label="question.label"
 				:required="!!question.is_required"
 				:description="question.help_text || undefined"
-				:error="errors[question.fieldname]"
+				:error="getError(question)"
 				:model-value="getText(question)"
 				@update:model-value="set(question, $event)"
 				@uploading="setUploading(question, $event)"
+			/>
+
+			<ChoiceField
+				v-else-if="question.question_type === 'Choice'"
+				:id="getId(question)"
+				:label="question.label"
+				:description="question.help_text || undefined"
+				:choices="question.choices!"
+				:required="!!question.is_required"
+				:error="getError(question)"
+				:model-value="getText(question)"
+				@update:model-value="set(question, $event)"
 			/>
 
 			<component
@@ -90,21 +102,24 @@
 				:label="question.label"
 				:required="!!question.is_required"
 				:description="question.help_text || undefined"
-				:error="errors[question.fieldname]"
+				:error="getError(question)"
 				:model-value="getModel(question)"
 				v-bind="getExtra(question)"
 				@update:model-value="set(question, $event ?? '')"
 			/>
+			<!-- What belongs to this question, such as the medicines after a Yes. -->
+			<slot :name="question.fieldname" />
 		</template>
 	</div>
 </template>
 
 <script setup lang="ts">
 import { Checkbox, Select, Textarea, TextInput } from "frappe-ui";
-import { computed, nextTick, useId, useTemplateRef, watch, type Component } from "vue";
+import { computed, nextTick, reactive, useId, useTemplateRef, watch, type Component } from "vue";
 
 import AttachQuestion from "./AttachQuestion.vue";
 import RequiredIndicator from "./RequiredIndicator.vue";
+import ChoiceField from "@/components/ChoiceField.vue";
 import { getShown, getValues, type Answer, type Answers, type Question } from "./rule";
 import { __ } from "@/translate";
 
@@ -139,15 +154,22 @@ const INPUTS: Partial<Record<Question["question_type"], Record<string, string>>>
 	Int: { inputmode: "numeric" },
 };
 
+/** The questions answered since the last check. The box at the top stays, so that nothing jumps under the thumb. */
+const answered = reactive(new Set<string>());
+
 watch(
 	() => props.errors,
 	async () => {
+		answered.clear();
 		await nextTick();
 		summary.value?.focus();
 	}
 );
 
 const getId = (question: Question) => `${prefix}-${question.fieldname}`;
+
+const getError = ({ fieldname }: Question) =>
+	answered.has(fieldname) ? undefined : props.errors[fieldname];
 
 const getText = (question: Question) => String(props.answers[question.fieldname] ?? "");
 
@@ -164,7 +186,8 @@ function getControl(question: Question): Component {
 }
 
 function getExtra(question: Question): Record<string, unknown> {
-	if (question.question_type !== "Select") return INPUTS[question.question_type] || {};
+	if (question.question_type !== "Select")
+		return { ...INPUTS[question.question_type], ...question.input };
 	const options = (question.options || []).map((choice) => ({ label: choice, value: choice }));
 	// A way back to no answer, where one is allowed.
 	if (!question.is_required) options.unshift({ label: __("No answer"), value: "" });
@@ -172,6 +195,7 @@ function getExtra(question: Question): Record<string, unknown> {
 }
 
 function set(question: Question, answer: Answer): void {
+	answered.add(question.fieldname);
 	emit("update:answers", { ...props.answers, [question.fieldname]: answer });
 }
 
@@ -208,7 +232,8 @@ function goTo(question: Question): void {
 	font-size: 0.9375rem;
 	color: var(--ink-gray-8);
 }
-.form-questions :is(input:not([type="checkbox"], [type="file"]), textarea, [role="combobox"]) {
+.form-questions
+	:is(input:not([type="checkbox"], [type="radio"], [type="file"]), textarea, [role="combobox"]) {
 	min-height: 2.75rem;
 }
 /* frappe-ui's red for errors is too light to read on a white or a dark page. */

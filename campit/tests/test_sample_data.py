@@ -13,6 +13,7 @@ from frappe.tests import IntegrationTestCase, UnitTestCase
 
 from campit.accounts import create_account, get_address
 from campit.cmp_camp.doctype.cmp_question_set.test_cmp_question_set import make_waiver
+from campit.cmp_camp.readiness import save_summaries
 from campit.cmp_camp.required_forms import get_form_state, get_required_forms
 from campit.cmp_health.flags import get_flags
 from campit.form_page import get_form
@@ -139,6 +140,9 @@ class TestSampleData(IntegrationTestCase):
 			for name in names
 		}
 		self.assertEqual(states, {("Done", "Done"), ("Missing", "Done"), ("Missing", "Needs Correction")})
+		with patch.object(frappe.db, "set_value") as set_value:
+			save_summaries({"name": ("in", names)})
+		set_value.assert_not_called()
 
 		with self.set_user(sample_data.get_login_users()["parent"]):
 			ethan = get_own_registrations({"status": "Confirmed"})[0]
