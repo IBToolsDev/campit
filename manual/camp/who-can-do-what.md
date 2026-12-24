@@ -43,15 +43,15 @@ There is no profile for a safeguarding lead who is not the director. Tick the ro
 When a user has a role profile, each save keeps only the roles of their profiles. A role that you ticked by hand, or that another app gave, is removed. To give a person one more job, give them one more profile. If you are a System Manager and your roles are ticked by hand, do not choose a profile for yourself, or you lose the System Manager role. Tick **Camp Manager** instead.
 :::
 
-:::note
-The camp app has no screens for counselors and gate volunteers yet.
-:::
+During a camp week, the staff work in [the staff app](../staff/staff-app.md) on their phone. That includes the director and the nurse.
 
 You can change what a role profile holds: open **Role Profile**, choose it and add or remove a role. Everyone who has it gets the change, and an update of Campit keeps it.
 
 ## Add someone who works at the camp
 
 Someone who [applies to serve](../staff/applications.md) makes their own account, and gets **Camp Counselor** when you move them to **Hired**. For everyone else you add a user.
+
+The office can also let someone who has an account already [work at the gate](../staff/staff-app.md#give-someone-the-gate).
 
 Only a person with the System Manager role can add users. It is the same for the office, the nurse and a counselor: only the role profile differs.
 

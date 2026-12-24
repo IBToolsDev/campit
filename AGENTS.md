@@ -34,6 +34,9 @@ field, a hook, an endpoint or a page.
 | `campit/cmp_health/flags.py`, `review.py` | What staff may know about someone's health. The nurse's review. |
 | `campit/cmp_health/records.py`, `reports.py` | Joining and deleting health records. The reports of the nurse and their download. |
 | `campit/cmp_staff/clearance.py` | Who may serve in a camp week, by the staff checks that the camp has of them. |
+| `campit/staff_app.py`, `frontend/src/pages/staff/` | The staff app at `/camp/staff`: the jobs of a user, their tabs, and the photo of a camper. |
+| `campit/cmp_staff/duty.py`, `gate.py` | Who may do which job in the staff app now, and whom they may see. How the office gives someone the gate. |
+| `campit/cmp_camp/on_site.py`, `campit/cmp_health/counts.py` | Who is at camp now. Numbers about medicines and visits, for screens that may not name one. |
 | `campit/staff_applications.py`, `references.py` | Applying to serve at camp and the Staff screen of the web app. The referees, who answer by a key without an account. |
 | `campit/cmp_camp/hiring.py` | The stages of an application, what a move does, and what the office is told before it hires someone. |
 | `campit/uploads.py` | The photos and PDFs that a family adds to a form. `save_upload` checks them and makes photos small. |
@@ -153,7 +156,8 @@ Nothing tells a family that there is a restriction: a refusal uses the words tha
 `pickup.NOTICES`, and the call hands over records and never a name, because RQ Job shows what a job gets. When the
 request ends with a refusal, say `is_refused`, or the notice goes back with the rest. Only a Camp Manager reads in
 Add Staff that someone of the staff would meet a child whom they must not collect. `pickup.report_meetings` gives the
-notice when the two come into the same camp week later.
+notice when the two come into the same camp week later, and `pickup.report_workers` when a restriction means someone
+whose role shows them the campers.
 
 ## What a family changes
 
@@ -262,6 +266,28 @@ turns a camper into staff or back. No method for a family offers or takes a staf
 So code that reads registrations decides about the staff: a list or a count of campers has `is_staff: 0` in its filters.
 An adult on the staff reads what is about their place alone, also when their household calls them a child, and no
 guardian sees that they serve. `recipients.get_subject` therefore needs `is_staff` in each row, and stops without it.
+
+## The staff app
+
+- Each method asks `duty.check_duty` for the job that it is for, and reads only the camp weeks that come back. A method
+  that writes locks first and asks then, because a plain read answers from before the wait. Its test calls
+  `DutyTestCase.assert_only`: no other job, no family, no guest, and nobody whose check has ended gets an answer.
+- For the gate and a counselor, a method about one camper asks `duty.can_see` and refuses with `duty.refuse_camper`. A
+  list leaves out `duty.get_hidden_children`. Never say that someone was left out.
+- Campit keeps nothing of `duty.py` between two requests, and it reads roles from the database, because the cache of
+  Frappe can still have a role that was just taken away.
+- The phone keeps the last job and nothing else: no camper in `localStorage`, in a cache, in an address or in a page title.
+  A module of `pages/staff/` keeps no camper either, only the page that shows them, or the next user of the phone reads it.
+- A new tab goes into `JOBS` and `TABS` in `staff.ts` and into `staffPages` in `router.ts`.
+
+## Who is at camp
+
+A Cmp Check In is one stay, and `on_site.py` alone says who is here. Never read the status of the row yourself: at a day
+camp, a row that was left open yesterday no longer counts. Only code saves one (`save_by_code`). The desk, an import and the
+API are refused, or a child could be released without the look at who takes them home.
+
+Whoever is at camp cannot be cancelled or moved: `refuse_while_on_site`. When it is not known whether a child may
+leave, the child stays and the director comes.
 
 ## The payment switch
 

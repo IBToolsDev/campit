@@ -65,6 +65,7 @@ A restriction means the person whom you chose, and everyone else with the same n
 | The household | They can no longer change the household that they share with the child, or its pickup list. |
 | The pickup list | When a family lists them, Campit leaves them out. You get a notice, and the family does not. |
 | Adding the child again | The app refuses, and asks them to call the camp. You get a notice. |
+| Working at camp | As a counselor or [at the gate](../staff/staff-app.md#someone-who-must-not-collect-a-child), they do not see the child. You get a notice. |
 
 The other guardians go on as before. The app never says that there is a restriction. When a restricted person calls and asks why something is missing, do not tell them: ask the director to call back.
 
