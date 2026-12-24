@@ -218,12 +218,38 @@ class TestSponsor(MoneyTestCase):
 	def test_a_sponsor_pays_at_most_everything(self):
 		church = make_organization().name
 		registration = self.register(self.make_week(300))
-		registration.save_by_code(sponsor=church, sponsor_amount=100)
+		registration.save_by_code(sponsor=church, sponsor_limit=100)
 		self.assertEqual(self.get_money(registration, "sponsor_amount", "amount_due"), (100, 200))
-		registration.save_by_code(sponsor_amount=1000)
+		registration.save_by_code(sponsor_limit=1000)
 		self.assertEqual(self.get_money(registration, "sponsor_amount", "amount_due"), (300, 0))
 		registration.save_by_code(sponsor=None)
 		self.assertEqual(self.get_money(registration, "sponsor_amount", "amount_due"), (0, 300))
+
+	def test_a_sponsor_pays_the_agreed_share_again_when_the_cost_comes_back(self):
+		church, shares = make_organization().name, ("sponsor_amount", "amount_due")
+		registration = self.register(self.make_week(300))
+		registration.save_by_code(sponsor=church, sponsor_limit=100)
+		registration.award_aid(250)
+		self.assertEqual(self.get_money(registration, *shares), (50, 0))
+		registration.award_aid(0)
+		self.assertEqual(self.get_money(registration, *shares), (100, 200))
+		registration.reload().adjust(-300, "A gift")
+		registration.reload().adjust(50, "A mistake")
+		self.assertEqual(self.get_money(registration, *shares), (100, 250))
+
+		# Without a limit the sponsor pays all of it, whatever it costs by then.
+		registration.reload().set_sponsor(church)
+		registration.reload().adjust(80, "Another bus")
+		self.assertEqual(self.get_money(registration, *shares), (380, 0))
+
+	def test_help_for_the_share_of_the_family_is_no_gift_to_it_from_the_group(self):
+		week = self.make_week(300)
+		group = make_group(week, 5, payer="Group Pays")
+		registration = self.register(week, group_reservation=group.name)
+		registration.set_sponsor(group.organization, 250)
+		registration.reload().award_aid(50)
+		registration.reload().award_aid(0)
+		self.assertEqual(self.get_money(registration, "sponsor_amount", "amount_due"), (250, 50))
 
 	def test_a_group_that_pays_pays_all_of_it_until_the_camper_leaves(self):
 		week = self.make_week(300, items=[CARE])
@@ -245,7 +271,7 @@ class TestSponsor(MoneyTestCase):
 		week = self.make_week(300)
 		group = make_group(week, 5, payer="Group Pays")
 		registration = self.register(week, group_reservation=group.name)
-		registration.save_by_code(sponsor_amount=250)
+		registration.save_by_code(sponsor_limit=250)
 		self.assertEqual(self.get_money(registration, "sponsor_amount", "amount_due"), (250, 50))
 		registration.notes = "Called on Monday"
 		registration.save()

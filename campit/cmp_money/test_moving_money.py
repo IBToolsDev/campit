@@ -122,7 +122,7 @@ class TestMovingMoney(MoneyTestCase):
 	def test_a_sponsor_goes_on_paying(self):
 		church = make_organization()
 		registration = self.register(self.make_week())
-		registration.save_by_code(sponsor=church.name, sponsor_amount=200)
+		registration.save_by_code(sponsor=church.name, sponsor_limit=200)
 		self.pay(200, church)
 		self.move()
 		self.assertEqual(self.get_money(registration, "sponsor", "sponsor_paid"), (church.name, 200))

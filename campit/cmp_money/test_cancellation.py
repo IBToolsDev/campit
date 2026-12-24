@@ -58,7 +58,7 @@ class TestCancellationFee(MoneyTestCase):
 				camper = make_person("Dora", 10)
 				church, home = make_organization(), make_household("Hale", {camper.name: "Child"})
 				registration = self.register(self.make_week(300), camper, household=home.name)
-				registration.save_by_code(sponsor=church.name, sponsor_amount=shares[0])
+				registration.save_by_code(sponsor=church.name, sponsor_limit=shares[0])
 				for amount, account in zip(paid, (church, home), strict=True):
 					if amount:
 						self.pay(amount, account)

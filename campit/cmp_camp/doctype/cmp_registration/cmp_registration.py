@@ -101,6 +101,7 @@ PROTECTED_FIELDS = (
 	"payment_status",
 	"sponsor",
 	"sponsor_amount",
+	"sponsor_limit",
 	"sponsor_paid",
 	"aid_requested",
 	"aid_amount_requested",

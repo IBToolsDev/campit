@@ -102,7 +102,7 @@ class TestAllocation(MoneyTestCase):
 	def test_a_sponsor_and_the_family_each_pay_their_own_share(self):
 		church = make_organization()
 		registration = self.register(self.make_week(300))
-		registration.save_by_code(sponsor=church.name, sponsor_amount=200)
+		registration.save_by_code(sponsor=church.name, sponsor_limit=200)
 		self.pay(100)
 		self.assertEqual(self.get_money(registration, "amount_paid", "payment_status"), (100, "Unpaid"))
 		self.assertEqual(self.get_totals(church), (200, 0))
@@ -190,7 +190,7 @@ class TestStatement(MoneyTestCase):
 	def test_a_sponsor_reads_one_line_for_each_camper_and_the_family_what_is_left(self):
 		church = make_organization()
 		registration = self.register(self.make_week(300))
-		registration.save_by_code(sponsor=church.name, sponsor_amount=200)
+		registration.save_by_code(sponsor=church.name, sponsor_limit=200)
 		self.assertEqual(self.get_rows(), [("Charge", 300, 300), ("Sponsor", -200, 100)])
 		self.assertEqual(self.get_rows(church), [("Charge", 200, 200)])
 

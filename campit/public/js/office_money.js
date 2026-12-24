@@ -187,9 +187,9 @@ function set_sponsor(frm) {
 			{
 				fieldname: "amount",
 				fieldtype: "Currency",
-				label: __("Sponsor Pays"),
+				label: __("Sponsor Pays at Most"),
 				description: __("Leave it at 0 and the sponsor pays everything."),
-				default: frm.doc.sponsor_amount,
+				default: frm.doc.sponsor_limit,
 			},
 		],
 		(values) => campit.call_money_method(frm, "set_sponsor", values),

@@ -52,6 +52,7 @@
   "column_break_money",
   "sponsor",
   "sponsor_amount",
+  "sponsor_limit",
   "sponsor_paid",
   "aid_requested",
   "aid_amount_requested",
@@ -432,6 +433,17 @@
    "read_only": 1
   },
   {
+   "depends_on": "eval:frappe.boot.campit_paid && doc.sponsor_limit",
+   "description": "The sponsor pays less while the registration costs less.",
+   "fieldname": "sponsor_limit",
+   "fieldtype": "Currency",
+   "label": "Sponsor Pays at Most",
+   "no_copy": 1,
+   "non_negative": 1,
+   "permlevel": 1,
+   "read_only": 1
+  },
+  {
    "depends_on": "eval:frappe.boot.campit_paid && doc.sponsor",
    "fieldname": "sponsor_paid",
    "fieldtype": "Currency",
@@ -582,7 +594,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-24 03:42:58.134033",
+ "modified": "2026-12-24 04:04:46.109336",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Registration",

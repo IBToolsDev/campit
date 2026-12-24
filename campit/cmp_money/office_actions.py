@@ -102,18 +102,18 @@ def adjust(registration: Document, amount: float, reason: str) -> None:
 
 
 def set_sponsor(registration: Document, sponsor: str | None, amount: float | None) -> None:
-	"""Let the organization *sponsor* pay *amount* of *registration*, or all of it without one. No *sponsor*
-	gives the whole amount back to the family.
+	"""Let the organization *sponsor* pay up to *amount* of *registration*, or all of it without one, also when the
+	cost changes later. No *sponsor* gives the whole amount back to the family.
 	"""
 	require_paid()
 	lock_registration(registration)
 	if registration.status == CANCELLED:
 		frappe.throw(_("Reinstate this registration before you set a sponsor."))
 	total = get_total(registration)
-	amount = (round_money(amount) or total) if sponsor else 0
+	amount = round_money(amount)
 	if not 0 <= amount <= total:
 		frappe.throw(_("A sponsor can pay from 0 to {0}.").format(format_money(total)))
-	save_and_allocate(registration, sponsor=sponsor or None, sponsor_amount=amount)
+	save_and_allocate(registration, sponsor=sponsor or None, sponsor_limit=amount)
 
 
 def award_aid(registration: Document, amount: float) -> None:

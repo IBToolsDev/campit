@@ -14,7 +14,7 @@ Do this before the first family joins, because **Who Pays** stays once a camper 
 
 ## A sponsor for one camper
 
-Camp Finance opens the registration, opens **Money** and chooses **Set a Sponsor**. Choose the organization. Type what it pays, or leave 0 to have it pay everything. The family pays the rest.
+Camp Finance opens the registration, opens **Money** and chooses **Set a Sponsor**. Choose the organization. Type what it pays at most, or leave 0 to have it pay everything. The family pays the rest. When you help with the cost and the registration costs less than that, the sponsor pays less too.
 
 ## Take a payment from an organization
 

@@ -87,33 +87,28 @@ def set_amounts(
 
 
 def set_due(registration: Document, before: Document | None = None) -> None:
-	"""Share the total between the sponsor and the family."""
+	"""Share the total between the sponsor and the family. A sponsor pays all of it, or up to `sponsor_limit`."""
 	total = get_total(registration)
-	set_group_sponsor(registration, before, total)
+	set_group_sponsor(registration, before)
 	if not registration.sponsor:
-		registration.sponsor_amount = registration.sponsor_paid = 0
-	registration.sponsor_amount = min(round_money(registration.sponsor_amount), total)
+		registration.sponsor_limit = registration.sponsor_paid = 0
+	limit = round_money(registration.sponsor_limit) or total
+	registration.sponsor_amount = min(limit, total) if registration.sponsor else 0
 	registration.amount_due = round_money(total - registration.sponsor_amount)
 
 
-def set_group_sponsor(registration: Document, before: Document | None, total: float) -> None:
-	"""A group that pays is the sponsor of the whole *total*, also when it changes, until the camper leaves it.
+def set_group_sponsor(registration: Document, before: Document | None) -> None:
+	"""A group that pays is the sponsor of the whole total from the day on which the camper joins it until they leave.
 
-	Once Camp Finance shared the cost in another way, that holds.
+	Camp Finance can share the cost in another way meanwhile.
 	"""
 	old_group = before.group_reservation if before else None
-	has_joined = registration.group_reservation != old_group
-	if has_joined and registration.sponsor and registration.sponsor == get_paying_organization(old_group):
-		registration.sponsor = None
-	payer = get_paying_organization(registration.group_reservation)
-	if not payer:
+	if registration.group_reservation == old_group:
 		return
-	if has_joined:
-		registration.sponsor = payer
-	is_unchanged = before and flt(registration.sponsor_amount) == flt(before.sponsor_amount)
-	paid_all = is_unchanged and not flt(before.amount_due)
-	if has_joined or (paid_all and registration.sponsor == payer):
-		registration.sponsor_amount = total
+	if registration.sponsor and registration.sponsor == get_paying_organization(old_group):
+		registration.sponsor = None
+	if payer := get_paying_organization(registration.group_reservation):
+		registration.update({"sponsor": payer, "sponsor_limit": 0})
 
 
 def get_paying_organization(group: str | None) -> str | None:
