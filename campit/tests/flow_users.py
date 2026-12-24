@@ -10,6 +10,7 @@ that allows tests.
 
 import frappe
 from frappe.model.document import Document
+from frappe.utils.password import get_encryption_key
 
 from campit.cmp_camp.derived import ADULT
 from campit.roles import APP_ROLES, DESK_ROLES
@@ -21,6 +22,8 @@ def make(password: str) -> None:
 	"""Make the users anew, all with *password*."""
 	check_site()
 	remove()
+	# A new site makes the key that signs links on first use, and the web server reads it up to a minute later.
+	get_encryption_key()
 
 	accounts = {role: {"roles": [{"role": role}]} for role in (*DESK_ROLES, *APP_ROLES)}
 	for profile in frappe.get_all("Role Profile", filters={"name": ("like", "Camp %")}, pluck="name"):
