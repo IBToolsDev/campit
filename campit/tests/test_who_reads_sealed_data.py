@@ -332,7 +332,7 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 		"""The records that the methods are about, and what each parameter means."""
 		self.picture = get_picture((60, 60))
 		self.addCleanup(frappe.clear_document_cache, "Cmp Settings")
-		frappe.db.set_single_value("Cmp Settings", "is_set_up", 0)
+		frappe.db.set_single_value("Cmp Settings", {"is_set_up": 0, "enable_health_center": 1})
 		self.session.reload().append("selections", {"selection": "Cook", "is_staff": 1})
 		self.session.update({"capacity": 0}).save()
 		later = self.make_later_week()
