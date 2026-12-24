@@ -21,6 +21,7 @@ from campit.cmp_camp.household import check_can_edit
 
 # The longest side of a photo that a family adds, in pixels. frontend/src/photo.ts sends no larger one.
 LONGEST_SIDE = 800
+PRIVATE_DOCTYPES = ("Cmp Person", "Cmp Household", "Cmp Form Response")
 # What a browser may show: a drawing (SVG) can hold a script.
 SHOWN_TYPES = ("image/jpeg", "image/png", "image/gif", "image/webp")
 
@@ -34,8 +35,8 @@ def refuse_public_photo(doc: Document) -> None:
 
 
 def refuse_public_upload(file: Document, method: str | None = None) -> None:
-	"""Refuse a public file of a person or a household while it is uploaded. After that it would stay public."""
-	if file.attached_to_doctype in ("Cmp Person", "Cmp Household") and file.file_url.startswith("/files/"):
+	"""Refuse a public file of one of PRIVATE_DOCTYPES while it is uploaded. After that it would stay public."""
+	if file.attached_to_doctype in PRIVATE_DOCTYPES and file.file_url.startswith("/files/"):
 		frappe.throw(
 			_("A public file can be opened by anyone on the internet. Add it again as a private file.")
 		)
