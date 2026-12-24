@@ -48,7 +48,7 @@
 			v-if="application.can_withdraw"
 			size="lg"
 			variant="ghost"
-			class="-ms-2 mt-3 min-h-11"
+			class="-ms-3 mt-3 min-h-11"
 			:label="__('Withdraw your application')"
 			@click="isAsking = true"
 		/>
