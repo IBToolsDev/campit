@@ -72,6 +72,10 @@ A role reads a sealed record, or a method returns the few fields that another ro
 skips permissions, so a method names the fields that it returns. Delete sealed records with
 `delete_permanently=True`, or Frappe keeps a full copy in Deleted Document.
 
+Frappe copies the whole request into its Error Log when a server error happens. So a method that takes or
+returns such data has `@sealed.sealed_request`, under `@orders.retry_when_busy`, and never calls
+`frappe.log_error`.
+
 ## What a family changes
 
 A method takes the household from the signed-in user, never from the browser. Two parents can save at the same

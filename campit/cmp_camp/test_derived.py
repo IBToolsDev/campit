@@ -14,7 +14,9 @@ from campit.cmp_camp.derived import (
 	get_age,
 	get_grade,
 	get_grade_choices,
+	get_renewal_day,
 	get_school_year_start,
+	get_season,
 	refresh_people,
 )
 from campit.tests.people import make_household, make_person
@@ -46,6 +48,22 @@ class TestDerived(IntegrationTestCase):
 		for month, grade in (("January", "Grade 8"), ("June", "Grade 9"), ("September", "Grade 8")):
 			with self.subTest(month), self.change_settings("Cmp Settings", school_year_start_month=month):
 				self.assertEqual(get_grade(2030, "2026-06-15"), grade)
+
+	def test_the_season_runs_for_a_year_from_its_month(self):
+		with self.change_settings("Cmp Settings", season_start_month="September"):
+			first, last = getdate("2026-09-01"), getdate("2027-08-31")
+			for day in ("2026-09-01", "2027-06-14", "2027-08-31"):
+				self.assertEqual(get_season(day), (first, last))
+
+	def test_what_a_family_confirms_counts_for_one_season(self):
+		with self.change_settings("Cmp Settings", season_start_month="September"):
+			for start_date, day in (
+				("2027-06-14", "2026-09-01"),
+				# 90 days before a retreat at the start of the season.
+				("2026-09-10", "2026-06-12"),
+			):
+				with self.subTest(start_date):
+					self.assertEqual(get_renewal_day(start_date), getdate(day))
 
 	def test_a_birth_date_leads_to_one_grade(self):
 		for month in ("January", "August"):

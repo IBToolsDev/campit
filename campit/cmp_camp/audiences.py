@@ -4,10 +4,9 @@
 """The audiences of a message: whom Send To means. `recipients.get_readers` then decides who reads for each."""
 
 import frappe
-from dateutil.relativedelta import relativedelta
 from frappe.utils import getdate
 
-from campit.cmp_camp.derived import get_year_start
+from campit.cmp_camp.derived import get_season
 from campit.cmp_camp.recipients import Subject
 from campit.cmp_camp.seats import CONFIRMED
 
@@ -29,9 +28,8 @@ def get_subjects(send_to: str, name: str | None) -> list[Subject]:
 		leader = frappe.db.get_value("Cmp Group Reservation", name, "leader")
 		return [*([Subject(leader, None)] if leader else []), *get_registered({"group_reservation": name})]
 
-	start = get_year_start(frappe.get_cached_doc("Cmp Settings").season_start_month, getdate())
-	end = start + relativedelta(years=1, days=-1)
-	sessions = frappe.get_all("Cmp Session", filters={"start_date": ("between", [start, end])}, pluck="name")
+	season = ("between", get_season(getdate()))
+	sessions = frappe.get_all("Cmp Session", filters={"start_date": season}, pluck="name")
 	return get_registered({"event": ("in", sessions)})
 
 
