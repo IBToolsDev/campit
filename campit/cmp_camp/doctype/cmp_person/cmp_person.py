@@ -48,8 +48,13 @@ class CmpPerson(Document):
 	def on_update(self):
 		self.move_household()
 		join_households(self)
-		if self.get_doc_before_save() and self.has_value_changed("full_name"):
-			refresh_titles(attendee=self.name)
+		if self.get_doc_before_save():
+			if self.has_value_changed("full_name"):
+				refresh_titles(attendee=self.name)
+			if any(
+				self.has_value_changed(field) for field in ("full_name", "primary_email", "primary_phone")
+			):
+				refresh_titles(person=self.name)
 
 	def move_household(self):
 		"""Follow a change of `family` on the household's page: leave the old household and join the new one.
@@ -130,3 +135,4 @@ class CmpPerson(Document):
 			household.members = [row for row in household.members if row.name not in self._local]
 			household.save(ignore_permissions=True)
 		refresh_titles(attendee=new)
+		refresh_titles(person=new)

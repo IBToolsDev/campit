@@ -60,6 +60,22 @@ class TestReports(RegistrationTestCase):
 		rows = self.run_report("Camp Session Roster", status="Waitlisted")
 		self.assertEqual([row["attendee"] for row in rows], [self.waiting.name])
 
+	def test_the_roster_has_the_phone_number_of_today(self):
+		mother = make_person("Ruth", 40, primary_phone="555-0100", primary_email="old@example.com")
+		registration = frappe.get_doc("Cmp Registration", {"attendee": self.camper.name})
+		registration.save_by_code(person=mother.name)
+		mother.update({"last_name": "Hale", "primary_phone": "555-0199", "primary_email": "new@example.com"})
+		mother.save()
+
+		[row] = self.run_report("Camp Session Roster")
+		self.assertEqual(
+			(row["guardian"], row["phone"], row["email"]), ("Ruth Hale", "555-0199", "new@example.com")
+		)
+		frappe.set_user("Administrator")
+		registration.reload()
+		self.assertEqual((registration.registrant_name, registration.phone), ("Ruth Hale", "555-0199"))
+		self.assertEqual(registration.attendee_name, "Anna Testfamily")
+
 	def test_a_birthday_during_the_camp_week_is_listed_with_the_new_age(self):
 		rows = self.run_report("Camp Birthdays at Camp")
 		self.assertEqual(
