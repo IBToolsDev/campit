@@ -15,7 +15,7 @@ from frappe.utils import add_days, add_years, getdate, nowdate
 from campit.cmp_camp.audiences import get_unready
 from campit.cmp_camp.doctype.cmp_question_set.test_cmp_question_set import make_waiver
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import make_registration
-from campit.cmp_camp.readiness import get_items, refresh
+from campit.cmp_camp.readiness import get_items, refresh, refresh_everyone
 from campit.cmp_camp.recipients import get_readers
 from campit.cmp_camp.test_readiness import get_onload
 from campit.cmp_camp.test_staff import StaffTestCase
@@ -248,6 +248,37 @@ class TestBirthDate(ReadinessTestCase):
 		frappe.db.set_value("Cmp Session", self.week.name, days)
 		self.call(user, save_person, self.micah.name, birth_date=str(add_years(nowdate(), -40)))
 		self.assertEqual(self.micah.reload().age, 40)
+
+	def test_the_registration_follows_a_change_by_the_office(self):
+		tim = self.make_member("Tim", 16, "Child")
+		[place] = self.add(tim, self.week, confirmed=["under_age"])
+		make_check(tim.name, self.type)
+		self.assertEqual(self.get_summary(place), ("Complete", None))
+		tim.reload().update({"birth_date": add_years(nowdate(), -20)}).save()
+		self.assertEqual(self.get_summary(place), ("Missing", "Staff checks"))
+		tim.reload().update({"birth_date": self.sixteen}).save()
+		self.assertEqual(self.get_summary(place), ("Complete", None))
+
+	def test_the_registration_follows_the_role_in_the_household(self):
+		tim = self.make_member("Tim", 16, "Child")
+		[place] = self.add(tim, self.week, confirmed=["under_age"])
+		make_check(tim.name, self.type)
+		self.household.reload().members[-1].household_role = "Other Adult"
+		self.household.save()
+		self.assertEqual(self.get_summary(place), ("Missing", "Staff checks"))
+		self.household.reload().remove(self.household.members[-1])
+		self.household.save()
+		self.assertEqual(self.get_summary(place), ("Complete", None))
+
+	def test_the_registration_follows_the_adult_age_of_the_camp(self):
+		sam = make_person("Sam", 19)
+		[place] = self.add(sam, self.week)
+		make_check(sam.name, self.type)
+		self.assertEqual(self.get_summary(place), ("Missing", "Staff checks"))
+		# The commit of the job would keep what this test makes.
+		with self.change_settings("Cmp Settings", adult_age=21), patch.object(frappe.db, "commit"):
+			refresh_everyone()
+			self.assertEqual(self.get_summary(place), ("Complete", None))
 
 
 class TestStaffPage(ReadinessTestCase):

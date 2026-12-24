@@ -71,6 +71,8 @@ class CmpPerson(Document):
 			keep_restricted(before, self)
 		if any(self.has_value_changed(field) for field in ("full_name", "primary_email", "primary_phone")):
 			self.refresh_names()
+		if self.has_value_changed("birth_date") or self.has_value_changed("life_stage"):
+			refresh_people(self.name)
 
 	def refresh_names(self):
 		"""Write the full name where another record shows it, and the address and phone where they registered."""

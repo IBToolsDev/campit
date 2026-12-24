@@ -117,7 +117,10 @@ doc_events = {
 		"on_update": "campit.cmp_camp.readiness.refresh_person",
 		"after_delete": "campit.cmp_camp.readiness.refresh_person",
 	},
-	"Cmp Household": {"on_update": "campit.cmp_camp.readiness.refresh_household"},
+	"Cmp Household": {
+		"on_update": "campit.cmp_camp.readiness.refresh_household",
+		"after_delete": "campit.cmp_camp.readiness.refresh_household",
+	},
 	("Cmp Background Check Type", "Cmp Question Set", "Cmp Session"): {
 		"on_update": "campit.cmp_camp.readiness.queue_refresh",
 		"after_delete": "campit.cmp_camp.readiness.queue_refresh",

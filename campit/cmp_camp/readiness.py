@@ -20,6 +20,7 @@ from frappe import N_, _
 from frappe.model.document import Document
 from frappe.utils import add_days, getdate, nowdate
 
+from campit.cmp_camp import derived
 from campit.cmp_camp.derived import get_renewal_day
 from campit.cmp_camp.doctype.cmp_question_set.cmp_question_set import NOT_REQUIRED
 from campit.cmp_camp.household import can_change_household, get_person, signs_for
@@ -319,8 +320,21 @@ def refresh_people(*people: str) -> None:
 
 
 def refresh_household(household: Document, method: str | None = None) -> None:
+	"""After a change of the pickup list, or of who is a child there, which decides over forms and staff checks."""
 	if household.has_value_changed("pickup_confirmed_on"):
 		save_summaries({"household": household.name, "event.end_date": (">=", nowdate())})
+	roles, before = (
+		{(row.member, row.household_role) for row in home.members} if home else set()
+		for home in (household, household.get_doc_before_save())
+	)
+	if changed := {person for person, _role in roles ^ before}:
+		refresh_people(*changed)
+
+
+def refresh_everyone() -> None:
+	"""After a change of the adult age or of a season: who is a child, and then what each one needs."""
+	derived.refresh_people()
+	refresh_open()
 
 
 def queue_refresh(doc: Document, method: str | None = None) -> None:

@@ -10,6 +10,7 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import get_time
 
 from campit.cmp_camp.doctype.cmp_settings.cmp_settings import is_shared_site, save_defaults
+from campit.cmp_camp.readiness import refresh_everyone
 from campit.payment_mode import is_online, is_paid, require_paid
 from campit.tests.people import make_user
 
@@ -80,6 +81,19 @@ class TestCmpSettings(IntegrationTestCase):
 			with self.subTest(field=field, value=value):
 				settings = frappe.get_doc("Cmp Settings").update({field: value})
 				self.assertRaises(frappe.ValidationError, settings.save)
+
+	def test_another_adult_age_or_season_refreshes_the_registrations(self):
+		"""Who is a child decides which forms and staff checks someone needs, and the season which of them count."""
+		for field, value, is_queued in (
+			("camp_name", "Pine Hollow", False),
+			("adult_age", 21, True),
+			("season_start_month", "March", True),
+		):
+			settings = frappe.get_doc("Cmp Settings")
+			with self.subTest(field), patch("frappe.enqueue") as enqueue:
+				settings.update({field: value}).save()
+				jobs = [call.args[0] for call in enqueue.call_args_list]
+				self.assertEqual(refresh_everyone in jobs, is_queued)
 
 	def test_each_setting_says_what_it_does(self):
 		unexplained = [
