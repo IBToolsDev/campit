@@ -10,7 +10,7 @@ from campit.cmp_camp.audiences import get_unready
 from campit.cmp_camp.derived import ADULT, CHILD
 from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation import make_group
 from campit.cmp_camp.numbers import get_missing_card
-from campit.cmp_camp.readiness import get_items
+from campit.cmp_camp.readiness import get_items, get_missing
 from campit.cmp_camp.report.camp_forms_status.camp_forms_status import execute as get_forms_status
 from campit.cmp_camp.report.camp_missing_items.camp_missing_items import execute as get_missing_items
 from campit.cmp_camp.test_pickup import restrict
@@ -136,6 +136,7 @@ class TestWhereItIsNoForm(DepositTestCase):
 		self.form.update({"is_active": 0}).save()
 		self.registration.reload().save()
 		self.assertTrue(self.get_deposits())
+		self.assertEqual(get_missing(self.registration.name), [])
 		self.assertEqual(self.get_money(self.registration, *summary), ("Complete", None))
 		[group] = self.call(get_groups)
 		self.assertEqual(

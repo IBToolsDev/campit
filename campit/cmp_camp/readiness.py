@@ -104,7 +104,8 @@ def get_items(registration: str) -> list[dict]:
 
 
 def get_missing(registration: str) -> list[dict]:
-	return [item for item in get_items(registration) if item["state"] != DONE]
+	"""What *registration* misses, for people who may know nothing about its money, such as those at the gate."""
+	return [item for item in get_items(registration) if is_to_fill_in(item)]
 
 
 def is_to_fill_in(item: dict) -> bool:

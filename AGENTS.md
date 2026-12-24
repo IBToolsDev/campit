@@ -187,7 +187,13 @@ and group pages read the summary, `forms_status` and `missing_items`, which only
 item also needs its refresh in `doc_events`. `missing_items` never names a confidential form, because group leaders
 read it.
 
+The deposit is an item too, but it is money and no form. Only who sees the account that pays it, and a Camp Manager,
+may read it. A list, a count or an email about what is still to fill in asks `readiness.is_to_fill_in`, and a page of
+the web app takes `get_family_items`, which leaves out what the user may not know.
+
 ## Messages
+
+A family gets one reminder a day. A new reminder counts in `audiences.get_told_today`, or asks what the others sent.
 
 Ask `consent.allowed_people` before a message to many, and `consent.allowed` before any text. Only an email
 that answers what the person just did, such as a confirmation, needs neither. An answer is a new row and never
