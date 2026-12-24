@@ -1,7 +1,8 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""The desk of CampIT: who gets its tile, which modules its dock shows a user, and what Free mode hides.
+"""The desk of CampIT: who gets its tile, which modules its dock shows a user, what Free mode hides, and the
+English names of its doctypes and modules in every language.
 
 Each module has one sidebar and one workspace of the same name, so a dock entry is open to a user when
 that workspace is.
@@ -9,6 +10,7 @@ that workspace is.
 
 import frappe
 from frappe.desk.doctype.dock.dock import permitted_workspaces
+from frappe.translate import get_translations_from_apps
 
 from campit.payment_mode import is_paid
 from campit.roles import DESK_ROLES
@@ -27,10 +29,12 @@ def has_app_permission() -> bool:
 
 
 def extend_bootinfo(bootinfo) -> None:
-	"""On each desk load: tell the forms whether money shows, and leave the dock entries the user can open.
+	"""On each desk load: name the doctypes, tell the forms whether money shows, and leave the dock entries the
+	user can open.
 
 	Frappe would list a module for anyone who reads one of its doctypes, so a nurse would see the office's.
 	"""
+	add_english_names(bootinfo.setdefault("__messages", {}))
 	paid = bootinfo.campit_paid = is_paid()
 	rows = bootinfo.get("dock", {}).get("campit", [])
 	if not rows:
@@ -41,6 +45,15 @@ def extend_bootinfo(bootinfo) -> None:
 	for row in rows:
 		if row["link_to"] not in shown:
 			row["hidden"] = 1
+
+
+def add_english_names(messages: dict) -> None:
+	"""Show "Person" and not "Cmp Person" where the user's language has no translation of the name. Frappe
+	reads translations/en.csv for English only.
+	"""
+	for name, label in get_translations_from_apps("en", ["campit"]).items():
+		if name.startswith("Cmp "):
+			messages.setdefault(name, label)
 
 
 def apply_payment_mode(doc=None, method: str | None = None) -> None:

@@ -191,7 +191,8 @@ async function show_sample_data($section, asked) {
 
 function confirm_delete($section, data) {
 	const rows = data.own_counts
-		.map(({ label, count }) => `<li>${frappe.utils.escape_html(label)}: ${count}</li>`)
+		// The server gives the internal name where the language has none for it.
+		.map(({ label, count }) => `<li>${frappe.utils.escape_html(__(label))}: ${count}</li>`)
 		.join("");
 	const heading = data.is_added
 		? __("Added after the sample data, and deleted too:")
