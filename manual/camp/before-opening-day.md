@@ -35,7 +35,7 @@ Skip this part when you start with no list.
 4. **Someone reads the list each day** when **Registrations Need Approval** is ticked. See [Registrations](registrations.md#what-each-status-means).
 5. **Churches have their places.** Hold them before families come, and set each group to **Open**. See [Church groups](groups.md#hold-places-for-a-group).
 6. **Families get the forms that you need.** Tick **Active** on each waiver that a lawyer or your insurance company has read, and choose who fills in the health form. See [What is still missing](missing-forms.md).
-7. **Cabins and arrival are ready on paper.** Campit does not do these yet.
+7. **Cabins are ready on paper.** Campit does not do these yet. Families arrive with [the staff app](../staff/arrival-day.md).
 8. **Publish** is ticked. See [Camp weeks](camp-weeks.md#publish-it).
 
 :::note[Only you know the address yet]

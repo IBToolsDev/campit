@@ -87,4 +87,4 @@ The question tells you when they are the only guardian. After that, nobody in th
 You find the notices under the bell. They hold names, but never a reason, and Campit does not email them.
 :::
 
-The camp app has no screen for the gate yet. Until then, the office looks here before a child goes home with someone.
+At the gate, the staff see this list and the red note when a child leaves. See [Going home](../staff/departure.md).

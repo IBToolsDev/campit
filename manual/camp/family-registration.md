@@ -59,6 +59,8 @@ After that, each registration has a status. [Registrations](registrations.md#wha
 
 **Home** in the camp app has one card for each camper and camp week. **Show pass** opens a page with a code to scan on the first day. The code holds no name.
 
+At a day camp, the card shows the [pickup code of the day](../staff/arrival-day.md#the-pickup-code-of-a-day-camp) while the child is at camp. A camper of a church group that [travels together](groups.md#a-group-that-travels-together) has the line **Travels home with** and the name of the church.
+
 A line such as **2 to do** on the card and on the pass opens [Forms](family-forms.md), where the parent finds what the camp still needs.
 
 <picture>

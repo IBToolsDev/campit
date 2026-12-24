@@ -52,6 +52,7 @@ PUBLIC_PAGES = ("/camp/sign-in", "/camp/inquire", "/camp_offline")
 DIRECTOR = "rebecca.hale@campit.example.com"
 NURSE = "joanna.price@campit.example.com"
 PARENT = "sarah.miller@campit.example.com"
+GATE = "walter.boyd@campit.example.com"  # needs the staff checks that all staff need
 MILLER_HOUSEHOLD = "/desk/cmp-household/CHH-0001"
 OWEN = "/desk/cmp-person/CPER-0028"  # a child in two households
 JUNIOR_WEEK = "/desk/cmp-session/CSES-0001"
@@ -155,6 +156,18 @@ def show_example_address(page) -> None:
 	page.get_by_text("/camp/join/").evaluate(
 		"link => { link.textContent = link.textContent.replace(location.origin, 'https://camp.example.com') }"
 	)
+
+
+def search_gate(name: str, adult: str | None = None) -> Callable:
+	"""Search for a family at the gate, and tap the *adult* who takes the children home."""
+
+	def search(page) -> None:
+		page.get_by_role("search").get_by_role("textbox").fill(name)
+		page.get_by_text("Found: 1").wait_for()
+		if adult:
+			page.get_by_role("radio", name=adult).check()
+
+	return search
 
 
 def show_section(label: str) -> Callable:
@@ -261,6 +274,34 @@ MANUAL_SHOTS = [
 		user=DIRECTOR,
 		width=1024,
 		height=680,
+	),
+	# A camp week that began today, with the children of three sample families. The Kims and Noah are at camp.
+	ManualShot(
+		"staff/arrive",
+		"/camp/staff/arrive",
+		("body",),
+		prepare=search_gate("Carter"),
+		user=GATE,
+		width=PHONE,
+		height=900,
+	),
+	ManualShot(
+		"staff/depart",
+		"/camp/staff/depart",
+		("body",),
+		prepare=search_gate("Kim", adult="David Kim"),
+		user=GATE,
+		width=PHONE,
+		height=900,
+	),
+	ManualShot(
+		"staff/red-stop",
+		"/camp/staff/depart",
+		("body",),
+		prepare=search_gate("Noah"),
+		user=GATE,
+		width=PHONE,
+		height=900,
 	),
 ]
 
