@@ -24,12 +24,6 @@ export function formatMoment(moment: string): string {
 	return day === getToday() ? formatTime(time) : __("{0}, {1}", [formatDay(day), formatTime(time)]);
 }
 
-/** Now, as a field for a day and a time wants it: "2027-07-05T08:05". */
-export function getNow(): string {
-	const now = new Date();
-	return `${getToday()}T${now.toTimeString().slice(0, 5)}`;
-}
-
 /** The first and the last day of a camp week, or its one day: "Mon, Jul 5 to Sat, Jul 10, 2027". */
 export function formatDays(first: string, last: string): string {
 	if (first === last) return formatDay(first);
@@ -42,6 +36,12 @@ export function formatShortDays(first: string, last: string): string {
 	// A day stays whole, so that a narrow row breaks between the two.
 	const [from, to] = [first, last].map((day) => format(day).replaceAll(" ", "\u00a0"));
 	return first === last ? from : __("{0} to {1}", [from, to]);
+}
+
+/** Now, as a field for a day and a time wants it: "2027-07-05T08:05". */
+export function getNow(): string {
+	const now = new Date();
+	return `${getToday()}T${now.toTimeString().slice(0, 5)}`;
 }
 
 function format(day: string, more: Intl.DateTimeFormatOptions = {}): string {
