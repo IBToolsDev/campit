@@ -6,7 +6,7 @@
 from unittest.mock import patch
 
 import frappe
-from frappe.utils import add_days, get_url, nowdate
+from frappe.utils import add_days, add_years, get_url, nowdate
 
 from campit.cmp_camp import delivery
 from campit.cmp_camp.consent import record
@@ -18,11 +18,13 @@ from campit.cmp_camp.doctype.cmp_communication_consent.cmp_communication_consent
 	WITHDRAWN,
 )
 from campit.cmp_camp.doctype.cmp_communication_purpose.cmp_communication_purpose import CAMP_UPDATES
+from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation import make_group
 from campit.cmp_camp.doctype.cmp_message.test_cmp_message import MessageTestCase
 from campit.cmp_camp.doctype.cmp_question_set.test_cmp_question_set import make_waiver
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import make_registration
 from campit.cmp_camp.forms_reminder import send_forms_reminder
 from campit.cmp_camp.required_forms import add_response
+from campit.cmp_camp.sending import send_change
 from campit.cmp_camp.test_pickup import restrict
 from campit.cmp_camp.test_questions import make_form
 from campit.cmp_camp.test_sending import get_queued, make_address
@@ -91,19 +93,21 @@ class TestAudience(ReminderTestCase):
 		message = self.make_message(send_to="Missing Forms", event=self.week.name)
 		self.assertEqual(self.get_waiting(message), [])
 
-	def test_an_adult_without_an_address_is_reminded_through_the_guardians(self):
-		"""Emma is 18 and signs alone, whatever the household calls her."""
+	def test_someone_of_adult_age_without_an_address(self):
+		"""The parents hear of Emma, who is 18 and a child of the household, and they see her forms in the camp app.
+		Of another adult they see nothing there, so the office calls him.
+		"""
 		add_response(self.waiver, self.registration)
-		for role in (CHILD, "Other Adult"):
-			with self.subTest(role):
-				emma = self.add_adult(
-					f"Emma {role}", household_role=role, birth_date=add_days(nowdate(), -18 * 366)
-				)
-				registration = make_registration(self.week, emma, household=self.household.name)
-				self.assertEqual(self.get_audience(), [self.mother.name])
-				emma.reload().update({"primary_email": make_address()}).save()
-				self.assertIn(emma.name, self.get_audience())
-				registration.db_set("status", "Cancelled")
+		emma = self.add_adult("Emma", household_role=CHILD, birth_date=add_years(nowdate(), -18))
+		make_registration(self.week, emma, household=self.household.name)
+		self.assertEqual(self.get_audience(), [self.mother.name])
+		emma.reload().update({"primary_email": make_address()}).save()
+		self.assertCountEqual(self.get_audience(), [self.mother.name, emma.name])
+
+		peter = self.add_adult("Peter")
+		make_registration(self.week, peter, household=self.household.name)
+		message = self.make_message(send_to="Missing Forms", event=None)
+		self.assertEqual(message.get_reach().left_out, {"no address": [peter.name]})
 
 	def test_who_must_not_collect_the_child_hears_nothing(self):
 		father = self.add_adult("Peter", primary_email=self.other_address)
@@ -148,6 +152,40 @@ class TestReminder(ReminderTestCase):
 		frappe.db.set_value("Cmp Message", first, "creation", add_days(nowdate(), -7))
 		self.assertTrue(self.remind())
 		self.assertEqual(len(get_queued(self.address)), 2)
+
+	def test_nobody_gets_two_emails_about_a_camp_week_on_one_day(self):
+		"""The reminder waits a week when a family heard about the camp week today, about whichever child."""
+		ben = make_registration(self.week, self.ben, household=self.household.name).name
+		group = make_group(self.week, 5)
+		self.registration.reload().update({"group_reservation": group.name}).save()
+		for send in (
+			lambda: send_change(ben, "Approved"),
+			lambda: self.send(self.make_message()),
+			lambda: self.send(self.make_message(send_to="Missing Forms", event=self.week.name)),
+			lambda: self.send(self.make_message(send_to="Group Reservation", group_reservation=group.name)),
+		):
+			frappe.db.delete("Communication")
+			frappe.db.delete("Communication Link")
+			self.assertEqual(self.get_audience(), [self.mother.name])
+			send()
+			self.assertIsNone(self.remind())
+			# The office may still ask at once.
+			message = self.make_message(send_to="Missing Forms", event=self.week.name)
+			self.assertEqual(self.get_waiting(message), [self.mother.name])
+			frappe.db.set_value(
+				"Communication Link", {"parenttype": "Communication"}, "creation", add_days(nowdate(), -1)
+			)
+			self.assertEqual(self.get_audience(), [self.mother.name])
+
+	def test_an_email_about_another_camp_week_or_another_family_stops_no_reminder(self):
+		other = self.add_family()
+		noah = frappe.db.get_value("Cmp Registration", {"registrant_name": other.full_name}, "name")
+		send_change(noah, "Approved")
+		self.assertEqual(self.get_audience(), [self.mother.name])
+		later = make_registration(self.make_week("Canoe Trip", 60), self.ben, household=self.household.name)
+		later.db_set("status", "Waitlisted")
+		send_change(later.name, "Reinstated")
+		self.assertEqual(self.get_audience(), [self.mother.name])
 
 	def test_two_jobs_at_once_make_one_message(self):
 		"""The second does not see the message of the first, but its key says which week it is for."""
