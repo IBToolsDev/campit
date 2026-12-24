@@ -31,6 +31,8 @@ field, a hook, an endpoint or a page.
 | `campit/cmp_health/flags.py`, `review.py` | What staff may know about someone's health. The nurse's review. |
 | `campit/cmp_health/records.py`, `reports.py` | Joining and deleting health records. The reports of the nurse and their download. |
 | `campit/cmp_staff/clearance.py` | Who may serve in a camp week, by the staff checks that the camp has of them. |
+| `campit/staff_applications.py`, `references.py` | Applying to serve at camp and the Staff screen of the web app. The referees, who answer by a key without an account. |
+| `campit/cmp_camp/hiring.py` | The stages of an application, what a move does, and what the office is told before it hires someone. |
 | `campit/uploads.py` | The photos and PDFs that a family adds to a form. `save_upload` checks them and makes photos small. |
 | `campit/pickup_list.py` | The pickup list that a guardian keeps on the Family screen. |
 | `campit/cmp_camp/pickup.py` | Who may collect a child, and what a pickup restriction keeps from whom. |
@@ -171,10 +173,26 @@ files and keeps the place where a photo was taken.
 
 What a family signed may matter in court, so nothing changes a stored Cmp Form Response. Each of its fields is Set
 Only Once, except the few that the office uses. The response keeps the text itself, because the form can change.
-Only `form_page.send_form` and `required_forms.receive_on_paper` make a response that counts, and they set
-`flags.set_by_code`: a response from the desk, an import or the API is emptied of every proof.
+Only `form_page.send_form`, `required_forms.receive_on_paper`, `staff_applications.send_application` and
+`references.request_reference` make a response that counts, and they set `flags.set_by_code`: a response from the desk,
+an import or the API is emptied of every proof.
 
 The newest response decides, and it counts for the season of its camp week, never of today.
+
+## Applications and references
+
+Both are a Cmp Form Response. So code that reads responses asks for the kind.
+
+- An application has a `person` and a `stage`. The board, the list, the form and the API all save the stage, so
+  `hiring.check_stage` and `follow_stage` run in the controller. Hired gives the profile Camp Counselor, and leaving it
+  takes that away through `roles.take_camp_access`. The newest application of a person decides. Being Hired is no right
+  over a child: ask for a place in the camp week and `clearance.is_cleared`.
+- A reference is stored before it is answered, with the status Requested. Until then only `save_by_code` changes it,
+  after the caller has locked it and checked the right. It keeps the answer out of Version, which more people read.
+- The key of a reference is in the email and nowhere else. Campit keeps its hash. Opening the link changes nothing,
+  because mail programs open links. An unknown, an ended and a replaced key read the same.
+- Only a Camp Manager reads an answer. The applicant learns whether there is one. The referee reads the name of the
+  applicant and the questions, and no error or notice says more.
 
 ## Messages
 
