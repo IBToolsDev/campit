@@ -36,4 +36,4 @@ Add them by hand, as in [People and households](people-and-households.md), or fr
 
 ## Open a camp week
 
-Add each week of your season as [Camp weeks](camp-weeks.md) says. Then send parents the address in [How families register](family-registration.md).
+Add each week of your season as [Camp weeks](camp-weeks.md) says. Then go through [Before opening day](before-opening-day.md), and send parents the address in [How families register](family-registration.md).

@@ -7,6 +7,7 @@ import frappe
 from frappe.desk.desktop import get_workspaces
 from frappe.tests import IntegrationTestCase
 
+from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import make_open_session
 from campit.navigation import apply_payment_mode, extend_bootinfo, has_app_permission
 
 # The users of the test, with their roles.
@@ -103,6 +104,15 @@ class TestNavigation(IntegrationTestCase):
 
 		set_payment_mode("Free")
 		self.assertEqual(self.get_workspace_names(MANAGER) & MONEY, set())
+
+	def test_a_print_shows_money_only_when_families_pay(self):
+		session = make_open_session(deposit_amount=25, selections=[{"selection": "Camper", "price": 90}])
+		for mode, labels in (("Free", []), ("Pay at Camp", ["Deposit", "Price"]), ("Free", [])):
+			set_payment_mode(mode)
+			html = frappe.get_print("Cmp Session", session.name, doc=session)
+			with self.subTest(mode):
+				self.assertIn("Camper", html)
+				self.assertEqual([label for label in ("Deposit", "Price") if label in html], labels)
 
 	def test_migrate_hides_money_again(self):
 		frappe.db.set_value("Workspace", "Camp Money", "is_hidden", 0)
