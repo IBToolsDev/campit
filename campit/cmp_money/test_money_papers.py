@@ -8,8 +8,10 @@ from frappe.desk.query_report import run as run_as_screen
 from frappe.utils import nowdate
 
 from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation import make_organization
+from campit.cmp_money.amounts import round_money
 from campit.cmp_money.numbers import get_month_card, get_open_card, get_refunds_card
 from campit.cmp_money.statements import get_camp_statement
+from campit.setup.sample_data import create_sample_data, delete_all_data
 from campit.tests.money import MoneyTestCase, change_settings
 from campit.tests.people import make_user
 from campit.tests.test_navigation import set_payment_mode
@@ -83,6 +85,17 @@ class TestReports(MoneyTestCase):
 			by_code[row["gl_code"]] = by_code.get(row["gl_code"], 0) + row["credit"] - row["debit"]
 		# 300 of the first week, the rest of the second week. 30 are nobody's yet.
 		self.assertEqual(by_code, {"4100": 300, "4000": 170})
+
+	def test_the_ledger_of_the_sample_camp_balances_to_its_payments(self):
+		delete_all_data()
+		create_sample_data()
+		payments = frappe.get_all("Cmp Payment", fields=["amount", "refund_amount"])
+		self.assertTrue(payments)
+		rows = run("Camp Ledger Export")
+		self.assertEqual(
+			round_money(sum(row["credit"] - row["debit"] for row in rows)),
+			round_money(sum(row.amount - row.refund_amount for row in payments)),
+		)
 
 	def test_each_report_adds_up(self):
 		self.pay(350)
