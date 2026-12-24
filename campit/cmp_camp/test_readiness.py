@@ -29,7 +29,7 @@ def get_onload(registration: str) -> dict:
 	"""What the page of *registration* gets with it."""
 	doc = frappe.get_doc("Cmp Registration", registration)
 	doc.run_method("onload")
-	return doc.get("__onload")
+	return doc.get("__onload") or {}
 
 
 class TestItems(FormTestCase):
