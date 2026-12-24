@@ -70,16 +70,24 @@ class Family:
 
 
 @pytest.fixture
+def week_page(weeks) -> str:
+	"""Where a family comes from: the page of a camp week that anyone can read."""
+	return f"/camp/sessions/{weeks['Flow Camp 1']}"
+
+
+@pytest.fixture
 def link(weeks) -> str:
 	"""What the page of a camp week links to."""
 	return f"/camp/register?session={weeks['Flow Camp 1']}"
 
 
 @pytest.mark.parametrize("color_scheme", ["light", "dark"])
-def test_a_new_family_registers_two_children_for_two_weeks(open_phone, link, password, color_scheme):
+def test_a_new_family_registers_two_children_for_two_weeks(open_phone, week_page, password, color_scheme):
 	page = open_phone(None, color_scheme)
 	family, errors = Family(page), watch_errors(page)
-	page.goto(link)
+	page.goto(week_page)
+	family.see("Flow Camp 1")
+	family.tap("Register", "link")
 	family.see("Sign in")
 	family.sign_in("New Family", password)
 
@@ -120,8 +128,8 @@ def test_a_new_family_registers_two_children_for_two_weeks(open_phone, link, pas
 	family.see(DONE)
 	expect(page.get_by_text("Confirmed", exact=True)).to_have_count(4)
 	check_screen(page)
-	# Two more come before: the page of the camp week, and "Create an account" on the sign-in page.
-	assert len(family.screens) + 2 <= 10, family.screens
+	# "Create an account" on the sign-in page is one more.
+	assert len(family.screens) + 1 <= 10, family.screens
 	assert errors == []
 
 	family.tap("Go to Home", "link")
@@ -133,10 +141,12 @@ def get_birthday(page: Page, age: int) -> str:
 	return page.evaluate("(age) => `${new Date().getFullYear() - age}-01-02`", age)
 
 
-def test_a_known_family_registers_on_a_narrow_phone(open_phone, link, password):
+def test_a_known_family_registers_on_a_narrow_phone(open_phone, week_page, password):
 	page = open_phone(None, width=320)
 	family = Family(page)
-	page.goto(link)
+	page.goto(week_page)
+	family.see("Flow Camp 1")
+	family.tap("Register", "link")
 	family.see("Sign in")
 	family.sign_in("Camp Family", password)
 
@@ -167,8 +177,7 @@ def test_a_known_family_registers_on_a_narrow_phone(open_phone, link, password):
 	expect(page.get_by_text("Confirmed", exact=True)).to_have_count(3)
 	expect(page.get_by_text("On the waitlist", exact=True).first).to_be_visible()
 	check_screen(page)
-	# The page of the camp week comes before.
-	assert len(family.screens) + 1 <= 9, family.screens
+	assert len(family.screens) <= 9, family.screens
 
 
 def test_a_lost_connection_registers_nobody_twice(open_phone, link):
