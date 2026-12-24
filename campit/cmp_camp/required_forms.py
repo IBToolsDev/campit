@@ -17,7 +17,7 @@ and *responses* once and hand them in.
 from collections.abc import Hashable, Iterable
 
 import frappe
-from frappe import _
+from frappe import N_, _
 from frappe.model.document import Document
 from frappe.utils import escape_html, getdate
 
@@ -30,10 +30,11 @@ from campit.cmp_camp.doctype.cmp_question_set.cmp_question_set import (
 	NOT_REQUIRED,
 	PER_SESSION,
 )
+from campit.cmp_camp.questions import is_own_private_file
 from campit.cmp_camp.seats import CONFIRMED, is_staff_selection
 
 # The states of a form. The third is also the status of a response that the office sends back.
-MISSING, EXPIRED, NEEDS_CORRECTION, DONE = "Missing", "Expired", "Needs Correction", "Done"
+MISSING, EXPIRED, NEEDS_CORRECTION, DONE = N_("Missing"), N_("Expired"), N_("Needs Correction"), N_("Done")
 FORM_FIELDS = (
 	"name",
 	"title",
@@ -193,7 +194,7 @@ def add_response(form: frappe._dict | Document, registration: frappe._dict | Doc
 def receive_on_paper(form: str, registration: str, received_on: str, scan: str | None = None) -> str:
 	"""Note that the office has *form* on paper. Returns the response, which has no answers and no signature.
 
-	*scan* is the address of a private file that the user added.
+	*scan* is the address of a private file that the user uploaded.
 	"""
 	frappe.only_for("Camp Manager")
 	registration = frappe.get_doc("Cmp Registration", registration)
@@ -204,6 +205,8 @@ def receive_on_paper(form: str, registration: str, received_on: str, scan: str |
 		frappe.throw(_("{0} has done this form already.").format(escape_html(registration.attendee_name)))
 	if getdate(received_on) > getdate():
 		frappe.throw(_("Received On is in the future."))
+	if scan and not is_own_private_file(scan):
+		frappe.throw(_("Please add the scan again. Only the camp may see it, so it must be a private file."))
 	return add_response(
 		needed[form],
 		registration,

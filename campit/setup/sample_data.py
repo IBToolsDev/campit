@@ -25,6 +25,7 @@ from campit.cmp_camp.doctype.cmp_communication_purpose.cmp_communication_purpose
 from campit.cmp_camp.doctype.cmp_registration.cmp_registration import CAMP_APP
 from campit.cmp_camp.eligibility import get_fitting_selections, get_refusal
 from campit.cmp_camp.household import OTHER_ADULT, get_person
+from campit.cmp_camp.readiness import save_summaries
 from campit.cmp_camp.required_forms import NEEDS_CORRECTION, add_response
 from campit.cmp_camp.seats import CONFIRMED
 from campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile import DETAILS, NO, REVIEWED
@@ -277,6 +278,8 @@ def create_sample_data() -> None:
 	add_registrations(sessions, children, staff[-1], group)
 	add_health_forms()
 	add_signatures(children)
+	# The sample forms came into use after the registrations.
+	save_summaries({"event": ("in", sessions)})
 	add_message(sessions[0])
 	frappe.db.set_global(STARTED, started)
 	frappe.db.set_global(ENDED, now())

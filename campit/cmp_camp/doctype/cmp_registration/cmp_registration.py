@@ -25,8 +25,11 @@ from campit.cmp_camp.eligibility import (
 	get_misfit,
 	is_open_for_sign_up,
 )
+from campit.cmp_camp.household import speaks_for_themselves
 from campit.cmp_camp.questions import attach_files, check_answers
+from campit.cmp_camp.readiness import get_items, get_summary
 from campit.cmp_camp.recipients import get_email_problems, replace_restricted
+from campit.cmp_camp.required_forms import DONE
 from campit.cmp_camp.seats import (
 	CANCELLED,
 	CONFIRMED,
@@ -88,6 +91,13 @@ FIXED_FIELDS = ("event", "attendee")
 class CmpRegistration(Document):
 	def onload(self):
 		self.set_onload("email_problems", get_email_problems([get_subject(self)]))
+		if not self.has_permission("write"):
+			return
+		items = get_items(self.name)
+		self.set_onload("items", items)
+		is_open = any(item["state"] != DONE for item in items)
+		user = frappe.db.get_value("Cmp Person", self.attendee, "user")
+		self.set_onload("needs_account", is_open and not user and speaks_for_themselves(self.attendee))
 
 	def before_insert(self):
 		# Before Frappe locks its counter of registration numbers, because an order locks in this sequence.
@@ -105,6 +115,9 @@ class CmpRegistration(Document):
 			self.register()
 		elif self.status != CANCELLED and not self.flags.set_by_code:
 			self.check_changes()
+
+	def before_save(self):
+		self.update(get_summary(self))
 
 	def after_insert(self):
 		if self.answers:

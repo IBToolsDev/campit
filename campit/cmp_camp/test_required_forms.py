@@ -138,6 +138,24 @@ class TestState(FormTestCase):
 		with self.assertRaisesRegex(frappe.ValidationError, "done this form already"):
 			receive_on_paper(*arguments, nowdate())
 
+	def test_a_scan_is_a_private_file_that_the_office_uploaded(self):
+		"""An address that somebody types could be that of a file about another child."""
+		office = make_user("Camp Office")
+		file = {"doctype": "File", "file_name": "scan.txt", "content": "Ann", "is_private": 1}
+		file = frappe.get_doc(file).insert()
+		self.assertRaisesRegex(
+			frappe.ValidationError,
+			"add the scan again",
+			self.call,
+			office,
+			receive_on_paper,
+			self.waiver.name,
+			self.registration.name,
+			nowdate(),
+			file.file_url,
+		)
+		self.assertEqual(self.get_state(), "Missing")
+
 	def test_a_paper_form_with_questions_has_no_answers(self):
 		form = make_form([{"label": "Shirt", "is_required": 1}], needed_for="Every Camper")
 		receive_on_paper(form.name, self.registration.name, nowdate())
