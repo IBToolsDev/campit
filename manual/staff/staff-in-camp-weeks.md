@@ -18,7 +18,7 @@ The person must be in Campit. When they are not, choose **Add Person** in **Peop
 
 <picture>
   <source srcset="../../campit/public/manual/staff/add-staff-dark.webp" media="(prefers-color-scheme: dark)">
-  <img src="../../campit/public/manual/staff/add-staff-light.webp" alt="The window Add Staff with a person of 16, the position Counselor, four camp weeks and the question about the age">
+  <img src="../../campit/public/manual/staff/add-staff-light.webp" alt="The window Add Staff with a person under age, the position Counselor, three camp weeks and the question about the age">
 </picture>
 
 Each camp week gets a **Registration** that is Confirmed at once. Campit adds all of the camp weeks that you ticked, or none.

@@ -51,6 +51,7 @@ NURSE = "joanna.price@campit.example.com"
 PARENT = "sarah.miller@campit.example.com"
 MILLER_HOUSEHOLD = "/desk/cmp-household/CHH-0001"
 OWEN = "/desk/cmp-person/CPER-0028"  # a child in two households
+JUNIOR_WEEK = "/desk/cmp-session/CSES-0001"
 NOAHS_HEALTH_FORM = "/desk/cmp-health-profile/CHPR-0004"  # waits for the nurse
 
 # The desk opens its Getting Started panel for a new login, and a form has a side panel that the text
@@ -115,6 +116,17 @@ def open_review(page) -> None:
 	note = page.locator(".modal.show [data-fieldname='staff_note'] textarea")
 	note.fill("Keep him away from the flower beds. After a sting, call the nurse at once.")
 	note.blur()
+
+
+def choose_staff(page) -> None:
+	"""Choose a junior counselor and three camp weeks, without adding her."""
+	page.get_by_role("button", name="Add Staff", exact=True).click()
+	dialog = page.locator(".modal.show")
+	dialog.locator("[data-fieldname='person'] input").press_sequentially("Hannah Bennett", delay=50)
+	dialog.get_by_role("option", name="Hannah Bennett").click()
+	for week in ("Middle School Week", "Day Camp 1"):
+		dialog.get_by_role("checkbox", name=week).check()
+	dialog.get_by_text("Take Hannah anyway").wait_for()
 
 
 def choose_weeks(page) -> None:
@@ -214,6 +226,15 @@ MANUAL_SHOTS = [
 		prepare=open_review,
 		user=NURSE,
 		height=760,
+	),
+	ManualShot(
+		"staff/add-staff",
+		JUNIOR_WEEK,
+		("body",),
+		prepare=choose_staff,
+		user=DIRECTOR,
+		width=1024,
+		height=680,
 	),
 ]
 
