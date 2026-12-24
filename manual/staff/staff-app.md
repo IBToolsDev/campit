@@ -11,12 +11,12 @@ Someone who works at camp and has no family in Campit starts there when they sig
 
 | Job | Who has it | Their tabs |
 | --- | --- | --- |
-| Counselor | Everyone with a confirmed [place on the staff](staff-in-camp-weeks.md) of a camp week | Cabin, [Schedule](../camp/schedule.md#what-a-counselor-sees), Report |
+| Counselor | Everyone with a confirmed [place on the staff](staff-in-camp-weeks.md) of a camp week | [Cabin](your-cabin.md), [Schedule](../camp/schedule.md#what-a-counselor-sees), [Report](incidents.md) |
 | Gate | A gate volunteer, and everyone with the Camp Manager role | [Arrive](arrival-day.md), [Depart](departure.md) |
 | Nurse | Everyone with the Camp Health role, while the health center is on in **Settings** | [Med Pass](../health/med-pass.md), [Visits](../health/visits.md), [Arrivals](../health/medicines.md#when-campers-arrive) |
 | Director | Everyone with the Camp Manager role | Today, Message |
 
-Each job also has the tab **Me**. It shows the camp weeks in which you serve, and has the buttons **Report an Incident**, **My Family** and **Sign Out**. Someone with several jobs finds **Switch Job** there. The phone remembers which one they chose last.
+Each job also has the tab **Me**. It shows the camp weeks in which you serve, and has the buttons [Report an Incident](incidents.md), **My Family** and **Sign Out**. Someone with several jobs finds **Switch Job** there. The phone remembers which one they chose last.
 
 ## When it opens
 

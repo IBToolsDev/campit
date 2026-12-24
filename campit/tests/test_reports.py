@@ -46,6 +46,9 @@ class TestReports(RegistrationTestCase):
 
 	def test_every_report_runs_with_and_without_a_camp_week(self):
 		readers = {"Camp Manager": self.office, "Camp Health": make_user("Camp Nurse")}
+		self.addCleanup(frappe.clear_document_cache, "Cmp Settings")
+		frappe.db.set_single_value("Cmp Settings", "enable_decisions", 1)
+		frappe.clear_document_cache("Cmp Settings")
 		for report in get_shipped("Report"):
 			frappe.set_user(readers[report["roles"][0]["role"]])
 			for filters in ({}, {"session": self.session.name}):

@@ -37,7 +37,7 @@ A role profile is one job, with everything that the job needs.
 | A gate volunteer | Camp Gate Volunteer | Camp Gate, Camp Staff | Camp app |
 | A parent or guardian | Camp Family | Camp User | Camp app |
 
-There is no profile for a safeguarding lead who is not the director. Tick the role **Camp Safeguarding** on their user instead. A System Manager looks after the site, but cannot open people or households without one of these profiles.
+There is no profile for a safeguarding lead who is not the director. Tick the role **Camp Safeguarding** on their user instead. Only this role reads [a confidential report](../staff/incidents.md#when-it-is-about-someone-on-the-staff). A System Manager looks after the site, but cannot open people or households without one of these profiles.
 
 :::caution[A role profile removes other roles]
 When a user has a role profile, each save keeps only the roles of their profiles. A role that you ticked by hand, or that another app gave, is removed. To give a person one more job, give them one more profile. If you are a System Manager and your roles are ticked by hand, do not choose a profile for yourself, or you lose the System Manager role. Tick **Camp Manager** instead.

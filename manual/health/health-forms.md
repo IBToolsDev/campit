@@ -37,16 +37,13 @@ The parent finds your answers in the camp app, and can change them there.
 | Someone with the Camp Health role | All of it, and all medicines |
 | The parents or guardians of a child, or an adult themselves | The answers and medicines, and whether the form still waits for the nurse. Not your notes and not your question |
 | The director and the office, without the Camp Health role | Nothing of the form |
-| Counselors and gate volunteers | Nothing of the form |
+| Counselors | What staff need to know about the campers in [their own cabin](../staff/your-cabin.md#your-campers): see below. Nothing else |
+| Gate volunteers | Nothing of the form |
 | A System Manager | Nothing of the form. But they can give anyone a role, also themselves, so choose them with care |
 
 The role profiles **Camp Nurse** and **Camp Director** have the Camp Health role. [Who can do what](../camp/who-can-do-what.md) says how to give or take a role.
 
-Campit keeps ready what staff need to know: the allergies, how severe they are, whether they need epinephrine, the diet, and the two notes that you write in [the review](review.md). It never gives them a condition, a medicine or a reason.
-
-:::note
-No screen shows this to counselors yet. Until then, tell them what they must know.
-:::
+Staff need to know a few things: the allergies, how severe they are, whether they need epinephrine, the diet, and the two notes that you write in [the review](review.md). The counselor reads these on the phone. Campit never gives them a condition, a medicine or a reason.
 
 :::danger[Keep health out of other places]
 Don't write about a child's health in a message, a registration, a note or an email. More people can read those.

@@ -14,3 +14,5 @@ The Staff part is about the people who serve at camp, such as counselors and vol
 | [The staff app](staff-app.md) | What counselors, the gate, the nurse and the director use on their phone |
 | [Arrival day](arrival-day.md) | Checking in campers, groups and staff at the gate |
 | [Going home](departure.md) | With whom a child may leave, and what to do when you are not sure |
+| [Your cabin](your-cabin.md) | The campers of a counselor, the headcount, a missing camper and the swim levels |
+| [Incidents](incidents.md) | Reporting what the camp must know, and who reads it |

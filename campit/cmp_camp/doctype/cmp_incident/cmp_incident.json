@@ -31,15 +31,18 @@
    "in_standard_filter": 1,
    "label": "Kind",
    "options": "Injury\nIllness\nBehavior\nSafety\nProperty\nOther",
+   "read_only_depends_on": "eval:!doc.__islocal && doc.status !== \"Open\"",
    "reqd": 1
   },
   {
    "default": "Now",
+   "description": "It stays as it was reported. Add a comment when the time was another one.",
    "fieldname": "occurred_on",
    "fieldtype": "Datetime",
    "in_list_view": 1,
    "label": "When It Happened",
-   "reqd": 1
+   "reqd": 1,
+   "set_only_once": 1
   },
   {
    "fieldname": "event",
@@ -48,6 +51,7 @@
    "in_standard_filter": 1,
    "label": "Session",
    "options": "Cmp Session",
+   "read_only_depends_on": "eval:!doc.__islocal && doc.status !== \"Open\"",
    "search_index": 1
   },
   {
@@ -55,7 +59,8 @@
    "fieldname": "area",
    "fieldtype": "Data",
    "in_list_view": 1,
-   "label": "Place"
+   "label": "Place",
+   "read_only_depends_on": "eval:!doc.__islocal && doc.status !== \"Open\""
   },
   {
    "fieldname": "column_break_top",
@@ -63,7 +68,7 @@
   },
   {
    "default": "Open",
-   "description": "After Reviewed only the status changes. Add a comment for what you learn later.",
+   "description": "After Reviewed only this changes. Add a comment for what you learn later.",
    "fieldname": "status",
    "fieldtype": "Select",
    "in_list_view": 1,
@@ -81,6 +86,7 @@
    "in_standard_filter": 1,
    "label": "How Serious",
    "options": "Minor\nSerious\nUrgent",
+   "read_only_depends_on": "eval:!doc.__islocal && doc.status !== \"Open\"",
    "reqd": 1
   },
   {
@@ -94,7 +100,8 @@
    "fieldtype": "Link",
    "label": "Reported By",
    "options": "User",
-   "read_only": 1
+   "read_only": 1,
+   "set_only_once": 1
   },
   {
    "fieldname": "people_section",
@@ -102,10 +109,12 @@
    "label": "People"
   },
   {
+   "description": "Everyone who was in it or saw it. Type a name for someone who is not in Campit.",
    "fieldname": "persons",
    "fieldtype": "Table",
    "label": "People",
-   "options": "Cmp Incident Person"
+   "options": "Cmp Incident Person",
+   "read_only_depends_on": "eval:!doc.__islocal && doc.status !== \"Open\""
   },
   {
    "fieldname": "what_section",
@@ -116,6 +125,7 @@
    "fieldname": "narrative",
    "fieldtype": "Text",
    "label": "What Happened",
+   "read_only_depends_on": "eval:!doc.__islocal && doc.status !== \"Open\"",
    "reqd": 1
   },
   {
@@ -123,18 +133,21 @@
    "fieldname": "first_narrative",
    "fieldtype": "Text",
    "label": "As It Was First Reported",
-   "read_only": 1
+   "read_only": 1,
+   "set_only_once": 1
   },
   {
    "fieldname": "action_taken",
    "fieldtype": "Text",
-   "label": "What Was Done"
+   "label": "What Was Done",
+   "read_only_depends_on": "eval:!doc.__islocal && doc.status !== \"Open\""
   },
   {
    "description": "This report does not take the place of a call to them. Write under What Was Done whom you told, and when.",
    "fieldname": "authority_notified",
    "fieldtype": "Check",
-   "label": "The Authorities Were Told"
+   "label": "The Authorities Were Told",
+   "read_only_depends_on": "eval:!doc.__islocal && doc.status !== \"Open\""
   },
   {
    "fieldname": "send_key",
@@ -149,7 +162,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-24 03:57:29.113798",
+ "modified": "2026-12-24 05:19:07.963653",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Incident",

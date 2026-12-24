@@ -18,7 +18,10 @@ from campit.roles import DESK_ROLES
 # Gone while camp is free. The dock entry and the sidebar of a module go with its workspace.
 MONEY_WORKSPACES = ("Camp Money", "Camp Manual: Money")
 # Gone from the sidebars while the switch of Cmp Settings is off: doctypes, reports and pages.
-SWITCHED_LINKS = {"enable_health_center": ("Cmp Medication Dose", "Cmp Health Visit")}
+SWITCHED_LINKS = {
+	"enable_decisions": ("Cmp Decision", "Camp Decisions"),
+	"enable_health_center": ("Cmp Medication Dose", "Cmp Health Visit"),
+}
 
 
 def has_app_permission() -> bool:

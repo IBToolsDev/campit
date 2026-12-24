@@ -42,16 +42,19 @@ ROLES = {GATE: {GATE_ROLE, MANAGER_ROLE}, NURSE: {HEALTH_ROLE}, DIRECTOR: {MANAG
 SEE_EVERYONE = {MANAGER_ROLE, HEALTH_ROLE, "Camp Safeguarding"}
 
 
-def check_duty(job: str) -> list[frappe._dict]:
-	"""The camp weeks in which the signed-in user does *job* now, or a refusal when there are none.
+def check_duty(*jobs: str) -> list[frappe._dict]:
+	"""The camp weeks in which the signed-in user does one of *jobs* now, or a refusal when there are none.
 
 	Each has name, title, session_type, start_date and end_date, and for a Counselor the registration, selection and
-	cabin of their own place.
+	cabin of their own place. A camp week of several jobs comes once, as the first of *jobs* gives it.
 	"""
-	weeks, is_held_back = get_duty(job)
+	duties = [get_duty(job) for job in jobs]
+	weeks = {}
+	for week in (week for found, _is_held_back in duties for week in found):
+		weeks.setdefault(week.name, week)
 	if weeks:
-		return weeks
-	if is_held_back:
+		return list(weeks.values())
+	if any(is_held_back for _weeks, is_held_back in duties):
 		frappe.throw(get_checks_message(), frappe.PermissionError)
 	frappe.throw(_("This is not open to you right now. Please ask the camp office."), frappe.PermissionError)
 
