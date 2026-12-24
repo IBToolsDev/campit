@@ -26,6 +26,7 @@ from campit.cmp_camp.eligibility import (
 	is_open_for_sign_up,
 )
 from campit.cmp_camp.questions import attach_files, check_answers
+from campit.cmp_camp.recipients import get_email_problems
 from campit.cmp_camp.seats import (
 	CANCELLED,
 	CONFIRMED,
@@ -42,6 +43,7 @@ from campit.cmp_camp.seats import (
 	lock_session,
 	promote_waitlist,
 )
+from campit.cmp_camp.sending import get_subject, send_again
 
 CAMP_APP, DESK = "Camp App", "Desk"
 DECLINED = N_("Declined by the camp")
@@ -80,6 +82,9 @@ FIXED_FIELDS = ("event", "attendee")
 
 
 class CmpRegistration(Document):
+	def onload(self):
+		self.set_onload("email_problems", get_email_problems([get_subject(self)]))
+
 	def validate(self):
 		self.restore_protected_fields()
 		self.set_names()
@@ -248,6 +253,15 @@ class CmpRegistration(Document):
 		refuse(get_item_refusal(session, self.item_claims, taken))
 		self.save_by_code(status=self.get_status(session, taken), cancel_reason=None, cancelled_on=None)
 		queue_change(self.name, "Reinstated")
+
+	@frappe.whitelist(methods=["POST"])
+	def send_confirmation(self) -> list[str]:
+		"""Send the family once more what this registration and its order are now. Sends messages.
+
+		Returns the addresses that it goes to.
+		"""
+		frappe.get_doc(self.doctype, self.name).check_permission("write")
+		return send_again(self.name)
 
 	def promote(self, session: Document, taken: Counter) -> bool:
 		"""Give a waitlisted registration its place in *session*, of which the others take *taken*. False: it waits."""

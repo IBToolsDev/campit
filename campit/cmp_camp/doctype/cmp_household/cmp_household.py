@@ -9,10 +9,14 @@ from frappe.utils import cint, escape_html
 from campit.cmp_camp.data_import import refuse_second_household
 from campit.cmp_camp.derived import ADULT, CHILD
 from campit.cmp_camp.household import get_default_role, sync_people
+from campit.cmp_camp.recipients import Subject, get_email_problems
 from campit.photos import refuse_public_photo
 
 
 class CmpHousehold(Document):
+	def onload(self):
+		self.set_onload("email_problems", get_email_problems([Subject(None, self.name)]))
+
 	def validate(self):
 		refuse_public_photo(self)
 		if frappe.flags.in_import:

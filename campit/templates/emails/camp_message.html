@@ -1,0 +1,13 @@
+{#- The camp's name and the message, as rows of the table in camp_frame.html. -#}
+<tr>
+	<td bgcolor="{{ camp.color | e }}" style="height: 6px; line-height: 6px; font-size: 1px; background-color: {{ camp.color | e }}">&nbsp;</td>
+</tr>
+<tr>
+	<td class="card masthead" align="left" bgcolor="#ffffff">
+		{% if logo %}<img src="{{ logo | e }}" height="40" alt="" style="height: 40px; vertical-align: middle; margin-right: 10px" />{% endif %}
+		{{ camp.name | e }}
+	</td>
+</tr>
+<tr>
+	<td class="card content" align="left" bgcolor="#ffffff">{{ message }}</td>
+</tr>

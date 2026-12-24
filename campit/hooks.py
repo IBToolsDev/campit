@@ -17,10 +17,12 @@ after_install = [
 	"campit.cmp_camp.doctype.cmp_settings.cmp_settings.save_defaults",
 	"campit.cmp_camp.doctype.cmp_relation_type.cmp_relation_type.insert_starter_list",
 	"campit.cmp_camp.doctype.cmp_communication_purpose.cmp_communication_purpose.insert_starter_purposes",
+	"campit.cmp_camp.email_templates.insert_starter_templates",
 	"campit.navigation.apply_payment_mode",
 ]
 after_sync = ["campit.cmp_camp.data_import.allow_office_to_import"]
 after_migrate = [
+	"campit.cmp_camp.email_templates.insert_starter_templates",
 	"campit.navigation.apply_payment_mode",
 	"campit.cmp_camp.data_import.allow_office_to_import",
 ]
@@ -76,6 +78,7 @@ scheduler_events = {
 doc_events = {
 	# on_change, not on_update: Frappe drops the cached settings between the two.
 	"Cmp Settings": {"on_change": "campit.navigation.apply_payment_mode"},
+	"Email Template": {"validate": "campit.cmp_camp.email_templates.check_template"},
 	# No email to a sample address, and none from a demo site.
 	"Email Queue": {"before_insert": "campit.setup.demo.hold_back_email"},
 }

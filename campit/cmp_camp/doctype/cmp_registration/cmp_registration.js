@@ -15,6 +15,28 @@ frappe.ui.form.on("Cmp Registration", {
 	event: offer_selections,
 });
 
+// What the family hears about this registration, and whom the office has to call instead.
+frappe.ui.form.on("Cmp Registration", {
+	refresh(frm) {
+		if (frm.is_new()) return;
+		const problems = frm.doc.__onload?.email_problems || [];
+		frm.set_intro(problems.map(frappe.utils.escape_html).join("<br>"), "orange");
+		if (frm.doc.status === "Cancelled" || !frm.perm[0].write) return;
+		frm.add_custom_button(__("Send Confirmation Again"), () =>
+			frm
+				.call({ method: "send_confirmation", doc: frm.doc, freeze: true })
+				.then(({ message }) =>
+					frappe.show_alert({
+						message: __("Sent to {0}", [
+							message.map(frappe.utils.escape_html).join(", "),
+						]),
+						indicator: "green",
+					})
+				)
+		);
+	},
+});
+
 function offer_selections(frm) {
 	if (!frm.doc.event) return;
 	frappe.db.get_doc("Cmp Session", frm.doc.event).then((session) => {
