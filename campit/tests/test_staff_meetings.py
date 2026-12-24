@@ -250,9 +250,11 @@ class TestNoTrace(MeetingTestCase):
 		self.assertEqual(len(answers), 3)
 
 		# What everyone with a right to the registration reads: its fields, its history and its comments.
+		about = {"ref_doctype": "Cmp Registration", "docname": place.name}
+		# The history of a deleted registration stays, and its number can come again.
+		frappe.db.delete("Version", about)
 		place.reload().selection = "Cook"
 		place.save(ignore_version=False)
-		about = {"ref_doctype": "Cmp Registration", "docname": place.name}
 		versions = frappe.get_all("Version", filters=about, pluck="data")
 		self.assertEqual(len(versions), 1)
 		about = {"reference_doctype": "Cmp Registration", "reference_name": place.name}
