@@ -26,7 +26,7 @@ from campit.cmp_camp.eligibility import (
 	is_open_for_sign_up,
 )
 from campit.cmp_camp.questions import attach_files, check_answers
-from campit.cmp_camp.recipients import get_email_problems
+from campit.cmp_camp.recipients import get_email_problems, replace_restricted
 from campit.cmp_camp.seats import (
 	CANCELLED,
 	CONFIRMED,
@@ -118,7 +118,8 @@ class CmpRegistration(Document):
 			self.set(fieldname, before.get(fieldname) if before else self.meta.get_field(fieldname).default)
 
 	def set_names(self):
-		self.person = self.person or self.attendee
+		# Who must not collect a camper neither reads nor signs for them.
+		self.person = replace_restricted(self.person or self.attendee, self.attendee, self.household)
 		self.update(get_names(self))
 
 	def register(self):

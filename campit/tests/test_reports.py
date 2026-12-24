@@ -36,8 +36,9 @@ class TestReports(RegistrationTestCase):
 		return run(name, filters={"session": self.session.name, **filters})["result"]
 
 	def test_every_report_runs_with_and_without_a_camp_week(self):
-		frappe.set_user(self.office)
+		readers = {"Camp Manager": self.office, "Camp Health": make_user("Camp Nurse")}
 		for report in get_shipped("Report"):
+			frappe.set_user(readers[report["roles"][0]["role"]])
 			for filters in ({}, {"session": self.session.name}):
 				with self.subTest(report=report["name"], filters=filters):
 					self.assertTrue(run(report["name"], filters=filters)["columns"])

@@ -20,11 +20,19 @@ field, a hook, an endpoint or a page.
 | `campit/plain_text.py` | Keeps what people type as text, so that no page reads HTML in it. |
 | `campit/roles.py`, `payment_mode.py`, `sealed.py` | Roles, the payment switch, the sealed doctypes. |
 | `campit/navigation.py` | The dock, sidebars and workspaces, and what Free mode hides. |
-| `campit/setup/` | The setup wizard, and sample data that removes itself fully. |
+| `campit/setup/` | The setup wizard, the sample waivers of a new camp, and sample data that removes itself fully. |
 | `campit/public_sessions.py`, `campit/cmp_camp/questions.py` | The camp weeks that a guest sees. The forms that the camp makes, and the check of their answers. |
 | `campit/public_pages.py`, `accounts.py` | The pages under `/camp` for a guest, family accounts, and which person a login belongs to. |
 | `campit/register.py`, `home.py` | What Register and Home of the web app show, and how a family cancels. |
 | `campit/family.py`, `photos.py` | What a family changes in the web app, and the photos of people. |
+| `campit/cmp_camp/required_forms.py` | Which forms and waivers someone needs for a camp week, and whether they are done. |
+| `campit/form_page.py` | A form in the web app, and the only code that makes a signature. |
+| `campit/health_form.py` | The health form in the web app, step by step, and the medicines on it. |
+| `campit/cmp_health/flags.py`, `review.py` | What staff may know about someone's health. The nurse's review. |
+| `campit/cmp_health/records.py`, `reports.py` | Joining and deleting health records. The reports of the nurse and their download. |
+| `campit/uploads.py` | The photos and PDFs that a family adds to a form. `save_upload` checks them and makes photos small. |
+| `campit/pickup_list.py` | The pickup list that a guardian keeps on the Family screen. |
+| `campit/cmp_camp/pickup.py` | Who may collect a child, and what a pickup restriction keeps from whom. |
 | `campit/cmp_camp/consent.py` | Who may get which message, by email and by text. |
 | `campit/cmp_camp/recipients.py`, `sending.py` | Who reads what is about a child. Emails in the look of the camp. |
 | `campit/cmp_camp/audiences.py`, `delivery.py` | Whom Send To of a message means. Sending it, part by part, once to each person. |
@@ -75,6 +83,46 @@ A role reads a sealed record, or a method returns the few fields that another ro
 skips permissions, so a method names the fields that it returns. Delete sealed records with
 `delete_permanently=True`, or Frappe keeps a full copy in Deleted Document.
 
+Frappe copies the whole request into its Error Log when a server error happens. So a method that takes or
+returns such data has `@sealed.sealed_request`, under `@orders.retry_when_busy`, and never calls
+`frappe.log_error`.
+The office saves these records with Frappe's own methods: for them `sealed.empty_error_log` empties the row.
+
+A sealed doctype has `exclude_from_linked_with = True` in its controller, or Frappe tells everyone who can open
+the person how many hidden records link to them. Its files go into `sealed.SEALED_MARKS`, by which
+`empty_error_log` knows an error from them.
+
+## Health forms
+
+The profile holds everything, and only Camp Health reads it. Any other screen, print or method takes what staff may
+know from `cmp_health.flags.get_flags`, which never returns a condition, a medicine or the nurse's question. It checks
+no reader: the caller does that first.
+
+Empty is no answer, and never a No. A warning such as an allergy shows before the review, in the words of the family.
+Any other answer waits until the nurse has written it for staff. When a family changes a warning after the review,
+staff see both values.
+
+Two parents and the nurse can have one form open. So each write takes the `modified` that its user has seen, and
+`check_is_seen` refuses another one. A save by the family sets `flags.from_family`, and only `set_review` changes the
+fields of the review. The office cannot merge two people who both have a health form.
+
+No report of Cmp Health offers a print or an export. It leaves only through `reports.download_report`, which keeps no
+file and writes an Access Log row.
+
+## Who must not collect a child
+
+A pickup restriction keeps a person, who can be a guardian, from a child. So code that shows or changes something
+of a child for a family never trusts the Guardian tick alone:
+
+- A child of the household: `household.get_editable_children` or `household.can_edit`.
+- Something of the whole household: `household.can_change_household`.
+- A registration, a pass or a form: `recipients.get_readers`, which also decides who gets an email.
+- Who may take a child home: `pickup.get_allowed_adults`.
+- Any other way to a child: leave out `pickup.get_restricted_children`.
+
+Nothing tells a family that there is a restriction: a refusal uses the words that everyone gets. Only
+`pickup.tell_managers` writes about one, to the Camp Managers, and without the reason.
+
 ## What a family changes
 
 The household role decides, not the birthday. `household.get_family_children` says whom a guardian registers and
@@ -95,7 +143,18 @@ What people type is text and never HTML. `plain_text.keep_plain` runs on every s
 each tag in its text fields, because Frappe prints such a field without escaping it. `frappe.db.set_value`
 goes past it, so store with it only what was saved before.
 
-A photo stays a private file. `photos.get_photo` shows it to those who may change the person.
+A photo stays a private file. `photos.get_photo` shows it to those who may register the person. A file that a
+family adds goes through `uploads.save_upload`, never through Frappe's own upload, which takes more kinds of
+files and keeps the place where a photo was taken.
+
+## Forms and signatures
+
+What a family signed may matter in court, so nothing changes a stored Cmp Form Response. Each of its fields is Set
+Only Once, except the few that the office uses. The response keeps the text itself, because the form can change.
+Only `form_page.send_form` and `required_forms.receive_on_paper` make a response that counts, and they set
+`flags.set_by_code`: a response from the desk, an import or the API is emptied of every proof.
+
+The newest response decides, and it counts for the season of its camp week, never of today.
 
 ## Messages
 

@@ -1,0 +1,20 @@
+{
+ "creation": "2026-12-24 00:10:38.811764",
+ "docstatus": 0,
+ "doctype": "Number Card",
+ "document_type": "Cmp Health Profile",
+ "dynamic_filters_json": "[]",
+ "filters_json": "[]",
+ "idx": 0,
+ "is_public": 1,
+ "is_standard": 1,
+ "label": "Health Forms to Review",
+ "method": "campit.cmp_health.reports.get_not_reviewed_card",
+ "modified": "2026-12-24 00:10:38.811764",
+ "modified_by": "Administrator",
+ "module": "Cmp Health",
+ "name": "Camp Health Forms to Review",
+ "owner": "Administrator",
+ "show_percentage_stats": 0,
+ "type": "Custom"
+}

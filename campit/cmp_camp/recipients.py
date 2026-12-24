@@ -3,8 +3,8 @@
 
 """Who reads what the camp writes about someone, and whom no message can reach.
 
-`get_readers` is the one place that decides who gets a message. A rule that keeps someone away from a child, such
-as a pickup restriction, belongs there, and then it holds for every email and text.
+`get_readers` is the one place that decides who gets a message, and a pickup restriction holds there for every
+email and text.
 """
 
 import re
@@ -21,6 +21,12 @@ from campit.cmp_camp.consent import (
 )
 from campit.cmp_camp.derived import ADULT, CHILD, get_age, get_life_stage
 from campit.cmp_camp.doctype.cmp_communication_consent.cmp_communication_consent import EMAIL
+from campit.cmp_camp.pickup import (
+	get_active_restrictions,
+	get_all_restricted_children,
+	get_homes,
+	is_restricted,
+)
 
 # Why someone gets no copy of a message.
 NO_READER, NO_ADDRESS, NOT_ALLOWED = "no reader", "no address", "not allowed"
@@ -29,7 +35,7 @@ BLOCKED, SHARED, FAILED = "blocked", "shared", "failed"
 
 class Subject(NamedTuple):
 	"""Someone a message is about, and the household that it goes to: for a child in two, the one that registered
-	them. Without a person it is for the household itself.
+	them. Without a household it goes to each one of the child, and without a person it is for the household itself.
 	"""
 
 	person: str | None
@@ -63,25 +69,72 @@ def get_readers(subjects: Iterable[Subject], roles: list[str] | None = None) -> 
 	An adult reads their own. For a child the guardians do, and nobody writes to the child before the adult age.
 	From then on someone whose role is Child reads along at an address of their own. With *roles*, everyone in the
 	household who has one of these household roles reads along.
+
+	Nobody whom a pickup restriction keeps from a child reads about the child, or about a household with the child
+	in it. When that leaves a child without a reader, the guardians of the child's other households read.
 	"""
 	subjects = list(dict.fromkeys(subjects))
 	people = [subject.person for subject in subjects if subject.person]
 	children = get_children(people)
 	grown = get_grown_children(children)
 	families = get_families({subject.household for subject in subjects if subject.household})
+	kept = get_all_restricted_children({row.member for family in families.values() for row in family})
 	readers = {}
 	for subject in subjects:
-		family = families.get(subject.household, [])
+		everyone = families.get(subject.household, [])
+		about = {subject.person} if subject.person else {row.member for row in everyone}
+		family = [row for row in everyone if kept[row.member].isdisjoint(about)]
+		own = [row.member for row in family if row.is_guardian]
 		if subject.person and subject.person not in children:
 			own = [subject.person]
 		else:
-			own = [row.member for row in family if row.is_guardian]
+			if subject.person and not own and (not everyone or any(row.is_guardian for row in everyone)):
+				own = get_unrestricted_guardians(subject.person)
 			# Without a guardian the office reads that this person has no address.
 			if subject.person in grown and (grown[subject.person] or not own):
 				own.append(subject.person)
 		also = [row.member for row in family if row.household_role in (roles or ())]
 		readers[subject] = list(dict.fromkeys([*own, *also]))
 	return readers
+
+
+def get_unrestricted_guardians(child: str) -> list[str]:
+	"""The guardians of each household of *child* whom no pickup restriction keeps from the child."""
+	families = get_families(get_homes(child)).values()
+	guardians = list(dict.fromkeys(row.member for family in families for row in family if row.is_guardian))
+	kept = get_all_restricted_children(guardians)
+	return [guardian for guardian in guardians if child not in kept[guardian]]
+
+
+def replace_restricted(person: str, camper: str, household: str | None) -> str:
+	"""*person*, or who else stands for *camper* when a pickup restriction keeps *person* from them."""
+	if not is_restricted(camper, person, None, None):
+		return person
+	[readers] = get_readers([Subject(camper, household)]).values()
+	return next(iter(readers), camper)
+
+
+def leave_out_shared(
+	readers: dict[Subject, list[str]], people: dict[str, frappe._dict], field: str
+) -> dict[Subject, list[str]]:
+	"""*readers* without those whose address in *field* is also the one of a person who is kept from the child: that
+	person would read along.
+	"""
+	kept = {}
+	for row in get_active_restrictions():
+		if key := get_key(row.email if field == "primary_email" else row.phone):
+			kept.setdefault(row.child, set()).add(key)
+	families = get_families({subject.household for subject in readers if not subject.person}) if kept else {}
+	found = {}
+	for subject, own in readers.items():
+		about = (
+			[subject.person]
+			if subject.person
+			else [row.member for row in families.get(subject.household, [])]
+		)
+		keys = set().union(*(kept.get(person, ()) for person in about))
+		found[subject] = [person for person in own if get_key(people[person][field]) not in keys]
+	return found
 
 
 def get_families(households: Iterable[str]) -> dict[str, list[frappe._dict]]:
@@ -129,10 +182,15 @@ def get_email_problems(subjects: list[Subject]) -> list[str]:
 	if not people:
 		return [_("No adult gets the emails about this. Add a guardian to the household.")]
 
+	reached = {
+		person for found in leave_out_shared(readers, people, "primary_email").values() for person in found
+	}
 	problems = []
 	for person in people.values():
 		if not person.primary_email:
 			problems.append(_("{0}: no email address").format(person.full_name))
+		elif person.name not in reached:
+			problems.append(_("{0}: no email address of their own").format(person.full_name))
 		elif is_globally_unsubscribed(person.primary_email):
 			problems.append(_("{0}: Email blocked by a site-wide unsubscribe").format(person.full_name))
 	return problems
@@ -154,6 +212,7 @@ def get_reach(
 	field = "primary_email" if channel == EMAIL else "primary_phone"
 	allowed = allowed_people(people, channel, purpose)
 	blocked = get_globally_unsubscribed(row[field] for row in people.values()) if channel == EMAIL else ()
+	reached = {person for found in leave_out_shared(readers, people, field).values() for person in found}
 	got_it = {copy.person for copy in copies if not copy.is_failed}
 	used = {get_key(copy.address) for copy in copies if not copy.is_failed}
 	failed = {(copy.person, get_key(copy.address)) for copy in copies if copy.is_failed}
@@ -169,7 +228,7 @@ def get_reach(
 			reach.got_it.append(person)
 			continue
 		reasons = {
-			NO_ADDRESS: not address,
+			NO_ADDRESS: not address or person not in reached,
 			NOT_ALLOWED: person not in allowed,
 			BLOCKED: key in blocked,
 			FAILED: (person, key) in failed,

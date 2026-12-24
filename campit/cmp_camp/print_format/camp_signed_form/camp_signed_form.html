@@ -1,0 +1,97 @@
+<style>
+	.camp-signed {
+		color: #171717;
+		font-size: 11pt;
+		line-height: 1.5;
+	}
+	.camp-signed h1 {
+		font-size: 18pt;
+		margin: 4mm 0;
+	}
+	.camp-signed .camp-head {
+		font-size: 12pt;
+		font-weight: 600;
+		margin-bottom: 4mm;
+	}
+	.camp-signed table {
+		width: 100%;
+		margin: 0 0 6mm;
+	}
+	.camp-signed th,
+	.camp-signed td {
+		padding: 1.5mm 4mm 1.5mm 0 !important;
+		text-align: start;
+		vertical-align: top;
+		white-space: pre-line;
+	}
+	.camp-signed th {
+		width: 38%;
+		color: #525252;
+		font-weight: normal;
+	}
+	.camp-signed .camp-text {
+		margin-bottom: 6mm;
+	}
+	.camp-signed .camp-proof {
+		border-top: 1px solid #525252;
+		padding-top: 4mm;
+		break-inside: avoid;
+	}
+	.camp-signed .camp-note {
+		color: #525252;
+		font-size: 9pt;
+	}
+</style>
+
+{%- macro line(label, value) -%}
+	{%- if value %}<tr><th scope="row">{{ label }}</th><td>{{ value | e }}</td></tr>{% endif -%}
+{%- endmacro -%}
+{%- set session = frappe.db.get_value("Cmp Session", doc.event, ["title", "start_date", "end_date"], as_dict=True) if doc.event else None -%}
+{%- set account = frappe.db.get_value("Cmp Person", doc.person, "full_name") if doc.person else None -%}
+
+<div class="camp-signed">
+	{% if letter_head %}
+		{{ letter_head }}
+	{% else %}
+		<div class="camp-head">{{ (frappe.db.get_single_value("Cmp Settings", "camp_name") or "") | e }}</div>
+	{% endif %}
+	<h1>{{ frappe.db.get_value("Cmp Question Set", doc.question_set, "title") | e }}</h1>
+
+	<table>
+		{{ line(_("For"), doc.full_name) }}
+		{{ line(_("Email"), doc.email) }}
+		{% if session %}
+			{{ line(_("Camp Week"), session.title) }}
+			{{ line(_("Dates"), _("{0} to {1}").format(frappe.format_date(session.start_date), frappe.format_date(session.end_date))) }}
+		{% endif %}
+		{{ line(_("Valid Until"), doc.get_formatted("valid_until")) }}
+	</table>
+
+	{% if doc.agreement_text %}<div class="camp-text">{{ doc.agreement_text }}</div>{% endif %}
+
+	{% if doc.answers %}
+		<table>
+			{% for row in doc.answers %}
+				{# A file is kept as its address, and only its name says something on paper. #}
+				{{ line(row.label | e, row.answer.split("/")[-1] if (row.answer or "").startswith("/private/files/") else row.answer) }}
+			{% endfor %}
+		</table>
+	{% endif %}
+
+	<div class="camp-proof">
+		<table>
+			{{ line(_("Signed By"), doc.signer_name) }}
+			{{ line(_("Ticked I Agree"), _("Yes") if doc.agreed else None) }}
+			{{ line(_("Signed On"), "{0} ({1})".format(doc.get_formatted("signed_on"), frappe.utils.get_system_timezone()) if doc.signed_on else None) }}
+			{{ line(_("Filled In By"), account) }}
+			{{ line(_("Version of the Text"), doc.agreement_version) }}
+			{{ line(_("IP Address"), doc.signed_ip) }}
+			{% if doc.received_on_paper %}
+				{{ line(_("Received on Paper"), doc.get_formatted("received_on")) }}
+				{{ line(_("Received By"), frappe.get_fullname(doc.received_by)) }}
+			{% endif %}
+			{{ line(_("Needs Correction"), doc.correction_note if doc.status == "Needs Correction" else None) }}
+		</table>
+		<p class="camp-note">{{ _("{0}, saved on {1}").format(doc.name, frappe.format_date(doc.creation)) }}</p>
+	</div>
+</div>

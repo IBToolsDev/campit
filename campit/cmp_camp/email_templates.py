@@ -17,6 +17,7 @@ PROMOTED = "Camp Promoted"
 CHANGED = "Camp Registration Changed"
 JOIN_LINK = "Camp Group Join Link"
 INQUIRY = "Camp Inquiry Received"
+HEALTH_QUESTION = "Camp Health Follow-Up"
 
 # What the emails about registrations fill in besides the names of the reader.
 REGISTRATION_PLACEHOLDERS = ("campers", "camp_weeks", "registrations")
@@ -73,6 +74,12 @@ TEMPLATES = {
 		+ " you or call you.</p>"
 		+ "<p>If you did not ask for this, you don't need to do anything.</p>",
 		(),
+	),
+	# Anyone who sees the screen of a phone can read it, so it says nothing about health.
+	HEALTH_QUESTION: (
+		"{{ camper }}: please call {{ camp_name }}",
+		GREETING + "<p>This is about {{ camper }}. The nurse has a question. Please call the camp.</p>",
+		("camper",),
 	),
 }
 

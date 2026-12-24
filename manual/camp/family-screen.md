@@ -15,6 +15,7 @@ A parent opens the camp app, taps the round button with their initial or photo a
 | The children: name, birth date, grade and photo | Yes | No, they only read the names |
 | The name and address of the household | Yes | No |
 | Add a child or an adult | Yes | No |
+| The pickup list, and photos from camp | Yes | No |
 | Another adult's details | No | No |
 
 A guardian is an adult with a tick in **Guardian** in the **Household**. Untick it, and this adult no longer changes the children. Only the office can do that.
@@ -35,6 +36,14 @@ With an email address, the other parent can [make their own account](family-acco
 Did both parents make an account before one of them added the other? Then the second parent is in Campit twice, each time in another household. Merge the two as in [Family accounts](family-accounts.md#when-someone-is-in-campit-twice).
 :::
 
+## Pickup list
+
+A parent lists who else may take a child home, and says once for each season that the list is right. [Who may collect a child](pickup.md) has the steps, and what the office does when someone must not collect a child.
+
+## Photos from camp
+
+For each child, the screen asks: "May the camp use photos of Anna?" The answer saves at once, and the parent can change it at any time. The office sees it in **Photos of This Person** on the [person](people-and-households.md#photos-and-photo-permission).
+
 ## Messages from the camp
 
 Each adult chooses for themselves which emails and texts they get. They cannot turn off emails about safety. [Consent to messages](message-consent.md) says how Campit uses these answers.
@@ -47,6 +56,6 @@ If someone unsubscribed from all emails, the screen says so and asks them to cal
 - **Change an email address.** Campit knows by the address whose account it is, so families cannot change it. Ask them to make sure that they can open emails at the new address. Then change **Email** on the **Person**. They still sign in with the old address, until a System Manager renames their **User** to the new one.
 - **Give someone the say over the children.** Tick **Guardian** in their row of the **Household**.
 
-## Photos
+## Photos of your family
 
 A photo is private. Families see only their own, and in the office only those who can open the **Person** see it. The app makes a photo small and takes the place where it was taken out of it.

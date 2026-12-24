@@ -27,6 +27,7 @@ from campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation import 
 )
 from campit.cmp_camp.doctype.cmp_registration.cmp_registration import CAMP_APP, refuse
 from campit.cmp_camp.household import get_family_children, get_person, speaks_for_themselves
+from campit.cmp_camp.pickup import get_restricted_children
 from campit.cmp_camp.seats import lock_orders, lock_sessions
 
 MOST_LINES = 40
@@ -199,7 +200,8 @@ def get_plain_text(error: Exception) -> str:
 def get_order(order_key: str, person: str) -> dict | None:
 	"""What the order *order_key* of *person* gave, as it is now; None when there is none.
 
-	A locking read, because the first try can have ended while this one waited.
+	A locking read, because the first try can have ended while this one waited. A child from whom a pickup
+	restriction has kept the person since then is left out.
 	"""
 	fields = ["name", "attendee", "attendee_name", "event", "selection", "status", "person"]
 	rows = frappe.db.get_values(
@@ -215,6 +217,8 @@ def get_order(order_key: str, person: str) -> dict | None:
 	if any(row.person != person for row in rows):
 		refuse_unreadable()
 
+	kept = get_restricted_children(person)
+	rows = [row for row in rows if row.attendee not in kept]
 	filters = {"name": ("in", [row.event for row in rows])}
 	fields = ["name", "title", "start_date", "end_date"]
 	sessions = {row.name: row for row in frappe.get_all("Cmp Session", filters=filters, fields=fields)}

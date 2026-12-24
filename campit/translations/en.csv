@@ -1,16 +1,20 @@
 Cmp Answer,Answer
+Cmp Authorized Pickup,Authorized Pickup
 Cmp Camp,Camp
 Cmp Communication Consent,Communication Consent
 Cmp Communication Purpose,Communication Purpose
 Cmp Form Response,Form Response
 Cmp Group Reservation,Group Reservation
+Cmp Health Profile,Health Form
 Cmp Health,Health
 Cmp Household Member,Household Member
 Cmp Household,Household
+Cmp Medication,Medication
 Cmp Message,Message
 Cmp Money,Money
 Cmp Organization,Organization
 Cmp Person,Person
+Cmp Pickup Restriction,Pickup Restriction
 Cmp Question Set,Form
 Cmp Question,Question
 Cmp Registration,Registration
@@ -22,3 +26,4 @@ Cmp Session Selection,Session Selection
 Cmp Session,Session
 Cmp Settings,Camp Settings
 Cmp Staff,Staff
+Cmp Standing Order,Standing Order

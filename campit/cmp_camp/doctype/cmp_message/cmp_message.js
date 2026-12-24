@@ -10,6 +10,7 @@ const OWN_TEMPLATES = [
 	"Camp Registration Changed",
 	"Camp Group Join Link",
 	"Camp Inquiry Received",
+	"Camp Health Follow-Up",
 ];
 const AUDIENCES = {
 	event: "Session",

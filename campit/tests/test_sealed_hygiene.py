@@ -5,6 +5,7 @@
 
 import re
 
+from frappe.modules import load_doctype_module
 from frappe.tests import UnitTestCase
 
 from campit.sealed import PRINTABLE_DOCTYPES, SEALED_DOCTYPES
@@ -63,6 +64,17 @@ class TestSealedDoctypes(UnitTestCase):
 		}
 		leaks = {where: names for where, source in sources.items() if (names := get_dashboard_leaks(source))}
 		self.assertEqual(leaks, {}, "A dashboard tells how many health or incident records a person has")
+
+	def test_no_list_of_linked_records_counts_a_sealed_doctype(self):
+		"""Frappe tells everyone who can open a person how many records hang on it, also the hidden ones."""
+		counted = [
+			name
+			for name, data in get_doctypes().items()
+			if name in SEALED_DOCTYPES
+			and not data.get("istable")
+			and not getattr(load_doctype_module(name), "exclude_from_linked_with", False)
+		]
+		self.assertEqual(counted, [], "Write exclude_from_linked_with = True into the module of the doctype")
 
 	def test_a_breach_is_found(self):
 		data = {
