@@ -36,8 +36,8 @@ SWITCHED_LINKS = {
 # has them too.
 SWITCHED_CARDS = {
 	"enable_health_center": (
-		"Camp In Health Center",
-		"Camp Missed Doses",
+		"Camp Health Center Now",
+		"Camp Health Missed Doses",
 		"Camp Open Health Visits",
 		"Camp Medications Pending",
 	),

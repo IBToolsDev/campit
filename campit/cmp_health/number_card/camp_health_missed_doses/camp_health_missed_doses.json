@@ -10,10 +10,10 @@
  "is_standard": 1,
  "label": "Missed Doses Since Yesterday",
  "method": "campit.cmp_health.reports.get_missed_card",
- "modified": "2026-12-24 11:12:18.301206",
+ "modified": "2026-12-24 11:22:43.331187",
  "modified_by": "Administrator",
  "module": "Cmp Health",
- "name": "Camp Missed Doses",
+ "name": "Camp Health Missed Doses",
  "owner": "Administrator",
  "show_percentage_stats": 0,
  "type": "Custom"
