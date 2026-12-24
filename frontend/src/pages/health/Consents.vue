@@ -22,6 +22,7 @@
 			:questions="consent.questions"
 			:answers="getAnswers(consent)"
 			:errors="answerErrors[getId(consent)]"
+			:last="consent.is_again ? consent : undefined"
 			@update:answers="answers[getId(consent)] = $event"
 			@uploading="emit('uploading', getId(consent), $event)"
 		/>

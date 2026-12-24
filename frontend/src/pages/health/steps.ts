@@ -4,13 +4,17 @@
 /** The steps of the health form, the questions of each, and what still lacks an answer. The server decides in the
  * end (get_missing in campit/health_form.py). */
 
+import { formatDay } from "@/dates";
 import { getErrors } from "@/forms/errors";
+import { getRows, type AnswerRow } from "@/forms/lastTime";
 import type { Question } from "@/forms/rule";
 import { __ } from "@/translate";
 
 import type { HealthForm, Paper } from "./types";
 
 export type StepName = "food" | "health" | "doctor" | "contacts" | "sign";
+/** The one screen of a form that was finished for an earlier season. */
+export const AGAIN = "again";
 
 const YES = { value: "Yes", label: __("Yes") };
 const NO = { value: "No", label: __("No") };
@@ -36,13 +40,23 @@ const after = (question: string, value: string, field: Omit<Question, "depends_o
 	depends_on_value: value,
 });
 
-const TITLES: Record<StepName, string> = {
+const TITLES: Record<StepName | typeof AGAIN, string> = {
+	again: __("{0}: health form"),
 	food: __("{0}: allergies and food"),
 	health: __("{0}: health and medicines"),
 	doctor: __("{0}: doctor and insurance"),
 	contacts: __("{0}: emergency contacts"),
 	sign: __("{0}: your permission"),
 };
+
+/** The parts of the one screen in a new season. */
+export const PARTS: [StepName, string][] = [
+	["food", __("Allergies and food")],
+	["health", __("Health and medicines")],
+	["doctor", __("Doctor and insurance")],
+	["contacts", __("Emergency contacts")],
+	["sign", __("Your permission")],
+];
 
 /** The photos of papers, each after a question. */
 export const PAPERS: {
@@ -236,7 +250,19 @@ function getSameQuestion({ same_as }: HealthForm): Question {
 	};
 }
 
-export const getTitle = (step: StepName, name: string): string => TITLES[step].replace("{0}", name);
+export const getTitle = (step: StepName | typeof AGAIN, name: string): string =>
+	TITLES[step].replace("{0}", name);
+
+/** The answers of *step* in plain words, with the papers that belong to it. */
+export function getStepRows(step: StepName, form: HealthForm): AnswerRow[] {
+	return getRows(getQuestions(step, form, false, false), form.values).flatMap((row) => {
+		const paper = PAPERS.find(({ after }) => after === row.name);
+		if (!paper) return [row];
+		const day = form.documents[paper.name];
+		const text = day ? __("Added: {0}", [formatDay(day)]) : __("Not added");
+		return [row, { name: paper.name, label: paper.label, text }];
+	});
+}
 
 /** The label of something on the form that someone else changed, and what it says now. */
 export function describe(name: string, form: HealthForm): [string, string | undefined] {
@@ -277,6 +303,14 @@ export function getProblems(
 			__("Give both the name and the phone number.");
 	return problems;
 }
+
+/** What the camp has of the form and lacks an answer, with the step in which the family gives it. */
+export const getGaps = (form: HealthForm): { label: string; step: StepName }[] =>
+	PARTS.flatMap(([step]) =>
+		Object.keys(getProblems(getQuestions(step, form, false, false), form.values, form.medications)).map(
+			(name) => ({ label: describe(name, form)[0], step }),
+		),
+	);
 
 const STEPS: StepName[] = ["food", "health", "doctor", "contacts", "sign"];
 const SHORT: StepName[] = ["food", "health", "sign"];
