@@ -22,6 +22,8 @@ const OWN_TEMPLATES = [
 	"Camp Season Thank You",
 ];
 const RETURNING = "Returning Families";
+const NEWS = "Camp Updates";
+const OFFER = "Camp Promotions";
 // The audiences that each field names one for, first the one that the + on a record means.
 const AUDIENCES = {
 	event: ["Session", "Staff of a Session"],
@@ -47,6 +49,8 @@ frappe.ui.form.on("Cmp Message", {
 	refresh(frm) {
 		// Locking the form takes this right off it.
 		const can_send = Boolean(frm.perm[0].write);
+		// What comes back when another Send To is chosen. The form of the next message is the same `frm`.
+		frm.purpose_before = frm.doc.send_to === RETURNING ? NEWS : null;
 		show_status(frm);
 		if (frm.is_new()) {
 			ask_for_save(frm);
@@ -81,7 +85,7 @@ frappe.ui.form.on("Cmp Message", {
 		// An invitation is an offer. The server says so too.
 		if (frm.doc.send_to === RETURNING) {
 			frm.purpose_before = frm.doc.purpose;
-			frm.set_value("purpose", "Camp Promotions");
+			frm.set_value("purpose", OFFER);
 		} else if (frm.purpose_before) {
 			frm.set_value("purpose", frm.purpose_before);
 			frm.purpose_before = null;

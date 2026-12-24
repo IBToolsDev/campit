@@ -78,6 +78,7 @@
 
 <script setup lang="ts">
 import { Button, Switch, toast } from "frappe-ui";
+import { computed, reactive } from "vue";
 
 import { getErrorText, useChange } from "@/api";
 import { __ } from "@/translate";
@@ -87,7 +88,9 @@ import type { Messages } from "./types";
 type Purpose = Messages["purposes"][number];
 type Change = { emails?: Record<string, boolean>; texts?: boolean };
 
-const messages = defineModel<Messages>({ required: true });
+const stored = defineModel<Messages>({ required: true });
+/** What the server sent is not reactive by itself, and a switch that did not save has to go back. */
+const messages = computed(() => reactive(stored.value));
 const { submit } = useChange<Messages, Change>("campit.family.save_preferences");
 
 /** One after the other, so that the last tap wins. */
