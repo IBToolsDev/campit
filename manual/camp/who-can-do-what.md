@@ -13,7 +13,7 @@ The narrow bar at the left has one icon for each part. A person sees only the pa
 | --- | --- | --- |
 | Camp | People, households, settings | Director, office, safeguarding lead |
 | Camp Health | [Health forms](../health/health-forms.md) and medicines | Director, nurse |
-| Camp Staff | Staff, when it is built | Director, office |
+| Camp Staff | [Staff checks](../staff/staff-checks.md) | Director, office |
 | Camp Money | Money, when it is built. Hidden while camp is free. | Director, office, treasurer |
 
 <picture>
