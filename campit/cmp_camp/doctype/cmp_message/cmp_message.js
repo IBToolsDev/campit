@@ -34,7 +34,6 @@ frappe.ui.form.on("Cmp Message", {
 	},
 
 	refresh(frm) {
-		offer_audiences(frm);
 		// Locking the form takes this right off it.
 		const can_send = Boolean(frm.perm[0].write);
 		show_status(frm);
@@ -74,14 +73,6 @@ frappe.ui.form.on("Cmp Message", {
 	include_household: ask_for_save,
 	household_roles: ask_for_save,
 });
-
-// A free camp has nothing to pay, so it has no audience for that.
-function offer_audiences(frm) {
-	if (frappe.boot.campit_paid) return;
-	const { options } = frappe.meta.get_docfield("Cmp Message", "send_to");
-	const free = options.split("\n").filter((option) => option !== "Unpaid Balance");
-	frm.set_df_property("send_to", "options", free);
-}
 
 function show_status(frm) {
 	const { status, send_after } = frm.doc;

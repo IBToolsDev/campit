@@ -43,10 +43,16 @@ def extend_bootinfo(bootinfo) -> None:
 
 	paid = bootinfo.campit_paid = is_paid()
 	if not paid:
-		# No form then shows its connection to them, and the search bar finds no list.
+		# No form then shows its connection to them, and the search bar finds no list and no report.
 		rights = bootinfo.get("user") or {}
 		for right in [right for right in rights if right.startswith("can_")]:
 			rights[right] = [doctype for doctype in rights[right] if doctype not in MONEY_DOCTYPES]
+		# A new dictionary, because Frappe may still use this one in the same request.
+		bootinfo.allowed_reports = {
+			name: report
+			for name, report in (bootinfo.get("allowed_reports") or {}).items()
+			if report.get("ref_doctype") not in MONEY_DOCTYPES
+		}
 	rows = bootinfo.get("dock", {}).get("campit", [])
 	if not rows:
 		return

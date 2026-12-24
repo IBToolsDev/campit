@@ -6,6 +6,7 @@
 from unittest.mock import patch
 
 import frappe
+from frappe.desk.desk_views import DeskViews
 from frappe.desk.desktop import get_workspaces
 from frappe.tests import IntegrationTestCase
 
@@ -65,7 +66,11 @@ class TestNavigation(IntegrationTestCase):
 	def get_boot(self, user: str) -> frappe._dict:
 		rows = [{"link_to": row.link_to, "hidden": 0} for row in frappe.get_doc("Dock", "campit").items]
 		with self.set_user(get_user_id(user)):
-			bootinfo = frappe._dict(dock={"campit": rows}, user=frappe.get_user().load_user())
+			bootinfo = frappe._dict(
+				dock={"campit": rows},
+				user=frappe.get_user().load_user(),
+				allowed_reports=DeskViews.get_allowed_reports(),
+			)
 			forget_workspaces()
 			extend_bootinfo(bootinfo)
 		return bootinfo
@@ -104,7 +109,10 @@ class TestNavigation(IntegrationTestCase):
 		self.assertNotIn("Camp Money", self.get_rail("Administrator"))
 		self.assertFalse(self.has_tile(TREASURER))
 		# The connections of a household and the search bar go by this list.
-		self.assertNotIn("Cmp Payment", self.get_boot("Administrator").user.can_read)
+		boot = self.get_boot("Administrator")
+		self.assertNotIn("Cmp Payment", boot.user.can_read)
+		self.assertIn("Camp Enrollment", boot.allowed_reports)
+		self.assertNotIn("Camp Balances Due", boot.allowed_reports)
 
 	def test_saving_a_paid_mode_shows_money_and_free_hides_it_again(self):
 		set_payment_mode("Pay at Camp")
@@ -113,7 +121,9 @@ class TestNavigation(IntegrationTestCase):
 		self.assertEqual(self.get_rail(MANAGER), ["Camp", "Camp Staff", "Camp Money"])
 		self.assertTrue(self.has_tile(TREASURER))
 		self.assertEqual(self.get_rail(TREASURER), ["Camp Money"])
-		self.assertIn("Cmp Payment", self.get_boot(TREASURER).user.can_read)
+		boot = self.get_boot(TREASURER)
+		self.assertIn("Cmp Payment", boot.user.can_read)
+		self.assertIn("Camp Balances Due", boot.allowed_reports)
 
 		set_payment_mode("Free")
 		self.assertEqual(self.get_workspace_names(MANAGER) & MONEY, set())
