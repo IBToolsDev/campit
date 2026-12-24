@@ -68,11 +68,19 @@ def grant_camp_access(user: str, profile: str) -> None:
 
 
 def get_home_page(user: str) -> str | None:
-	"""/camp for a user of the web app after sign-in; None lets Frappe choose.
+	"""Where *user* lands after sign-in: the desk for the office, /camp for the web app's users.
 
-	Frappe's role_home_page hook would send the Administrator there too, who has every role, and a director
-	who is also a parent.
+	Frappe asks only the last installed app that has this hook. So for everyone else, guests too, the answer is
+	the one of the app before CampIT, such as the front page of a website builder. None lets Frappe choose.
 	"""
-	if is_system_user(user) or not set(APP_ROLES) & set(frappe.get_roles(user)):
-		return None
-	return "camp"
+	roles = set(frappe.get_roles(user))
+	if is_system_user(user) and roles & set(DESK_ROLES):
+		return "desk"
+	if not is_system_user(user) and roles & set(APP_ROLES):
+		return "camp"
+
+	methods = frappe.get_hooks("get_website_user_home_page")
+	if others := methods[: methods.index("campit.roles.get_home_page")]:
+		return frappe.get_attr(others[-1])(user)
+	pages = frappe.get_hooks("website_user_home_page")
+	return pages[-1] if pages else None

@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 import frappe
 from frappe.tests import IntegrationTestCase
-from frappe.website.utils import get_home_page
+from frappe.website.utils import get_home_page, get_home_page_via_hooks
 
 from campit.roles import APP_ROLES, DESK_ROLES, add_missing_roles, grant_camp_access
 
@@ -96,17 +96,29 @@ class TestRoles(IntegrationTestCase):
 				self.assertCountEqual(frappe.get_roles(user), roles)
 				self.assertLessEqual(len(frappe.get_doc("User", user).role_profiles), 2)
 
-	def test_a_user_of_the_web_app_lands_on_it(self):
-		user = self.make_user()
-		grant_camp_access(user, "Camp Family")
-		with self.set_user(user):
-			self.assertEqual(get_home_page(), "camp")
-
-	def test_an_office_user_does_not_land_on_the_web_app(self):
-		"""The Administrator has every role, and a director can be a parent too."""
-		director = self.make_user()
+	def test_each_camp_user_lands_where_they_work(self):
+		"""Also on a site with two apps, whose website has a front page of its own. A director can be a parent."""
+		director, parent = self.make_user(), self.make_user()
 		grant_camp_access(director, "Camp Director")
-		grant_camp_access(director, "Camp Family")
-		for user in ("Administrator", director):
-			with self.subTest(user), self.set_user(user):
-				self.assertNotEqual(get_home_page(), "camp")
+		for user in (director, parent):
+			grant_camp_access(user, "Camp Family")
+		with self.change_settings("Website Settings", home_page="login"):
+			for user, home in ((director, "desk"), (parent, "camp")):
+				with self.subTest(home), self.set_user(user):
+					self.assertEqual(get_home_page(), home)
+
+	def test_the_front_page_of_another_app_stays_for_everyone_else(self):
+		"""Frappe asks only the last installed app, which can be CampIT."""
+		hook, own = "get_website_user_home_page", "campit.roles.get_home_page"
+		builder = f"{__name__}.get_front_page"
+		for hooks, home in (
+			({hook: [builder, own]}, "our-church"),
+			({hook: [own], "website_user_home_page": ["our-school"]}, "our-school"),
+		):
+			with self.subTest(hooks), self.set_user("Guest"), self.patch_hooks(hooks):
+				self.assertEqual(get_home_page_via_hooks(), home)
+
+
+def get_front_page(user: str) -> str:
+	"""What another app answers Frappe."""
+	return "our-church"
