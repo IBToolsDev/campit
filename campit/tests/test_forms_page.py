@@ -153,6 +153,8 @@ class TestAdults(FormsPageTestCase):
 		frappe.db.set_value("Cmp Person", self.ben, "user", user)
 		ben = self.read(user)[self.ben]
 		self.assertEqual(({item["opens"] for item in ben["items"]}, ben["signs_alone"]), ({None}, False))
+		[card] = self.call(user, get_home)["cards"]
+		self.assertEqual((card["attendee"], card["to_do"]), (self.ben, []))
 
 
 class TestPickupList(FormsPageTestCase):

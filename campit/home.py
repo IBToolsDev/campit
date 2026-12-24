@@ -133,8 +133,9 @@ def get_own_registrations(filters: dict) -> list[frappe._dict]:
 
 
 def get_card(row: frappe._dict, items: list[dict]) -> dict:
-	"""What Home shows of *row*. *items* is what the camp needs for it (campit/cmp_camp/readiness.py)."""
-	open_count = sum(item["state"] != DONE for item in items)
+	"""What Home shows of *row*. *items* is what the camp needs for it, and the user reads there is something to do
+	when they may do it."""
+	open_count = sum(item["state"] != DONE and bool(item["opens"]) for item in items)
 	fields = ("attendee", "attendee_name", "session", "session_title", "start_date", "end_date", "status")
 	note = _("The camp cannot take this registration. If you have a question, please call the camp.")
 	return {

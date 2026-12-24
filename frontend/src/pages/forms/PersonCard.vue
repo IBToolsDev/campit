@@ -24,20 +24,16 @@
 					icon="lucide-circle-check"
 					ink="text-ink-green-8"
 				/>
-				<p v-else class="text-base text-ink-gray-7">
+				<p v-else-if="open" class="text-base text-ink-gray-7">
 					{{ __("{0} to do", [open]) }}
 				</p>
 			</div>
 		</div>
 		<p
-			v-if="person.signs_alone"
+			v-if="whoDoesIt"
 			class="border-t border-outline-gray-2 px-4 py-3 text-p-base text-ink-gray-7"
 		>
-			{{
-				__("{0} is an adult and signs for themselves. The camp office can help.", [
-					person.first_name,
-				])
-			}}
+			{{ whoDoesIt }}
 		</p>
 		<ul class="divide-y divide-outline-gray-2 border-t border-outline-gray-2">
 			<li v-for="item in person.items" :key="item.key">
@@ -59,7 +55,20 @@ import type { PersonForms } from "./types";
 const props = defineProps<{ person: PersonForms }>();
 const id = useId();
 
-const open = computed(() => props.person.items.filter((item) => item.state !== "Done").length);
+/** What this user can do. */
+const open = computed(
+	() => props.person.items.filter((item) => item.state !== "Done" && item.opens).length
+);
+/** Who fills in the forms, for a user who cannot. */
+const whoDoesIt = computed(() => {
+	const { signs_alone, first_name, ready } = props.person;
+	if (signs_alone)
+		return __("{0} is an adult and signs for themselves. The camp office can help.", [
+			first_name,
+		]);
+	const isStuck = !ready && !open.value;
+	return isStuck ? __("Please ask a parent or guardian to fill in these forms.") : "";
+});
 /** With more than one camp week, each form says for which one it is. */
 const hasWeeks = computed(() => new Set(props.person.items.map((item) => item.session)).size > 1);
 </script>
