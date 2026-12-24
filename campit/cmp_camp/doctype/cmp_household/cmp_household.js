@@ -7,4 +7,11 @@ frappe.ui.form.on("Cmp Household", {
 			filters: { name: ["in", (frm.doc.members || []).map((row) => row.member)] },
 		}));
 	},
+	refresh(frm) {
+		if (!frm.is_new() && frappe.model.can_create("Cmp Registration")) {
+			frm.add_custom_button(__("Register a Camper"), () =>
+				campit.open_register_dialog({ household: frm.doc.name })
+			);
+		}
+	},
 });

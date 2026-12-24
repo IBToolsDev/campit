@@ -15,6 +15,11 @@ frappe.ui.form.on("Cmp Session", {
 			grid.update_docfield_property("price", "hidden", frappe.boot.campit_paid ? 0 : 1);
 			grid.reset_grid();
 		});
+		if (!frm.is_new() && frappe.model.can_create("Cmp Registration")) {
+			frm.add_custom_button(__("Register a Camper"), () =>
+				campit.open_register_dialog({ session: frm.doc.name })
+			);
+		}
 	},
 	session_type(frm) {
 		if (frm.is_new() && frm.doc.session_type) add_preset_rows(frm);

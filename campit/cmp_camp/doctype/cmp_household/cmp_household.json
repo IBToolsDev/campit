@@ -121,8 +121,14 @@
  ],
  "image_field": "photo",
  "index_web_pages_for_search": 0,
- "links": [],
- "modified": "2026-12-23 19:09:55.898493",
+ "links": [
+  {
+   "group": "Camp",
+   "link_doctype": "Cmp Registration",
+   "link_fieldname": "household"
+  }
+ ],
+ "modified": "2026-12-23 20:04:54.602116",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Household",

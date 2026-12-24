@@ -101,8 +101,8 @@ The web app, the office and groups register people through `orders.make_order`: 
 result for each order key, however often it is sent. A method that takes these locks for a family has
 `@orders.retry_when_busy`, because the database can stop a request to let another one finish.
 
-Only `approve`, `decline`, `cancel`, `reinstate` and `promote_waitlist` change the status of a registration.
-Each of them gives a freed place to the waitlist and queues the message to the family.
+Only `approve`, `decline`, `cancel`, `reinstate`, `move` and `promote_waitlist` change the status of a
+registration. Each of them gives a freed place to the waitlist and queues the message to the family.
 
 ## The payment switch
 

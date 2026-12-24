@@ -12,6 +12,7 @@ app_license = "MIT-0"
 required_apps = ["frappe/payments"]
 
 app_include_css = ["/assets/campit/css/desk.css"]
+app_include_js = ["/assets/campit/js/reports.js"]
 
 before_install = "campit.roles.add_missing_roles"
 after_install = [
@@ -34,6 +35,11 @@ add_to_apps_screen = [
 		"has_permission": "campit.navigation.has_app_permission",
 	}
 ]
+
+# The dialogs of the office, in the forms that open them.
+doctype_js = {
+	name: "public/js/office_dialogs.js" for name in ("Cmp Household", "Cmp Registration", "Cmp Session")
+}
 
 extend_bootinfo = ["campit.navigation.extend_bootinfo"]
 extend_doctype_class = {"Module Onboarding": "campit.navigation.ListedRolesOnly"}
@@ -65,6 +71,8 @@ ibt_login_roles = ["Camp User", "Camp Staff", "Camp Gate"]
 override_whitelisted_methods = {
 	"frappe.website.doctype.web_form.web_form.accept": "frappe.website.doctype.web_form.web_form.accept",
 	"payments.overrides.payment_webform.accept": "frappe.website.doctype.web_form.web_form.accept",
+	# Frappe counts the Connections of a form without the reader's permissions.
+	"frappe.desk.notifications.get_open_count": "campit.connections.get_open_count",
 }
 
 scheduler_events = {

@@ -250,9 +250,14 @@
    "group": "Messages",
    "link_doctype": "Cmp Communication Consent",
    "link_fieldname": "person"
+  },
+  {
+   "group": "Camp",
+   "link_doctype": "Cmp Registration",
+   "link_fieldname": "attendee"
   }
  ],
- "modified": "2026-12-23 20:00:45.969034",
+ "modified": "2026-12-23 20:04:54.602116",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Person",
