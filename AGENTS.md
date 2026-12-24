@@ -14,6 +14,7 @@ field, a hook, an endpoint or a page.
 | `campit/cmp_camp/seats.py`, `eligibility.py` | The places of a camp week and its waitlist. Who may register. |
 | `campit/orders.py` | Registering several campers for several camp weeks at once. |
 | `campit/office.py`, `connections.py` | Registering a camper for a family that calls, and approving several at once. What Connections counts on a person. |
+| `campit/office_notices.py` | The notices in the app when registrations or inquiries wait for the office. |
 | `campit/cmp_camp/reports.py`, `numbers.py` | What the reports share. The number cards of the office. |
 | `campit/groups.py`, `inquiries.py` | What the leader of a church group sees and does in the web app. How a group asks for places. |
 | `campit/roles.py`, `payment_mode.py`, `sealed.py` | Roles, the payment switch, the sealed doctypes. |

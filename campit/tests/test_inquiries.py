@@ -25,6 +25,8 @@ class InquiryTestCase(PageTestCase):
 		for name in frappe.get_all("Cmp Question Set", filters={"kind": "Inquiry"}, pluck="name"):
 			frappe.db.set_value("Cmp Question Set", name, "kind", "Form")
 		self.enqueue = self.enterContext(patch("campit.inquiries.frappe.enqueue"))
+		# The notice to the office has its own test, and it is queued too.
+		self.enterContext(patch("campit.inquiries.tell_of_new_inquiry"))
 		self.email = make_address()
 		self.church = f"{frappe.generate_hash(length=6)} Chapel"
 		self.arrive_from_another_place()

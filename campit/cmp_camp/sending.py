@@ -32,6 +32,7 @@ from campit.cmp_camp.recipients import (
 	get_readers,
 )
 from campit.cmp_camp.seats import CANCELLED, CONFIRMED, PENDING, WAITLISTED
+from campit.office_notices import tell_of_waiting_registrations
 from campit.public_sessions import PICTURE_TYPES, get_dates, get_times
 from campit.web_app import get_camp
 
@@ -43,6 +44,7 @@ LINK = re.compile(r'<a\b[^>]*href="([^"]+)"[^>]*>(.*?)</a>', re.DOTALL)
 def send_order(order_key: str) -> None:
 	"""Tell the guardians what one order gave: the registrations with *order_key*, each with its status."""
 	send_registrations(get_registrations(order_key=order_key))
+	tell_of_waiting_registrations(order_key=order_key)
 
 
 def send_change(registration: str, kind: str) -> None:
@@ -53,6 +55,8 @@ def send_change(registration: str, kind: str) -> None:
 	rows = get_registrations(name=registration)
 	if not rows or (rows[0].status == CANCELLED) != (kind in ENDS):
 		return
+	if kind == "Promoted":
+		tell_of_waiting_registrations(name=registration)
 	if kind == "Approved":
 		send_registrations(rows)
 	elif kind == "Promoted":
