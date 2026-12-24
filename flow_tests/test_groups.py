@@ -48,7 +48,7 @@ def test_a_family_joins_with_the_link(open_phone, group, password, color_scheme)
 
 	family.see(REVIEW)
 	expect(page.get_by_text(CHURCH)).to_have_count(2)
-	expect(page.get_by_text("Confirmed at once")).to_have_count(2)
+	expect(page.get_by_text("Confirmed if a place is still free")).to_have_count(2)
 	check_screen(page)
 	family.tap("Register now")
 	family.see(DONE)
