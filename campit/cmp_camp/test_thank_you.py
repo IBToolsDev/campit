@@ -7,7 +7,7 @@ out."""
 from functools import partial
 
 import frappe
-from frappe.utils import strip_html
+from frappe.utils import get_url, strip_html
 
 from campit.cmp_camp.consent import record
 from campit.cmp_camp.doctype.cmp_communication_consent.cmp_communication_consent import (
@@ -95,7 +95,9 @@ class TestThankYou(ThankYouTestCase):
 		self.assertNotIn("Anna", email["html"])
 		self.assertNotRegex(email["text"], r"[$]|\bpa(y|id)\b|\bowe")
 		# A link of a mail has to say where the camp is.
-		self.assertIn(f'href="{frappe.utils.get_url("/camp/family")}"', email["html"])
+		address = get_url("/camp/family")
+		self.assertIn(f'href="{address}"', email["html"])
+		self.assertIn(f"Family screen ({address})", email["text"])
 
 	def test_who_left_the_news_of_the_camp_hears_nothing(self):
 		record(self.mother.name, EMAIL, CAMP_UPDATES, WITHDRAWN, CAMP_APP)
