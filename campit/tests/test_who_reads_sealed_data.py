@@ -131,6 +131,7 @@ NO_FACTS = {
 	"cmp_camp.required_forms.delete_response",
 	"cmp_camp.required_forms.mark_for_correction",
 	"cmp_camp.required_forms.receive_on_paper",
+	"cmp_camp.season_close.write_thank_you",
 	"cmp_camp.seasons.get_seasons",
 	"cmp_camp.staff.add_staff",
 	"cmp_camp.staff.get_staff_warnings",
@@ -566,9 +567,14 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 			"send_inquiry": {"answers": inquiry},
 			"settle": {"answers": [clash]},
 			"take_gate_away": {"person": self.anna},
+			"write_thank_you": {"season": str(self.make_old_week().start_date)},
 			**at_camp,
 			**self.prepare_gate(),
 		}
+
+	def make_old_week(self):
+		"""The only camp week of its season, which is over."""
+		return make_open_session(title="Long Ago", start_date="2001-07-01", end_date="2001-07-06")
 
 	def prepare_gate(self) -> dict:
 		"""A day camp of today beside the camp week of Ben, with Lily, and Anna whom the office has not confirmed. The gate

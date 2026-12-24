@@ -19,7 +19,9 @@ const OWN_TEMPLATES = [
 	"Camp Balance Due",
 	"Camp Payment Receipt",
 	"Camp Aid Awarded",
+	"Camp Season Thank You",
 ];
+const RETURNING = "Returning Families";
 // The audiences that each field names one for, first the one that the + on a record means.
 const AUDIENCES = {
 	event: ["Session", "Staff of a Session"],
@@ -75,7 +77,17 @@ frappe.ui.form.on("Cmp Message", {
 
 	channel: ask_for_save,
 	purpose: ask_for_save,
-	send_to: ask_for_save,
+	send_to(frm) {
+		// An invitation is an offer. The server says so too.
+		if (frm.doc.send_to === RETURNING) {
+			frm.purpose_before = frm.doc.purpose;
+			frm.set_value("purpose", "Camp Promotions");
+		} else if (frm.purpose_before) {
+			frm.set_value("purpose", frm.purpose_before);
+			frm.purpose_before = null;
+		}
+		ask_for_save(frm);
+	},
 	event: ask_for_save,
 	group_reservation: ask_for_save,
 	household: ask_for_save,
@@ -122,7 +134,8 @@ function show_who_gets_it(frm, can_send) {
 		// The user can be on another message by now.
 		if (frm.doc.name !== name || frm.is_dirty()) return;
 		frm.get_field("who_gets_it").$wrapper.html(get_summary_html(frm, summary));
-		if (summary.problem && frm.doc.status !== "Sent") frm.set_intro(summary.problem, "orange");
+		const problem = summary.problem || summary.too_early;
+		if (problem && frm.doc.status !== "Sent") frm.set_intro(problem, "orange");
 		if (frm.doc.status === "Sent" && summary.count && can_send) {
 			frm.add_custom_button(__("Send to the Others"), () => send(frm));
 		}
@@ -141,9 +154,10 @@ function get_names(people, count) {
 	return names.join(", ");
 }
 
-function get_summary_html(frm, { count, people, got_it, left_out }) {
+function get_summary_html(frm, { audience, count, people, got_it, left_out }) {
 	const is_sent = frm.doc.status === "Sent";
 	const parts = [];
+	if (audience) parts.push(get_part(audience, get_audience_help(frm)));
 	if (got_it) parts.push(get_part(__("Got it: {0}", [count_people(got_it)])));
 	if (count || !is_sent) {
 		const who = count_people(count);
@@ -162,6 +176,13 @@ function get_summary_html(frm, { count, people, got_it, left_out }) {
 	return `<div class="pb-4">${label}${parts.join("")}</div>`;
 }
 
+function get_audience_help(frm) {
+	if (frm.doc.send_to !== RETURNING) return "";
+	return frm.doc.channel === "Text Message"
+		? __("Families who were here last season, and who said yes to Camp Promotions by text.")
+		: __("Families who were here last season, unless they said no.");
+}
+
 function get_part(title, text = "") {
 	return `<div class="mt-2 text-medium">${title}</div><div class="small">${text}</div>`;
 }
@@ -170,14 +191,20 @@ function send(frm) {
 	const saved = frm.is_dirty() ? frm.save() : Promise.resolve();
 	saved
 		.then(() => get_summary(frm))
-		.then(({ count, problem }) => {
+		.then(({ count, problem, too_early }) => {
 			if (problem || (!count && !is_for_later(frm))) {
 				frappe.msgprint(problem || __("Nobody gets this message. Look at Who Gets It."));
 				return;
 			}
-			frappe.confirm(get_question(frm, count), () =>
-				frm.call("send").then(() => frm.reload_doc())
-			);
+			const send_now = () => frm.call("send").then(() => frm.reload_doc());
+			const ask_again = () =>
+				frappe.confirm(
+					`${too_early} ${__("Do you want to send this message now?")}`,
+					send_now,
+					null,
+					__("Send Anyway")
+				);
+			frappe.confirm(get_question(frm, count), too_early ? ask_again : send_now);
 		});
 }
 

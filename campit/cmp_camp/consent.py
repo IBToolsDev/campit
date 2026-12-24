@@ -5,7 +5,8 @@
 
 Cmp Communication Consent keeps each yes and each no, and the last one counts. Someone who never said anything
 gets emails, calls and letters about their camp weeks and about safety. All else needs a yes first: texts, as
-the law asks, and offers. An email about safety always goes out.
+the law asks, and offers. An email about safety always goes out. The one offer that needs no yes is the email that
+invites a family to the season after the one in which they were at camp (`people_to_invite`).
 
 A confirmation of what the person just did is no such message, so nobody asks here before it.
 """
@@ -26,6 +27,7 @@ from campit.cmp_camp.doctype.cmp_communication_consent.cmp_communication_consent
 	WITHDRAWN,
 )
 from campit.cmp_camp.doctype.cmp_communication_purpose.cmp_communication_purpose import (
+	CAMP_PROMOTIONS,
 	CAMP_SAFETY,
 	CAMP_UPDATES,
 )
@@ -64,6 +66,22 @@ def allowed_people(people: Iterable[str], channel: str, purpose: str) -> set[str
 		}
 	yes = {person for person, answer in answers.items() if answer.status == GIVEN}
 	return yes if channel == PUSH or purpose not in EXPECTED else yes | (people - set(answers))
+
+
+def people_to_invite(people: Iterable[str], channel: str) -> set[str]:
+	"""Those of *people*, who were at camp last season or read about someone who was, whom the camp may invite to the next
+	one on *channel*. An email needs no yes to Camp Promotions, only no no. A text needs a yes, as always.
+	"""
+	if channel != EMAIL:
+		return allowed_people(people, channel, CAMP_PROMOTIONS)
+	return leave_out_refusals(people, channel, CAMP_PROMOTIONS)
+
+
+def leave_out_refusals(people: Iterable[str], channel: str, purpose: str) -> set[str]:
+	"""Those of *people* who have not said no to *purpose* on *channel*, also those who never said anything."""
+	people = set(people)
+	answers = get_last_answers(people, channel, purpose)
+	return {person for person in people if person not in answers or answers[person].status != WITHDRAWN}
 
 
 def is_always_allowed(channel: str, purpose: str) -> bool:

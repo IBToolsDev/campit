@@ -26,6 +26,7 @@ FORMS_REMINDER = "Camp Forms Reminder"
 BALANCE_DUE = "Camp Balance Due"
 RECEIPT = "Camp Payment Receipt"
 AID = "Camp Aid Awarded"
+SEASON_THANK_YOU = "Camp Season Thank You"
 
 # What the emails about registrations fill in besides the names of the reader.
 REGISTRATION_PLACEHOLDERS = ("campers", "camp_weeks", "registrations")
@@ -167,6 +168,18 @@ TEMPLATES = {
 		+ "{{ registrations }}"
 		+ CLOSING,
 		(*REGISTRATION_PLACEHOLDERS, "answer"),
+	),
+	# The first words of a message that the office reads, changes and sends (campit/cmp_camp/season_close.py). They fit the
+	# staff too, and a family whose camper could not come in the end. So they name no child and no money.
+	SEASON_THANK_YOU: (
+		"Thank you for this season at {{ camp_name }}",
+		GREETING
+		+ "<p>This season at {{ camp_name }} is over, and we thank God for it. Thank you to each of you who came, who sent"
+		+ " someone, who served or who prayed. If you could not come in the end, we missed you.</p>"
+		+ "<p>We will tell you when registration opens again. If you don't want that, say so on the"
+		+ ' <a href="/camp/family">Family screen</a> of the camp app.</p>'
+		+ "<p>We hope to see you again.</p>",
+		(),
 	),
 }
 

@@ -12,7 +12,13 @@ from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
 	make_open_session,
 	make_registration,
 )
-from campit.cmp_camp.eligibility import get_fitting_selections, get_refusal, is_open_for_sign_up
+from campit.cmp_camp.eligibility import (
+	can_fit,
+	get_camper,
+	get_fitting_selections,
+	get_refusal,
+	is_open_for_sign_up,
+)
 from campit.tests.people import make_household, make_person
 
 STAFF_TOO = [{"selection": "Camper"}, {"selection": "Counselor", "is_staff": 1}]
@@ -69,6 +75,29 @@ class TestEligibility(IntegrationTestCase):
 			anna, make_open_session(min_grade="Grade 3"), "Add the school grade of Anna first"
 		)
 		self.assert_refused(anna, make_open_session(min_age=8), "Add the birth date of Anna first")
+
+	def test_what_the_camp_does_not_know_keeps_nobody_from_an_invitation(self):
+		"""`can_fit`, for last season's campers. All else is as in `get_misfit`."""
+		start_date = f"{getdate().year + 1}-07-05"
+		dates = {"start_date": start_date, "end_date": start_date}
+		by_age = make_open_session(min_age=8, max_age=12, **dates)
+		by_grade = make_open_session(max_grade="Grade 6", **dates)
+		girls = make_open_session(gender="Female", max_age=12, **dates)
+		week = make_open_session(session_type="Resident Week", **dates)
+		first_grade, ninth_grade = getdate().year + 1 + 12, getdate().year + 1 + 4
+		for values, expected in (
+			({}, (True, True, True, True)),
+			({"age": 10, "graduation_year": first_grade}, (True, True, True, True)),
+			({"age": 16, "graduation_year": ninth_grade}, (False, False, False, True)),
+			({"gender": "Male"}, (True, True, False, True)),
+			# The grade is known, and the birth date is not.
+			({"graduation_year": ninth_grade}, (True, False, True, True)),
+			({"age": 40}, (False, False, False, False)),
+		):
+			camper = get_camper(make_person("Anna", **values).name)
+			with self.subTest(values):
+				fits = tuple(can_fit(camper, session) for session in (by_age, by_grade, girls, week))
+				self.assertEqual(fits, expected)
 
 	def test_age_counts_on_the_first_day(self):
 		start_date = add_days(nowdate(), 30)

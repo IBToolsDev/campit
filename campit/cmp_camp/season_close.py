@@ -17,8 +17,12 @@ from frappe import _
 from frappe.desk.utils import slug
 from frappe.utils import format_date, getdate
 
+from campit.cmp_camp import email_templates
+from campit.cmp_camp.audiences import SEASON
+from campit.cmp_camp.delivery import DRAFT
 from campit.cmp_camp.derived import get_season
 from campit.cmp_camp.doctype.cmp_check_in.cmp_check_in import ON_SITE
+from campit.cmp_camp.doctype.cmp_communication_purpose.cmp_communication_purpose import CAMP_UPDATES
 from campit.cmp_camp.doctype.cmp_incident.cmp_incident import INCIDENT, OPEN
 from campit.cmp_camp.doctype.cmp_question_set.cmp_question_set import APPLICATION
 from campit.cmp_camp.hiring import OPEN_STAGES, RESPONSE
@@ -28,10 +32,12 @@ from campit.cmp_camp.staff import get_staff_registrations
 from campit.cmp_health.counts import count_left_with_nurse, count_open_visits
 from campit.cmp_money.account import REFUND_DUE, UNPAID
 from campit.cmp_staff.duty import is_health_center_on
+from campit.orders import insert_once, retry_when_busy
 from campit.payment_mode import is_paid
 from campit.roles import DESK_ROLES, GATE_ROLE
 
 DEPART = "/camp/staff/depart"
+MESSAGE = "Cmp Message"
 
 
 def get_open_things(season: date) -> list[dict]:
@@ -204,6 +210,32 @@ def get_gate_rows() -> list[dict]:
 		for person in people
 		if person.name not in coming
 	]
+
+
+@frappe.whitelist(methods=["POST"])
+@retry_when_busy
+def write_thank_you(season: str) -> str:
+	"""The name of the message that thanks everyone of *season*: a new draft, or the one that somebody made before, sent or
+	not. Nothing goes out.
+	"""
+	frappe.only_for("Camp Manager")
+	frappe.has_permission(MESSAGE, "create", throw=True)
+	days = get_season(season)
+	starts = frappe.get_all("Cmp Session", filters={"start_date": ("between", days)}, pluck="start_date")
+	if not starts or max(starts) > getdate():
+		frappe.throw(_("Write the thank-you when the last camp week of the season has begun."))
+
+	mine = {"send_key": f"thanks-{days[0]}"}
+	if message := frappe.db.get_value(MESSAGE, mine, "name"):
+		return message
+	subject, text = email_templates.get_template(email_templates.SEASON_THANK_YOU)
+	values = {"send_to": SEASON, "season_start": days[0], "purpose": CAMP_UPDATES, "status": DRAFT}
+	message = frappe.new_doc(MESSAGE, **values, subject=subject, message=text)
+	message.flags.set_by_code = True
+	if insert_once(message, mine["send_key"]):
+		return message.name
+	# Somebody else made it at the same moment. Only a locking read sees it already.
+	return frappe.db.get_value(MESSAGE, mine, "name", for_update=True)
 
 
 def make_row(
