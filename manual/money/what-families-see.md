@@ -42,7 +42,7 @@ Campit opens its own page again and says how each place stands.
 | Your places are not paid yet | The card was refused, or the family went back. The page says until when the places are held. **Pay** tries again, and **Give up these places** frees them at once |
 | These places are free again | Nobody paid in time, or the family gave up. It owes nothing |
 
-A family that closed the page finds the same on **Home** in the camp app.
+A family that closed the page finds the same on **Home** in the camp app, and **Pay now** on the pass.
 
 ## The account of a family
 
@@ -52,6 +52,8 @@ On **Home**, a line says what is still to pay and when the next part is due. A d
   <source srcset="../../campit/public/manual/money/account-dark.webp" media="(prefers-color-scheme: dark)">
   <img src="../../campit/public/manual/money/account-light.webp" alt="The account of a family on a phone: what is still to pay, the button to pay, and paying in full or monthly">
 </picture>
+
+The deposit also stands on the [Forms](../camp/family-forms.md) screen, with the waivers and the health form, and on the pass, until it is paid. Forms has only the deposit. What else is still to pay is in the account.
 
 The account shows:
 
@@ -68,4 +70,4 @@ The leader of a group that pays for its campers sees one more part on the **Grou
 
 ## Cancel a registration
 
-Before a parent cancels, the camp app says what the camp keeps of the money, and what goes back to the account. The email about the cancellation says it to those who see the account. What the camp keeps is the **Cancellation Fee** of the camp week. Money on the account counts when the family registers again. To pay it back, [record a refund](refunds.md).
+A parent or guardian [cancels in the camp app](../camp/family-registration.md#cancel-a-registration). Before that, the app says what the camp keeps of the money, and what goes back to the account. The email about the cancellation says it to those who see the account. What the camp keeps is the **Cancellation Fee** of the camp week. Money on the account counts when the family registers again. To pay it back, [record a refund](refunds.md).

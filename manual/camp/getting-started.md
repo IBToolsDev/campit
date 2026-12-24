@@ -6,7 +6,7 @@ sidebar_position: 1
 This page lists what to do, in order, before your camp uses Campit. It needs someone with the System Manager role, the person who looks after your website or server, for the first two steps. That person can then also work for the camp: choose **Work as Camp Manager** on **Camp Setup**. The button adds the role **Camp Manager** and takes no role away. Do not give yourself a role profile, because a profile replaces the roles that you have.
 
 :::caution[What is not there yet]
-Campit cannot yet place campers in cabins, check them in or take payments.
+Campit cannot yet place campers in cabins or check them in.
 :::
 
 ## Set up email
