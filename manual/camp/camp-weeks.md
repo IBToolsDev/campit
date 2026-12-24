@@ -58,7 +58,9 @@ In the sidebar, open **Organizations** to keep a church, school, agency, rental 
 
 ## Bring in a list from a spreadsheet
 
-You need the Camp Office or the Camp Director role profile. Type the address of your camp's site, then one of these after it. Your browser saves the file. Open it in your spreadsheet program, replace the example rows with your own, and save it as CSV.
+The person who imports needs two roles: **System Manager**, because only a System Manager can open **Data Import**, and **Camp Manager**. If that is not you, prepare the files and ask the person who looks after your site to import them.
+
+Type the address of your camp's site, then one of these after it. Your browser saves the file. Open it in your spreadsheet program, replace the example rows with your own, and save it as CSV.
 
 | File | Add to your site's address |
 | --- | --- |

@@ -261,7 +261,7 @@
    "fieldtype": "Column Break"
   },
   {
-   "description": "What families answer when they register. Ask health questions only in the health form.",
+   "description": "What families answer when they register. Do not ask health questions here: CampIT has no health form yet, so ask on paper.",
    "fieldname": "question_set",
    "fieldtype": "Link",
    "label": "Form",
@@ -405,7 +405,7 @@
    "link_fieldname": "event"
   }
  ],
- "modified": "2026-12-23 23:58:07.080570",
+ "modified": "2026-12-24 00:04:44.655815",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Session",
