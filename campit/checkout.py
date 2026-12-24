@@ -14,6 +14,7 @@ What CampIT relies on in the Payments app:
   "Completed", and undoes its own work after an error. A job then does it again.
 - It opens the page that the callback returns, and not one that the browser asked for.
 - A card that is refused leaves only an Integration Request that is not Completed.
+- Stripe gets the amount in cents, cut off and not rounded, and so one cent less for a few amounts.
 """
 
 from collections.abc import Callable
@@ -279,27 +280,6 @@ def get_return_page(payment: Document) -> str:
 	return f"/camp/group/{payment.group_reservation}" if payment.group_reservation else "/camp/account"
 
 
-def get_payment_state(order_key: str, is_over: bool) -> dict:
-	"""{payment_state, payment_amount} of the order *order_key*. *is_over*: each registration of it is cancelled.
-
-	- On Its Way: the card was charged, and CampIT books it soon.
-	- Waiting: nothing was charged. The family pays with `start_checkout`, or gives up with `cancel_checkout`.
-	- Paid.
-	- Over: nobody paid in time, or the family gave up.
-	- None: there is nothing to pay by card.
-	"""
-	fields = ["name", "status", "amount", "integration_request", "problem"]
-	filters = {"order_key": order_key, "payment_method": ONLINE}
-	payments = frappe.get_all("Cmp Payment", filters=filters, fields=fields, order_by="creation desc")
-	charged = [payment for payment in payments if get_new_charges(payment)]
-	waiting = [payment for payment in payments if payment.status == PENDING and not is_over]
-	paid = [payment for payment in payments if payment.status in RECEIVED]
-	for state, found in (("On Its Way", charged), ("Waiting", waiting), ("Paid", paid), ("Over", payments)):
-		if found:
-			return {"payment_state": state, "payment_amount": found[0].amount}
-	return {"payment_state": None, "payment_amount": 0}
-
-
 def answer_charge(payment: Document) -> str:
 	"""The callback of the gateway: confirm *payment*, and return the page that the family sees next."""
 	# Keeps "Completed" for the jobs, and lets the reads below see what others stored until now.
@@ -419,7 +399,9 @@ def book(payment: Document, charge: frappe._dict) -> None:
 		sentence = _("{0} of this is more than there was to pay. Pay it back, or keep it for the next time.")
 		report_problem(payment, sentence.format(fmt_money(credit, currency=payment.currency)))
 	if others := [name for name in get_test_gateways() if name != payment.payment_gateway]:
-		sentence = _("A test card may have paid this, because {0} is still on this site. Delete it.")
+		sentence = _(
+			"A test card may have paid this, because {0} still takes test cards on this site. Check it where your camp takes cards."
+		)
 		report_problem(payment, sentence.format(", ".join(others)))
 
 
