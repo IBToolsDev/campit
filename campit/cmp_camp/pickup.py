@@ -131,7 +131,8 @@ def refuse_second_record(person: Document, household: set[str]) -> None:
 		child = children[row.child]
 		is_born_then = child.birth_date and getdate(child.birth_date) == getdate(person.birth_date)
 		if is_born_then and get_names(child) & get_names(person):
-			tell_managers(row.name, _("{0} tried to add {1} to another household."), child.full_name)
+			sentence = _("{0} tried to add {1} to another household.")
+			tell_managers(row.name, sentence, get_fullname(frappe.session.user), child.full_name)
 			frappe.throw(_("We can't add this child here. Please call the camp."))
 		same = [
 			is_born_then,
@@ -140,18 +141,88 @@ def refuse_second_record(person: Document, household: set[str]) -> None:
 		if sum(map(bool, same)) > 1:
 			name = " ".join(part for part in (person.first_name, person.last_name) if part)
 			sentence = _("{0} added {1} to their household. Look whether this is {2}.")
-			tell_managers(row.name, sentence, name, child.full_name)
+			tell_managers(row.name, sentence, get_fullname(frappe.session.user), name, child.full_name)
+
+
+def find_clashes(household: str) -> list[frappe._dict]:
+	"""Who in *household* must not collect a child in it: {restriction, person, person_name, child, child_name}."""
+	filters = {"parenttype": "Cmp Household", "parent": household}
+	members = frappe.get_all("Cmp Household Member", filters=filters, order_by="idx", pluck="member")
+	restrictions = [row for row in get_active_restrictions() if row.child in members]
+	people = get_details(members) if restrictions else {}
+	return [
+		frappe._dict(
+			restriction=row.name,
+			person=person,
+			person_name=people[person].full_name,
+			child=row.child,
+			child_name=people[row.child].full_name,
+		)
+		for row in restrictions
+		for person in members
+		if is_meant(row, person, get_names(people[person]))
+	]
+
+
+def report_clashes(household: str, people: set[str]) -> None:
+	"""Tell the Camp Managers when one of *people* who came into *household* brings a child and who must not
+	collect them together.
+	"""
+	for clash in find_clashes(household):
+		if not people.isdisjoint((clash.person, clash.child)):
+			sentence = _(
+				"{0} must not collect {1}, and they are in one household. Open the pickup restriction and choose who leaves."
+			)
+			tell_managers(clash.restriction, sentence, clash.person_name, clash.child_name)
+
+
+def report_pickup(pickup: frappe._dict | Document, children: Iterable[str]) -> None:
+	"""Tell the Camp Managers when a family lists someone who must not collect one of *children*."""
+	names = get_details(children)
+	for child in children:
+		for restriction in find_restrictions(child, pickup.person, pickup.person_name, pickup.phone):
+			sentence = _(
+				"{0} is on the pickup list of {1} and must not collect them. The camp leaves them out."
+			)
+			tell_managers(restriction, sentence, pickup.person_name, names[child].full_name)
+
+
+def keep_restricted(before: Document, after: Document) -> None:
+	"""When *before* got another name, or was merged into *after*: a restriction that meant them by their name goes
+	on meaning them. Nobody gets back to a child with a new name.
+	"""
+	homes = set(get_homes(after.name))
+	for row in get_active_restrictions():
+		if (
+			row.namesake == after.name
+			or not is_meant(row, before.name, get_names(before))
+			or is_meant(row, after.name, get_names(after))
+		):
+			continue
+		sentence = _("{0} has the new name {1}. Look whether the pickup restriction of {2} means them.")
+		child = get_details([row.child])[row.child].full_name
+		tell_managers(row.name, sentence, before.full_name, after.full_name, child)
+		# Elsewhere it can be anybody with this name.
+		if not homes.isdisjoint(get_homes(row.child)):
+			restriction = frappe.get_doc(RESTRICTION, row.name)
+			if restriction.restricted_person:
+				restriction = frappe.copy_doc(restriction)
+			restriction.restricted_person = after.name
+			restriction.save(ignore_permissions=True)
 
 
 def tell_managers(restriction: str, sentence: str, *names: str) -> None:
-	"""Put *sentence* into the notifications of the Camp Managers, with a link to *restriction* and never as an email.
+	"""Put *sentence* with *names* into the notifications of the Camp Managers, with a link to *restriction* and
+	never as an email. A Camp Manager who caused it reads it at once.
 
-	{0} is the user, and *names* follow. It arrives also when the request ends with a refusal, and only once.
+	It arrives also when the request ends with a refusal, and only once.
 	"""
-	names = [frappe.bold(escape_html(name)) for name in (get_fullname(frappe.session.user), *names)]
+	title = sentence.format(*(frappe.bold(escape_html(name)) for name in names))
+	if frappe.has_permission(RESTRICTION, "read"):
+		frappe.msgprint(title, indicator="orange")
 	notice = {
 		"type": "Alert",
-		"title": sentence.format(*names),
+		"title": title,
 		"document_type": RESTRICTION,
 		"document_name": restriction,
 		"from_user": frappe.session.user,

@@ -63,13 +63,13 @@
    "options": "Cmp Person"
   },
   {
-   "description": "The full name, if they are not in CampIT.",
+   "description": "The full name. Whoever has this name is meant, also someone who is not in CampIT yet.",
    "fetch_from": "restricted_person.full_name",
    "fieldname": "restricted_name",
    "fieldtype": "Data",
    "in_list_view": 1,
    "label": "Restricted Name",
-   "read_only_depends_on": "restricted_person"
+   "fetch_if_empty": 1
   },
   {
    "depends_on": "namesake",
@@ -121,7 +121,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-23 20:53:59.603581",
+ "modified": "2026-12-24 00:07:02.429103",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Pickup Restriction",

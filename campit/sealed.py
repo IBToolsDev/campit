@@ -37,6 +37,16 @@ SEALED_DOCTYPES: dict[str, tuple[str, ...]] = {
 # The Health Sheet and the MAR Sheet print from these two. No other sealed doctype prints.
 PRINTABLE_DOCTYPES = ("Cmp Health Profile", "Cmp Medication")
 
+# What an error about sealed data has in its text: the doctype, its file, code that reads a restriction for a method
+# which returns nothing of it, or a row that such code holds.
+SEALED_MARKS = (
+	*SEALED_DOCTYPES,
+	*(frappe.scrub(doctype) for doctype in SEALED_DOCTYPES),
+	"campit/sealed.py",
+	"campit/cmp_camp/pickup.py",
+	"restricted_person",
+)
+
 # A line of a traceback that says where, and holds no value.
 PLACE = re.compile(r'File ".*", line \d+, in \w+')
 
@@ -81,7 +91,7 @@ def sealed_request(function: Callable) -> Callable:
 def empty_error_log(log: Document, method: str | None = None) -> None:
 	"""Take the request, the values and the title out of a new row of Error Log that is about sealed data."""
 	text = f"{log.method} {log.error} {log.metadata}"
-	if "campit/sealed.py" not in text and not any(doctype in text for doctype in SEALED_DOCTYPES):
+	if not any(mark in text for mark in SEALED_MARKS):
 		return
 	log.method = "An error with health or safety data"
 	log.error = "\n".join(PLACE.findall(log.error or ""))
