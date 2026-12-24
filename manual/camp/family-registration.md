@@ -30,6 +30,8 @@ A church that brings a group has [a link of its own](groups.md#give-families-the
   <img src="../../campit/public/manual/camp/register-light.webp" alt="The step Choose the camp weeks on a phone, with two camp weeks of a boy marked Registered and a third one picked">
 </picture>
 
+When families pay for camp, they also see prices, and pay or say how they will pay in the step Review. [What families see and pay](../money/what-families-see.md) shows it.
+
 A parent can go back at any step, and what they typed stays there until they close the tab. When the connection drops while they register, they tap **Register now** again. Nobody is registered twice.
 
 A parent registers themselves only for a camp week that takes adults, such as a family camp or a retreat. Each adult does this from their own account. Families cannot pick a selection marked **Staff**.
@@ -50,6 +52,7 @@ After that, each registration has a status. [Registrations](registrations.md#wha
 | --- | --- |
 | Confirmed | Confirmed |
 | Waits for the camp | Pending |
+| Not paid yet | Pending. The place waits for the payment, and only when families pay by card |
 | On the waitlist | Waitlisted |
 | Cancelled | Cancelled |
 
@@ -67,6 +70,8 @@ Each adult who is marked **Guardian** in the household sees the cards of its chi
 ## Cancel a registration
 
 A guardian taps **Cancel registration** on the card, chooses a reason, and confirms. This works until the camp week starts. The place goes at once to the next camper on the [waitlist](registrations.md#the-waitlist).
+
+When the family has paid already, it reads what the camp keeps before it confirms.
 
 After the start, the family calls you, and you cancel it on the **Registration** in CampIT.
 
