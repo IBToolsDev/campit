@@ -11,9 +11,46 @@ frappe.ui.form.on("Cmp Registration", {
 		);
 		grid.reset_grid();
 		offer_selections(frm);
+		if (!frm.is_new() && frm.perm[0].write) add_office_buttons(frm);
 	},
 	event: offer_selections,
 });
+
+// Only the buttons that fit the status. Each one calls a method of the registration.
+function add_office_buttons(frm) {
+	const { status, hold_expires_on } = frm.doc;
+	const call = (method, args) => frm.call(method, args).then(() => frm.reload_doc());
+
+	if (status === "Pending" && !hold_expires_on) {
+		frm.add_custom_button(__("Approve"), () => call("approve")).addClass("btn-primary");
+		frm.add_custom_button(__("Decline"), () =>
+			frappe.prompt(
+				{
+					fieldname: "reason",
+					fieldtype: "Small Text",
+					label: __("Note for the Office"),
+					description: __("The family does not see it."),
+				},
+				(values) => call("decline", values),
+				__("Decline Registration"),
+				__("Decline")
+			)
+		);
+	}
+	if (status === "Cancelled") {
+		frm.add_custom_button(__("Reinstate"), () => call("reinstate"));
+		return;
+	}
+	frm.add_custom_button(__("Move to Another Camp Week"), () => campit.open_move_dialog(frm));
+	frm.add_custom_button(__("Cancel Registration"), () =>
+		frappe.prompt(
+			{ fieldname: "reason", fieldtype: "Small Text", label: __("Reason"), reqd: 1 },
+			(values) => call("cancel", values),
+			__("Cancel Registration"),
+			__("Cancel Registration")
+		)
+	);
+}
 
 function offer_selections(frm) {
 	if (!frm.doc.event) return;

@@ -40,6 +40,7 @@ from campit.cmp_camp.seats import (
 	is_full,
 	is_staff_selection,
 	lock_session,
+	lock_sessions,
 	promote_waitlist,
 )
 
@@ -249,6 +250,70 @@ class CmpRegistration(Document):
 		self.save_by_code(status=self.get_status(session, taken), cancel_reason=None, cancelled_on=None)
 		queue_change(self.name, "Reinstated")
 
+	@frappe.whitelist(methods=["POST"])
+	def move(
+		self, session: str, selection: str | None = None, override_reason: str | None = None
+	) -> str | None:
+		"""Move to the camp week *session*, and give the old place to the waitlist. Sends messages.
+
+		Answers and extras that the new camp week does not ask or offer are left out, and the returned sentence
+		names them. A reason passes its capacity, the dates of registration and the ages.
+		"""
+		if not frappe.db.exists("Cmp Session", session):
+			frappe.throw(_("Choose a camp week."))
+		old = lock_for_change(self, session).name
+		if self.status == CANCELLED:
+			frappe.throw(_("Reinstate this registration before you move it."))
+		if session == old:
+			frappe.throw(_("This registration is in that camp week already."))
+		new = lock_session(session)
+		refuse(get_double_booking(self.attendee, new, exclude=self.name, for_update=True))
+
+		reason = cstr(override_reason).strip() or None
+		offered = [row.selection for row in new.selections]
+		self.selection = (selection or self.selection) if offered else None
+		if offered and self.selection not in offered:
+			refuse(_("Choose one of these for {0}: {1}.").format(self.attendee_name, ", ".join(offered)))
+		camper = get_camper(self.attendee)
+		if not reason:
+			if not is_open_for_sign_up(new):
+				refuse(
+					_("Families cannot register for that camp week now. Give a reason to move them anyway.")
+				)
+			refuse(get_misfit(camper, new, self.selection))
+
+		left_out = self.leave_out_what_is_not_asked(new)
+		taken = self.get_taken(new)
+		refuse(get_item_refusal(new, self.item_claims, taken))
+		if not reason and is_full(new, get_claims(new, self.selection, camper.gender), taken):
+			refuse(_("There is no free place in that camp week. Give a reason to move them anyway."))
+
+		self.event, self.override_reason = session, reason
+		if self.needs_approval(new) and (reason or self.status != PENDING):
+			self.approved_by = frappe.session.user
+		self.save_by_code(
+			status=self.get_status(new, taken), overridden_by=frappe.session.user if reason else None
+		)
+		old_title, new_title = (frappe.db.get_value("Cmp Session", name, "title") for name in (old, session))
+		note = " ".join(filter(None, [_("Moved from {0} to {1}.").format(old_title, new_title), left_out]))
+		self.add_comment("Comment", escape_html(note))
+		queue_change(self.name, "Moved")
+		promote_waitlist(old)
+		return left_out
+
+	def leave_out_what_is_not_asked(self, session: Document) -> str | None:
+		"""Drop the extras that *session* does not offer and the answers to what it does not ask."""
+		offered = {row.item for row in session.items}
+		asked = set()
+		if session.question_set:
+			form = frappe.get_cached_doc("Cmp Question Set", session.question_set)
+			asked = {row.fieldname for row in form.questions}
+		left_out = [row.item for row in self.items if row.item not in offered]
+		left_out += [f"{row.label}: {row.answer}" for row in self.answers if row.question not in asked]
+		self.set("items", [row for row in self.items if row.item in offered])
+		self.set("answers", [row for row in self.answers if row.question in asked])
+		return _("Left out: {0}.").format(", ".join(left_out)) if left_out else None
+
 	def promote(self, session: Document, taken: Counter) -> bool:
 		"""Give a waitlisted registration its place in *session*, of which the others take *taken*. False: it waits."""
 		status = self.get_status(session, taken)
@@ -291,8 +356,10 @@ class CmpRegistration(Document):
 			self.flags.set_by_code = False
 
 
-def lock_for_change(registration: CmpRegistration) -> Document:
+def lock_for_change(registration: CmpRegistration, *other_sessions: str) -> Document:
 	"""Load *registration* as it is stored now, under the lock of its session, and return the session.
+
+	*other_sessions* are locked with it, because all camp weeks are locked at once, in the order of their names.
 
 	For someone who may change registrations. Code that has checked another right, such as that of a guardian,
 	sets `flags.ignore_permissions` first, which a browser cannot.
@@ -300,7 +367,7 @@ def lock_for_change(registration: CmpRegistration) -> Document:
 	if not registration.flags.ignore_permissions:
 		frappe.get_doc(registration.doctype, registration.name).check_permission("write")
 	event = frappe.db.get_value(registration.doctype, registration.name, "event")
-	session = lock_session(event)
+	session = lock_sessions([event, *other_sessions])[event]
 	registration.flags.for_update = True
 	registration.reload()
 	if registration.event != event:

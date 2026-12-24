@@ -154,7 +154,6 @@
    "fetch_if_empty": 1,
    "fieldname": "household",
    "fieldtype": "Link",
-   "in_list_view": 1,
    "label": "Household",
    "options": "Cmp Household",
    "search_index": 1
@@ -499,7 +498,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-23 14:55:55.834056",
+ "modified": "2026-12-23 19:00:19.954899",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Registration",
