@@ -34,7 +34,7 @@ def check_placeholders(source: str | None, label: str, extra: tuple[str, ...] = 
 		if not unknown:
 			# Some mistakes, such as an unknown filter, show only when it runs.
 			render(source, dict.fromkeys(known, "x"))
-	except (TemplateError, ArithmeticError, TypeError, ValueError) as error:
+	except (TemplateError, ArithmeticError, LookupError, TypeError, ValueError) as error:
 		frappe.throw(_("{0} cannot be filled in for each person: {1}").format(label, error))
 	if unknown:
 		frappe.throw(

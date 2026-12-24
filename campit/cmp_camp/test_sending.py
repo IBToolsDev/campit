@@ -317,6 +317,7 @@ class TestTemplates(SendingTestCase):
 			(email_templates.CHANGED, "response", "{{ first_name | no_such_filter }}"),
 			(email_templates.CHANGED, "response", "{{ first_name.__class__.__mro__ }}"),
 			(email_templates.PROMOTED, "response", "{% if first_name %}"),
+			(email_templates.PROMOTED, "response", "{{ '%(nick_name)s' % {} }}"),
 		):
 			with self.subTest(text=text):
 				template = frappe.get_doc("Email Template", name)
