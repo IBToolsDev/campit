@@ -1,6 +1,6 @@
 {
  "charts": [],
- "content": "[{\"id\": \"camp_money-intro\", \"type\": \"paragraph\", \"data\": {\"text\": \"What families and groups paid for camp.\", \"col\": 12}}, {\"id\": \"camp_money-card-0\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Money In This Month\", \"col\": 4}}, {\"id\": \"camp_money-card-1\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Still to Pay\", \"col\": 4}}, {\"id\": \"camp_money-card-2\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Refunds Due\", \"col\": 4}}, {\"id\": \"camp_money-payments\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Payments\", \"col\": 3}}, {\"id\": \"camp_money-report-0\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Balances Due\", \"col\": 3}}, {\"id\": \"camp_money-report-1\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Payments by Day\", \"col\": 3}}, {\"id\": \"camp_money-report-2\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Household Account\", \"col\": 3}}, {\"id\": \"camp_money-report-3\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Revenue by Session\", \"col\": 3}}, {\"id\": \"camp_money-report-4\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Camperships\", \"col\": 3}}, {\"id\": \"camp_money-report-5\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Ledger Export\", \"col\": 3}}]",
+ "content": "[{\"id\": \"camp_money-intro\", \"type\": \"paragraph\", \"data\": {\"text\": \"What families and groups paid for camp.\", \"col\": 12}}, {\"id\": \"camp_money-card-0\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Money In This Month\", \"col\": 4}}, {\"id\": \"camp_money-card-1\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Still to Pay\", \"col\": 4}}, {\"id\": \"camp_money-card-2\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Refunds Due\", \"col\": 4}}, {\"id\": \"camp_money-payments\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Payments\", \"col\": 3}}, {\"id\": \"camp_money-aid\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Asks for Help With the Cost\", \"col\": 4}}, {\"id\": \"camp_money-report-0\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Balances Due\", \"col\": 3}}, {\"id\": \"camp_money-report-1\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Payments by Day\", \"col\": 3}}, {\"id\": \"camp_money-report-2\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Household Account\", \"col\": 3}}, {\"id\": \"camp_money-report-3\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Revenue by Session\", \"col\": 3}}, {\"id\": \"camp_money-report-4\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Camperships\", \"col\": 3}}, {\"id\": \"camp_money-report-5\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Ledger Export\", \"col\": 3}}]",
  "creation": "2026-12-23 14:01:37.988997",
  "custom_blocks": [],
  "docstatus": 0,
@@ -13,7 +13,7 @@
  "is_hidden": 0,
  "label": "Camp Money",
  "links": [],
- "modified": "2026-12-24 00:34:21.963044",
+ "modified": "2026-12-24 01:48:00.000000",
  "modified_by": "Administrator",
  "module": "Cmp Money",
  "name": "Camp Money",
@@ -52,6 +52,14 @@
    "color": "Grey",
    "label": "Payments",
    "link_to": "Cmp Payment",
+   "type": "DocType"
+  },
+  {
+   "color": "Orange",
+   "format": "{} Waiting",
+   "label": "Asks for Help With the Cost",
+   "link_to": "Cmp Registration",
+   "stats_filter": "{\"aid_requested\": 1, \"aid_answered_on\": [\"is\", \"not set\"], \"status\": [\"!=\", \"Cancelled\"]}",
    "type": "DocType"
   },
   {

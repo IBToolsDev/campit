@@ -1,0 +1,243 @@
+# This source code is freely given for the sake of the gospel (Matthew 10:8)
+# and is licensed under MIT No Attribution (MIT-0).
+
+"""What the office does with money on a form, and who may do it."""
+
+from unittest.mock import patch
+
+import frappe
+from frappe.model.document import Document
+from frappe.utils import nowdate
+
+from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation import (
+	make_group,
+	make_organization,
+)
+from campit.tests.money import MoneyTestCase
+from campit.tests.people import make_user
+from campit.tests.test_orders import make_line
+
+
+def get_stored(registration: Document | str) -> Document:
+	name = registration if isinstance(registration, str) else registration.name
+	return frappe.get_doc("Cmp Registration", name)
+
+
+class OfficeMoneyTestCase(MoneyTestCase):
+	def setUp(self):
+		super().setUp()
+		self.finance = make_user("Camp Treasurer")
+		self.manager = make_user("Camp Office")
+		self.staff = make_user("Camp Counselor")
+
+	def get_queued(self, method: str, action) -> list[dict]:
+		"""The arguments of each job of *method* that *action* queues."""
+		with patch("frappe.enqueue") as enqueue:
+			action()
+		return [call.kwargs for call in enqueue.call_args_list if call.args[0].endswith(method)]
+
+
+class TestPayAtCamp(OfficeMoneyTestCase):
+	def test_an_order_is_confirmed_unpaid_and_a_check_marks_every_line_paid(self):
+		week = self.make_week(300)
+		order = self.order(make_line(self.anna, week), make_line(self.ben, week))
+		names = [row["name"] for row in order["registrations"]]
+		for name in names:
+			self.assertEqual(self.get_money(name), ("Confirmed", 0, "Unpaid"))
+
+		self.pay(600)
+		for name in names:
+			self.assertEqual(self.get_money(name), ("Confirmed", 300, "Paid"))
+
+	def test_camp_staff_records_no_payment(self):
+		with self.set_user(self.staff):
+			self.assertFalse(frappe.has_permission("Cmp Payment", "create"))
+			payment = frappe.new_doc("Cmp Payment")
+			payment.update({"household": self.household.name, "amount": 10, "payment_method": "Cash"})
+			self.assertRaises(frappe.PermissionError, payment.insert)
+
+	def test_the_forms_show_the_account_only_to_who_may_see_money(self):
+		registration = self.register(self.make_week(300))
+		self.pay(100)
+		for user, account in ((self.manager, {"balance": 200, "credit": 0}), (self.staff, None)):
+			with self.set_user(user):
+				document = get_stored(registration)
+				document.run_method("onload")
+				shown = document.get("__onload").get("account")
+			self.assertEqual(shown and {key: shown[key] for key in ("balance", "credit")}, account)
+
+
+class TestOfferItFreely(OfficeMoneyTestCase):
+	def test_a_priced_camp_week_becomes_free_and_what_was_paid_is_credit(self):
+		week = self.make_week(300)
+		registration = self.register(week)
+		self.pay(100)
+		with self.set_user(self.manager):
+			self.assertEqual(frappe.get_doc("Cmp Session", week.name).offer_it_freely(), 1)
+
+		self.assertEqual(self.get_money(registration, "discount", "amount_due"), (300, 0))
+		self.assertEqual(self.get_totals(), (0, 100))
+
+		later = self.register(week, self.ben)
+		self.assertEqual(self.get_money(later, "status", "amount_due"), ("Confirmed", 0))
+
+	def test_only_a_camp_manager_offers_it(self):
+		week = self.make_week(300)
+		with self.set_user(self.finance):
+			document = frappe.get_doc("Cmp Session", week.name)
+			self.assertRaises(frappe.PermissionError, document.offer_it_freely)
+
+
+class TestOfferItFreelyOnline(OfficeMoneyTestCase):
+	mode = "Online"
+
+	def test_a_held_place_is_confirmed_and_its_family_hears_of_it(self):
+		week = self.make_week(300)
+		order = self.order(make_line(self.anna, week))
+		name = order["registrations"][0]["name"]
+		self.assertEqual(self.get_money(name, "status"), ("Pending",))
+
+		def offer():
+			with self.set_user(self.manager):
+				frappe.get_doc("Cmp Session", week.name).offer_it_freely()
+
+		emails = self.get_queued("send_order", offer)
+		self.assertEqual([email["order_key"] for email in emails], [get_stored(name).order_key])
+		self.assertEqual(self.get_money(name, "status", "amount_due"), ("Confirmed", 0))
+
+
+class TestChanges(OfficeMoneyTestCase):
+	def test_camp_finance_takes_money_off_and_a_manager_may_not(self):
+		registration = self.register(self.make_week(300))
+		with self.set_user(self.manager):
+			self.assertRaises(frappe.PermissionError, get_stored(registration).adjust, -50, "Volunteer")
+		with self.set_user(self.finance):
+			self.assertRaises(frappe.ValidationError, get_stored(registration).adjust, -50, " ")
+			get_stored(registration).adjust(-50, "Volunteer")
+		self.assertEqual(self.get_money(registration, "adjustment", "amount_due"), (-50, 250))
+
+	def test_the_camp_keeps_no_more_than_the_price_of_a_cancelled_one(self):
+		registration = self.register(self.make_week(300))
+		registration.cancel("Ill")
+		with self.set_user(self.finance):
+			self.assertRaises(frappe.ValidationError, get_stored(registration).adjust, 301, "Late")
+			get_stored(registration).adjust(40, "Late")
+		self.assertEqual(self.get_money(registration, "status", "cancellation_fee"), ("Cancelled", 40))
+		self.assertEqual(self.get_totals(), (40, 0))
+
+	def test_a_sponsor_pays_a_part_and_then_nothing_again(self):
+		church = make_organization()
+		registration = self.register(self.make_week(300))
+		with self.set_user(self.finance):
+			get_stored(registration).set_sponsor(church.name, 100)
+		self.assertEqual(self.get_money(registration, "amount_due", "sponsor_amount"), (200, 100))
+		self.assertEqual(self.get_totals(church), (100, 0))
+
+		with self.set_user(self.finance):
+			get_stored(registration).set_sponsor(None, 0)
+		self.assertEqual(self.get_money(registration, "amount_due", "sponsor_amount"), (300, 0))
+		self.assertEqual(self.get_totals(church), (0, 0))
+
+
+class TestRefunds(OfficeMoneyTestCase):
+	def test_a_partial_refund_opens_the_balance_again(self):
+		registration = self.register(self.make_week(300))
+		payment = self.pay(300)
+		with self.set_user(self.finance):
+			frappe.get_doc("Cmp Payment", payment.name).record_refund(100, "Sick", nowdate())
+			frappe.get_doc("Cmp Payment", payment.name).record_refund(50, "Sick again")
+
+		self.assertEqual(self.get_money(registration), ("Confirmed", 150, "Unpaid"))
+		self.assertEqual(self.get_totals(), (150, 0))
+		stored = frappe.get_doc("Cmp Payment", payment.name)
+		self.assertEqual((stored.status, stored.refund_amount), ("Paid", 150))
+
+	def test_a_camp_manager_records_no_refund_and_nobody_more_than_was_paid(self):
+		payment = self.pay(100)
+		with self.set_user(self.manager):
+			document = frappe.get_doc("Cmp Payment", payment.name)
+			self.assertRaises(frappe.PermissionError, document.record_refund, 10, "Sick")
+		with self.set_user(self.finance):
+			document = frappe.get_doc("Cmp Payment", payment.name)
+			self.assertRaises(frappe.ValidationError, document.record_refund, 101, "Sick")
+
+
+class TestHelpWithTheCost(OfficeMoneyTestCase):
+	def ask(self, amount: float) -> list[str]:
+		week = self.make_week(300)
+		cart = {"aid": {"amount": amount, "reason": "One income this year"}}
+		order = self.order(make_line(self.anna, week), make_line(self.ben, week), **cart)
+		return [row["name"] for row in order["registrations"]]
+
+	def test_a_family_cannot_give_itself_help(self):
+		registration = self.register(self.make_week(300))
+		with self.set_user(self.user):
+			document = get_stored(registration)
+			self.assertRaises(frappe.PermissionError, document.award_aid, 300)
+			document.aid_amount = 300
+			document.save(ignore_permissions=True)
+		self.assertEqual(self.get_money(registration, "aid_amount", "amount_due"), (0, 300))
+
+	def test_camp_finance_hears_of_a_request(self):
+		with patch("campit.orders.notify_finance") as notify:
+			names = self.ask(400)
+		notify.assert_called_once()
+		self.assertEqual(notify.call_args.args[:2], ("Cmp Registration", names[0]))
+
+	def test_one_answer_lowers_both_lines_confirms_them_and_sends_one_email(self):
+		first, second = self.ask(400)
+		self.assertEqual(self.get_money(first, "status"), ("Pending",))
+
+		def award():
+			with self.set_user(self.finance):
+				get_stored(second).award_aid(350)
+
+		emails = self.get_queued("send_aid_answer", award)
+		self.assertEqual([email["registration"] for email in emails], [first])
+		self.assertEqual(self.get_money(first, "aid_amount", "amount_due"), (300, 0))
+		self.assertEqual(self.get_money(second, "aid_amount", "amount_due"), (50, 250))
+		for name in (first, second):
+			self.assertEqual(self.get_money(name, "status"), ("Confirmed",))
+		self.assertEqual(self.get_totals(), (250, 0))
+
+	def test_a_free_camp_week_leaves_nobody_waiting_for_an_answer(self):
+		first = self.ask(400)[0]
+		week = get_stored(first).event
+		with self.set_user(self.manager):
+			frappe.get_doc("Cmp Session", week).offer_it_freely()
+		self.assertEqual(self.get_money(first, "status", "amount_due"), ("Confirmed", 0))
+
+	def test_no_more_help_than_the_lines_cost(self):
+		first = self.ask(100)[0]
+		with self.set_user(self.finance):
+			self.assertRaises(frappe.ValidationError, get_stored(first).award_aid, 601)
+			get_stored(first).award_aid(0)
+		self.assertEqual(self.get_money(first, "status", "amount_due"), ("Confirmed", 300))
+
+
+class TestGroupPays(OfficeMoneyTestCase):
+	def test_the_family_owes_nothing_and_the_leader_pays_every_line(self):
+		week = self.make_week(300)
+		church = make_organization()
+		group = make_group(week, organization=church.name, payer="Group Pays")
+		cart = {"join_code": group.join_code}
+		order = self.order(make_line(self.anna, week), make_line(self.ben, week), **cart)
+		names = [row["name"] for row in order["registrations"]]
+		self.assertEqual((order["due"], order["payment"]), (0, None))
+		self.assertEqual(self.get_totals(), (0, 0))
+		self.assertEqual(self.get_totals(church), (600, 0))
+
+		self.pay(600, church, group_reservation=group.name)
+		for name in names:
+			self.assertEqual(self.get_money(name, "sponsor_paid", "payment_status"), (300, "Paid"))
+
+	def test_who_pays_stays_once_a_camper_has_joined(self):
+		week = self.make_week(300)
+		group = make_group(week)
+		group.payer = "Group Pays"
+		group.save()
+		self.register(week, group_reservation=group.name)
+
+		group.reload()
+		group.payer = "Each Family"
+		self.assertRaises(frappe.ValidationError, group.save)

@@ -74,7 +74,8 @@ function show_family_mail(frm) {
 }
 
 function offer_selections(frm) {
-	if (!frm.doc.event) return;
+	// Camp Finance reads registrations, but no camp weeks.
+	if (!frm.doc.event || !frappe.model.can_read("Cmp Session")) return;
 	frappe.db.get_doc("Cmp Session", frm.doc.event).then((session) => {
 		// An Autocomplete field reads its options only once, when the form is made.
 		frm.fields_dict.selection.set_data(session.selections.map((row) => row.selection));

@@ -1,7 +1,7 @@
 ---
 title: Reports for the bookkeeper
 emoji: 📒
-sidebar_position: 7
+sidebar_position: 10
 ---
 The **Money** page shows the money that came in this month, what is still to pay and the refunds that are due. The reports are for the treasurer (the Camp Finance role).
 

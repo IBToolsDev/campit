@@ -1,7 +1,7 @@
 ---
 title: Reminders
 emoji: ⏰
-sidebar_position: 6
+sidebar_position: 7
 ---
 Campit reminds a household by email when something is still to pay. The adults of the household get it.
 

@@ -1,7 +1,7 @@
 ---
 title: Families pay online
 emoji: 💳
-sidebar_position: 8
+sidebar_position: 6
 ---
 With **Online**, a family pays by card while it registers. The money goes from the bank of the family straight to your camp's own account at Stripe or PayPal. Campit never sees the number of a card.
 

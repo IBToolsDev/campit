@@ -1,7 +1,7 @@
 ---
 title: What families see and pay
 emoji: 👪
-sidebar_position: 7
+sidebar_position: 5
 ---
 When [Payments](../camp/camp-settings.md) is **Pay at Camp** or **Online**, a family sees prices while it registers, and gets an account in the camp app. In a free camp there is no price, no account and no word about money.
 

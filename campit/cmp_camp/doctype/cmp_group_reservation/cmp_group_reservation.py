@@ -30,6 +30,8 @@ from campit.cmp_camp.seats import (
 	lock_sessions,
 	promote_waitlist,
 )
+from campit.cmp_money.amounts import GROUP_PAYS
+from campit.payment_mode import is_paid
 
 REQUESTED, OPEN, CLOSED = "Requested", "Open", "Closed"
 # Without 0 and O, and without 1 and I, which look the same on paper.
@@ -62,6 +64,8 @@ class CmpGroupReservation(Document):
 		session = lock_session(self.event)
 		self.title = get_title(self.organization, session.title)
 		self.check_release_day(session)
+		if is_paid():
+			self.refuse_another_payer()
 		if self.status == OPEN:
 			self.check_places(session)
 
@@ -71,6 +75,23 @@ class CmpGroupReservation(Document):
 		if self.leader and self.status == OPEN and not frappe.flags.campit_sample:
 			if self.has_value_changed("status") or self.has_value_changed("leader"):
 				frappe.enqueue("campit.groups.send_join_link", enqueue_after_commit=True, group=self.name)
+
+	def refuse_another_payer(self):
+		"""Who pays was decided for each camper when they joined, so it stays once one has."""
+		before = self.get_doc_before_save()
+		if not before:
+			return
+		is_other_payer = self.has_value_changed("payer")
+		is_other_sponsor = before.payer == GROUP_PAYS and self.has_value_changed("organization")
+		if not (is_other_payer or is_other_sponsor):
+			return
+		joined = {"group_reservation": self.name, "status": ("!=", CANCELLED)}
+		if frappe.db.get_value("Cmp Registration", joined, "name", for_update=True):
+			frappe.throw(
+				_(
+					"Campers have joined this group, so who pays for it stays. Camp Finance can set a sponsor on each registration."
+				)
+			)
 
 	def check_release_day(self, session: Document):
 		first_day = getdate(session.start_date)

@@ -25,6 +25,20 @@ SESSION_TYPE_OF_CAMP_TYPE = {
 
 
 class CmpSession(Document):
+	def onload(self):
+		# Imported late, here and below, to keep the money and order code out of this module's imports.
+		from campit.cmp_money import office_actions
+
+		office_actions.add_session_onload(self)
+
+	@frappe.whitelist(methods=["POST"])
+	def offer_it_freely(self) -> int:
+		"""Take the whole price off for everyone. Camp Manager. Returns how many registrations become free."""
+		frappe.only_for("Camp Manager")
+		from campit.cmp_money import office_actions
+
+		return office_actions.offer_it_freely(self.name)
+
 	def before_insert(self):
 		self.session_type = self.session_type or get_default_session_type()
 		# The form shows the preset rows before the first save. A file of camp weeks has no form.

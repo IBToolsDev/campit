@@ -19,6 +19,10 @@ from campit.photos import refuse_public_photo
 class CmpHousehold(Document):
 	def onload(self):
 		self.set_onload("email_problems", get_email_problems([Subject(None, self.name)]))
+		# Imported late, because it imports orders, which imports this module's neighbours.
+		from campit.cmp_money import office_actions
+
+		office_actions.add_account_onload(self, self.doctype, self.name)
 
 	def validate(self):
 		refuse_public_photo(self)

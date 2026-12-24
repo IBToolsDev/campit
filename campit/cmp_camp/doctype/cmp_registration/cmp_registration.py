@@ -121,6 +121,10 @@ SETTLED_FIELDS = (
 class CmpRegistration(Document):
 	def onload(self):
 		self.set_onload("email_problems", get_email_problems([get_subject(self)]))
+		# Imported late, here and below, because it imports orders, which imports this module.
+		from campit.cmp_money import office_actions
+
+		office_actions.add_registration_onload(self)
 
 	def before_insert(self):
 		# Before Frappe locks its counter of registration numbers, because an order locks in this sequence.
@@ -471,6 +475,30 @@ class CmpRegistration(Document):
 		self.set("items", [row for row in self.items if row.item in offered])
 		self.set("answers", [row for row in self.answers if row.question in asked])
 		return _("Left out: {0}.").format(", ".join(left_out)) if left_out else None
+
+	@frappe.whitelist(methods=["POST"])
+	def adjust(self, amount: float, reason: str) -> None:
+		"""Add to the price or take off it, or set what the camp keeps of a cancelled one. Camp Finance."""
+		frappe.only_for("Camp Finance")
+		from campit.cmp_money import office_actions
+
+		office_actions.adjust(self, amount, reason)
+
+	@frappe.whitelist(methods=["POST"])
+	def award_aid(self, amount: float) -> None:
+		"""Say with how much of the cost of the order the camp helps. Camp Finance. Sends messages."""
+		frappe.only_for("Camp Finance")
+		from campit.cmp_money import office_actions
+
+		office_actions.award_aid(self, amount)
+
+	@frappe.whitelist(methods=["POST"])
+	def set_sponsor(self, sponsor: str | None = None, amount: float | None = None) -> None:
+		"""Let an organization pay a part or all of it. Camp Finance."""
+		frappe.only_for("Camp Finance")
+		from campit.cmp_money import office_actions
+
+		office_actions.set_sponsor(self, sponsor, amount)
 
 	@frappe.whitelist(methods=["POST"])
 	def send_confirmation(self) -> list[str]:

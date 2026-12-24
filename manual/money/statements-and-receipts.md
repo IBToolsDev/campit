@@ -1,7 +1,7 @@
 ---
 title: Statements and receipts
 emoji: 🧾
-sidebar_position: 5
+sidebar_position: 8
 ---
 ## Receipts
 

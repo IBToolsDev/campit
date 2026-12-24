@@ -18,6 +18,7 @@ field, a hook, an endpoint or a page.
 | `campit/cmp_camp/reports.py`, `numbers.py` | What the reports share. The number cards of the office. |
 | `campit/cmp_money/amounts.py`, `account.py` | What a registration costs and who pays it. What an account owes, what its payments cover, and what is due when. |
 | `campit/checkout.py` | Paying by card. |
+| `campit/cmp_money/office_actions.py` | What the office does with money on a form: freely given, amounts, help, sponsors, refunds. |
 | `campit/account_page.py`, `frontend/src/money.ts` | What the web app shows a family about its account and an order, and paying from there. An amount is written only with `format_money` and `formatMoney`, and a free camp sends the browser none. |
 | `campit/groups.py`, `inquiries.py` | What the leader of a church group sees and does in the web app. How a group asks for places. |
 | `campit/plain_text.py` | Keeps what people type as text, so that no page reads HTML in it. |
