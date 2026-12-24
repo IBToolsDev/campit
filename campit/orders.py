@@ -4,8 +4,10 @@
 """Registering one or more campers for one or more camp weeks at once: every line of a cart, or none.
 
 A cart says who comes, to which camp week, with which selection, answers and extras. With the code of a group in
-it, the lines for the camp week of the group belong to that group. The server decides everything else. Each order has a key, which the browser makes once. When the connection breaks and the family
-sends the order again, the key finds the first one, and nobody is registered twice.
+it, the lines for the camp week of the group belong to that group. The server decides everything else.
+
+Each order has a key, which the browser makes once. When the connection breaks and the family sends the order
+again, the key finds the first one, and nobody is registered twice.
 """
 
 import re

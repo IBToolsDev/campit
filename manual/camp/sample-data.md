@@ -20,6 +20,8 @@ Every sample person has an address that ends in campit.example.com. CampIT never
 
 A sample login has no password, so nobody can sign in with a known one. To see CampIT as one of them, open that **User** from the **Sample Data** card and choose **Impersonate**.
 
+As the parent, open `/camp` and [sign up a child](family-registration.md) for Day Camp 1. No other family has done so yet.
+
 ## Delete all data
 
 :::caution

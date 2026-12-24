@@ -15,7 +15,7 @@ from frappe.utils.print_format_generator import get_qr_code
 from campit.cmp_camp.doctype.cmp_registration.cmp_registration import DECLINED
 from campit.cmp_camp.eligibility import get_times
 from campit.cmp_camp.household import get_editable_children, get_person
-from campit.cmp_camp.seats import CANCELLED, CONFIRMED
+from campit.cmp_camp.seats import CANCELLED, CONFIRMED, lock_orders
 from campit.orders import retry_when_busy
 from campit.photos import get_photo_address
 from campit.register import get_open_sessions
@@ -73,6 +73,8 @@ def cancel_registration(registration: str, reason: str) -> None:
 	"""Cancel for the family until the camp week starts. The place goes to the waitlist."""
 	if reason not in CANCEL_REASONS:
 		frappe.throw(_("Choose a reason."))
+	# Before the reads, which could otherwise answer from before the wait.
+	lock_orders()
 	row = get_own_registration(registration)
 	if row.status == CANCELLED:
 		# A second tap.

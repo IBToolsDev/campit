@@ -11,6 +11,9 @@ import type { LineError, Register } from "./types";
 /** In ms. After that the family hears that the connection is lost, and can send the order again. */
 const LONGEST = 30_000;
 
+/** A new order_key: five numbers that nobody can guess. crypto.randomUUID() is missing on a site without https. */
+const makeKey = (): string => crypto.getRandomValues(new Uint32Array(5)).join("-");
+
 const LOST = __("The connection was lost. Tap Register now again: nobody is registered twice.");
 
 /** Send the cart. True when all of it is registered, else the sentence for the family, which can be empty when
@@ -19,7 +22,7 @@ export async function placeOrder(register: Register): Promise<true | string> {
 	const lines = getOrderLines(register);
 	const text = JSON.stringify([lines, cart.join_code]);
 	// The key names one order. A changed cart is a new order, or the server would answer with the old one.
-	if (cart.order?.lines !== text) cart.order = { key: crypto.randomUUID(), lines: text };
+	if (cart.order?.lines !== text) cart.order = { key: makeKey(), lines: text };
 	refusals.value = [];
 
 	const answer = await fetch("/api/v2/method/campit.orders.place_order", {

@@ -29,7 +29,6 @@ from campit.cmp_camp.household import get_editable_children, get_guardians, get_
 from campit.cmp_camp.questions import get_questions
 from campit.cmp_camp.seats import CANCELLED, FEW_LEFT, GENDERS, counts_genders, get_least, get_spots
 from campit.family import get_people
-from campit.payment_mode import is_paid
 
 OPEN, FEW, WAITLIST, REGISTERED, NOT_ELIGIBLE = (
 	"Open",
@@ -77,7 +76,7 @@ def get_register(session: str | None = None, join_code: str | None = None) -> di
 		"can_add_child": own in get_guardians(me.family) if me.family else bool(adults),
 		"grades": get_grade_choices(),
 		"cabin_label": settings.cabin_label or _("Cabin"),
-		"give_url": None if is_paid() else settings.give_url or None,
+		"give_url": settings.give_url or None,
 		"group": group
 		and {
 			"join_code": group.join_code,

@@ -92,6 +92,9 @@ function getExpected(line: Line) {
 	if (isFull) return { ...STATUSES.Waitlisted, label: __("Goes on the waitlist") };
 	if (choice.needs_approval)
 		return { ...STATUSES.Pending, label: __("The camp looks at it first") };
+	// Another family, or the next line of this one, can take the last place first.
+	if (choice.state === "Few left")
+		return { ...STATUSES.Confirmed, label: __("Confirmed if a place is still free") };
 	return { ...STATUSES.Confirmed, label: __("Confirmed at once") };
 }
 
