@@ -31,6 +31,14 @@ class MoneyTestCase(OrderTestCase):
 
 	mode = "Pay at Camp"
 
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		if not frappe.db.get_default("currency"):
+			# Frappe's setup wizard sets it, and a test site often never ran it.
+			cls.addClassCleanup(frappe.db.set_default, "currency", None)
+			frappe.db.set_default("currency", "USD")
+
 	def setUp(self):
 		super().setUp()
 		self.addCleanup(set_payment_mode, "Free")

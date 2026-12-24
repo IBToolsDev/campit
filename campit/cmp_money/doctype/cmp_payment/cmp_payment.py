@@ -134,6 +134,12 @@ class CmpPayment(Document):
 			self.payer_name, self.email = self.payer_name or name, self.email or email
 		self.payer_name = self.payer_name or self.account_title
 
+	def on_payment_authorized(self, status: str | None = None) -> str:
+		"""What Payments calls after a charge. Returns the page that the family sees next."""
+		from campit.checkout import answer_charge
+
+		return answer_charge(self)
+
 	def save_by_code(self, **values):
 		"""Save *values*, which no form may change. The caller has checked the right to do this."""
 		self.update(values)

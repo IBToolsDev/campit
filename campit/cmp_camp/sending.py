@@ -36,7 +36,7 @@ from campit.public_sessions import PICTURE_TYPES, get_dates, get_times
 from campit.web_app import get_camp
 
 # The kinds of `send_change` after which the family does not come. Another change in between has its own email.
-ENDS = ("Cancelled", "Declined")
+ENDS = ("Cancelled", "Declined", "Paid Too Late")
 LINK = re.compile(r'<a\b[^>]*href="([^"]+)"[^>]*>(.*?)</a>', re.DOTALL)
 
 
@@ -52,7 +52,7 @@ def send_order(order_key: str) -> None:
 def send_change(registration: str, kind: str) -> None:
 	"""Tell the guardians that *registration* changed.
 
-	*kind* is Promoted, Cancelled, Declined, Approved, Reinstated or Moved.
+	*kind* is Promoted, Cancelled, Declined, Approved, Reinstated, Moved or Paid Too Late.
 	"""
 	rows = get_registrations(name=registration)
 	if not rows or (rows[0].status == CANCELLED) != (kind in ENDS):
@@ -166,6 +166,9 @@ def get_change(row: frappe._dict, kind: str) -> str:
 	sentences = {
 		"Cancelled": _("The registration of {0} for {1} is cancelled."),
 		"Declined": _("We are sorry: the camp can't take {0} in {1}."),
+		"Paid Too Late": _(
+			"Your payment for {0} came, but {1} has no free place any more. The camp writes to you about your money."
+		),
 		"Reinstated": _("{0} is registered for {1} again."),
 		"Moved": _("{0} is in another camp week now: {1}."),
 	}

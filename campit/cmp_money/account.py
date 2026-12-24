@@ -229,9 +229,10 @@ def share_out(payments: Iterable[frappe._dict], lines: list[frappe._dict]) -> di
 	return parts
 
 
-def is_own(payment: frappe._dict, line: frappe._dict) -> bool:
+def is_own(payment: Document | frappe._dict, line: frappe._dict) -> bool:
 	"""True when *payment* was made for the order or the group of *line*."""
-	return any(payment[key] and payment[key] == line[key] for key in ("order_key", "group_reservation"))
+	keys = ("order_key", "group_reservation")
+	return any(payment.get(key) and payment.get(key) == line[key] for key in keys)
 
 
 def get_paying_doctype(line: frappe._dict) -> str:

@@ -13,12 +13,8 @@ When families pay for camp, `get_quote` first shows what a cart costs, with the 
 order sends the total that the family saw, and is refused when it is another one now.
 """
 
-import random
 import re
-import time
 from collections import Counter
-from collections.abc import Callable
-from functools import wraps
 from html import unescape
 
 import frappe
@@ -27,7 +23,7 @@ from frappe.model.document import Document
 from frappe.utils import cstr, escape_html, strip_html
 
 from campit.accounts import open_household
-from campit.checkout import make_payment
+from campit.checkout import get_payment_state, make_payment
 from campit.cmp_camp.derived import ADULT, CHILD
 from campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation import (
 	NO_OPEN_GROUP,
@@ -47,6 +43,7 @@ from campit.cmp_camp.seats import (
 	get_taken,
 	lock_orders,
 	lock_sessions,
+	retry_when_busy,
 )
 from campit.cmp_money.account import HOUSEHOLD, ORGANIZATION, allocate, get_balance, get_due, get_share
 from campit.cmp_money.amounts import (
@@ -61,40 +58,23 @@ from campit.cmp_money.amounts import (
 	takes_code,
 )
 from campit.cmp_money.notices import notify_finance
-from campit.payment_mode import ONLINE, PAY_AT_CAMP, can_pay_online, is_online, is_paid, require_paid
+from campit.payment_mode import (
+	ONLINE,
+	PAY_AT_CAMP,
+	can_pay_online,
+	get_card_problem,
+	is_online,
+	is_paid,
+	require_paid,
+)
 
 MOST_LINES = 40
 MOST_OF_ONE_EXTRA = 99
 MOST_MONEY = 10**9
-# How often a request runs before the family is asked to try again.
-ATTEMPTS = 4
 ORDER_KEY = re.compile(r"[\w-]{16,64}", re.ASCII)
 SAVEPOINT = "campit_order"
 # `pay` of a cart: only what the camp needs today, or everything at once.
 DEPOSIT = "Deposit"
-
-
-def retry_when_busy(function: Callable) -> Callable:
-	"""Run *function* again when the database stopped it to let another request finish.
-
-	Each run starts from nothing, so *function* must be all that its request does.
-	"""
-
-	@wraps(function)
-	def run(*args, **kwargs):
-		for attempt in range(1, ATTEMPTS + 1):
-			try:
-				return function(*args, **kwargs)
-			except (frappe.QueryDeadlockError, frappe.QueryTimeoutError) as error:
-				frappe.db.rollback()
-				frappe.clear_messages()
-				# After a timeout the family has waited long enough.
-				if attempt == ATTEMPTS or isinstance(error, frappe.QueryTimeoutError):
-					frappe.throw(_("Many families are registering right now. Please try again in a minute."))
-				# Not all at the same moment again.
-				time.sleep(random.uniform(0, 0.1 * attempt))
-
-	return run
 
 
 @frappe.whitelist(methods=["POST"])
@@ -162,6 +142,20 @@ def get_quote(cart: str | dict) -> dict:
 		"can_pay_deposit": can_pay_online() and due_today < round_money(sum(line["due"] for line in today)),
 		"mode": ONLINE if can_pay_online() else PAY_AT_CAMP,
 	}
+
+
+@frappe.whitelist(methods=["GET"])
+def read_order(order_key: str) -> dict:
+	"""An order of the signed-in user as it is now, for the page after the checkout: what `place_order` returned.
+
+	When families pay for camp, it has {payment_state, payment_amount} of `checkout.get_payment_state` too.
+	"""
+	person = get_person(frappe.session.user)
+	order = person and get_order(order_key, person, for_update=False)
+	if not order:
+		refuse_unreadable()
+	is_over = all(row["status"] == CANCELLED for row in order["registrations"])
+	return {**order, **get_payment_state(order_key, is_over)} if is_paid() else order
 
 
 def get_registrant() -> tuple[str, str | None, set[str]]:
@@ -272,9 +266,15 @@ def settle_order(
 		is_deposit = cart.pay == DEPOSIT
 		chosen = sum(get_deposit(row, sessions[row.event]) for row in owed) if is_deposit else add_up(owed)
 		if (amount := round_money(chosen - credit)) > 0:
-			make_payment((HOUSEHOLD, first.household), amount, first.person, order_key=first.order_key)
+			make_payment(
+				(HOUSEHOLD, first.household),
+				amount,
+				first.person,
+				order_key=first.order_key,
+				is_due_only=is_deposit,
+			)
 	elif owed and is_from_family and is_online():
-		title = _("Families register without paying, because Camp Settings has no Payment Gateway.")
+		title = _("Families register without paying. {0}").format(get_card_problem())
 		notify_finance("Cmp Settings", "Cmp Settings", title)
 
 	if first.household:
@@ -418,10 +418,10 @@ def get_plain_text(error: Exception) -> str:
 	return unescape(strip_html(cstr(error).replace("<br>", " ")))
 
 
-def get_order(order_key: str, person: str) -> dict | None:
+def get_order(order_key: str, person: str, for_update: bool = True) -> dict | None:
 	"""What the order *order_key* of *person* gave, as it is now; None when there is none.
 
-	A locking read, because the first try can have ended while this one waited.
+	A locking read under the lock of an order, because the first try can have ended while this one waited.
 	"""
 	fields = ["name", "attendee", "attendee_name", "event", "selection", "status", "person"]
 	money_fields = ["household", "amount_due", "hold_expires_on"] if is_paid() else []
@@ -430,7 +430,7 @@ def get_order(order_key: str, person: str) -> dict | None:
 		{"order_key": order_key},
 		[*fields, *money_fields],
 		order_by="name asc",
-		for_update=True,
+		for_update=for_update,
 		as_dict=True,
 	)
 	if not rows:
@@ -458,10 +458,10 @@ def get_order(order_key: str, person: str) -> dict | None:
 			for row in rows
 		],
 	}
-	return {**order, **get_money(order, rows)} if is_paid() else order
+	return {**order, **get_money(order, rows, for_update)} if is_paid() else order
 
 
-def get_money(order: dict, rows: list[frappe._dict]) -> dict:
+def get_money(order: dict, rows: list[frappe._dict], for_update: bool) -> dict:
 	"""What `place_order` adds when families pay: {payment, due, due_today, due_on}, and {amount_due,
 	hold_expires_on} to each registration.
 
@@ -477,9 +477,9 @@ def get_money(order: dict, rows: list[frappe._dict]) -> dict:
 	owed = [row for row in rows if get_share(row, HOUSEHOLD)]
 	deposits = [get_deposit(row, frappe.get_cached_doc("Cmp Session", row.event)) for row in owed]
 	household = rows[0].household
-	due_on = get_due(HOUSEHOLD, household, for_update=True).due_on if household else None
+	due_on = get_due(HOUSEHOLD, household, for_update).due_on if household else None
 	return {
-		"payment": frappe.db.get_value("Cmp Payment", waiting, "name", for_update=True),
+		"payment": frappe.db.get_value("Cmp Payment", waiting, "name", for_update=for_update),
 		"due": add_up([row for row in rows if row.status != CANCELLED]),
 		"due_today": round_money(sum(deposits)),
 		"due_on": str(due_on) if due_on else None,
