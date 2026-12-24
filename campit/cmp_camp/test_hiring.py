@@ -10,7 +10,7 @@ import frappe
 from frappe.client import bulk_update, set_value
 from frappe.desk.form.load import getdoc
 from frappe.desk.form.save import savedocs
-from frappe.utils import add_days, add_to_date, get_datetime, now_datetime, nowdate
+from frappe.utils import add_days, add_to_date, cstr, get_datetime, now_datetime, nowdate
 
 from campit.accounts import get_address
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
@@ -386,11 +386,10 @@ class TestForgetting(HiringTestCase):
 		self.assertEqual(self.other.reload().stage, "Applied")
 
 	def test_someone_who_never_applied_changes_nobody(self):
-		before = sorted(map(str, get_answers(self.application, *self.references, self.other)))
+		responses = (self.application, *self.references, self.other)
+		before = [cstr(answer) for answer in get_answers(*responses)]
 		forget_user(make_user("Camp Family"))
-		self.assertEqual(
-			sorted(map(str, get_answers(self.application, *self.references, self.other))), before
-		)
+		self.assertCountEqual([cstr(answer) for answer in get_answers(*responses)], before)
 
 	def test_the_camp_keeps_the_answers_of_whoever_it_hired(self):
 		self.move(self.application, "Hired")
