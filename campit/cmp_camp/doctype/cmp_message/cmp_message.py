@@ -17,7 +17,7 @@ from frappe.model.document import Document
 from frappe.utils import get_datetime, now_datetime, strip_html
 
 from campit.cmp_camp import delivery, recipients
-from campit.cmp_camp.audiences import AUDIENCE_FIELDS, get_subjects
+from campit.cmp_camp.audiences import AUDIENCE_FIELDS, MAY_BE_EVERY, get_subjects
 from campit.cmp_camp.delivery import DRAFT, SCHEDULED, SENDING, SENT, TEXT_CHANNEL
 from campit.cmp_camp.derived import ADULT
 from campit.cmp_camp.doctype.cmp_communication_consent.cmp_communication_consent import EMAIL, SMS
@@ -60,7 +60,7 @@ class CmpMessage(Document):
 		for field in AUDIENCE_FIELDS.values():
 			if field != own_field:
 				self.set(field, None)
-		if own_field and not self.get(own_field):
+		if own_field and not self.get(own_field) and self.send_to not in MAY_BE_EVERY:
 			frappe.throw(_("Choose the {0} to send to.").format(self.meta.get_translated_label(own_field)))
 		if not self.include_household:
 			self.household_roles = None

@@ -90,7 +90,8 @@ scheduler_events = {
 		"*/5 * * * *": [
 			"campit.cmp_camp.seats.refresh_waitlists",
 			"campit.cmp_camp.delivery.send_due_messages",
-		]
+		],
+		"0 9 * * 1": ["campit.cmp_camp.forms_reminder.send_forms_reminder"],
 	},
 }
 
