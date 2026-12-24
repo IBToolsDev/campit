@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Notes for anyone, person or agent, who changes CampIT. `README.md` says what the app does and how to install
+Notes for anyone, person or agent, who changes Campit. `README.md` says what the app does and how to install
 it. This file holds the rules that you can't see in a diff. When you break one, nothing fails right away: a
 family reads health data, or an app on the same site loses a record. So read it before you add a doctype, a
 field, a hook, an endpoint or a page.
@@ -11,15 +11,29 @@ field, a hook, an endpoint or a page.
 | --- | --- |
 | `campit/cmp_camp/`, `cmp_health/`, `cmp_staff/`, `cmp_money/` | The four modules, one for each sidebar. |
 | `campit/cmp_camp/household.py`, `derived.py` | Who is in a household and who may change it. Age, grade and life stage. |
+| `campit/cmp_camp/seats.py`, `eligibility.py` | The places of a camp week and its waitlist. Who may register. |
+| `campit/orders.py` | Registering several campers for several camp weeks at once. |
+| `campit/office.py`, `connections.py` | Registering a camper for a family that calls, and approving several at once. What Connections counts on a person. |
+| `campit/office_notices.py` | The notices in the app when registrations or inquiries wait for the office. |
+| `campit/cmp_camp/reports.py`, `numbers.py` | What the reports share. The number cards of the office. |
+| `campit/groups.py`, `inquiries.py` | What the leader of a church group sees and does in the web app. How a group asks for places. |
+| `campit/plain_text.py` | Keeps what people type as text, so that no page reads HTML in it. |
 | `campit/roles.py`, `payment_mode.py`, `sealed.py` | Roles, the payment switch, the sealed doctypes. |
 | `campit/navigation.py` | The dock, sidebars and workspaces, and what Free mode hides. |
 | `campit/setup/` | The setup wizard, and sample data that removes itself fully. |
+| `campit/public_sessions.py`, `campit/cmp_camp/questions.py` | The camp weeks that a guest sees. The forms that the camp makes, and the check of their answers. |
 | `campit/public_pages.py`, `accounts.py` | The pages under `/camp` for a guest, family accounts, and which person a login belongs to. |
+| `campit/register.py`, `home.py` | What Register and Home of the web app show, and how a family cancels. |
+| `campit/family.py`, `photos.py` | What a family changes in the web app, and the photos of people. |
+| `campit/cmp_camp/consent.py` | Who may get which message, by email and by text. |
+| `campit/cmp_camp/recipients.py`, `sending.py` | Who reads what is about a child. Emails in the look of the camp. |
+| `campit/cmp_camp/audiences.py`, `delivery.py` | Whom Send To of a message means. Sending it, part by part, once to each person. |
+| `campit/unsubscribe.py` | The signed link at the end of a message, and the page that it opens. |
 | `campit/web_app.py`, `campit/www/`, `frontend/` | The web app at `/camp` (Vue and frappe-ui). |
 | `manual/`, `docs/build_manuals.py` | The user manual. The build writes the manual workspaces from it. |
 | `campit/tests/` | Tests that cover more than one doctype. The hygiene tests hold the rules below. |
 
-## CampIT works on its own
+## Campit works on its own
 
 A camp needs only Frappe and Payments. Never add another app to `required_apps`, never import one and never
 name one of its functions. Connect to another IBTools app only through a hook that the other app declares.
@@ -27,7 +41,7 @@ name one of its functions. Connect to another IBTools app only through a hook th
 ## Names
 
 Churchit and other apps may share the site, and Frappe lets one app overwrite another's record of the same
-name. So each name that CampIT ships starts with "Cmp ", "Camp " or "camp-": doctypes and modules "Cmp ",
+name. So each name that Campit ships starts with "Cmp ", "Camp " or "camp-": doctypes and modules "Cmp ",
 desk pages "camp-", roles, workspaces, reports and the rest "Camp ". A doctype label drops "Cmp " through
 `campit/translations/en.csv`. Frappe reads that file for English only, so `navigation.add_english_names` also
 gives the labels to a desk in a language without its own translation. Only the dock and the Apps tile carry the
@@ -36,7 +50,7 @@ name of the app.
 ## Roles
 
 Camp Manager, Camp Finance, Camp Health and Camp Safeguarding work in the desk. Camp Gate, Camp Staff and
-Camp User (a family) don't, and they **never get a permission row**. They read and write only through CampIT
+Camp User (a family) don't, and they **never get a permission row**. They read and write only through Campit
 methods that check the household, the cabin or the job. A row would also give them the record's comments and
 files through Frappe's own API. No permission row names a role of another app.
 
@@ -61,22 +75,82 @@ A role reads a sealed record, or a method returns the few fields that another ro
 skips permissions, so a method names the fields that it returns. Delete sealed records with
 `delete_permanently=True`, or Frappe keeps a full copy in Deleted Document.
 
+## What a family changes
+
+The household role decides, not the birthday. `household.get_family_children` says whom a guardian registers and
+whose registrations they see: each Child, of any age. `get_editable_children` says whose details they change, which
+ends at the adult age. A registration that is not over follows its camper into another household
+(`household.move_registrations`).
+
+A method takes the household from the signed-in user, never from the browser. Two parents can save at the same
+second, so a method that writes locks first (`household.get_own_person` or `check_can_edit` with
+`for_update=True`) and reads later, because a plain read answers from before the wait. It has
+`@orders.retry_when_busy` too. The browser sends only the fields that changed, and a field that it leaves out
+keeps its value.
+
+Anyone can type any address for an adult in their household. So nobody becomes that person before they say
+that this is their family (`accounts.is_invitation`).
+
+What people type is text and never HTML. `plain_text.keep_plain` runs on every save of a Campit doctype and breaks
+each tag in its text fields, because Frappe prints such a field without escaping it. `frappe.db.set_value`
+goes past it, so store with it only what was saved before.
+
+A photo stays a private file. `photos.get_photo` shows it to those who may change the person.
+
+## Messages
+
+Ask `consent.allowed_people` before a message to many, and `consent.allowed` before any text. Only an email
+that answers what the person just did, such as a confirmation, needs neither. An answer is a new row and never
+a change of the last one.
+
+`recipients.get_readers` alone decides who reads what is about someone. A rule that keeps a person away from a
+child goes there. Send with `sending.send_email`, which keeps a copy on the person's timeline, and never to the
+owner of a record: that is the office user who typed it in. No health detail and no answer goes into a message.
+
+The office writes texts with placeholders. Render them with `placeholders.render`, never with Frappe's Jinja,
+which would hand their author the whole database, and check them on save with `check_placeholders`.
+
+A job that writes to families makes one Cmp Message with `delivery.send_once` and a `send_key` that names what
+it is about and for when, so a second run sends nothing. A new audience is a value of Send To and its people in
+`audiences.get_subjects`.
+
+A link in an email changes nothing when it is opened, because mail scanners open every link. The page shows a
+button, and the button sends a POST. Never write Frappe's Email Unsubscribe: it stops the emails of every app.
+
 ## Desk navigation
 
 Each module has one sidebar and one workspace, both of the same name. `navigation.py` shows a user the dock
 entry of a module only when the user can open its workspace, so give a new workspace its roles.
 
+## Places in a camp week
+
+Two families can want the last place at the same second. So a change that takes or frees a place calls
+`seats.lock_sessions` before it reads anything, and counts with `for_update=True`, because a plain read
+answers from before the wait. The count has the places that a group still holds too, which only its own campers
+get. Locks go in one order: all orders, sessions by name, cabins, group reservations, the household,
+registrations.
+
+The web app, the office and groups register people through `orders.make_order`: every line or none, and one
+result for each order key, however often it is sent. A method that takes these locks for a family has
+`@orders.retry_when_busy`, because the database can stop a request to let another one finish.
+
+Only `approve`, `decline`, `cancel`, `reinstate`, `move` and `promote_waitlist` change the status of a
+registration. Each of them gives a freed place to the waitlist and queues the message to the family.
+
 ## The payment switch
 
 Camp is free unless the camp turns payments on. Free mode shows no money at all. A money field has a
 `depends_on` that reads `frappe.boot.campit_paid`, and a money method or report calls
-`payment_mode.require_paid()` first. A money number card or chart sits only on a money workspace.
+`payment_mode.require_paid()` first. A money number card or chart sits only on a money workspace. Frappe
+prints a field without reading its `depends_on`, so a doctype with a money field, its own or in a table, also
+has the `before_print` hook `navigation.hide_money_in_print`. The flow tests fail when a page or an email of a
+free camp has a word of `MONEY` in `flow_tests/conftest.py`.
 
 ## Sample data
 
 Delete All Data must take a camp back to nothing, so a new doctype goes into `RECORD_TYPES` or `KEPT_TYPES` in
 `campit/setup/sample_data.py`, and its sample records into a function that `create_sample_data` calls. Sample
-addresses come from `get_sample_email`, because CampIT sends nothing to them. Don't backdate the `creation` of
+addresses come from `get_sample_email`, because Campit sends nothing to them. Don't backdate the `creation` of
 a sample record. On a demo site (`demo.is_demo_site()`), take no real payment.
 
 ## Endpoints

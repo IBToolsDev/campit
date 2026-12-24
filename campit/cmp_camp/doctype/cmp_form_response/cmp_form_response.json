@@ -1,0 +1,151 @@
+{
+ "actions": [],
+ "autoname": "CFRM-.#####",
+ "creation": "2026-12-23 14:22:50.649197",
+ "description": "One filled form: the answers that one person or family gave.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "question_set",
+  "status",
+  "person",
+  "event",
+  "group_reservation",
+  "column_break_1",
+  "first_name",
+  "last_name",
+  "email",
+  "full_name",
+  "answers_section",
+  "answers"
+ ],
+ "fields": [
+  {
+   "fieldname": "question_set",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Form",
+   "options": "Cmp Question Set",
+   "reqd": 1,
+   "search_index": 1,
+   "set_only_once": 1
+  },
+  {
+   "default": "New",
+   "description": "Mark it Processed when the camp has dealt with it.",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "no_copy": 1,
+   "options": "New\nProcessed"
+  },
+  {
+   "fieldname": "person",
+   "fieldtype": "Link",
+   "label": "Person",
+   "options": "Cmp Person",
+   "search_index": 1
+  },
+  {
+   "depends_on": "event",
+   "description": "The camp week that a group asked about.",
+   "fieldname": "event",
+   "fieldtype": "Link",
+   "label": "Session",
+   "options": "Cmp Session",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "depends_on": "group_reservation",
+   "description": "Made from this response.",
+   "fieldname": "group_reservation",
+   "fieldtype": "Link",
+   "label": "Group",
+   "no_copy": 1,
+   "options": "Cmp Group Reservation",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "first_name",
+   "fieldtype": "Data",
+   "label": "First Name"
+  },
+  {
+   "fieldname": "last_name",
+   "fieldtype": "Data",
+   "label": "Last Name"
+  },
+  {
+   "fieldname": "email",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Email",
+   "options": "Email"
+  },
+  {
+   "description": "First and last name, set when the response is saved.",
+   "fieldname": "full_name",
+   "fieldtype": "Data",
+   "in_global_search": 1,
+   "label": "Name",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "answers_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "answers",
+   "fieldtype": "Table",
+   "label": "Answers",
+   "options": "Cmp Answer",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-23 19:38:43.329643",
+ "modified_by": "Administrator",
+ "module": "Cmp Camp",
+ "name": "Cmp Form Response",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Camp Manager",
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "search_fields": "email",
+ "show_title_field_in_link": 1,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [
+  {
+   "color": "Orange",
+   "title": "New"
+  },
+  {
+   "color": "Green",
+   "title": "Processed"
+  }
+ ],
+ "title_field": "full_name",
+ "track_changes": 1
+}

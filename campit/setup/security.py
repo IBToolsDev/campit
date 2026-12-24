@@ -3,7 +3,7 @@
 
 """The Security card of camp-setup: the site's own settings that decide who gets to the data of campers.
 
-They affect every app on the site, so CampIT shows them, in the order to set them, and changes none. An app
+They affect every app on the site, so Campit shows them, in the order to set them, and changes none. An app
 that someone connects acts with that person's roles, so the card warns before anyone connects an AI app.
 """
 
@@ -11,6 +11,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint
 
+from campit.cmp_camp.sending import send_now
 from campit.roles import APP_ROLES, DESK_ROLES
 from campit.setup.demo import is_held_back
 
@@ -47,14 +48,9 @@ def send_test_email() -> str:
 	if is_held_back(address):
 		frappe.throw(_("This site sends no email to a demo or sample login."))
 	queued = frappe.sendmail(
-		recipients=[address], subject=_("Test email from CampIT"), message=_("Your camp can send email.")
+		recipients=[address], subject=_("Test email from Campit"), message=_("Your camp can send email.")
 	)
-	if queued:
-		# Not sendmail's own `now`: that sends after this request, when an error no longer reaches the user.
-		queued.send()
-	# Frappe says nothing when the email of the site is paused, or when the user has unsubscribed.
-	if not queued or frappe.db.get_value("Email Queue", queued.name, "status") != "Sent":
-		frappe.throw(_("This site sends you no email right now. Ask your system manager."))
+	send_now(queued)
 	return address
 
 

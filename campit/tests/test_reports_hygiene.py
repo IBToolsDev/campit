@@ -5,7 +5,7 @@
 
 from frappe.tests import UnitTestCase
 
-from campit.sealed import PRINTABLE_DOCTYPES
+from campit.sealed import PRINTABLE_DOCTYPES, SEALED_DOCTYPES
 from campit.tests.shipped import APP_DIR, get_doctypes, get_shipped
 
 
@@ -56,3 +56,17 @@ class TestReports(UnitTestCase):
 				"Camp Manager has no report right on Cmp Medication",
 			],
 		)
+
+
+class TestExport(UnitTestCase):
+	def test_the_manager_can_report_and_export_every_open_record_type(self):
+		missing = []
+		for name, doctype in get_doctypes().items():
+			if doctype.get("istable") or doctype.get("issingle") or name in SEALED_DOCTYPES:
+				continue
+			for row in doctype["permissions"]:
+				if row.get("permlevel"):
+					continue
+				if row["role"] == "Camp Manager" and not (row.get("report") and row.get("export")):
+					missing.append(name)
+		self.assertEqual(missing, [])

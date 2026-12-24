@@ -55,7 +55,7 @@ def get_logins() -> list[dict]:
 def sign_in(login: str) -> str:
 	"""Sign a visitor of the demo site in as one of the sample logins, and return the page to open.
 
-	The only sign-in of CampIT without a password. It takes a key of the fixed list, never a user.
+	The only sign-in of Campit without a password. It takes a key of the fixed list, never a user.
 	"""
 	if login not in {offered["login"] for offered in get_logins()}:
 		frappe.throw(_("This sign-in works only on a demo site."), frappe.PermissionError)
@@ -79,7 +79,7 @@ def reload_now() -> None:
 	if not is_demo_config():
 		return
 	if not is_demo_site() and sample_data.get_own_counts():
-		frappe.log_error(title="CampIT demo: this site has records of its own, so nothing was deleted")
+		frappe.log_error(title="Campit demo: this site has records of its own, so nothing was deleted")
 		return
 
 	delete_uploads()

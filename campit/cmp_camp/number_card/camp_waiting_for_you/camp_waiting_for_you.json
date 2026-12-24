@@ -1,0 +1,20 @@
+{
+ "creation": "2026-12-24 00:03:00.353446",
+ "docstatus": 0,
+ "doctype": "Number Card",
+ "document_type": "Cmp Registration",
+ "dynamic_filters_json": "[]",
+ "filters_json": "[]",
+ "idx": 0,
+ "is_public": 1,
+ "is_standard": 1,
+ "label": "Waiting for You",
+ "method": "campit.cmp_camp.numbers.get_waiting_card",
+ "modified": "2026-12-24 00:03:00.353446",
+ "modified_by": "Administrator",
+ "module": "Cmp Camp",
+ "name": "Camp Waiting for You",
+ "owner": "Administrator",
+ "show_percentage_stats": 0,
+ "type": "Custom"
+}

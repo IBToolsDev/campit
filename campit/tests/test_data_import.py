@@ -179,9 +179,9 @@ class TestDataImport(ImportCase):
 		failed = self.import_rows("Cmp Person", rows)
 		self.assertEqual(len(failed), 2)
 		self.assertIn(f"Sarah {self.tag}", failed[0])
-		self.assertIn("is in CampIT already", failed[0])
+		self.assertIn("is in Campit already", failed[0])
 		self.assertIn(
-			"is in CampIT already", self.import_rows("Cmp Household", [self.household_row("Miller")])[0]
+			"is in Campit already", self.import_rows("Cmp Household", [self.household_row("Miller")])[0]
 		)
 		self.assertEqual(frappe.db.count("Cmp Person", {"last_name": self.tag}), 2)
 

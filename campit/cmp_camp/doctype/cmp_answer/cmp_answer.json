@@ -1,0 +1,62 @@
+{
+ "actions": [],
+ "creation": "2026-12-23 14:22:50.649197",
+ "description": "The answer to one question, kept on the sign-up or form response that asked it.",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "label",
+  "answer",
+  "question",
+  "attendee"
+ ],
+ "fields": [
+  {
+   "columns": 4,
+   "description": "The question as it was asked.",
+   "fieldname": "label",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Question",
+   "read_only": 1
+  },
+  {
+   "columns": 6,
+   "fieldname": "answer",
+   "fieldtype": "Small Text",
+   "in_list_view": 1,
+   "label": "Answer",
+   "read_only": 1
+  },
+  {
+   "description": "The Answer Name of the question.",
+   "fieldname": "question",
+   "fieldtype": "Data",
+   "label": "Answer Name",
+   "print_hide": 1,
+   "read_only": 1
+  },
+  {
+   "description": "The person whom the answer is about, when it is not the one who signed up.",
+   "fieldname": "attendee",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Attendee",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-23 23:56:59.461626",
+ "modified_by": "Administrator",
+ "module": "Cmp Camp",
+ "name": "Cmp Answer",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

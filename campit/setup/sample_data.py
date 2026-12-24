@@ -1,7 +1,7 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""A made-up camp to try CampIT with, and Delete All Data, which empties the camp.
+"""A made-up camp to try Campit with, and Delete All Data, which empties the camp.
 
 A later item adds its sample records with one function that create_sample_data calls, and its doctype with
 one line in RECORD_TYPES. Don't backdate the `creation` of a sample record: it tells the sample from the
@@ -14,8 +14,17 @@ from frappe.model.naming import NamingSeries
 from frappe.utils import add_days, add_years, getdate, now
 from frappe.utils.background_jobs import is_job_enqueued
 
+from campit.cmp_camp.audiences import SESSION
+from campit.cmp_camp.consent import allow_texts, record
 from campit.cmp_camp.derived import ADULT, CHILD, FINAL_GRADE, get_school_year_end
-from campit.cmp_camp.household import OTHER_ADULT
+from campit.cmp_camp.doctype.cmp_communication_consent.cmp_communication_consent import (
+	EMAIL,
+	WITHDRAWN,
+)
+from campit.cmp_camp.doctype.cmp_communication_purpose.cmp_communication_purpose import CAMP_PROMOTIONS
+from campit.cmp_camp.doctype.cmp_registration.cmp_registration import CAMP_APP
+from campit.cmp_camp.eligibility import get_fitting_selections, get_refusal
+from campit.cmp_camp.household import OTHER_ADULT, get_person
 from campit.roles import grant_camp_access
 from campit.web_app import get_camp
 
@@ -27,9 +36,20 @@ JOB_ID = "campit_sample_data"
 STARTED, ENDED = "campit_sample_start", "campit_sample_end"
 
 # What Delete All Data empties, in the order in which it deletes.
-RECORD_TYPES = ("Cmp Household", "Cmp Person")
+RECORD_TYPES = (
+	"Cmp Message",
+	"Cmp Communication Consent",
+	"Cmp Form Response",
+	"Cmp Registration",
+	"Cmp Group Reservation",
+	"Cmp Session",
+	"Cmp Question Set",
+	"Cmp Organization",
+	"Cmp Household",
+	"Cmp Person",
+)
 # What it keeps: the camp's settings and starter lists.
-KEPT_TYPES = ("Cmp Settings", "Cmp Relation Type")
+KEPT_TYPES = ("Cmp Settings", "Cmp Relation Type", "Cmp Communication Purpose")
 
 # The sample logins: role profile, first name, last name, age.
 LOGINS = {
@@ -124,6 +144,32 @@ HOUSEHOLDS = (
 	),
 )
 
+# Camp weeks: title, type, days from today, nights, the first and the last grade, places.
+SESSIONS = (
+	("Junior Week", "Resident Week", 30, 5, "Grade 3", "Grade 5", 60),
+	("Middle School Week", "Resident Week", 37, 5, "Grade 6", "Grade 8", 60),
+	("Teen Week", "Resident Week", 44, 5, "Grade 9", "Grade 12", 40),
+	("Canoe Trip", "Weekend", 51, 2, "Grade 4", "Grade 12", 4),
+)
+# The church group: its camp week, the places that it holds, and how many of the children come with it.
+GROUP = (1, 12, 2)
+# Nobody comes to these yet, so whoever tries the camp app can sign a child up.
+OPEN_SESSIONS = (
+	("Day Camp 1", "Day Camp Week", 58, 4, "Kindergarten", "Grade 5", 30),
+	("Day Camp 2", "Day Camp Week", 65, 4, "Kindergarten", "Grade 5", 30),
+)
+# As many more children than the Canoe Trip has places want to come. They are on its waitlist.
+MOST_WAITING = 2
+QUESTIONS = (
+	{
+		"label": "Shirt size",
+		"question_type": "Select",
+		"options": "Youth Small\nYouth Medium\nYouth Large\nAdult Small\nAdult Medium\nAdult Large",
+		"is_required": 1,
+	},
+	{"label": "Has your child been to camp before?", "question_type": "Check"},
+)
+
 
 def get_sample_email(first_name: str, last_name: str) -> str:
 	return f"{first_name}.{last_name}@{SAMPLE_DOMAIN}".lower()
@@ -149,14 +195,14 @@ def has_sample_data() -> bool:
 def has_online_payment() -> bool:
 	"""True once a family has paid online, and then nothing is deleted.
 
-	CampIT takes no payments yet. The payment phase looks for one here.
+	Campit takes no payments yet. The payment phase looks for one here.
 	"""
 	return False
 
 
 def refuse_after_online_payment() -> None:
 	if has_online_payment():
-		frappe.throw(_("A family has paid online, so CampIT deletes nothing."))
+		frappe.throw(_("A family has paid online, so Campit deletes nothing."))
 
 
 def create_sample_data() -> None:
@@ -168,8 +214,13 @@ def create_sample_data() -> None:
 	show_progress(10, _("Adding the sample camp"))
 	add_logins()
 	show_progress(40, _("Adding the sample camp"))
-	add_households()
-	add_staff()
+	children = add_households()
+	add_consents()
+	staff = add_staff()
+	sessions = add_sessions()
+	group = add_group(sessions[GROUP[0]])
+	add_registrations(sessions, children, staff[-1], group)
+	add_message(sessions[0])
 	frappe.db.set_global(STARTED, started)
 	frappe.db.set_global(ENDED, now())
 	show_progress(100, _("Adding the sample camp"))
@@ -197,13 +248,15 @@ def add_logins() -> None:
 			add_person(first_name, last_name, gender, age=age, user=users[login])
 
 
-def add_staff() -> None:
-	for first_name, last_name, gender, age in STAFF:
-		add_person(first_name, last_name, gender, age=age)
+def add_staff() -> list[str]:
+	return [
+		add_person(first_name, last_name, gender, age=age) for first_name, last_name, gender, age in STAFF
+	]
 
 
-def add_households() -> None:
-	people = {}
+def add_households() -> list[str]:
+	"""Make the households with their people. Returns the children."""
+	people, children = {}, []
 	parent = get_login_users()["parent"]
 	relations = set(frappe.get_all("Cmp Relation Type", pluck="name"))
 	for number, (family_name, street, *members) in enumerate(HOUSEHOLDS):
@@ -217,6 +270,8 @@ def add_households() -> None:
 				elif get_sample_email(*key) == get_login_emails()["parent"]:
 					values["user"] = parent
 				people[key] = add_person(first_name, last_name, gender, **values)
+				if role == CHILD:
+					children.append(people[key])
 			row = {"member": people[key], "household_role": role}
 			if relation in relations:
 				row["relationship_to_primary_contact"] = relation
@@ -232,6 +287,103 @@ def add_households() -> None:
 			"pincode": f"4400{number}",
 		}
 		frappe.get_doc(household).insert(ignore_permissions=True)
+	return children
+
+
+def add_consents() -> None:
+	"""The parent with a login wants texts, but no email about offers."""
+	parent = get_person(get_login_users()["parent"])
+	allow_texts(parent)
+	record(parent, EMAIL, CAMP_PROMOTIONS, WITHDRAWN, CAMP_APP)
+
+
+def add_sessions() -> list[str]:
+	"""Make the camp weeks with the questions that they ask. Returns those to which the children come."""
+	sessions = []
+	form = {"doctype": "Cmp Question Set", "title": "Camper Questions", "questions": QUESTIONS}
+	form = frappe.get_doc(form).insert(ignore_permissions=True)
+	for title, session_type, in_days, nights, min_grade, max_grade, capacity in (*SESSIONS, *OPEN_SESSIONS):
+		start = add_days(getdate(), in_days)
+		session = {
+			"doctype": "Cmp Session",
+			"title": title,
+			"description": _("A made-up camp week to try Campit with. Nobody really goes."),
+			"session_type": session_type,
+			"start_date": start,
+			"end_date": add_days(start, nights),
+			"min_grade": min_grade,
+			"max_grade": max_grade,
+			"capacity": capacity,
+			"question_set": form.name,
+			"publish": 1,
+		}
+		session = frappe.get_doc(session)
+		session.add_preset_rows()
+		frappe.flags.campit_sample = True
+		try:
+			sessions.append(session.insert(ignore_permissions=True).name)
+		finally:
+			frappe.flags.campit_sample = False
+	return sessions[: len(SESSIONS)]
+
+
+def add_group(session: str) -> str:
+	"""Hold places for the church of the sample parent, who leads the group."""
+	organization = {
+		"doctype": "Cmp Organization",
+		"organization_name": "Grace Chapel",
+		"organization_type": "Church",
+		"email": f"office@{SAMPLE_DOMAIN}",
+	}
+	group = {
+		"doctype": "Cmp Group Reservation",
+		"organization": frappe.get_doc(organization).insert(ignore_permissions=True).name,
+		"event": session,
+		"leader": get_person(get_login_users()["parent"]),
+		"spots_held": GROUP[1],
+	}
+	return frappe.get_doc(group).insert(ignore_permissions=True).name
+
+
+def add_registrations(sessions: list[str], children: list[str], counselor: str, group: str) -> None:
+	"""Each child in the camp weeks that fit, and a counselor whom the office has not approved yet."""
+	for number, session in enumerate(sessions):
+		most = frappe.get_cached_doc("Cmp Session", session).capacity + MOST_WAITING
+		in_group = GROUP[2] if number == GROUP[0] else 0
+		for place, child in enumerate(
+			[child for child in children if not get_refusal(child, session)][:most]
+		):
+			add_registration(session, child, group if place < in_group else None)
+	add_registration(sessions[0], counselor)
+
+
+def add_registration(session: str, attendee: str, group: str | None = None) -> None:
+	registration = {
+		"doctype": "Cmp Registration",
+		"event": session,
+		"attendee": attendee,
+		"selection": next(iter(get_fitting_selections(attendee, session)), None),
+		"source": CAMP_APP,
+		"group_reservation": group,
+		"answers": [{"question": "shirt_size", "answer": "Adult Small"}],
+	}
+	registration = frappe.get_doc(registration)
+	registration.flags.set_by_code = True
+	registration.insert(ignore_permissions=True)
+
+
+def add_message(session: str) -> None:
+	"""A draft for the families of the first camp week."""
+	message = {
+		"doctype": "Cmp Message",
+		"send_to": SESSION,
+		"event": session,
+		"subject": _("What to bring to camp"),
+		"message": _(
+			"<p>Hello {{ first_name }},</p><p>Camp starts soon. Please bring a sleeping bag, a towel, a Bible and a water bottle, with your name on each.</p>"
+		),
+	}
+	frappe.get_doc(message).insert(ignore_permissions=True)
 
 
 def add_person(
@@ -428,7 +580,7 @@ def show_progress(percent: int, title: str) -> None:
 def start_job(method: str) -> None:
 	"""Run *method* in the background, unless a create or delete runs already."""
 	if is_job_enqueued(JOB_ID):
-		frappe.throw(_("CampIT is busy with the sample data. Please wait until it is done."))
+		frappe.throw(_("Campit is busy with the sample data. Please wait until it is done."))
 	frappe.enqueue(method, queue="long", job_id=JOB_ID, deduplicate=True, enqueue_after_commit=True)
 
 

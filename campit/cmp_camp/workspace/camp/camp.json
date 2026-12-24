@@ -1,6 +1,11 @@
 {
- "charts": [],
- "content": "[{\"id\": \"camp-intro\", \"type\": \"paragraph\", \"data\": {\"text\": \"The people and households of your camp.\", \"col\": 12}}, {\"id\": \"camp-ready\", \"type\": \"onboarding\", \"data\": {\"onboarding_name\": \"Camp Get Your Camp Ready\", \"col\": 12}}, {\"id\": \"camp-people\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"People\", \"col\": 3}}, {\"id\": \"camp-households\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Households\", \"col\": 3}}]",
+ "charts": [
+  {
+   "chart_name": "Camp Registrations by Camp Week",
+   "label": "Registrations by Camp Week"
+  }
+ ],
+ "content": "[{\"id\": \"camp-intro\", \"type\": \"paragraph\", \"data\": {\"text\": \"The sessions, people and households of your camp.\", \"col\": 12}}, {\"id\": \"camp-ready\", \"type\": \"onboarding\", \"data\": {\"onboarding_name\": \"Camp Get Your Camp Ready\", \"col\": 12}}, {\"id\": \"camp-card-3\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Waiting for You\", \"col\": 3}}, {\"id\": \"camp-card-0\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Confirmed\", \"col\": 3}}, {\"id\": \"camp-card-1\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Places Left\", \"col\": 3}}, {\"id\": \"camp-card-2\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Waitlist\", \"col\": 3}}, {\"id\": \"camp-chart\", \"type\": \"chart\", \"data\": {\"chart_name\": \"Registrations by Camp Week\", \"col\": 12}}, {\"id\": \"camp-sessions\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Sessions\", \"col\": 3}}, {\"id\": \"camp-registrations\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Registrations\", \"col\": 3}}, {\"id\": \"camp-people\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"People\", \"col\": 3}}, {\"id\": \"camp-households\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Households\", \"col\": 3}}]",
  "creation": "2026-12-23 14:01:37.988997",
  "custom_blocks": [],
  "docstatus": 0,
@@ -13,11 +18,28 @@
  "is_hidden": 0,
  "label": "Camp",
  "links": [],
- "modified": "2026-12-23 14:17:48.430005",
+ "modified": "2026-12-24 00:03:00.353446",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Camp",
- "number_cards": [],
+ "number_cards": [
+  {
+   "label": "Waiting for You",
+   "number_card_name": "Camp Waiting for You"
+  },
+  {
+   "label": "Confirmed",
+   "number_card_name": "Camp Confirmed"
+  },
+  {
+   "label": "Places Left",
+   "number_card_name": "Camp Places Left"
+  },
+  {
+   "label": "Waitlist",
+   "number_card_name": "Camp Waitlist"
+  }
+ ],
  "owner": "Administrator",
  "parent_page": "",
  "public": 1,
@@ -35,6 +57,18 @@
  ],
  "sequence_id": 1.0,
  "shortcuts": [
+  {
+   "color": "Grey",
+   "label": "Sessions",
+   "link_to": "Cmp Session",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "label": "Registrations",
+   "link_to": "Cmp Registration",
+   "type": "DocType"
+  },
   {
    "color": "Grey",
    "label": "People",

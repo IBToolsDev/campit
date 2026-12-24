@@ -3,13 +3,13 @@ title: Sample data
 emoji: 🧪
 sidebar_position: 7
 ---
-The sample data is a made-up camp, so that you can try CampIT before you type in your own families. It holds ten households, a few staff members and five sample logins: a camp director, a nurse, a counselor, a gate volunteer and a parent. Only a person with the System Manager role can add or delete it.
+The sample data is a made-up camp, so that you can try Campit before you type in your own families. It holds ten households, a few staff members and five sample logins: a camp director, a nurse, a counselor, a gate volunteer and a parent. Only a person with the System Manager role can add or delete it.
 
 ## Add the sample camp
 
-Tick **Add a sample camp so I can try CampIT** in the setup wizard, or open **Camp Setup** later and choose **Add a Sample Camp** on the **Sample Data** card. CampIT adds it in the background. Adding it a second time changes nothing.
+Tick **Add a sample camp so I can try Campit** in the setup wizard, or open **Camp Setup** later and choose **Add a Sample Camp** on the **Sample Data** card. Campit adds it in the background. Adding it a second time changes nothing.
 
-Every sample email address ends in campit.example.com. CampIT never sends email to these addresses.
+Every sample email address ends in campit.example.com. Campit never sends email to these addresses.
 
 <picture>
   <source srcset="../../campit/public/manual/camp/sample-data-dark.webp" media="(prefers-color-scheme: dark)">
@@ -18,9 +18,11 @@ Every sample email address ends in campit.example.com. CampIT never sends email 
 
 ## Try a role
 
-A sample login has no password, so nobody can sign in with a known one. To see CampIT as one of them, open that **User** from the **Sample Data** card, type a **New Password** and save. Then sign in with it in a private window of your browser.
+A sample login has no password, so nobody can sign in with a known one. To see Campit as one of them, open that **User** from the **Sample Data** card, type a **New Password** and save. Then sign in with it in a private window of your browser.
 
 With two-factor sign-in on, the office logins also need a code, which goes to an address that gets no email. Then sign in as **Administrator**, open the **User** and choose **Impersonate**. Only the Administrator has that button.
+
+As the parent, open `/camp` and [sign up a child](family-registration.md) for Day Camp 1. No other family has done so yet.
 
 ## Delete all data
 
@@ -32,10 +34,10 @@ With two-factor sign-in on, the office logins also need a code, which goes to an
 2. Read the list of what you added after the sample data.
 3. Type the name of your camp, and confirm.
 
-The history, files and queued emails of those people and households go too, as do the spreadsheets that you imported them from, and so do the sample logins. The next person that you add is number 1 again. Camp Settings, the list of relationships and your other users stay. Records of other apps on the site stay. Once a family has paid online, CampIT deletes nothing.
+The history, files and queued emails of those people and households go too, as do the spreadsheets that you imported them from, and so do the sample logins. The next person that you add is number 1 again. Camp Settings, the list of relationships and your other users stay. Records of other apps on the site stay. Once a family has paid online, Campit deletes nothing.
 
 ## Run a public demo
 
 The person who looks after your server can make a site a demo, by setting **campit_demo** to 1 in the site configuration. Use a new site for it, with no records of your own.
 
-Each night, CampIT then deletes the sample camp with all that visitors changed, and the files, imports and notes that they added under a sample login. It then resets Camp Settings and adds the camp again. The first time, it does this only on a site with no records of its own. After that first night, the sign-in page offers the sample logins, and the site sends no email.
+Each night, Campit then deletes the sample camp with all that visitors changed, and the files, imports and notes that they added under a sample login. It then resets Camp Settings and adds the camp again. The first time, it does this only on a site with no records of its own. After that first night, the sign-in page offers the sample logins, and the site sends no email.

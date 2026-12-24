@@ -1,0 +1,41 @@
+// This source code is freely given for the sake of the gospel (Matthew 10:8)
+// and is licensed under MIT No Attribution (MIT-0).
+
+import type { Status } from "../register/types";
+
+/** One person in one session, as campit.home.get_home() sends it. */
+export interface Card {
+	registration: string;
+	attendee: string;
+	attendee_name: string;
+	photo: string | null;
+	session: string;
+	session_title: string;
+	start_date: string;
+	end_date: string;
+	status: Status;
+	/** What the camp says about it, such as that it could not take the registration. */
+	note: string | null;
+	to_do: { label: string; route: string }[];
+	/** Until the session starts, and only for a guardian or the person. */
+	can_cancel: boolean;
+}
+
+export interface Home {
+	/** The first camp week first. The cancelled ones come last. */
+	cards: Card[];
+	/** Whether a camp week takes registrations now. */
+	can_register: boolean;
+	cancel_reasons: { value: string; label: string }[];
+}
+
+/** What the pass shows: campit.home.get_pass(). */
+export interface Pass extends Card {
+	start_time: string | null;
+	end_time: string | null;
+	selection: string | null;
+	items: string[];
+	/** The code as a picture. Only a confirmed camper has one. */
+	qr_code: string | null;
+	cancel_reasons: Home["cancel_reasons"];
+}

@@ -9,10 +9,14 @@ from frappe.utils import cint, escape_html
 from campit.cmp_camp.data_import import refuse_second_household
 from campit.cmp_camp.derived import ADULT, CHILD
 from campit.cmp_camp.household import get_default_role, sync_people
+from campit.cmp_camp.recipients import Subject, get_email_problems
 from campit.photos import refuse_public_photo
 
 
 class CmpHousehold(Document):
+	def onload(self):
+		self.set_onload("email_problems", get_email_problems([Subject(None, self.name)]))
+
 	def validate(self):
 		refuse_public_photo(self)
 		if frappe.flags.in_import:
@@ -33,7 +37,8 @@ class CmpHousehold(Document):
 
 	def on_update(self):
 		before = self.get_doc_before_save()
-		sync_people({row.member for row in (*self.members, *(before.members if before else ()))})
+		roles, old_roles = get_roles(self), get_roles(before) if before else {}
+		sync_people({*roles, *old_roles}, is_moved=roles != old_roles)
 
 	def on_trash(self):
 		# Frappe refuses to delete a household that a person still links to.
@@ -98,6 +103,10 @@ class CmpHousehold(Document):
 						"{0} is in the household {1} already. Only a child can be in two households. To move an adult, change Household on their own page."
 					).format(get_name(other.member), frappe.bold(escape_html(household)))
 				)
+
+
+def get_roles(household: Document) -> dict[str, tuple[str, int]]:
+	return {row.member: (row.household_role, cint(row.is_guardian)) for row in household.members}
 
 
 def get_name(person: str) -> str:

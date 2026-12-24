@@ -1,0 +1,153 @@
+{
+ "actions": [],
+ "autoname": "CCON-.#####",
+ "creation": "2026-12-23 14:52:37.844453",
+ "description": "The yes or no of a person to messages on one channel, for one purpose. It is never changed: a new answer is a new consent, and the last one counts.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "person",
+  "person_name",
+  "status",
+  "column_break_1",
+  "channel",
+  "purpose",
+  "phone",
+  "section_break_1",
+  "recorded_on",
+  "method",
+  "column_break_2",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "person",
+   "fieldtype": "Link",
+   "label": "Person",
+   "options": "Cmp Person",
+   "reqd": 1,
+   "search_index": 1,
+   "set_only_once": 1
+  },
+  {
+   "fetch_from": "person.full_name",
+   "fieldname": "person_name",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Person Name",
+   "read_only": 1
+  },
+  {
+   "description": "Given: they said yes. Withdrawn: they asked the camp to stop.",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Given\nWithdrawn",
+   "reqd": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "channel",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Channel",
+   "options": "Email\nSMS\nPush\nPhone\nPost",
+   "reqd": 1,
+   "set_only_once": 1
+  },
+  {
+   "description": "Empty means every purpose on this channel. A yes to every purpose does not undo a no to one.",
+   "fieldname": "purpose",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Purpose",
+   "options": "Cmp Communication Purpose",
+   "set_only_once": 1
+  },
+  {
+   "depends_on": "eval:doc.channel === \"SMS\"",
+   "description": "Texts go to this number only. Someone with a new number must say yes again. Empty takes the number of the person.",
+   "fieldname": "phone",
+   "fieldtype": "Data",
+   "label": "Phone Number",
+   "options": "Phone",
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "section_break_1",
+   "fieldtype": "Section Break",
+   "label": "Record"
+  },
+  {
+   "default": "Now",
+   "description": "When the person said so.",
+   "fieldname": "recorded_on",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "Recorded On",
+   "reqd": 1,
+   "set_only_once": 1
+  },
+  {
+   "default": "Office",
+   "fieldname": "method",
+   "fieldtype": "Select",
+   "label": "How",
+   "options": "Office\nWeb Form\nPaper Form\nVerbal\nUnsubscribe Link\nMember Portal\nImport\nEmail Link\nCamp App",
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "column_break_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Notes",
+   "set_only_once": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-24 00:09:17.733651",
+ "modified_by": "Administrator",
+ "module": "Cmp Camp",
+ "name": "Cmp Communication Consent",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Camp Manager",
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "search_fields": "channel, purpose",
+ "show_title_field_in_link": 1,
+ "sort_field": "recorded_on",
+ "sort_order": "DESC",
+ "states": [
+  {
+   "color": "Green",
+   "title": "Given"
+  },
+  {
+   "color": "Red",
+   "title": "Withdrawn"
+  }
+ ],
+ "title_field": "person_name"
+}

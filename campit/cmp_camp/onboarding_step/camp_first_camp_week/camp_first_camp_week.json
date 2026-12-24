@@ -1,0 +1,21 @@
+{
+ "action": "Create Entry",
+ "action_label": "Add a Camp Week",
+ "creation": "2026-12-24 00:05:22.276050",
+ "description": "Families register for camp weeks. Set the dates and the Capacity, tick Publish and save. An unpublished camp week is yours alone.",
+ "docstatus": 0,
+ "doctype": "Onboarding Step",
+ "idx": 0,
+ "is_complete": 0,
+ "is_single": 0,
+ "is_skipped": 0,
+ "modified": "2026-12-24 00:05:22.276050",
+ "modified_by": "Administrator",
+ "name": "Camp First Camp Week",
+ "owner": "Administrator",
+ "reference_document": "Cmp Session",
+ "show_form_tour": 0,
+ "show_full_form": 1,
+ "title": "Add your first camp week",
+ "validate_action": 0
+}

@@ -1,6 +1,6 @@
 # Small drawings
 
-Line drawings for CampIT's web app. A page that has nothing to show yet, or did not load, gets one, and so does something that worked.
+Line drawings for Campit's web app. A page that has nothing to show yet, or did not load, gets one, and so does something that worked.
 
 | Drawing | File | Made for |
 | --- | --- | --- |

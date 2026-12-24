@@ -1,0 +1,368 @@
+# This source code is freely given for the sake of the gospel (Matthew 10:8)
+# and is licensed under MIT No Attribution (MIT-0).
+
+"""The Family screen of the web app: a user's household, the people in it, and who may change what.
+
+An adult changes themselves. A guardian also changes the children and the address, and adds people. The browser
+never names a household: the server takes the one that the signed-in user is in. A field that the browser
+leaves out keeps its value, so two parents who save at once don't undo each other.
+"""
+
+import frappe
+from frappe import _
+from frappe.model.document import Document
+from frappe.utils import getdate
+
+from campit.accounts import get_tidy_email, get_tidy_name, open_household
+from campit.cmp_camp.consent import (
+	allow_texts,
+	allowed,
+	get_text_terms,
+	is_always_allowed,
+	is_globally_unsubscribed,
+	record,
+)
+from campit.cmp_camp.derived import (
+	ADULT,
+	CHILD,
+	GRADUATED,
+	get_age,
+	get_grade,
+	get_grade_choices,
+	get_life_stage,
+)
+from campit.cmp_camp.doctype.cmp_communication_consent.cmp_communication_consent import (
+	CAMP_APP,
+	EMAIL,
+	GIVEN,
+	SMS,
+	WITHDRAWN,
+)
+from campit.cmp_camp.doctype.cmp_communication_purpose.cmp_communication_purpose import CAMP_UPDATES
+from campit.cmp_camp.household import (
+	OTHER_ADULT,
+	check_can_edit,
+	get_editable_children,
+	get_own_person,
+	role_of,
+)
+from campit.orders import retry_when_busy
+from campit.photos import get_photo_address
+from campit.public_pages import get_contact
+
+HOUSEHOLD_FIELDS = (
+	"family_name",
+	"address_line1",
+	"address_line2",
+	"city",
+	"state",
+	"pincode",
+	"country",
+	"home_church_name",
+)
+# What the browser gets about someone whom the user may change.
+PERSON_FIELDS = (
+	"name",
+	"first_name",
+	"last_name",
+	"nickname",
+	"full_name",
+	"birth_date",
+	"age",
+	"gender",
+	"graduation_year",
+	"grade",
+	"photo",
+)
+
+
+@frappe.whitelist(methods=["GET"])
+def get_family() -> dict:
+	"""Everything on the Family screen, in one request.
+
+	The details of a person go only to those who may change them. An Other Adult sees who else is in the household,
+	and a guardian also how to reach the other adults.
+	"""
+	own = get_own_person()
+	family = frappe.db.get_value("Cmp Person", own, "family")
+	household = frappe.get_doc("Cmp Household", family) if family else None
+	rows = household.members if household else [frappe._dict(member=own, household_role=ADULT)]
+	can_edit = not household or any(row.member == own and row.is_guardian for row in rows)
+
+	editable = {own, *get_editable_children(frappe.session.user)}
+	people = {person.name: person for person in get_people([row.member for row in rows])}
+	contacts = get_contacts([row.member for row in rows if row.household_role != CHILD])
+	adults, children = [], []
+	for row in rows:
+		person = people[row.member]
+		if row.member not in editable:
+			person = {field: person[field] for field in ("name", "first_name", "full_name")}
+		person = {**person, "is_you": row.member == own, "can_edit": row.member in editable}
+		if row.household_role == CHILD:
+			children.append(person)
+			continue
+		if can_edit or row.member == own:
+			person.update(contacts[row.member])
+		adults.append({**person, "is_guardian": bool(row.is_guardian)})
+
+	return {
+		"can_edit": can_edit,
+		"household": {field: household and household.get(field) for field in HOUSEHOLD_FIELDS},
+		"adults": adults,
+		"children": children,
+		"grades": get_grade_choices(),
+		"countries": frappe.get_all("Country", pluck="name", order_by="name") if can_edit else [],
+		"camp_country": frappe.db.get_single_value("System Settings", "country"),
+		"messages": get_messages(own),
+		"contact": get_contact(),
+	}
+
+
+@frappe.whitelist(methods=["POST"])
+@retry_when_busy
+def add_person(
+	first_name: str,
+	last_name: str,
+	birth_date: str | None = None,
+	gender: str | None = None,
+	graduation_year: int | None = None,
+	household_role: str = CHILD,
+	nickname: str | None = None,
+	primary_email: str | None = None,
+	primary_phone: str | None = None,
+) -> dict:
+	"""Add someone to the household of the signed-in guardian, and return them as get_people does.
+
+	A second tap, or a second try after a lost connection, returns the same person.
+	"""
+	household = get_household_to_change()
+	values = get_tidy_values(
+		{
+			"first_name": first_name,
+			"last_name": last_name,
+			"nickname": nickname,
+			"birth_date": birth_date,
+			"gender": gender or "Unverified",
+			"graduation_year": graduation_year,
+			"primary_email": primary_email,
+			"primary_phone": primary_phone,
+		}
+	)
+	person = frappe.get_doc({"doctype": "Cmp Person", **values})
+	check_person(person, household_role)
+	check_age(person, household_role)
+	if found := find_in_household(household, person):
+		return get_people([found])[0]
+
+	person.insert(ignore_permissions=True)
+	row = {"member": person.name, "household_role": household_role}
+	household.append("members", {**row, "is_guardian": int(household_role == ADULT)})
+	household.save(ignore_permissions=True)
+	return get_people([person.name])[0]
+
+
+def get_household_to_change() -> Document:
+	"""The household of the signed-in guardian, locked. An adult who is in none gets one of their own.
+
+	Each read before the last lock is a locking one (see `get_own_person`).
+	"""
+	own = get_own_person(for_update=True)
+	if family := frappe.db.get_value("Cmp Person", own, "family", for_update=True):
+		household = frappe.get_doc("Cmp Household", family, for_update=True)
+		if any(row.member == own and row.is_guardian for row in household.members):
+			return household
+	else:
+		person = frappe.get_doc("Cmp Person", own)
+		if person.life_stage != CHILD:
+			return open_household(person)
+	frappe.throw(
+		_("Only a guardian of the household can change this. If you should be one, please call the camp."),
+		frappe.PermissionError,
+	)
+
+
+def get_tidy_values(given: dict) -> dict:
+	"""The details in *given* as Campit keeps them, without those that the browser did not send (None)."""
+	values = {field: value for field, value in given.items() if value is not None}
+	for field, value in values.items():
+		if isinstance(value, str):
+			value = value.strip()
+		if field in ("first_name", "last_name", "nickname") and value:
+			value = get_tidy_name(value)
+		elif field == "primary_email" and value:
+			value = get_tidy_email(value)
+		elif field == "birth_date":
+			value = getdate(value) if value else None
+		values[field] = value
+	return values
+
+
+def check_person(person: Document, role: str | None) -> None:
+	"""Refuse a *person* who lacks what the camp needs of someone with this household *role*."""
+	if not person.first_name:
+		frappe.throw(_("Enter the first name."))
+	if role == CHILD and not person.birth_date:
+		frappe.throw(_("Enter the birth date of {0}.").format(person.first_name))
+	if role == CHILD and person.gender not in ("Female", "Male"):
+		frappe.throw(_("Choose the gender of {0}.").format(person.first_name))
+
+
+def check_age(person: Document, role: str | None) -> None:
+	"""Refuse a birth date that does not fit the household *role*."""
+	stage = get_life_stage(None, get_age(person.birth_date))
+	# Someone who is in school at the adult age still comes as a child of the family.
+	is_in_school = get_grade(person.graduation_year) not in (None, GRADUATED)
+	if role == CHILD and stage == ADULT and not is_in_school:
+		frappe.throw(_("{0} is an adult by this birth date. Add them as an adult.").format(person.first_name))
+	if role in (ADULT, OTHER_ADULT) and stage == CHILD:
+		frappe.throw(_("{0} is a child by this birth date.").format(person.first_name))
+
+
+@frappe.whitelist(methods=["POST"])
+@retry_when_busy
+def save_person(
+	person: str,
+	first_name: str | None = None,
+	last_name: str | None = None,
+	nickname: str | None = None,
+	birth_date: str | None = None,
+	gender: str | None = None,
+	graduation_year: int | None = None,
+	primary_phone: str | None = None,
+) -> dict:
+	"""Change the details of *person* that are given: the user, or a child whose guardian they are. An empty text or
+	a 0 clears a detail. The email address is no such detail: the camp knows by it whose account it is.
+	"""
+	check_can_edit(person, for_update=True)
+	values = get_tidy_values(
+		{
+			"first_name": first_name,
+			"last_name": last_name,
+			"nickname": nickname,
+			"birth_date": birth_date,
+			"gender": gender,
+			"graduation_year": graduation_year,
+			"primary_phone": primary_phone,
+		}
+	)
+	doc = frappe.get_doc("Cmp Person", person)
+	doc.update(values)
+	role = role_of(person)
+	check_person(doc, role)
+	if "birth_date" in values:
+		check_age(doc, role)
+	doc.save(ignore_permissions=True)
+	return get_people([person])[0]
+
+
+@frappe.whitelist(methods=["POST"])
+@retry_when_busy
+def save_household(
+	family_name: str | None = None,
+	address_line1: str | None = None,
+	address_line2: str | None = None,
+	city: str | None = None,
+	state: str | None = None,
+	pincode: str | None = None,
+	country: str | None = None,
+	home_church_name: str | None = None,
+) -> None:
+	"""Change the details of the signed-in guardian's household that are given."""
+	household = get_household_to_change()
+	household.update(
+		get_tidy_values(
+			{
+				"family_name": family_name,
+				"address_line1": address_line1,
+				"address_line2": address_line2,
+				"city": city,
+				"state": state,
+				"pincode": pincode,
+				"country": country,
+				"home_church_name": home_church_name,
+			}
+		)
+	)
+	if not household.family_name:
+		frappe.throw(_("Enter the name of your household."))
+	household.save(ignore_permissions=True)
+
+
+@frappe.whitelist(methods=["POST"])
+@retry_when_busy
+def save_preferences(emails: dict[str, bool] | None = None, texts: bool | None = None) -> dict:
+	"""Keep what the signed-in user, and nobody else, wants to hear from the camp: *emails* by purpose, and all
+	*texts*. An answer that they gave before is not written again.
+	"""
+	own = get_own_person(for_update=True)
+	for purpose, is_on in (emails or {}).items():
+		if is_always_allowed(EMAIL, purpose) or not frappe.db.exists("Cmp Communication Purpose", purpose):
+			frappe.throw(_("You cannot change this message."))
+		if allowed(own, EMAIL, purpose) != is_on:
+			record(own, EMAIL, purpose, GIVEN if is_on else WITHDRAWN, CAMP_APP)
+	if texts is not None and allowed(own, SMS, CAMP_UPDATES) != texts:
+		allow_texts(own, texts)
+	return get_messages(own)
+
+
+def get_messages(person: str) -> dict:
+	"""What *person* hears from the camp, and where."""
+	email, phone = frappe.db.get_value("Cmp Person", person, ["primary_email", "primary_phone"])
+	purposes = frappe.get_all(
+		"Cmp Communication Purpose", fields=["name as purpose", "description"], order_by="creation"
+	)
+	for row in purposes:
+		row.is_on = allowed(person, EMAIL, row.purpose)
+		row.is_fixed = is_always_allowed(EMAIL, row.purpose)
+	return {
+		"email": email,
+		"is_email_blocked": is_globally_unsubscribed(email),
+		"purposes": purposes,
+		"phone": phone,
+		"texts": allowed(person, SMS, CAMP_UPDATES),
+		"text_terms": get_text_terms(),
+	}
+
+
+def find_in_household(household: Document, person: Document) -> str | None:
+	"""The one in *household* whom the unsaved *person* describes too, or a refusal when the details differ."""
+	fields = ("nickname", "birth_date", "gender", "graduation_year", "primary_email", "primary_phone")
+	full_name = " ".join(part for part in (person.first_name, person.last_name) if part)
+	found = frappe.db.get_value(
+		"Cmp Person",
+		{
+			"name": ("in", [row.member for row in household.members]),
+			"full_name": full_name,
+			"birth_date": person.birth_date or ("is", "not set"),
+		},
+		["name", *fields],
+		as_dict=True,
+	)
+	if not found:
+		return None
+	if any((found[field] or None) != (person.get(field) or None) for field in fields):
+		frappe.throw(_("{0} is in your household already.").format(full_name))
+	return found.name
+
+
+def get_people(people: list[str]) -> list[dict]:
+	"""The details of *people* in that order. The caller checks who may read them."""
+	rows = frappe.get_all("Cmp Person", filters={"name": ("in", people)}, fields=PERSON_FIELDS)
+	for row in rows:
+		row.photo = get_photo_address(row.name, row.photo)
+		# An unknown age is stored as 0.
+		row.age = row.age if row.birth_date else None
+	return sorted(rows, key=lambda row: people.index(row.name))
+
+
+def get_contacts(people: list[str]) -> dict[str, dict]:
+	"""{person: how the camp reaches them, and whether they sign in}."""
+	fields = ["name", "primary_email", "primary_phone", "user"]
+	return {
+		row.name: {
+			"primary_email": row.primary_email,
+			"primary_phone": row.primary_phone,
+			"has_account": bool(row.user),
+		}
+		for row in frappe.get_all("Cmp Person", filters={"name": ("in", people)}, fields=fields)
+	}

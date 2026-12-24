@@ -131,7 +131,7 @@ label {
 	color: var(--title);
 	font-weight: 500;
 }
-input {
+:is(input:not([type="checkbox"]), select, textarea) {
 	width: 100%;
 	min-height: 3rem;
 	padding: 0.5rem 0.875rem;
@@ -141,8 +141,33 @@ input {
 	color: var(--title);
 	font: inherit;
 }
-input[aria-invalid="true"] {
+[aria-invalid="true"] {
 	border-color: var(--error);
+}
+fieldset {
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+legend {
+	padding: 0;
+	color: var(--title);
+	font-weight: 500;
+}
+.tick {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	min-height: 2.75rem;
+	margin: 0;
+}
+.tick input {
+	flex-shrink: 0;
+	width: 1.25rem;
+	height: 1.25rem;
+	margin: 0;
+	accent-color: var(--accent);
 }
 .error {
 	margin-top: 0.375rem;
@@ -200,4 +225,80 @@ section:not(.notice) .button {
 	justify-content: space-between;
 	gap: 0 1.5rem;
 	margin-top: -0.5rem;
+}
+
+/* The camp weeks: read from the top, unlike a form. */
+main.list {
+	justify-content: flex-start;
+	max-width: 34rem;
+	padding-bottom: max(3rem, env(safe-area-inset-bottom));
+}
+h2 {
+	margin: 1.5rem 0 0;
+	color: var(--title);
+	font-size: 1.125rem;
+	font-weight: 600;
+}
+ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.cards li,
+.choices li {
+	margin-top: 0.75rem;
+}
+.card,
+.choices li {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.25rem;
+}
+.card {
+	padding: 1rem;
+	border: 1px solid var(--soft);
+	border-radius: 0.875rem;
+	text-decoration: none;
+}
+.card img,
+.picture {
+	width: 100%;
+	aspect-ratio: 16 / 9;
+	object-fit: cover;
+	border-radius: 0.625rem;
+}
+.picture {
+	margin: 0.5rem 0 1rem;
+}
+.card-title {
+	color: var(--title);
+	font-weight: 600;
+}
+.badge {
+	display: inline-block;
+	padding: 0.125rem 0.625rem;
+	border-radius: 1rem;
+	background: var(--soft);
+	color: var(--title);
+	font-size: 0.875rem;
+	font-weight: 500;
+}
+.about {
+	white-space: pre-line;
+}
+/* The main action stays in reach of a thumb. */
+.register {
+	position: sticky;
+	bottom: 0;
+	margin-top: 1.5rem;
+	padding: 0.75rem 0 max(0.75rem, env(safe-area-inset-bottom));
+	background: var(--page);
+}
+.register .button {
+	width: 100%;
+}
+.give {
+	margin-top: 1.5rem;
+	text-align: center;
 }

@@ -21,7 +21,7 @@ declare module "vue-router" {
 /** Whether the page that the app opened with is still the one on screen. */
 export let isFirstPage = true;
 
-/** Takes the place of a page whose code did not come. An update of CampIT removes the old files, so a tab from
+/** Takes the place of a page whose code did not come. An update of Campit removes the old files, so a tab from
  * before it loads the app again by itself. Not on the first page: the app is new there, and this would never
  * end. */
 const didNotLoad: Component = {
@@ -45,16 +45,35 @@ const router = createRouter({
 			meta: { title: __("Home") },
 		},
 		{
-			path: "/register",
+			// One page for all steps, so that the tab stays the open one (pages/Register.vue).
+			path: "/register/:step(sessions|questions|review|done)?/:person?",
 			name: "register",
 			component: page(() => import("./pages/Register.vue")),
 			meta: { title: __("Register") },
+		},
+		{
+			path: "/pass/:registration",
+			name: "pass",
+			component: page(() => import("./pages/Pass.vue")),
+			meta: { title: __("Pass") },
 		},
 		{
 			path: "/forms",
 			name: "forms",
 			component: page(() => import("./pages/Forms.vue")),
 			meta: { title: __("Forms") },
+		},
+		{
+			path: "/group/:group?",
+			name: "group",
+			component: page(() => import("./pages/Group.vue")),
+			meta: { title: __("Group") },
+		},
+		{
+			path: "/family",
+			name: "family",
+			component: page(() => import("./pages/Family.vue")),
+			meta: { title: __("Family") },
 		},
 		{
 			path: "/:path(.*)*",

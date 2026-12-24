@@ -10,6 +10,7 @@ that allows tests.
 
 import frappe
 from frappe.model.document import Document
+from frappe.utils.password import get_encryption_key
 
 from campit.cmp_camp.derived import ADULT
 from campit.roles import APP_ROLES, DESK_ROLES
@@ -21,6 +22,8 @@ def make(password: str) -> None:
 	"""Make the users anew, all with *password*."""
 	check_site()
 	remove()
+	# A new site makes the key that signs links on first use, and the web server reads it up to a minute later.
+	get_encryption_key()
 
 	accounts = {role: {"roles": [{"role": role}]} for role in (*DESK_ROLES, *APP_ROLES)}
 	for profile in frappe.get_all("Role Profile", filters={"name": ("like", "Camp %")}, pluck="name"):
@@ -44,6 +47,10 @@ def make(password: str) -> None:
 			add_person(name, user)
 
 
+def get_user(name: str) -> Document:
+	return frappe.get_doc("User", {"email": get_email(name)})
+
+
 def add_person(name: str, user: Document) -> None:
 	"""The person and the household of *user*, so that the web app opens its tabs and not About you."""
 	person = frappe.get_doc(
@@ -62,21 +69,31 @@ def add_person(name: str, user: Document) -> None:
 def remove() -> None:
 	"""Remove the users, their people and households, and the contacts that Frappe made for them."""
 	check_site()
-	users = frappe.get_all("User", filters={"email": ("like", get_email("%"))}, pluck="name")
+	users = get_users()
+	remove_people(users)
+	for name in frappe.get_all("Contact", filters={"user": ("in", users or ["none"])}, pluck="name"):
+		delete("Contact", name)
+	for name in users:
+		delete("User", name)
+
+
+def get_users(*names: str) -> list[str]:
+	"""The users that `make` made: all, or those with *names*."""
+	emails = ("in", [get_email(name) for name in names]) if names else ("like", get_email("%"))
+	return frappe.get_all("User", filters={"email": emails}, pluck="name")
+
+
+def remove_people(users: list[str]) -> None:
+	"""Remove the people who sign in as *users*, and their households."""
 	if not users:
 		# An empty "in" filter matches the records that have no user.
 		return
-
 	people = frappe.get_all("Cmp Person", filters={"user": ("in", users)}, pluck="name")
 	households = frappe.get_all("Cmp Household Member", filters={"member": ("in", people)}, pluck="parent")
 	for name in set(households):
 		delete("Cmp Household", name)
 	for name in people:
 		delete("Cmp Person", name)
-	for name in frappe.get_all("Contact", filters={"user": ("in", users)}, pluck="name"):
-		delete("Contact", name)
-	for name in users:
-		delete("User", name)
 
 
 def delete(doctype: str, name: str) -> None:

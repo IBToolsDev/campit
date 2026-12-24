@@ -173,7 +173,7 @@ class TestOpenAccount(AccountTestCase):
 		email = get_new_address()
 		open_account(email, "Anna")
 		self.sendmail.assert_called_once()
-		self.assertEqual(self.sendmail.call_args.kwargs["recipients"], email)
+		self.assertEqual(self.sendmail.call_args.kwargs["recipients"], [email])
 		key = parse_qs(urlsplit(self.get_link()).query)["key"][0]
 		frappe.local.login_manager = MagicMock()
 		self.assertEqual(update_password("a long pass-phrase 7", key=key), "/camp")
@@ -196,7 +196,7 @@ class TestOpenAccount(AccountTestCase):
 		for _number in range(2):
 			open_account(address, "Somebody Else")
 		self.sendmail.assert_called_once()
-		self.assertEqual(self.sendmail.call_args.kwargs["recipients"], address)
+		self.assertEqual(self.sendmail.call_args.kwargs["recipients"], [address])
 		self.assertEqual(urlsplit(self.get_link()).path, "/camp/sign-in")
 		self.assertNotIn("Somebody", self.get_message())
 		user = frappe.get_doc("User", known)

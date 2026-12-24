@@ -1,10 +1,10 @@
 ---
-title: CampIT Manual
+title: Campit Manual
 ---
-This is the user manual of CampIT, the free app for running a Christian camp. It's written for camp staff and volunteers, and says what to click and what happens.
+This is the user manual of Campit, the free app for running a Christian camp. It's written for camp staff and volunteers, and says what to click and what happens.
 
-:::caution[CampIT is still being built]
-You cannot yet add a camp week, sign up a camper or run a camp day. Each part of this manual says what works now.
+:::caution[Campit is still being built]
+Families can register for your camp weeks. You cannot yet place campers in cabins or run a camp day. Each part of this manual says what works now.
 :::
 
 Start with [Getting started](camp/getting-started.md). Then set up [Sign-in and two-factor](camp/sign-in-and-two-factor.md), and read [Security and AI apps](camp/security-and-ai-apps.md) before you give anyone access.

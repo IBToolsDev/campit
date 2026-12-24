@@ -2,27 +2,33 @@
 # and is licensed under MIT No Attribution (MIT-0).
 
 app_name = "campit"
-app_title = "CampIT"
+app_title = "Campit"
 app_publisher = "IBTools"
 app_description = "Camp management for Christian camps: registration, cabins, staff, health and check-in."
 app_email = "church@meichthys.com"
 app_license = "MIT-0"
 
-# Payments is the one app that CampIT needs. Never add churchit or another IBTools app here.
+# Payments is the one app that Campit needs. Never add churchit or another IBTools app here.
 required_apps = ["frappe/payments"]
 
 app_include_css = ["/assets/campit/css/desk.css"]
+app_include_js = ["/assets/campit/js/reports.js"]
 
 before_install = "campit.roles.add_missing_roles"
 after_install = [
 	"campit.cmp_camp.doctype.cmp_settings.cmp_settings.save_defaults",
 	"campit.cmp_camp.doctype.cmp_relation_type.cmp_relation_type.insert_starter_list",
+	"campit.cmp_camp.doctype.cmp_communication_purpose.cmp_communication_purpose.insert_starter_purposes",
+	"campit.cmp_camp.email_templates.insert_starter_templates",
 	"campit.navigation.apply_payment_mode",
 ]
 before_migrate = ["campit.roles.add_missing_roles"]
-after_migrate = ["campit.navigation.apply_payment_mode"]
+after_migrate = [
+	"campit.cmp_camp.email_templates.insert_starter_templates",
+	"campit.navigation.apply_payment_mode",
+]
 
-# The CampIT tile on the Apps screen. It opens the first entry of the dock that the user can open.
+# The Campit tile on the Apps screen. It opens the first entry of the dock that the user can open.
 add_to_apps_screen = [
 	{
 		"name": "campit",
@@ -34,6 +40,11 @@ add_to_apps_screen = [
 	}
 ]
 
+# The dialogs of the office, in the forms that open them.
+doctype_js = {
+	name: "public/js/office_dialogs.js" for name in ("Cmp Household", "Cmp Registration", "Cmp Session")
+}
+
 extend_bootinfo = ["campit.navigation.extend_bootinfo"]
 extend_doctype_class = {"Module Onboarding": "campit.navigation.ListedRolesOnly"}
 
@@ -43,20 +54,20 @@ setup_wizard_complete = "campit.setup.wizard.setup_wizard_complete"
 website_route_rules = [
 	# The pages that need no sign-in (campit/public_pages.py). A signpost stands where a page is still to come.
 	{"from_route": "/camp/sign-in", "to_route": "camp_sign_in"},
-	{"from_route": "/camp/sessions", "to_route": "camp_signpost"},
-	{"from_route": "/camp/sessions/<name>", "to_route": "camp_signpost"},
-	{"from_route": "/camp/join/<code>", "to_route": "camp_signpost"},
-	{"from_route": "/camp/inquire", "to_route": "camp_signpost"},
+	{"from_route": "/camp/sessions", "to_route": "camp_sessions"},
+	{"from_route": "/camp/sessions/<name>", "to_route": "camp_session"},
+	{"from_route": "/camp/join/<code>", "to_route": "camp_join"},
+	{"from_route": "/camp/inquire", "to_route": "camp_inquire"},
 	{"from_route": "/camp/apply", "to_route": "camp_signpost"},
 	{"from_route": "/camp/reference/<key>", "to_route": "camp_signpost"},
-	{"from_route": "/camp/unsubscribe", "to_route": "camp_signpost"},
+	{"from_route": "/camp/unsubscribe", "to_route": "camp_unsubscribe"},
 	# The web app (frontend/) at /camp and every other path under it.
 	{"from_route": "/camp", "to_route": "camp_app"},
 	{"from_route": "/camp/<path:app_path>", "to_route": "camp_app"},
 ]
 get_website_user_home_page = "campit.roles.get_home_page"
 
-# The roles whose logins belong to CampIT, for another IBTools app that adds people when they sign in.
+# The roles whose logins belong to Campit, for another IBTools app that adds people when they sign in.
 ibt_login_roles = ["Camp User", "Camp Staff", "Camp Gate"]
 
 # Payments replaces Frappe's save of a Web Form with an older copy that inserts any doctype that the browser
@@ -64,18 +75,37 @@ ibt_login_roles = ["Camp User", "Camp Staff", "Camp Gate"]
 override_whitelisted_methods = {
 	"frappe.website.doctype.web_form.web_form.accept": "frappe.website.doctype.web_form.web_form.accept",
 	"payments.overrides.payment_webform.accept": "frappe.website.doctype.web_form.web_form.accept",
+	# Frappe counts the Connections of a form without the reader's permissions.
+	"frappe.desk.notifications.get_open_count": "campit.connections.get_open_count",
 }
 
 scheduler_events = {
-	"daily": ["campit.cmp_camp.derived.refresh_people", "campit.setup.demo.reload_demo"],
+	"daily": [
+		"campit.cmp_camp.derived.refresh_people",
+		"campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation.close_due_groups",
+		"campit.setup.demo.reload_demo",
+	],
+	"cron": {
+		"*/5 * * * *": [
+			"campit.cmp_camp.seats.refresh_waitlists",
+			"campit.cmp_camp.delivery.send_due_messages",
+		]
+	},
 }
 
 doc_events = {
+	"*": {"validate": "campit.plain_text.keep_plain"},
 	# on_change, not on_update: Frappe drops the cached settings between the two.
 	"Cmp Settings": {"on_change": "campit.navigation.apply_payment_mode"},
+	"Email Template": {"validate": "campit.cmp_camp.email_templates.check_template"},
 	# No email to a sample address, and none from a demo site.
 	"Email Queue": {"before_insert": "campit.setup.demo.hold_back_email"},
 	"File": {"before_insert": "campit.photos.refuse_public_upload"},
+	"Personal Data Deletion Request": {"on_change": "campit.inquiries.forget_phone"},
+	# Each doctype outside Camp Money that has money fields.
+	("Cmp Group Reservation", "Cmp Registration", "Cmp Session"): {
+		"before_print": "campit.navigation.hide_money_in_print"
+	},
 }
 
 # What Frappe gives a user who asks for their data, and blanks when they ask to be forgotten. Never by owner:
@@ -107,6 +137,30 @@ user_data_fields = [
 			"city",
 			"state",
 			"pincode",
+		],
+	},
+	{
+		"doctype": "Cmp Communication Consent",
+		"filter_by": "person.user",
+		"redact_fields": ["person_name", "phone", "notes"],
+	},
+	{
+		# A guest has no account. When one with this address gets one later, these are theirs.
+		"doctype": "Cmp Form Response",
+		"filter_by": "email",
+		"redact_fields": ["first_name", "last_name", "full_name", "email"],
+	},
+	{
+		"doctype": "Cmp Registration",
+		"filter_by": "person.user",
+		"redact_fields": [
+			"registrant_name",
+			"email",
+			"phone",
+			"attendee_name",
+			"title",
+			"roommate_request",
+			"notes",
 		],
 	},
 ]

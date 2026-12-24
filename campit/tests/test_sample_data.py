@@ -5,17 +5,19 @@
 without a password.
 """
 
+from functools import partial
 from unittest.mock import MagicMock, patch
 
 import frappe
 from frappe.tests import IntegrationTestCase, UnitTestCase
 
 from campit.accounts import create_account, get_address
+from campit.register import get_register
 from campit.setup import demo, sample_data
 from campit.tests.people import make_household, make_person, make_user
 from campit.tests.shipped import get_doctypes
 
-# What Frappe writes about any change and Delete All Data leaves, because it names no CampIT record.
+# What Frappe writes about any change and Delete All Data leaves, because it names no Campit record.
 FRAMEWORK_TABLES = {"tabError Log", "tabScheduled Job Log"}
 
 
@@ -76,7 +78,7 @@ class TestSampleData(IntegrationTestCase):
 		sample_data.create_sample_data()
 		self.assertEqual(get_row_counts(), before)
 
-	def test_the_sample_camp_has_each_kind_of_family(self):
+	def test_the_sample_camp_has_each_kind_of_family_and_registration(self):
 		sample_data.create_sample_data()
 		rows = frappe.get_all("Cmp Household Member", fields=["member", "household_role"])
 		children = [row.member for row in rows if row.household_role == "Child"]
@@ -84,6 +86,8 @@ class TestSampleData(IntegrationTestCase):
 		self.assertIn("Other Adult", {row.household_role for row in rows})
 		grades = frappe.get_all("Cmp Person", filters={"name": ("in", children)}, pluck="grade")
 		self.assertIn("Grade 12", grades)
+		statuses = set(frappe.get_all("Cmp Registration", pluck="status"))
+		self.assertEqual(statuses, {"Confirmed", "Waitlisted", "Pending"})
 		users = sample_data.get_login_users()
 		self.assertEqual(list(users), list(sample_data.LOGINS))
 		for login, user in users.items():
@@ -93,6 +97,16 @@ class TestSampleData(IntegrationTestCase):
 		# The card on camp-setup links each address to its user.
 		for login in sample_data.get_sample_data()["logins"]:
 			self.assertEqual(get_address(login["user"]), login["email"])
+
+	def test_the_sample_parent_can_sign_up_each_child(self):
+		sample_data.create_sample_data()
+		with self.set_user(sample_data.get_login_users()["parent"]):
+			register = get_register()
+		self.assertTrue(register["children"])
+		for child in register["children"]:
+			with self.subTest(child["first_name"]):
+				states = {choice["state"] for choice in register["choices"][child["name"]].values()}
+				self.assertIn("Open", states)
 
 	def test_the_camps_own_records_are_counted_then_deleted_and_other_users_stay(self):
 		user = make_user("Camp Family")
@@ -107,7 +121,10 @@ class TestSampleData(IntegrationTestCase):
 
 		roles = frappe.get_roles(user)
 		sample_data.delete_all_data()
-		self.assertEqual([frappe.db.count(doctype) for doctype in sample_data.RECORD_TYPES], [0, 0])
+		self.assertEqual(
+			[frappe.db.count(doctype) for doctype in sample_data.RECORD_TYPES],
+			[0] * len(sample_data.RECORD_TYPES),
+		)
 		self.assertFalse(frappe.db.exists("Comment", {"reference_doctype": "Cmp Person"}))
 		self.assertEqual(frappe.get_roles(user), roles)
 
@@ -126,7 +143,7 @@ class TestSampleData(IntegrationTestCase):
 		make_person("Anna")
 		with patch.object(sample_data, "has_online_payment", return_value=True):
 			self.assertRaises(frappe.ValidationError, sample_data.delete_all_data)
-			self.assertRaises(frappe.ValidationError, sample_data.delete_data, "CampIT")
+			self.assertRaises(frappe.ValidationError, sample_data.delete_data, "Campit")
 		self.assertEqual(frappe.db.count("Cmp Person"), 1)
 
 	def test_the_camp_name_must_be_typed(self):
@@ -140,7 +157,7 @@ class TestSampleData(IntegrationTestCase):
 		with self.set_user(make_user("Camp Director")):
 			self.assertRaises(frappe.PermissionError, sample_data.get_sample_data)
 			self.assertRaises(frappe.PermissionError, sample_data.add_sample_data)
-			self.assertRaises(frappe.PermissionError, sample_data.delete_data, "CampIT")
+			self.assertRaises(frappe.PermissionError, sample_data.delete_data, "Campit")
 
 	def test_a_second_job_is_refused(self):
 		with patch.object(sample_data, "is_job_enqueued", return_value=True):
@@ -183,6 +200,8 @@ def make_email_account() -> None:
 		}
 		with patch("frappe.email.doctype.email_account.email_account.EmailAccount.validate_smtp_conn"):
 			frappe.get_doc(account).insert(ignore_permissions=True)
+		# Frappe remembers the account it found, also after the rollback that takes it away at the end of a test.
+		frappe.db.after_rollback.add(partial(setattr, frappe.local, "outgoing_email_account", {}))
 
 
 class TestDemoSite(IntegrationTestCase):

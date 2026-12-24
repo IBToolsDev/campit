@@ -1,7 +1,7 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""Each name that CampIT ships is its own, so it never takes over a record of another app on the site."""
+"""Each name that Campit ships is its own, so it never takes over a record of another app on the site."""
 
 from frappe.tests import UnitTestCase
 
@@ -18,7 +18,7 @@ def is_own_name(name: str) -> bool:
 
 
 def get_foreign_names(record: dict) -> list[str]:
-	"""The names of *record*, its dock entries included, that do not carry a CampIT prefix."""
+	"""The names of *record*, its dock entries included, that do not carry a Campit prefix."""
 	doctype, name = record["doctype"], record.get("name") or ""
 	names = [] if doctype in APP_NAMED_DOCTYPES and name.lower() == "campit" else [name]
 	if doctype == "Dock":
@@ -65,7 +65,7 @@ class TestShippedNames(UnitTestCase):
 			("Workspace", "Camp Manual: Health"),
 			("Page", "camp-setup"),
 			("Dock", "campit"),
-			("Desktop Icon", "CampIT"),
+			("Desktop Icon", "Campit"),
 		):
 			with self.subTest(name=name):
 				self.assertEqual(get_foreign_names({"doctype": doctype, "name": name}), [])

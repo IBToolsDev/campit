@@ -1,0 +1,218 @@
+<!-- This source code is freely given for the sake of the gospel (Matthew 10:8)
+     and is licensed under MIT No Attribution (MIT-0). -->
+<template>
+	<!-- The questions of a form, as get_questions() sends them. The screen around it keeps the answers, checks
+	     them with getErrors(), sends getSent() and passes the server's answer_errors back as errors. -->
+	<div class="form-questions space-y-5">
+		<div
+			v-if="problems.length"
+			ref="summary"
+			tabindex="-1"
+			class="rounded-5 border border-outline-red-3 p-3 text-base text-ink-gray-8"
+		>
+			<p class="text-base-semibold">{{ __("Please check these answers") }}</p>
+			<ul>
+				<li v-for="question in problems" :key="question.fieldname">
+					<button
+						type="button"
+						class="min-h-11 text-start underline"
+						@click="goTo(question)"
+					>
+						{{ question.label }}
+					</button>
+				</li>
+			</ul>
+		</div>
+
+		<template v-for="question in shown" :key="question.fieldname">
+			<Checkbox
+				v-if="question.question_type === 'Check'"
+				:id="getId(question)"
+				padded
+				size="md"
+				class="min-h-11 w-full justify-center"
+				:label="question.label"
+				:required="!!question.is_required"
+				:description="question.help_text || undefined"
+				:error="errors[question.fieldname]"
+				:model-value="getValues(question, answers[question.fieldname])[0] === 'Yes'"
+				@update:model-value="set(question, !!$event)"
+			/>
+
+			<fieldset
+				v-else-if="question.question_type === 'Multi Select'"
+				:id="getId(question)"
+				:aria-describedby="`${getId(question)}-note`"
+			>
+				<legend data-slot="label">
+					{{ question.label }}<RequiredIndicator :required="!!question.is_required" />
+				</legend>
+				<Checkbox
+					v-for="choice in question.options"
+					:key="choice"
+					padded
+					size="md"
+					class="min-h-11 w-full justify-center"
+					:label="choice"
+					:model-value="
+						getValues(question, answers[question.fieldname]).includes(choice)
+					"
+					@update:model-value="choose(question, choice, !!$event)"
+				/>
+				<p
+					:id="`${getId(question)}-note`"
+					class="text-p-sm"
+					:class="errors[question.fieldname] ? 'is-error' : 'text-ink-gray-6'"
+				>
+					{{ errors[question.fieldname] || question.help_text }}
+				</p>
+			</fieldset>
+
+			<AttachQuestion
+				v-else-if="question.question_type === 'Attach'"
+				:id="getId(question)"
+				:label="question.label"
+				:required="!!question.is_required"
+				:description="question.help_text || undefined"
+				:error="errors[question.fieldname]"
+				:model-value="getText(question)"
+				@update:model-value="set(question, $event)"
+				@uploading="setUploading(question, $event)"
+			/>
+
+			<component
+				:is="getControl(question)"
+				v-else
+				:id="getId(question)"
+				size="lg"
+				variant="outline"
+				class="w-full"
+				:label="question.label"
+				:required="!!question.is_required"
+				:description="question.help_text || undefined"
+				:error="errors[question.fieldname]"
+				:model-value="getModel(question)"
+				v-bind="getExtra(question)"
+				@update:model-value="set(question, $event ?? '')"
+			/>
+		</template>
+	</div>
+</template>
+
+<script setup lang="ts">
+import { Checkbox, Select, Textarea, TextInput } from "frappe-ui";
+import { computed, nextTick, useId, useTemplateRef, watch, type Component } from "vue";
+
+import AttachQuestion from "./AttachQuestion.vue";
+import RequiredIndicator from "./RequiredIndicator.vue";
+import { getShown, getValues, type Answer, type Answers, type Question } from "./rule";
+import { __ } from "@/translate";
+
+const props = withDefaults(
+	defineProps<{
+		questions: Question[];
+		/** By answer name, such as {"shirt": "Small"}. */
+		answers: Answers;
+		errors?: Record<string, string>;
+	}>(),
+	{ errors: () => ({}) }
+);
+const emit = defineEmits<{
+	"update:answers": [answers: Answers];
+	/** Whether a file is still on its way. The screen waits with its button. */
+	uploading: [isUploading: boolean];
+}>();
+
+const prefix = useId();
+const summary = useTemplateRef<HTMLElement>("summary");
+const shown = computed(() => getShown(props.questions, props.answers));
+const problems = computed(() =>
+	shown.value.filter((question) => props.errors[question.fieldname])
+);
+
+/** The types that are a line to type in, with the keyboard or picker that a phone shows for each. */
+const INPUTS: Partial<Record<Question["question_type"], Record<string, string>>> = {
+	Date: { type: "date" },
+	Time: { type: "time" },
+	Email: { type: "email", autocomplete: "email" },
+	Phone: { type: "tel", autocomplete: "tel" },
+	Int: { inputmode: "numeric" },
+};
+
+watch(
+	() => props.errors,
+	async () => {
+		await nextTick();
+		summary.value?.focus();
+	}
+);
+
+const getId = (question: Question) => `${prefix}-${question.fieldname}`;
+
+const getText = (question: Question) => String(props.answers[question.fieldname] ?? "");
+
+/** A Select with no answer yet shows its placeholder, not the "No answer" choice. */
+function getModel(question: Question): string | null {
+	if (question.question_type === "Select" && props.answers[question.fieldname] === undefined)
+		return null;
+	return getText(question);
+}
+
+function getControl(question: Question): Component {
+	if (question.question_type === "Select") return Select;
+	return question.question_type === "Small Text" ? Textarea : TextInput;
+}
+
+function getExtra(question: Question): Record<string, unknown> {
+	if (question.question_type !== "Select") return INPUTS[question.question_type] || {};
+	const options = (question.options || []).map((choice) => ({ label: choice, value: choice }));
+	// A way back to no answer, where one is allowed.
+	if (!question.is_required) options.unshift({ label: __("No answer"), value: "" });
+	return { options, placeholder: __("Choose one") };
+}
+
+function set(question: Question, answer: Answer): void {
+	emit("update:answers", { ...props.answers, [question.fieldname]: answer });
+}
+
+const uploads = new Set<string>();
+function setUploading(question: Question, isUploading: boolean): void {
+	if (isUploading) uploads.add(question.fieldname);
+	else uploads.delete(question.fieldname);
+	emit("uploading", uploads.size > 0);
+}
+
+function choose(question: Question, choice: string, isChosen: boolean): void {
+	const chosen = new Set(getValues(question, props.answers[question.fieldname]));
+	if (isChosen) chosen.add(choice);
+	else chosen.delete(choice);
+	set(
+		question,
+		(question.options || []).filter((option) => chosen.has(option))
+	);
+}
+
+function goTo(question: Question): void {
+	const field = document.getElementById(getId(question));
+	const control = field?.matches("input, textarea, button")
+		? field
+		: field?.querySelector<HTMLElement>("input, textarea, button");
+	control?.focus();
+}
+</script>
+
+<style>
+/* Labels that are easy to read, and controls that a finger can hit. */
+.form-questions [data-slot="label"] {
+	display: block;
+	font-size: 0.9375rem;
+	color: var(--ink-gray-8);
+}
+.form-questions :is(input:not([type="checkbox"], [type="file"]), textarea, [role="combobox"]) {
+	min-height: 2.75rem;
+}
+/* frappe-ui's red for errors is too light to read on a white or a dark page. */
+.form-questions :is([data-slot="error"], .is-error) {
+	color: var(--ink-red-7);
+}
+</style>

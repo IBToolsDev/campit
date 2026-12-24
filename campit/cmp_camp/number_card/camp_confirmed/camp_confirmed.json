@@ -1,0 +1,20 @@
+{
+ "creation": "2026-12-23 19:16:15.346720",
+ "docstatus": 0,
+ "doctype": "Number Card",
+ "document_type": "Cmp Registration",
+ "dynamic_filters_json": "[]",
+ "filters_json": "[]",
+ "idx": 0,
+ "is_public": 1,
+ "is_standard": 1,
+ "label": "Confirmed",
+ "method": "campit.cmp_camp.numbers.get_confirmed_card",
+ "modified": "2026-12-23 19:16:15.346720",
+ "modified_by": "Administrator",
+ "module": "Cmp Camp",
+ "name": "Camp Confirmed",
+ "owner": "Administrator",
+ "show_percentage_stats": 0,
+ "type": "Custom"
+}

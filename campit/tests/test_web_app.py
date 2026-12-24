@@ -91,7 +91,7 @@ class TestWebApp(IntegrationTestCase):
 				get_camp(), {"name": "Pine Lake", "logo": "/files/pine-lake.png", "color": "#1D4ED8"}
 			)
 		with self.change_settings("Cmp Settings", dict.fromkeys(own, "")):
-			self.assertEqual(get_camp()["name"], "CampIT")
+			self.assertEqual(get_camp()["name"], "Campit")
 			self.assertTrue(get_camp()["logo"].startswith("/assets/campit/"))
 			self.assertEqual(get_camp()["color"], "#168A48")
 
