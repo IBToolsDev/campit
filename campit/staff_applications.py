@@ -174,7 +174,7 @@ def read_referees(referees: list[dict], needed: int, person: str) -> list[dict]:
 			name, email = get_tidy_name(values["name"]), get_tidy_email(values["email"])
 		except (frappe.InvalidNameError, frappe.InvalidEmailAddressError) as error:
 			frappe.clear_last_message()
-			frappe.throw(_("Referee {0}: {1}").format(number, error), type(error))
+			frappe.throw(_("Referee {0}: {1}").format(number, str(error)), type(error))
 		relationship = " ".join(values["relationship"].split())
 		if not relationship:
 			frappe.throw(_("Referee {0}: write how you know each other.").format(number))

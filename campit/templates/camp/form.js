@@ -6,7 +6,10 @@
 
    Its button sends the answers to *method*, with what *getValues* gives. A refusal of a kind in *fields* shows at
    that field. *credentials* is "omit" for a page that does not care who is signed in on this device. */
-function sendForm(method, { getValues = () => ({}), fields = {}, credentials = "same-origin" } = {}) {
+function sendForm(
+	method,
+	{ getValues = () => ({}), fields = {}, credentials = "same-origin" } = {}
+) {
 	const form = document.querySelector("form");
 	if (!form) return;
 	const get = (id) => document.getElementById(id);

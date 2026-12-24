@@ -49,7 +49,9 @@ function show_warnings(frm) {
 			lines.push(
 				is_applicant
 					? __("{0} has a staff check that is Not Cleared.", [link])
-					: __("Someone with this name has a staff check that is Not Cleared: {0}.", [link])
+					: __("Someone with this name has a staff check that is Not Cleared: {0}.", [
+							link,
+					  ])
 			);
 		if (person.is_not_hired)
 			lines.push(
@@ -67,9 +69,9 @@ function show_referees(frm) {
 	const $rows = $('<div class="campit-referees">');
 	for (const referee of referees) {
 		const [text, color] = get_referee_state(referee);
-		const $row = $('<div class="flex align-center" style="gap: 12px; padding: 6px 0;">').appendTo(
-			$rows
-		);
+		const $row = $(
+			'<div class="flex align-center" style="gap: 12px; padding: 6px 0;">'
+		).appendTo($rows);
 		$('<div style="flex: 1; min-width: 0;">')
 			.append(
 				frappe.utils.get_form_link(
@@ -119,7 +121,10 @@ function ask_again(frm, referee) {
 					freeze: true,
 				})
 				.then(() => {
-					frappe.show_alert({ message: __("The email is on its way."), indicator: "green" });
+					frappe.show_alert({
+						message: __("The email is on its way."),
+						indicator: "green",
+					});
 					frm.reload_doc();
 				}),
 		__("Ask {0} Again", [referee.full_name]),
