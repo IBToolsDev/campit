@@ -12,6 +12,7 @@ app_license = "MIT-0"
 required_apps = ["frappe/payments"]
 
 app_include_css = ["/assets/campit/css/desk.css"]
+app_include_js = ["/assets/campit/js/reports.js"]
 
 after_install = [
 	"campit.cmp_camp.doctype.cmp_settings.cmp_settings.save_defaults",

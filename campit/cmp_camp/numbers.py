@@ -1,0 +1,49 @@
+# This source code is freely given for the sake of the gospel (Matthew 10:8)
+# and is licensed under MIT No Attribution (MIT-0).
+
+"""The number cards of the Camp workspace: the camp weeks that have not ended, and the list behind each.
+
+POST, because a number card asks with it. Nothing is written.
+"""
+
+import frappe
+from frappe.utils import nowdate
+
+from campit.cmp_camp.reports import get_sessions
+from campit.cmp_camp.seats import CONFIRMED, WAITLISTED, get_spots
+
+
+@frappe.whitelist(methods=["POST"])
+def get_confirmed_card(filters: str | list | dict | None = None) -> dict:
+	return count_registrations(CONFIRMED)
+
+
+@frappe.whitelist(methods=["POST"])
+def get_waitlist_card(filters: str | list | dict | None = None) -> dict:
+	return count_registrations(WAITLISTED)
+
+
+def count_registrations(status: str) -> dict:
+	frappe.has_permission("Cmp Registration", "read", throw=True)
+	filters = {"event": ("in", list(get_sessions()) or [""]), "status": status}
+	return {
+		"value": len(frappe.get_list("Cmp Registration", filters=filters, limit=0, pluck="name")),
+		"fieldtype": "Int",
+		"route": ["List", "Cmp Registration"],
+		"route_options": {"event": ["in", filters["event"][1]], "status": status},
+	}
+
+
+@frappe.whitelist(methods=["POST"])
+def get_places_left_card(filters: str | list | dict | None = None) -> dict:
+	"""The free places of the published camp weeks that have a limit."""
+	frappe.has_permission("Cmp Registration", "read", throw=True)
+	published = frappe.get_list(
+		"Cmp Session", filters={"publish": 1, "end_date": (">=", nowdate())}, pluck="name", limit=0
+	)
+	return {
+		"value": sum(spots.left or 0 for spots in get_spots(published).values()),
+		"fieldtype": "Int",
+		"route": ["List", "Cmp Session"],
+		"route_options": {"end_date": [">=", nowdate()], "publish": 1},
+	}

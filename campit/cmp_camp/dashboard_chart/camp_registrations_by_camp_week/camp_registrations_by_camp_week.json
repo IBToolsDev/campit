@@ -1,0 +1,27 @@
+{
+ "chart_name": "Camp Registrations by Camp Week",
+ "chart_type": "Report",
+ "creation": "2026-12-23 19:16:15.346720",
+ "docstatus": 0,
+ "doctype": "Dashboard Chart",
+ "dynamic_filters_json": "{}",
+ "filters_json": "{}",
+ "idx": 0,
+ "is_public": 1,
+ "is_standard": 1,
+ "modified": "2026-12-23 19:16:15.346720",
+ "modified_by": "Administrator",
+ "module": "Cmp Camp",
+ "name": "Camp Registrations by Camp Week",
+ "owner": "Administrator",
+ "report_name": "Camp Enrollment",
+ "roles": [
+  {
+   "role": "Camp Manager"
+  }
+ ],
+ "timeseries": 0,
+ "type": "Bar",
+ "use_report_chart": 1,
+ "y_axis": []
+}
