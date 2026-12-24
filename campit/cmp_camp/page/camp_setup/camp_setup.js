@@ -40,18 +40,17 @@ async function show_questions($section) {
 	const setup = await frappe.xcall("campit.setup.wizard.get_setup", {}, "GET");
 	const heading = setup.is_set_up ? __("Your camp is set up") : __("Your Camp");
 	$section.html(`<h2 class="text-xl-semibold text-ink-gray-9">${heading}</h2>`);
-	if (setup.is_set_up) {
-		$section.append(
-			`<p class="text-p-sm"><a href="/desk/cmp-settings">${__("Open Camp Settings")}</a></p>`
-		);
-		return;
+	if (!setup.is_camp_manager) {
+		offer_camp_manager($section);
 	}
-	if (!setup.can_change) {
-		$section.append(
-			`<p class="text-p-sm text-ink-gray-6">${__(
-				"Someone with the role Camp Manager answers these questions."
-			)}</p>`
-		);
+	if (setup.is_set_up) {
+		if (setup.is_camp_manager) {
+			$section.append(
+				`<p class="text-p-sm"><a href="/desk/cmp-settings">${__(
+					"Open Camp Settings"
+				)}</a></p>`
+			);
+		}
 		return;
 	}
 
@@ -68,6 +67,24 @@ async function show_questions($section) {
 			variant: "solid",
 			size: "md",
 			onclick: () => save(form),
+		})
+		.appendTo($section);
+}
+
+// For a System Manager: Camp Settings, households and the checklist are for the camp office.
+function offer_camp_manager($section) {
+	$section.append(
+		`<p class="text-p-sm text-ink-gray-6">${__(
+			"To open Camp Settings and add households, you need the role Camp Manager."
+		)}</p>`
+	);
+	frappe.ui
+		.button({
+			label: __("Work as Camp Manager"),
+			onclick: async () => {
+				await frappe.xcall("campit.setup.wizard.become_camp_manager");
+				window.location.reload();
+			},
 		})
 		.appendTo($section);
 }

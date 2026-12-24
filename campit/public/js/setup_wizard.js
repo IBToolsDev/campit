@@ -16,6 +16,13 @@ campit.setup.get_questions = function (payment_gateways = []) {
 			reqd: 1,
 		},
 		{
+			fieldname: "phone",
+			label: __("Camp Phone Number"),
+			fieldtype: "Data",
+			options: "Phone",
+			description: __("Optional. Families see it when they need help."),
+		},
+		{
 			fieldname: "camp_type",
 			label: __("What kind of camp is it?"),
 			fieldtype: "Select",

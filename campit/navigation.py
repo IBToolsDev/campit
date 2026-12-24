@@ -57,3 +57,14 @@ def apply_payment_mode(doc=None, method: str | None = None) -> None:
 
 	# The desk keeps each user's boot, so that one reload shows the change.
 	frappe.cache.delete_key("bootinfo")
+
+
+class ListedRolesOnly:
+	"""Added to Module Onboarding. Frappe shows each checklist to a System Manager too, who may not be able to
+	open a single step of CampIT's.
+	"""
+
+	def get_allowed_roles(self) -> list[str]:
+		if self.module.startswith("Cmp "):
+			return [row.role for row in self.allow_roles]
+		return super().get_allowed_roles()

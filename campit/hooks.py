@@ -31,11 +31,13 @@ add_to_apps_screen = [
 		"logo": "/assets/campit/images/campit-logo.svg",
 		"title": app_title,
 		"route": "/desk",
+		"setup_wizard_text": "Let's get your camp ready. It only takes a few minutes.",
 		"has_permission": "campit.navigation.has_app_permission",
 	}
 ]
 
 extend_bootinfo = ["campit.navigation.extend_bootinfo"]
+extend_doctype_class = {"Module Onboarding": "campit.navigation.ListedRolesOnly"}
 
 setup_wizard_requires = "/assets/campit/js/setup_wizard.js"
 setup_wizard_complete = "campit.setup.wizard.setup_wizard_complete"
