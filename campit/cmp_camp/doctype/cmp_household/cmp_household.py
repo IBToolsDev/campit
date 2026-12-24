@@ -79,18 +79,20 @@ class CmpHousehold(Document):
 
 	def refuse_adults_of_another_household(self):
 		"""Only a Child can be in two households, and is a Child in both."""
-		others = frappe.get_all(
+		people = [row.member for row in self.members]
+		# Another household may take in one of them at this moment. The second save waits here, and then finds the
+		# rows of the first. The order keeps two saves from waiting for each other.
+		frappe.db.get_values("Cmp Person", {"name": ("in", people)}, "name", order_by="name", for_update=True)
+		others = frappe.db.get_values(
 			"Cmp Household Member",
-			filters={
-				"parenttype": "Cmp Household",
-				"parent": ("!=", self.name),
-				"member": ("in", [row.member for row in self.members]),
-			},
-			fields=["member", "parent", "household_role"],
+			{"parenttype": "Cmp Household", "parent": ("!=", self.name), "member": ("in", people)},
+			["member", "parent", "household_role"],
+			as_dict=True,
+			for_update=True,
 		)
 		for other in others:
 			if other.member in self.adults or other.household_role != CHILD:
-				household = frappe.db.get_value("Cmp Household", other.parent, "family_name")
+				household = frappe.db.get_value("Cmp Household", other.parent, "family_name", for_update=True)
 				frappe.throw(
 					_(
 						"{0} is in the household {1} already. Only a child can be in two households. To move an adult, change Household on their own page."

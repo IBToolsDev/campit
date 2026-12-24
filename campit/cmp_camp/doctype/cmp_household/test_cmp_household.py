@@ -111,6 +111,31 @@ class TestCmpHousehold(IntegrationTestCase):
 		self.assertRaises(frappe.ValidationError, household.save)
 
 
+class TestTwoRequestsAtOnce(IntegrationTestCase):
+	"""Of its own, because it stores its records, and with them those of the tests before it in the class."""
+
+	def test_an_adult_whom_another_request_just_added_is_found(self):
+		"""This request began to read before the other one stored its household, which a plain read misses."""
+		mother = make_person("Anna", 35).name
+		frappe.db.commit()
+		self.assertFalse(frappe.db.exists("Cmp Household Member", {"member": mother}))
+		with self.secondary_connection():
+			first = make_household("First", {mother: "Adult"}).name
+			frappe.db.commit()
+		try:
+			# A newer MariaDB refuses the read itself.
+			with (
+				self.primary_connection(),
+				self.assertRaises((frappe.ValidationError, frappe.QueryDeadlockError)),
+			):
+				make_household("Second", {mother: "Adult"})
+		finally:
+			self._rollback_connections()
+			frappe.delete_doc("Cmp Household", first)
+			frappe.delete_doc("Cmp Person", mother)
+			frappe.db.commit()
+
+
 class TestWhoMayEdit(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
