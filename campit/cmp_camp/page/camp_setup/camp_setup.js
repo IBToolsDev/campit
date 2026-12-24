@@ -163,7 +163,7 @@ async function show_sample_data($section, asked) {
 		const $list = $("<ul class='text-sm'>").appendTo($section);
 		for (const login of data.logins) {
 			$("<a>")
-				.attr("href", `/desk/user/${encodeURIComponent(login.email)}`)
+				.attr("href", `/desk/user/${encodeURIComponent(login.user)}`)
 				.text(login.email)
 				.appendTo($("<li>").text(`${login.profile}: `).appendTo($list));
 		}

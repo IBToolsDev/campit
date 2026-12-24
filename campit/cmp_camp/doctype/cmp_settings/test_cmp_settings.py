@@ -9,9 +9,9 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import get_time
 
-from campit.cmp_camp.doctype.cmp_settings.cmp_settings import save_defaults
+from campit.cmp_camp.doctype.cmp_settings.cmp_settings import is_shared_site, save_defaults
 from campit.payment_mode import is_online, is_paid, require_paid
-from campit.roles import grant_camp_access
+from campit.tests.people import make_user
 
 
 class TestCmpSettings(IntegrationTestCase):
@@ -33,15 +33,11 @@ class TestCmpSettings(IntegrationTestCase):
 		self.assertFalse(is_paid())
 
 	def test_a_site_of_other_apps_that_takes_no_new_accounts_stays_closed(self):
-		ours = ["frappe", "payments", "campit"]
-		for apps, disable_signup, is_open in (
-			(ours, 1, "1"),
-			([*ours, "another_app"], 1, "0"),
-			([*ours, "another_app"], 0, "1"),
-		):
+		module = "campit.cmp_camp.doctype.cmp_settings.cmp_settings"
+		for is_shared, disable_signup, is_open in ((False, 1, "1"), (True, 1, "0"), (True, 0, "1")):
 			with (
-				self.subTest(apps=apps, disable_signup=disable_signup),
-				patch("frappe.get_installed_apps", return_value=apps),
+				self.subTest(is_shared=is_shared, disable_signup=disable_signup),
+				patch(f"{module}.is_shared_site", return_value=is_shared),
 				patch("frappe.get_website_settings", return_value=disable_signup),
 			):
 				frappe.db.delete("Singles", {"doctype": "Cmp Settings"})
@@ -49,6 +45,13 @@ class TestCmpSettings(IntegrationTestCase):
 				save_defaults()
 				settings = frappe.db.get_singles_dict("Cmp Settings")
 				self.assertEqual(settings.allow_family_accounts, is_open)
+
+	def test_a_site_is_shared_beside_an_app_that_campit_does_not_need(self):
+		ours = ["frappe", "payments", "campit"]
+		with patch("frappe.get_installed_apps", return_value=ours):
+			self.assertFalse(is_shared_site())
+		with patch("frappe.get_installed_apps", return_value=[*ours, "another_app"]):
+			self.assertTrue(is_shared_site())
 
 	def test_the_payment_mode_decides_who_may_ask_for_money(self):
 		for mode, paid, online in (
@@ -93,10 +96,6 @@ class TestCmpSettings(IntegrationTestCase):
 			("Camp Nurse", True, False),
 			("Camp Family", False, False),
 		):
-			email = f"{frappe.scrub(profile)}@example.com"
-			user = {"doctype": "User", "email": email, "first_name": "Ruth", "send_welcome_email": 0}
-			frappe.get_doc(user).insert(ignore_if_duplicate=True)
-			grant_camp_access(email, profile)
-			with self.subTest(profile), self.set_user(email):
+			with self.subTest(profile), self.set_user(make_user(profile)):
 				self.assertEqual(bool(frappe.has_permission("Cmp Settings", "read")), may_read)
 				self.assertEqual(bool(frappe.has_permission("Cmp Settings", "write")), may_write)

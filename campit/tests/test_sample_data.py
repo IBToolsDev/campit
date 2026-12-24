@@ -10,7 +10,7 @@ from unittest.mock import MagicMock, patch
 import frappe
 from frappe.tests import IntegrationTestCase, UnitTestCase
 
-from campit.accounts import create_account
+from campit.accounts import create_account, get_address
 from campit.setup import demo, sample_data
 from campit.tests.people import make_household, make_person, make_user
 from campit.tests.shipped import get_doctypes
@@ -76,10 +76,15 @@ class TestSampleData(IntegrationTestCase):
 		self.assertIn("Other Adult", {row.household_role for row in rows})
 		grades = frappe.get_all("Cmp Person", filters={"name": ("in", children)}, pluck="grade")
 		self.assertIn("Grade 12", grades)
-		for login, email in sample_data.get_login_emails().items():
+		users = sample_data.get_login_users()
+		self.assertEqual(list(users), list(sample_data.LOGINS))
+		for login, user in users.items():
 			with self.subTest(login=login):
-				self.assertTrue(frappe.db.exists("Cmp Person", {"user": email}))
-				self.assertFalse(frappe.db.sql("select 1 from __Auth where name = %s", email))
+				self.assertTrue(frappe.db.exists("Cmp Person", {"user": user}))
+				self.assertFalse(frappe.db.sql("select 1 from __Auth where name = %s", user))
+		# The card on camp-setup links each address to its user.
+		for login in sample_data.get_sample_data()["logins"]:
+			self.assertEqual(get_address(login["user"]), login["email"])
 
 	def test_the_camps_own_records_are_counted_then_deleted_and_other_users_stay(self):
 		user = make_user("Camp Family")
@@ -207,7 +212,7 @@ class TestDemoSite(IntegrationTestCase):
 			data_import, attached = make_import("Contact")
 			loose = make_file()
 			note = frappe.get_doc({"doctype": "Note", "title": frappe.generate_hash()}).insert().name
-			director = sample_data.get_login_emails()["director"]
+			director = sample_data.get_login_users()["director"]
 			for doctype, name in (("Data Import", data_import), ("File", loose), ("Note", note)):
 				frappe.db.set_value(doctype, name, "owner", director, update_modified=False)
 			kept = make_file()

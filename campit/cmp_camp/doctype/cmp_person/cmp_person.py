@@ -6,6 +6,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import escape_html, getdate
 
+from campit.accounts import get_address
 from campit.cmp_camp.data_import import check_imported_person, join_households
 from campit.cmp_camp.derived import CHILD, get_derived_values
 from campit.cmp_camp.household import role_of
@@ -35,11 +36,12 @@ class CmpPerson(Document):
 		"""The camp app links an account to the one adult who has its address (campit/accounts.py)."""
 		before = self.get_doc_before_save()
 		login = before and before.user
-		if login and not self.user and (self.primary_email or "").lower() == login.lower():
+		address = login and not self.user and get_address(login)
+		if address and (self.primary_email or "").lower() == address.lower():
 			frappe.msgprint(
 				_(
 					"{0} is still the Email of this person, so the account links itself again when it opens the camp app. To end the access, change Email too, or ask a System Manager to turn the account off. To take away only the say over the children, untick Guardian on the page of the household."
-				).format(login)
+				).format(address)
 			)
 
 	def on_update(self):

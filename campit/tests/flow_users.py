@@ -9,6 +9,7 @@ that allows tests.
 """
 
 import frappe
+from frappe.model.document import Document
 
 from campit.cmp_camp.derived import ADULT
 from campit.roles import APP_ROLES, DESK_ROLES
@@ -29,7 +30,7 @@ def make(password: str) -> None:
 	# Frappe refuses more than 60 new users in an hour, which a few runs of the tests would pass.
 	frappe.local.conf.throttle_user_limit = 10_000
 	for name, access in accounts.items():
-		frappe.get_doc(
+		user = frappe.get_doc(
 			{
 				"doctype": "User",
 				"email": get_email(name),
@@ -39,14 +40,14 @@ def make(password: str) -> None:
 				**access,
 			}
 		).insert()
-		if name != NEW_FAMILY and not set(DESK_ROLES) & set(frappe.get_roles(get_email(name))):
-			add_person(name, get_email(name))
+		if name != NEW_FAMILY and not set(DESK_ROLES) & set(frappe.get_roles(user.name)):
+			add_person(name, user)
 
 
-def add_person(name: str, email: str) -> None:
-	"""The person and the household of *email*, so that the web app opens its tabs and not About you."""
+def add_person(name: str, user: Document) -> None:
+	"""The person and the household of *user*, so that the web app opens its tabs and not About you."""
 	person = frappe.get_doc(
-		{"doctype": "Cmp Person", "first_name": name, "primary_email": email, "user": email}
+		{"doctype": "Cmp Person", "first_name": name, "primary_email": user.email, "user": user.name}
 	).insert()
 	frappe.get_doc(
 		{
@@ -61,16 +62,21 @@ def add_person(name: str, email: str) -> None:
 def remove() -> None:
 	"""Remove the users, their people and households, and the contacts that Frappe made for them."""
 	check_site()
-	emails = ("like", get_email("%"))
-	people = frappe.get_all("Cmp Person", filters={"user": emails}, pluck="name")
+	users = frappe.get_all("User", filters={"email": ("like", get_email("%"))}, pluck="name")
+	if not users:
+		# An empty "in" filter matches the records that have no user.
+		return
+
+	people = frappe.get_all("Cmp Person", filters={"user": ("in", users)}, pluck="name")
 	households = frappe.get_all("Cmp Household Member", filters={"member": ("in", people)}, pluck="parent")
 	for name in set(households):
 		delete("Cmp Household", name)
 	for name in people:
 		delete("Cmp Person", name)
-	for doctype, field in (("Contact", "user"), ("User", "name")):
-		for name in frappe.get_all(doctype, filters={field: emails}, pluck="name"):
-			delete(doctype, name)
+	for name in frappe.get_all("Contact", filters={"user": ("in", users)}, pluck="name"):
+		delete("Contact", name)
+	for name in users:
+		delete("User", name)
 
 
 def delete(doctype: str, name: str) -> None:

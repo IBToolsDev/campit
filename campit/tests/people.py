@@ -14,9 +14,9 @@ def make_user(profile: str) -> str:
 	"""A new user with the role profile *profile*, such as Camp Family."""
 	email = f"{frappe.generate_hash(length=10)}@example.com"
 	user = {"doctype": "User", "email": email, "first_name": "Ruth", "send_welcome_email": 0}
-	frappe.get_doc(user).insert(ignore_permissions=True)
-	grant_camp_access(email, profile)
-	return email
+	name = frappe.get_doc(user).insert(ignore_permissions=True).name
+	grant_camp_access(name, profile)
+	return name
 
 
 def make_person(first_name: str, age: int | None = None, **values) -> Document:

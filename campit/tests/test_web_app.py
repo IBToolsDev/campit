@@ -26,7 +26,7 @@ class TestWebApp(IntegrationTestCase):
 	def setUpClass(cls):
 		super().setUpClass()
 		parent = {"doctype": "User", "email": PARENT, "first_name": "Anna", "send_welcome_email": 0}
-		frappe.get_doc(parent).insert(ignore_if_duplicate=True)
+		cls.parent = frappe.db.get_value("User", {"email": PARENT}) or frappe.get_doc(parent).insert().name
 
 	def tearDown(self):
 		if hasattr(frappe.local, "request"):
@@ -54,13 +54,13 @@ class TestWebApp(IntegrationTestCase):
 
 	def test_the_page_of_a_user_never_enters_the_page_cache(self):
 		context = frappe._dict()
-		with self.set_user(PARENT):
+		with self.set_user(self.parent):
 			camp_app.get_context(context)
 		self.assertTrue(context.boot["csrf_token"])
 		self.assertTrue(camp_app.no_cache)
 
 	def test_the_boot_holds_only_what_the_frame_shows(self):
-		with self.set_user(PARENT):
+		with self.set_user(self.parent):
 			boot = get_boot()
 		self.assertEqual(set(boot), {"csrf_token", "campit"})
 		self.assertEqual(
@@ -73,11 +73,11 @@ class TestWebApp(IntegrationTestCase):
 		)
 
 	def test_the_boot_tells_which_parts_of_the_app_are_on(self):
-		grant_camp_access(PARENT, "Camp Family")
+		grant_camp_access(self.parent, "Camp Family")
 		# Every setting here, because the site may be set up as a camp type with other switches.
 		own = {"payment_mode": "Pay at Camp", "enable_health_center": 1, "enable_decisions": 0}
 		with self.change_settings("Cmp Settings", own):
-			with self.set_user(PARENT):
+			with self.set_user(self.parent):
 				boot = get_boot()["campit"]
 		self.assertEqual(boot["payment_mode"], "Pay at Camp")
 		self.assertIs(boot["switches"]["enable_decisions"], False)

@@ -10,7 +10,7 @@ from frappe.handler import execute_cmd
 from frappe.tests import IntegrationTestCase
 from frappe.utils import set_request
 
-from campit.accounts import link_or_ask, save_about_you
+from campit.accounts import get_address, link_or_ask, save_about_you
 from campit.cmp_camp.household import can_edit, get_guardians, get_person
 from campit.tests.people import make_household, make_person, make_user
 from campit.www import camp_app
@@ -23,7 +23,7 @@ class TestFirstSignIn(IntegrationTestCase):
 		self.user = make_user("Camp Family")
 
 	def make_adult(self, first_name: str = "Anna", **values) -> str:
-		return make_person(first_name, 40, **({"primary_email": self.user} | values)).name
+		return make_person(first_name, 40, **({"primary_email": get_address(self.user)} | values)).name
 
 	def open_app(self, user: str | None = None) -> str:
 		"""What *user*, by default the family's, sees when they open the app."""
@@ -41,8 +41,8 @@ class TestFirstSignIn(IntegrationTestCase):
 
 	def test_the_address_of_a_child_waits_for_the_office(self):
 		"""Its user can be the child or a parent. As a new person, either one would be a guardian."""
-		by_age = make_person("Ben", 9, primary_email=self.user).name
-		by_role = make_person("Clara", primary_email=self.user).name
+		by_age = make_person("Ben", 9, primary_email=get_address(self.user)).name
+		by_role = make_person("Clara", primary_email=get_address(self.user)).name
 		make_household("Testfamily", {by_role: "Child"})
 		self.assertEqual(self.open_app(), "office")
 		self.tell_about_you()
@@ -62,9 +62,9 @@ class TestFirstSignIn(IntegrationTestCase):
 	def test_an_address_that_only_looks_alike_links_nobody(self):
 		"""The database takes a letter with an accent for the plain one."""
 		person = self.make_adult()
-		look_alike = self.user.replace("@example", "@ex\u00e4mple")
+		look_alike = get_address(self.user).replace("@example", "@ex\u00e4mple")
 		frappe.db.set_value("Cmp Person", person, "primary_email", look_alike)
-		self.assertTrue(frappe.db.exists("Cmp Person", {"primary_email": self.user}))
+		self.assertTrue(frappe.db.exists("Cmp Person", {"primary_email": get_address(self.user)}))
 		self.assertEqual(self.open_app(), "about_you")
 		self.assert_nobody_is_linked(person)
 
@@ -77,7 +77,7 @@ class TestFirstSignIn(IntegrationTestCase):
 			self.assertEqual(set(link_or_ask()), {"state", "email", "phone"})
 
 	def test_a_person_who_may_be_a_child_waits_for_the_office(self):
-		person = make_person("Anna", primary_email=self.user).name
+		person = make_person("Anna", primary_email=get_address(self.user)).name
 		self.assertEqual(self.open_app(), "office")
 		self.assert_nobody_is_linked(person)
 
@@ -91,9 +91,10 @@ class TestFirstSignIn(IntegrationTestCase):
 		self.assertTrue(frappe.local.flags.pop("commit", False))
 
 		self.assertFalse(frappe.db.exists("Notification Log", {"for_user": nurse}))
+		address = get_address(self.user)
 		(told,) = frappe.get_all("Notification Log", filters={"for_user": manager}, fields=["title", "link"])
-		self.assertIn(f"Ruth &lt;b&gt;Smith&lt;/b&gt;</strong> ({self.user}) is waiting", told.title)
-		self.assertEqual(told.link, f"/desk/cmp-person?primary_email={self.user.replace('@', '%40')}")
+		self.assertIn(f"Ruth &lt;b&gt;Smith&lt;/b&gt;</strong> ({address}) is waiting", told.title)
+		self.assertEqual(told.link, f"/desk/cmp-person?primary_email={address.replace('@', '%40')}")
 
 	def test_nobody_becomes_a_person_of_the_standard_users(self):
 		for user in ("Administrator", "Guest"):
@@ -123,7 +124,7 @@ class TestFirstSignIn(IntegrationTestCase):
 		self.assertEqual(get_person(self.user), person)
 
 	def test_the_one_adult_with_the_address_is_the_user(self):
-		person = self.make_adult(primary_email=self.user.title())
+		person = self.make_adult(primary_email=get_address(self.user).title())
 		household = make_household("Testfamily", {person: "Adult", make_person("Ben", 9).name: "Child"})
 		self.assertEqual(self.open_app(), "ready")
 		self.assertEqual(get_person(self.user), person)
@@ -164,12 +165,12 @@ class TestFirstSignIn(IntegrationTestCase):
 		person = frappe.get_doc("Cmp Person", get_person(self.user))
 		self.assertEqual(
 			(person.full_name, person.primary_email, person.primary_phone, person.life_stage),
-			("Ruth Smith", self.user, "+1 555 0100", "Adult"),
+			("Ruth Smith", get_address(self.user), "+1 555 0100", "Adult"),
 		)
 		household = frappe.get_doc("Cmp Household", person.family)
 		self.assertEqual((household.family_name, household.primary_contact), ("Smith", person.name))
 		self.assertEqual(get_guardians(household.name), [person.name])
-		self.assertEqual(frappe.db.count("Cmp Person", {"primary_email": self.user}), 1)
+		self.assertEqual(frappe.db.count("Cmp Person", {"primary_email": get_address(self.user)}), 1)
 		self.assertTrue(can_edit(self.user, person.name))
 		self.assertEqual(self.open_app(), "ready")
 
@@ -209,8 +210,8 @@ class TestFirstSignIn(IntegrationTestCase):
 		user = {"doctype": "User", "first_name": "Ruth", "send_welcome_email": 0}
 		for is_known in (True, False):
 			with self.subTest(is_known=is_known):
-				self.user = f"{frappe.generate_hash(length=10)}@example.com"
-				frappe.get_doc({**user, "email": self.user}).insert()
+				email = f"{frappe.generate_hash(length=10)}@example.com"
+				self.user = frappe.get_doc({**user, "email": email}).insert().name
 				if is_known:
 					self.make_adult()
 				self.assertEqual(self.open_app(), "ready" if is_known else "about_you")
