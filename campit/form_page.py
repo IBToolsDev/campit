@@ -15,7 +15,13 @@ from frappe.utils import cstr, now_datetime, nowdate
 
 from campit.accounts import get_tidy_name
 from campit.cmp_camp.doctype.cmp_question_set.cmp_question_set import WAIVER
-from campit.cmp_camp.household import get_own_person, get_person, signs_for
+from campit.cmp_camp.household import (
+	get_guardians_for,
+	get_own_person,
+	get_person,
+	signs_for,
+	speaks_for_themselves,
+)
 from campit.cmp_camp.questions import get_questions, is_own_private_file
 from campit.cmp_camp.required_forms import (
 	NEEDS_CORRECTION,
@@ -45,7 +51,7 @@ def get_form(form: str, registration: str) -> dict:
 		"version": doc.version if is_waiver else None,
 		"requires_signature": bool(doc.requires_signature),
 		"note": state.note,
-		"answers": get_last_answers(doc, state.response) if state.state == NEEDS_CORRECTION else {},
+		"answers": get_last_answers(doc, state.response, asked) if state.state == NEEDS_CORRECTION else {},
 		"people": get_people(doc),
 	}
 
@@ -73,14 +79,12 @@ def get_people(form: Document) -> list[dict]:
 	]
 
 
-def get_last_answers(form: Document, response: str) -> dict[str, str]:
-	"""What the family answered last, to start a correction from.
-
-	A file counts only for the one who added it, and the answers to a confidential form are for the one who gave
-	them.
+def get_last_answers(form: Document, response: str, registration: frappe._dict) -> dict[str, str]:
+	"""What was answered last, to start a correction of *registration* from. Nothing for someone who may not read it,
+	and a file only for the one who added it.
 	"""
 	doc = frappe.get_doc("Cmp Form Response", response)
-	if form.is_confidential and doc.person != get_person(frappe.session.user):
+	if not can_read_answers(form, doc, registration):
 		return {}
 	files = {question.fieldname for question in form.questions if question.question_type == "Attach"}
 	return {
@@ -88,6 +92,20 @@ def get_last_answers(form: Document, response: str) -> dict[str, str]:
 		for row in doc.answers
 		if row.question not in files or is_own_private_file(row.answer)
 	}
+
+
+def can_read_answers(form: Document, response: Document, registration: frappe._dict) -> bool:
+	"""True for the one who gave the answers, and for the other guardians of a child in the same household.
+
+	The answers to a confidential form are for the one who gave them. So are those about someone of adult age, who
+	reads none that a parent gave before the birthday.
+	"""
+	own = get_person(frappe.session.user)
+	if response.person == own:
+		return True
+	if form.is_confidential or speaks_for_themselves(registration.attendee):
+		return False
+	return {own, response.person} <= set(get_guardians_for(registration.attendee, registration.household))
 
 
 @frappe.whitelist(methods=["POST"])

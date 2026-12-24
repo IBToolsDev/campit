@@ -6,15 +6,20 @@
 from functools import partial
 
 import frappe
-from frappe.utils import add_days, now_datetime, nowdate
+from frappe.utils import add_days, add_years, now_datetime, nowdate
 
 from campit.cmp_camp.derived import ADULT, CHILD
 from campit.cmp_camp.doctype.cmp_question_set.test_cmp_question_set import make_waiver
-from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import make_registration
+from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
+	make_open_session,
+	make_registration,
+)
 from campit.cmp_camp.required_forms import mark_for_correction, receive_on_paper
+from campit.cmp_camp.test_pickup import restrict
 from campit.cmp_camp.test_questions import make_form
 from campit.cmp_camp.test_required_forms import FormTestCase
 from campit.form_page import get_form, submit_form
+from campit.forms_page import get_forms
 from campit.setup.sample_data import delete_documents
 from campit.tests.people import make_household, make_person, make_user
 from campit.tests.test_order_races import STRICT, RaceTestCase, run_at_once
@@ -156,19 +161,90 @@ class TestGetForm(FormPageTestCase):
 		self.assertEqual((shown["note"], shown["answers"]), ("The slip is too dark.", answers))
 		self.assertEqual([row["state"] for row in shown["people"]], ["Needs Correction", "Missing"])
 
-		# The other parent cannot send the file of the first one, and reads no confidential answer.
-		other = make_user("Camp Family")
-		household = frappe.get_doc("Cmp Household", self.home)
-		father = make_person("Dan", 40, user=other).name
-		household.append("members", {"member": father, "household_role": ADULT})
-		household.save()
-		self.assertEqual(self.read(other, form)["answers"], {"size": "Small"})
-		form.reload().update({"is_confidential": 1}).save()
-		self.assertEqual(self.read(other, form)["answers"], {})
-		self.assertEqual(self.read(form=form)["answers"], answers)
-
 		self.send(form=form, answers={"size": "Medium"})
 		self.assertEqual(self.read(form=form)["people"][0]["state"], "Done")
+
+
+class TestLastAnswers(FormPageTestCase):
+	"""Who starts a correction from the answers of someone else. Everyone else reads the note alone."""
+
+	NOTE = "Please say more."
+
+	def setUp(self):
+		super().setUp()
+		questions = [
+			{"label": "Fears", "is_required": 1},
+			{"label": "Slip", "question_type": "Attach"},
+		]
+		self.form = make_form(questions, title="Before You Come", needed_for="Every Camper")
+		self.father = make_user("Camp Family")
+		self.dan = make_person("Dan", 40, user=self.father).name
+
+	def add_to_household(self, person: str, role: str):
+		household = frappe.get_doc("Cmp Household", self.home)
+		household.append("members", {"member": person, "household_role": role})
+		household.save()
+
+	def send_and_return(self, user: str | None = None, registration=None, **answers):
+		"""The family answers, and the office sends it back."""
+		answers = {"fears": "The dark", **answers}
+		[response] = self.send(
+			*([registration] if registration else []), user=user, form=self.form, answers=answers
+		)
+		mark_for_correction(response, self.NOTE)
+
+	def read_answers(self, user: str | None = None, registration=None) -> dict:
+		shown = self.read(user, self.form, registration)
+		self.assertEqual(shown["note"], self.NOTE)
+		return shown["answers"]
+
+	def test_the_other_guardian_of_the_household_reads_them_without_the_file(self):
+		self.add_to_household(self.dan, ADULT)
+		slip = self.call(self.parent, save_upload, get_picture(), "slip.jpg").file_url
+		self.send_and_return(slip=slip)
+		self.assertEqual(self.read_answers(), {"fears": "The dark", "slip": slip})
+		self.assertEqual(self.read_answers(self.father), {"fears": "The dark"})
+
+	def test_a_confidential_form_shows_them_to_the_one_who_gave_them(self):
+		self.add_to_household(self.dan, ADULT)
+		self.form.update({"is_confidential": 1}).save()
+		self.send_and_return()
+		self.assertEqual(self.read_answers(), {"fears": "The dark"})
+		self.assertEqual(self.read_answers(self.father), {})
+
+	def test_the_other_home_of_the_child_reads_none(self):
+		"""The form counts for the camp week that the father booked too, so he corrects it."""
+		reed = make_household("Reed", {self.dan: ADULT, self.ben: CHILD}).name
+		week = make_open_session(title="Canoe Trip", start_date=add_days(nowdate(), 60), end_date=None)
+		his = make_registration(week, frappe.get_doc("Cmp Person", self.ben), household=reed, person=self.dan)
+		self.send_and_return()
+		self.assertEqual(self.read_answers(self.father, his), {})
+		self.assertEqual(self.read_answers(), {"fears": "The dark"})
+
+		self.send_and_return(self.father, his, fears="Nothing")
+		self.assertEqual(self.read_answers(), {})
+		self.assertEqual(self.read_answers(self.father, his), {"fears": "Nothing"})
+
+	def test_who_is_no_guardian_any_more_leaves_none_behind(self):
+		self.add_to_household(self.dan, ADULT)
+		self.send_and_return(self.father)
+		self.assertEqual(self.read_answers(), {"fears": "The dark"})
+		restrict(self.ben, self.dan)
+		self.assertEqual(self.read_answers(), {})
+
+	def test_the_eighteenth_birthday_closes_what_was_answered_before(self):
+		"""Ben sees only what he wrote himself, and his mother nothing of it."""
+		own = make_user("Camp Family")
+		frappe.db.set_value("Cmp Person", self.ben, "user", own)
+		self.send_and_return()
+		frappe.get_doc("Cmp Person", self.ben).update({"birth_date": add_years(nowdate(), -18)}).save()
+		self.assertEqual(self.read_answers(own), {})
+		self.assertRaises(frappe.PermissionError, self.read, self.parent, self.form)
+
+		self.send_and_return(own, fears="Heights")
+		self.assertEqual(self.read_answers(own), {"fears": "Heights"})
+		self.assertRaises(frappe.PermissionError, self.read, self.parent, self.form)
+		self.assertNotIn("Heights", frappe.as_json(self.call(self.parent, get_forms)))
 
 
 class TestSubmitForm(FormPageTestCase):
