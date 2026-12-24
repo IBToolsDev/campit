@@ -14,7 +14,7 @@
 					{{ line.description }}
 				</h3>
 				<template v-else>
-					<p class="w-20 shrink-0 text-base text-ink-gray-7">
+					<p class="w-24 shrink-0 text-base text-ink-gray-7">
 						<span class="block text-lg-medium text-ink-gray-9">
 							{{ getTime(line.start) }}
 						</span>
