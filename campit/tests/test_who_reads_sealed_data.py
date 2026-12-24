@@ -22,16 +22,21 @@ from frappe.utils import add_years, nowdate, set_request
 from frappe.utils.global_search import search
 from frappe.utils.response import download_private_file
 
+from campit.checkout import make_payment
 from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation import make_group
 from campit.cmp_camp.doctype.cmp_question_set.test_cmp_question_set import make_waiver
 from campit.cmp_camp.required_forms import add_response
 from campit.cmp_camp.test_pickup import add_pickup, restrict
 from campit.cmp_health.doctype.cmp_health_profile.test_cmp_health_profile import make_medication, make_profile
 from campit.cmp_health.review import review
+from campit.cmp_money.account import HOUSEHOLD
 from campit.home import CANCEL_REASONS
 from campit.roles import APP_ROLES, DESK_ROLES
 from campit.sealed import SEALED_DOCTYPES
+from campit.tests.money import keep_currency, take_payments
+from campit.tests.payment_gateway import mock_gateway
 from campit.tests.shipped import get_app_source, get_decorator, get_doctypes, get_shipped
+from campit.tests.test_navigation import keep_payment_mode
 from campit.tests.test_orders import make_key
 from campit.tests.test_photos import get_picture
 from campit.tests.test_restrictions import RestrictionTestCase
@@ -40,7 +45,7 @@ PROFILE = "Cmp Health Profile"
 # One word in each answer about health, and one in each text about the restriction.
 FACT, REASON = "Zebrafishallergy", "Quaggaverdict"
 
-GUARDIAN, NURSE, OFFICE = "the guardian", "Camp Health", "Camp Manager"
+GUARDIAN, NURSE, OFFICE, FINANCE = "the guardian", "Camp Health", "Camp Manager", "Camp Finance"
 # The whitelisted methods whose answer has one of the words, and for whom.
 FACTS = {
 	"cmp_camp.doctype.cmp_pickup_restriction.cmp_pickup_restriction.CmpPickupRestriction.settle": {OFFICE},
@@ -49,20 +54,33 @@ FACTS = {
 }
 # The others give nobody a health fact or a restriction, and nobody a hint in a refusal.
 NO_FACTS = {
+	"account_page.get_account",
+	"account_page.get_placed_order",
+	"account_page.get_statement",
+	"account_page.pay",
+	"account_page.pay_for_group",
+	"account_page.pay_order",
+	"account_page.save_payment_plan",
 	"accounts.answer_invitation",
 	"accounts.create_account",
 	"accounts.save_about_you",
+	"checkout.cancel_checkout",
+	"checkout.start_checkout",
 	"cmp_camp.doctype.cmp_form_response.cmp_form_response.CmpFormResponse.make_reservation",
 	"cmp_camp.doctype.cmp_message.cmp_message.CmpMessage.back_to_draft",
 	"cmp_camp.doctype.cmp_message.cmp_message.CmpMessage.send",
 	"cmp_camp.doctype.cmp_message.cmp_message.CmpMessage.send_test",
 	"cmp_camp.doctype.cmp_message.cmp_message.get_summary",
+	"cmp_camp.doctype.cmp_registration.cmp_registration.CmpRegistration.adjust",
 	"cmp_camp.doctype.cmp_registration.cmp_registration.CmpRegistration.approve",
+	"cmp_camp.doctype.cmp_registration.cmp_registration.CmpRegistration.award_aid",
 	"cmp_camp.doctype.cmp_registration.cmp_registration.CmpRegistration.cancel",
 	"cmp_camp.doctype.cmp_registration.cmp_registration.CmpRegistration.decline",
 	"cmp_camp.doctype.cmp_registration.cmp_registration.CmpRegistration.move",
 	"cmp_camp.doctype.cmp_registration.cmp_registration.CmpRegistration.reinstate",
 	"cmp_camp.doctype.cmp_registration.cmp_registration.CmpRegistration.send_confirmation",
+	"cmp_camp.doctype.cmp_registration.cmp_registration.CmpRegistration.set_sponsor",
+	"cmp_camp.doctype.cmp_session.cmp_session.CmpSession.offer_it_freely",
 	"cmp_camp.doctype.cmp_session.cmp_session.get_new_session_defaults",
 	"cmp_camp.numbers.get_confirmed_card",
 	"cmp_camp.numbers.get_missing_card",
@@ -78,6 +96,10 @@ NO_FACTS = {
 	"cmp_health.reports.download_report",
 	"cmp_health.reports.get_not_reviewed_card",
 	"cmp_health.review.review",
+	"cmp_money.doctype.cmp_payment.cmp_payment.CmpPayment.record_refund",
+	"cmp_money.numbers.get_month_card",
+	"cmp_money.numbers.get_open_card",
+	"cmp_money.numbers.get_refunds_card",
 	"connections.get_open_count",
 	"family.add_person",
 	"family.get_family",
@@ -105,6 +127,7 @@ NO_FACTS = {
 	"office.approve_registrations",
 	"office.get_exceptions",
 	"office.register_camper",
+	"orders.get_quote",
 	"orders.place_order",
 	"photos.get_photo",
 	"photos.remove_photo",
@@ -155,11 +178,17 @@ ALWAYS_REFUSED = {
 
 # Each report, and who opens it. Only the one of the nurse is about health.
 REPORTS = {
+	"Camp Balances Due": {FINANCE},
 	"Camp Birthdays at Camp": {OFFICE},
+	"Camp Camperships": {FINANCE},
 	"Camp Enrollment": {OFFICE},
 	"Camp Forms Status": {OFFICE},
 	"Camp Health Profiles Not Reviewed": {NURSE},
+	"Camp Household Account": {FINANCE},
+	"Camp Ledger Export": {FINANCE},
 	"Camp Missing Items": {OFFICE},
+	"Camp Payments by Day": {FINANCE},
+	"Camp Revenue by Session": {FINANCE},
 	"Camp Session Roster": {OFFICE},
 }
 # The page of a child names its restriction to the office. No other record leads to a sealed one.
@@ -186,10 +215,19 @@ def to_text(value) -> str:
 
 
 class TestWhoReadsSealedData(RestrictionTestCase):
-	"""Ben has a health form, a medicine, their files, and a restriction that keeps his father from him."""
+	"""Ben has a health form, a medicine, their files, and a restriction that keeps his father from him. The camp takes
+	cards, because a free one refuses whatever is about money.
+	"""
+
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		keep_currency(cls)
 
 	def setUp(self):
 		super().setUp()
+		keep_payment_mode(self)
+		take_payments("Online")
 		for name in ("request", "form_dict", "response"):
 			self.addCleanup(setattr, frappe.local, name, getattr(frappe.local, name, None))
 		self.profile = make_profile(self.ben, conditions=FACT, food_allergies=FACT)
@@ -299,11 +337,15 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 		message = frappe.get_doc({**message, "subject": "Hello", "message": "<p>Come early.</p>"}).insert()
 		lilys = make_profile(self.lily, conditions=FACT, emergency_contact_name="Rosa Diaz")
 
+		self.prepare_money(later)
+
 		self.documents = {
 			"CmpFormResponse": ("Cmp Form Response", signed),
 			"CmpMessage": ("Cmp Message", message.name),
+			"CmpPayment": ("Cmp Payment", self.paid),
 			"CmpPickupRestriction": ("Cmp Pickup Restriction", self.restriction.name),
 			"CmpRegistration": ("Cmp Registration", self.registration.name),
+			"CmpSession": ("Cmp Session", later.name),
 		}
 		self.values = {
 			**dict.fromkeys(("person", "attendee", "name"), self.ben),
@@ -316,6 +358,7 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 			**dict.fromkeys(("full_name", "person_name", "signer_name"), "Olive Hale"),
 			**dict.fromkeys(("reason", "override_reason", "note", "staff_note"), "The director said yes"),
 			"agreed": True,
+			"amount": 10,
 			"answers": {},
 			"birth_date": add_years(nowdate(), -8),
 			"cabin_notes": "Near the lake",
@@ -336,16 +379,20 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 			"medication": self.medicine.name,
 			"message": message.name,
 			"modified": self.profile.version,
+			"payment": self.waiting,
+			"payment_plan": "Monthly",
 			"people": [pickup],
 			"pickup": pickup,
 			"primary_phone": "+1 555 010 0123",
 			"query": "email=olive@example.com",
 			"received_on": nowdate(),
+			"refunded_on": nowdate(),
 			"registration": self.registration.name,
 			"report": "Camp Health Profiles Not Reviewed",
 			"response": signed,
 			"selection": "Camper",
 			"source": self.lily,
+			"sponsor": None,
 			"spots_held": 1,
 			"staff_activity_limits": None,
 			"status": "Reviewed",
@@ -357,16 +404,44 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 		# By the name of the method.
 		self.special = {
 			"cancel_registration": {"reason": CANCEL_REASONS[0]},
+			"get_placed_order": {"order_key": self.order_key},
 			"invite_families": {"emails": ["olive@example.com"]},
 			"join_profiles": {"modified": lilys.version},
 			"move": {"session": later.name},
+			"pay": {"amount": "Balance"},
+			"place_order": {"cart": {**self.make_cart(later, self.ben), "due_shown": 300}},
+			"pay_for_group": {"group": self.paying_group},
+			"pay_order": {"order_key": self.order_key},
 			"receive_on_paper": {"form": paper},
 			"register_camper": {"session": later.name},
 			"save_medication": {"values": {"dose": "2 tablets"}},
-			"save_setup": {"answers": {"camp_name": "Pine Hollow", "camp_type": "Day Camp"}},
+			"save_setup": {
+				"answers": {"camp_name": "Pine Hollow", "camp_type": "Day Camp", "payment_mode": "Online"}
+			},
 			"send_inquiry": {"answers": inquiry},
 			"settle": {"answers": [clash]},
 		}
+
+	def prepare_money(self, week):
+		"""An order for Lily that waits for a card, a payment for Ben, and a group that pays for its campers."""
+		self.enterContext(mock_gateway())
+		# start_checkout ends its locks before it asks the gateway.
+		self.enterContext(patch.object(frappe.db, "commit"))
+		self.enterContext(patch("frappe.utils.print_utils.resolve_pdf_generator", return_value="wkhtmltopdf"))
+		self.enterContext(patch("frappe.utils.pdf.get_pdf", side_effect=lambda html, **_options: html))
+		for row in week.reload().selections:
+			row.price = 300
+		week.save()
+		self.order_key = make_key()
+		self.registration.db_set({"price": 50, "amount_due": 50})
+		values = {"household": self.home, "order_key": self.order_key}
+		self.register(self.lily, week, **values).db_set("person", self.anna)
+		self.waiting = make_payment((HOUSEHOLD, self.home), 300, self.anna, order_key=self.order_key)
+		paid = frappe.new_doc("Cmp Payment")
+		paid.save_by_code(household=self.home, amount=50, payment_method="Cash", status="Paid")
+		self.paid = paid.name
+		self.paying_group = make_group(week, 2, leader=self.ruth, payer="Group Pays").name
+		self.register(self.ruth, week, group_reservation=self.paying_group)
 
 	def test_each_record(self):
 		"""Of every doctype, as a form, a list and a file of Frappe's API open it."""
