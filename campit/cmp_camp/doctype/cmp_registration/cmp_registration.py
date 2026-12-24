@@ -143,7 +143,8 @@ class CmpRegistration(PrivateHistory, SharedDocument):
 		from campit.cmp_money import office_actions
 
 		office_actions.add_registration_onload(self)
-		if self.has_permission("write"):
+		# Its own `has_permission` would tell everyone who only reads it that they have no access.
+		if frappe.has_permission(self.doctype, "write", doc=self):
 			self.add_items_onload()
 
 	def add_items_onload(self):
