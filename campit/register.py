@@ -113,19 +113,22 @@ def get_selections(session: Document) -> list[str | None]:
 
 def get_choices(people: Iterable[str], sessions: list[Document], spots: dict) -> dict[str, dict[str, dict]]:
 	"""{person: {session: what this person can do about it}}."""
-	registered = set(
-		frappe.get_all(
-			"Cmp Registration",
-			filters={"attendee": ("in", list(people)), "status": ("!=", CANCELLED)},
-			fields=["attendee", "event"],
-			as_list=True,
-		)
+	rows = frappe.get_all(
+		"Cmp Registration",
+		filters={"attendee": ("in", list(people)), "status": ("!=", CANCELLED)},
+		fields=["attendee", "event", "status"],
 	)
+	registered = {(row.attendee, row.event): row.status for row in rows}
 	choices = {}
 	for person in people:
 		camper = get_camper(person)
 		choices[person] = {
-			session.name: {"state": REGISTERED, "reason": None, **NO_SELECTIONS}
+			session.name: {
+				"state": REGISTERED,
+				"status": registered[person, session.name],
+				"reason": None,
+				**NO_SELECTIONS,
+			}
 			if (person, session.name) in registered
 			else get_choice(person, camper, session, spots[session.name])
 			for session in sessions
@@ -137,9 +140,12 @@ def get_choice(person: str, camper: frappe._dict, session: Document, spots: frap
 	"""What *person* can do about *session*, of which *spots* are left."""
 	misfits = {selection: get_misfit(camper, session, selection) for selection in get_selections(session)}
 	fitting = [selection for selection, misfit in misfits.items() if not misfit]
-	reason = get_double_booking(person, session) or (None if fitting else next(iter(misfits.values())))
+	clash = get_double_booking(person, session)
+	reason = clash or (None if fitting else next(iter(misfits.values())))
 	if reason:
-		return {"state": NOT_ELIGIBLE, "reason": reason, **NO_SELECTIONS}
+		# A week that only the days rule out stays on the screen, so that the family reads why.
+		shown = {"is_clash": True} if clash and fitting else {}
+		return {"state": NOT_ELIGIBLE, "reason": reason, **shown, **NO_SELECTIONS}
 
 	gender = spots.genders.get(camper.gender) or spots
 	left = {

@@ -86,6 +86,7 @@ import { useRouter } from "vue-router";
 import EmptyState from "@/components/EmptyState.vue";
 import PageBody from "@/components/PageBody.vue";
 import PickRow from "@/components/PickRow.vue";
+import { STATUSES } from "@/components/StatusText.vue";
 import { formatDays } from "@/dates";
 import { __ } from "@/translate";
 
@@ -109,9 +110,12 @@ const wanted = computed(() =>
 function getNote(person: string): string {
 	const choices = Object.values(props.register.choices[person] || {});
 	if (choices.some(canJoin)) return "";
-	return choices.some((choice) => choice.state === "Registered")
-		? __("Signed up already")
-		: __("No open camp week fits");
+	const registered = choices.filter((choice) => choice.state === "Registered");
+	if (!registered.length) return __("No open camp week fits");
+	// Someone who only waits has no place yet.
+	const waiting =
+		registered.every((choice) => choice.status !== "Confirmed") && registered[0].status;
+	return waiting ? STATUSES[waiting].label : __("Signed up already");
 }
 
 function pick(person: string, isGoing: boolean) {

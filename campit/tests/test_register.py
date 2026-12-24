@@ -164,6 +164,25 @@ class TestChoices(RegisterTestCase):
 		self.assertEqual((choice["state"], choice["selections"]), ("Not eligible", []))
 		self.assertIn("13 and older", choice["reason"])
 
+	def test_a_child_who_waits_is_not_shown_as_registered_and_the_other_week_of_those_days_says_why(self):
+		full = make_open_session(**KIDS, capacity=1)
+		self.fill(full, 1)
+		approval = make_open_session(**KIDS, sign_up_requires_approval=1, **self.dates_in(90))
+		for session in (full, approval):
+			make_registration(session, frappe.get_doc("Cmp Person", self.ben))
+		same_days = make_open_session(**KIDS)
+
+		self.assertEqual(self.get_choice(full)["status"], "Waitlisted")
+		self.assertEqual(self.get_choice(approval)["status"], "Pending")
+		choice = self.get_choice(same_days)
+		self.assertEqual((choice["state"], choice["is_clash"]), ("Not eligible", True))
+		self.assertIn("another camp week on these days", choice["reason"])
+		too_young = make_open_session(session_type="Resident Week", min_age=13)
+		self.assertNotIn("is_clash", self.get_choice(too_young))
+
+	def dates_in(self, days: int) -> dict:
+		return {"start_date": add_days(nowdate(), days), "end_date": add_days(nowdate(), days + 5)}
+
 	def test_who_waits_for_the_camp(self):
 		self.assertFalse(self.get_choice(make_open_session(**KIDS))["needs_approval"])
 		self.assertTrue(
