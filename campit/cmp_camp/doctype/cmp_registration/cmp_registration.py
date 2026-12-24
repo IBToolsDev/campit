@@ -79,6 +79,7 @@ LATER_HOLD_DAYS = 2
 PROTECTED_FIELDS = (
 	"status",
 	"hold_expires_on",
+	"owed_since",
 	"approved_by",
 	"cancel_reason",
 	"cancelled_on",
@@ -298,10 +299,18 @@ class CmpRegistration(SharedDocument):
 		self.save_by_code(**self.get_standing(session, taken))
 
 	def get_standing(self, session: Document, taken: Counter) -> dict:
-		"""What `get_status` says, and until when the place waits for a payment. Its amounts are set already."""
+		"""What `get_status` says, until when the place waits for a payment, and since when its family owes money.
+
+		Its amounts are set already.
+		"""
 		status = self.get_status(session, taken)
 		hold = self.get_hold(session) if status == CONFIRMED else None
-		return {"status": PENDING if hold else status, "hold_expires_on": hold}
+		standing = {"status": PENDING if hold else status, "hold_expires_on": hold}
+		owes_already = not self.is_new() and (self.status == CONFIRMED or self.hold_expires_on)
+		# What the office types in has no order in time: a check and the form of a camper come in one envelope.
+		if status == CONFIRMED and not owes_already and self.source != DESK and is_paid():
+			standing["owed_since"] = self.flags.ordered_at or now_datetime()
+		return standing
 
 	def get_hold(self, session: Document) -> datetime | None:
 		"""The end of the time to pay, or None when this place needs no payment before it is Confirmed.

@@ -12,6 +12,7 @@
   "column_break_top",
   "status",
   "hold_expires_on",
+  "owed_since",
   "approved_by",
   "cancel_reason",
   "cancelled_on",
@@ -120,6 +121,15 @@
    "fieldname": "hold_expires_on",
    "fieldtype": "Datetime",
    "label": "Place Held Until",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "description": "When a family that registered in the app began to owe this. Money that came before then pays for its other campers first.",
+   "fieldname": "owed_since",
+   "fieldtype": "Datetime",
+   "hidden": 1,
+   "label": "Owed Since",
    "no_copy": 1,
    "read_only": 1
   },
@@ -572,7 +582,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-24 01:48:55.121327",
+ "modified": "2026-12-24 03:42:58.134033",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Registration",

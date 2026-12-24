@@ -10,7 +10,7 @@ put right with a refund and a new payment, and so the books keep both.
 import frappe
 from frappe import _
 from frappe.model import no_value_fields
-from frappe.utils import fmt_money, getdate, nowdate
+from frappe.utils import fmt_money, getdate, now_datetime, nowdate
 
 from campit.cmp_camp.seats import SharedDocument, lock_orders, retry_when_busy
 from campit.cmp_money.account import (
@@ -49,8 +49,9 @@ class CmpPayment(SharedDocument):
 		if self.status in RECEIVED:
 			self.status = PAID if self.refund_amount < self.amount else REFUNDED
 			self.received_on = self.received_on or nowdate()
+			self.counted_at = self.counted_at or now_datetime()
 		else:
-			self.received_on = None
+			self.received_on = self.counted_at = None
 		self.title = get_title(self.account_title, self.amount)
 
 	def on_update(self):

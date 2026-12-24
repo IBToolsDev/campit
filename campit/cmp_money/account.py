@@ -13,7 +13,7 @@ Each registration of an account is a line here. Its `share` is what the account 
 
 import math
 from collections import defaultdict
-from collections.abc import Collection, Iterable
+from collections.abc import Collection, Iterable, Iterator
 from datetime import date
 from functools import partial
 
@@ -46,6 +46,7 @@ LINE_FIELDS = (
 	"event",
 	"status",
 	"hold_expires_on",
+	"owed_since",
 	"cancelled_on",
 	"household",
 	"sponsor",
@@ -71,6 +72,7 @@ PAYMENT_FIELDS = (
 	"amount",
 	"refund_amount",
 	"received_on",
+	"counted_at",
 	"refunded_on",
 	"payment_method",
 	"transaction_reference",
@@ -233,22 +235,38 @@ def get_payments(doctype: str, name: str | tuple | None, for_update: bool = Fals
 
 
 def share_out(payments: Iterable[frappe._dict], lines: list[frappe._dict]) -> dict[str, float]:
-	"""{name of a line: what the payments cover of it}.
-
-	Each payment goes to its own order or group first and then to everything else, in both to the deposits
-	before the rest. What nobody needs stays over: the credit.
-	"""
+	"""{name of a line: what the payments cover of it}. What nobody needs stays over: the credit."""
 	parts = dict.fromkeys((line.name for line in lines), 0.0)
 	for payment in payments:
 		left = payment.money
-		own = [line for line in lines if is_own(payment, line)]
-		for some, limit in ((own, "first_part"), (own, "share"), (lines, "first_part"), (lines, "share")):
-			for line in some:
-				part = min(left, round_money(line[limit] - parts[line.name]))
-				if part > 0:
-					parts[line.name] = round_money(parts[line.name] + part)
-					left = round_money(left - part)
+		for line, limit in get_turns(payment, lines):
+			part = min(left, round_money(line[limit] - parts[line.name]))
+			if part > 0:
+				parts[line.name] = round_money(parts[line.name] + part)
+				left = round_money(left - part)
 	return parts
+
+
+def get_turns(payment: frappe._dict, lines: list[frappe._dict]) -> Iterator[tuple[frappe._dict, str]]:
+	"""(line, up to which of its amounts it gets money), in the order in which *payment* fills the *lines*.
+
+	Its own order or group comes first and then everyone, in both the deposits before the rest. In both, who was
+	registered only after the money came gets what the others leave, one order after the other, or they would take
+	the money of a camper who is paid already.
+	"""
+	own = [line for line in lines if is_own(payment, line)]
+	for some in (own, lines):
+		groups = defaultdict(list)
+		for line in some:
+			groups[line.owed_since if was_owed_after(line, payment) else None].append(line)
+		for moment in sorted(groups, key=lambda moment: (moment is not None, moment)):
+			for limit in ("first_part", "share"):
+				yield from ((line, limit) for line in groups[moment])
+
+
+def was_owed_after(line: frappe._dict, payment: frappe._dict) -> bool:
+	"""True when the family began to owe *line* only after *payment* was counted."""
+	return bool(line.owed_since and payment.counted_at and payment.counted_at < line.owed_since)
 
 
 def is_own(payment: Document | frappe._dict, line: frappe._dict) -> bool:

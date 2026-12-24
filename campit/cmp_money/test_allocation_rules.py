@@ -6,6 +6,7 @@ comes back.
 """
 
 import random
+from collections import defaultdict
 from collections.abc import Callable
 from functools import partial
 
@@ -14,6 +15,7 @@ from frappe.tests import UnitTestCase
 from frappe.utils import add_days, nowdate
 
 from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation import make_organization
+from campit.cmp_camp.doctype.cmp_registration.cmp_registration import DESK
 from campit.cmp_camp.seats import CANCELLED, CONFIRMED, PENDING
 from campit.cmp_money.account import (
 	LINE_LINKS,
@@ -22,6 +24,7 @@ from campit.cmp_money.account import (
 	get_balance,
 	is_own,
 	share_out,
+	was_owed_after,
 )
 from campit.cmp_money.amounts import round_money
 from campit.tests.money import MoneyTestCase
@@ -46,6 +49,7 @@ def make_account(pick: random.Random) -> tuple[list[frappe._dict], list[frappe._
 				first_part=first_part,
 				order_key=pick.choice(orders),
 				group_reservation=pick.choice([None, None, "G"]),
+				owed_since=pick.choice([None, pick.randint(0, 5)]),
 			)
 		)
 	payments = [
@@ -53,8 +57,9 @@ def make_account(pick: random.Random) -> tuple[list[frappe._dict], list[frappe._
 			money=pick.choice([0, pick.randint(1, 90000) / 100]),
 			order_key=pick.choice(orders),
 			group_reservation=pick.choice([None, None, "G"]),
+			counted_at=number,
 		)
-		for _number in range(pick.randint(0, 5))
+		for number in range(pick.randint(0, 5))
 	]
 	return payments, lines
 
@@ -78,24 +83,23 @@ class TestRandomAccounts(UnitTestCase):
 				self.check_order(payments, lines, parts)
 
 	def check_order(self, payments: list, lines: list, parts: dict):
-		"""Deposits come before the rest, and the own lines of the last payment before the others."""
+		"""The last payment goes to its own lines before the others, in both first to those that were owed when it
+		came and then to the later ones in turn, and in each of these groups to the deposits before the rest.
+		"""
 		if not payments:
 			return
-		last = payments[-1]
-		added = {
-			name: round_money(part - before)
-			for (name, part), before in zip(
-				parts.items(), share_out(payments[:-1], lines).values(), strict=True
-			)
-		}
+		last, before = payments[-1], share_out(payments[:-1], lines)
+		added = {name: round_money(part - before[name]) for name, part in parts.items()}
 		self.assertGreaterEqual(min(added.values(), default=0), 0)
-		own = [line for line in lines if is_own(last, line)]
-		others = [line for line in lines if line not in own]
-		if any(added[line.name] for line in others):
-			self.assertTrue(all(parts[line.name] == line.share for line in own))
-		for some in (own, others):
-			is_deposit_open = any(parts[line.name] < line.first_part for line in some)
-			is_rest_paid = any(parts[line.name] > line.first_part and added[line.name] for line in some)
+		by_turn = defaultdict(list)
+		for line in lines:
+			by_turn[not is_own(last, line), was_owed_after(line, last) and line.owed_since].append(line)
+		groups = [by_turn[turn] for turn in sorted(by_turn)]
+		for number, group in enumerate(groups):
+			if any(added[line.name] for later in groups[number + 1 :] for line in later):
+				self.assertTrue(all(parts[line.name] == line.share for line in group))
+			is_deposit_open = any(parts[line.name] < line.first_part for line in group)
+			is_rest_paid = any(parts[line.name] > line.first_part and added[line.name] for line in group)
 			self.assertFalse(is_deposit_open and is_rest_paid)
 
 
@@ -248,7 +252,7 @@ class TestSameFacts(MoneyTestCase):
 		church, camper, made = make_organization(), make_person("Anna", 10), {}
 
 		def register(number: int):
-			made[number] = self.register(weeks[number], camper, household=family.name).name
+			made[number] = self.register(weeks[number], camper, household=family.name, source=DESK).name
 
 		def pay(name: str, amount: float, days: int, account=family):
 			made[name] = self.pay(amount, account, received_on=add_days(nowdate(), days)).name

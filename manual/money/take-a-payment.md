@@ -14,7 +14,7 @@ When families pay at camp, a registration is confirmed at once and shows **Unpai
 3. Check the **Amount**, which is filled in with what is still to pay. Choose the **Method**, and type the **Check or Reference Number** if there is one.
 4. Save.
 
-The money goes to the registrations of the account by itself, the earliest camp week first. When a registration is covered, it shows **Paid**. What was paid too much shows as **credit**, which is used when the family registers again.
+The money goes to the registrations of the account by itself, the earliest camp week first. When a registration is covered, it shows **Paid**. What was paid too much shows as **credit**, which is used when the family registers again. When the family registers one more camper in the app, what it has paid stays with the campers whom it paid for.
 
 When a grandparent or someone else paid, empty **Person** and type the name.
 

@@ -20,7 +20,7 @@ from html import unescape
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import cstr, escape_html, strip_html
+from frappe.utils import cstr, escape_html, now_datetime, strip_html
 
 from campit.accounts import open_household
 from campit.checkout import make_payment
@@ -195,7 +195,7 @@ def make_order(
 			values.update(aid_requested=1, aid_reason=cart.aid.get("reason"))
 		if household:
 			credit = get_balance(HOUSEHOLD, household, for_update=True).credit
-	registrations, errors = [], []
+	registrations, errors, ordered_at = [], [], now_datetime()
 	# A caller that goes on after the refusal keeps no half of the order.
 	frappe.db.savepoint(SAVEPOINT)
 	for number, line in enumerate(cart.lines):
@@ -203,7 +203,7 @@ def make_order(
 		try:
 			check_line(line, people, sessions)
 			registration = read_registration(line, sessions[line.session], values, group, code)
-			registration.flags.update(set_by_code=True, is_settled=True)
+			registration.flags.update(set_by_code=True, is_settled=True, ordered_at=ordered_at)
 			registrations.append(registration.insert(ignore_permissions=True))
 		except frappe.ValidationError as error:
 			frappe.local.message_log = messages

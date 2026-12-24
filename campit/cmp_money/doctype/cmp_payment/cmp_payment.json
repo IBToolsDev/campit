@@ -38,6 +38,7 @@
   "order_key",
   "is_due_only",
   "integration_request",
+  "counted_at",
   "fee_amount",
   "title"
  ],
@@ -293,6 +294,15 @@
    "read_only": 1
   },
   {
+   "description": "When this money came into the account. A camper whom the family registers later does not take it from another one.",
+   "fieldname": "counted_at",
+   "fieldtype": "Datetime",
+   "hidden": 1,
+   "label": "Counted At",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
    "fieldname": "fee_amount",
    "fieldtype": "Currency",
    "hidden": 1,
@@ -314,7 +324,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-24 02:17:02.129846",
+ "modified": "2026-12-24 03:42:58.134537",
  "modified_by": "Administrator",
  "module": "Cmp Money",
  "name": "Cmp Payment",
