@@ -8,6 +8,7 @@ from unittest.mock import patch
 import frappe
 from frappe.desk.desk_views import DeskViews
 from frappe.desk.desktop import get_workspaces
+from frappe.desk.form.meta import get_meta as get_form_meta
 from frappe.tests import IntegrationTestCase
 
 from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation import make_group
@@ -133,6 +134,19 @@ class TestNavigation(IntegrationTestCase):
 
 		set_payment_mode("Free")
 		self.assertEqual(self.get_workspace_names(MANAGER) & MONEY, set())
+
+	def test_a_statement_is_offered_for_print_only_when_families_pay(self):
+		def get_offered() -> list[bool]:
+			return [
+				any("Statement" in row.name for row in get_form_meta(doctype).get("__print_formats"))
+				for doctype in ("Cmp Household", "Cmp Organization")
+			]
+
+		self.assertEqual(get_offered(), [False] * 2)
+		set_payment_mode("Pay at Camp")
+		self.assertEqual(get_offered(), [True] * 2)
+		set_payment_mode("Free")
+		self.assertEqual(get_offered(), [False] * 2)
 
 	def test_a_print_shows_money_only_when_families_pay(self):
 		session = make_open_session(deposit_amount=25, selections=[{"selection": "Camper", "price": 90}])
