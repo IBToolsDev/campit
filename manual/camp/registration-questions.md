@@ -5,6 +5,8 @@ sidebar_position: 8
 ---
 A form is a list of questions that your camp asks, such as a shirt size or who drives a camper home. Make it once and use it for as many camp weeks as you like.
 
+These questions are part of the sign-up. For what families send later, such as a signed waiver, see [Forms and waivers](forms-and-waivers.md).
+
 :::danger[Health questions]
 Ask health questions only in the health form. More people can read the answers to these questions.
 :::
@@ -23,7 +25,7 @@ In the search bar, open **Form** and add a new one. Give it a title, then add a 
 | Date or Time | Picks a date or a time |
 | Int | Types a whole number |
 | Email or Phone | Types an email address or a phone number |
-| Attach | Adds a photo or a PDF |
+| Attach | Adds a photo (JPG or PNG) or a PDF. CampIT makes a photo smaller and takes out the place where it was taken |
 
 For Select and Multi Select, type the choices in **Choices**, one on each line.
 
