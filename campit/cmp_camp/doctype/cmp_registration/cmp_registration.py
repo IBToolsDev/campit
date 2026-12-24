@@ -31,6 +31,7 @@ from campit.cmp_camp.eligibility import (
 	is_open_for_sign_up,
 )
 from campit.cmp_camp.household import speaks_for_themselves
+from campit.cmp_camp.on_site import refuse_while_on_site
 from campit.cmp_camp.pickup import report_meetings
 from campit.cmp_camp.questions import attach_files, check_answers
 from campit.cmp_camp.readiness import get_items, get_summary
@@ -317,6 +318,7 @@ class CmpRegistration(Document):
 		lock_for_change(self)
 		if self.status == CANCELLED:
 			return
+		refuse_while_on_site(self.name)
 		if not cstr(reason).strip():
 			frappe.throw(_("Give a reason for the cancellation."))
 		self.release(cstr(reason).strip(), "Cancelled")
@@ -351,6 +353,7 @@ class CmpRegistration(Document):
 			frappe.throw(_("Reinstate this registration before you move it."))
 		if session == old:
 			frappe.throw(_("This registration is in that camp week already."))
+		refuse_while_on_site(self.name)
 		new = lock_session(session)
 		taken = self.get_taken(new)
 		self.selection = selection or self.selection

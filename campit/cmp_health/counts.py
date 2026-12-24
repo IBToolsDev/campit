@@ -1,0 +1,73 @@
+# This source code is freely given for the sake of the gospel (Matthew 10:8)
+# and is licensed under MIT No Attribution (MIT-0).
+
+"""What the gate, the cabins and Today may know from the health center: who is there, and how many medicines someone
+has. Never a medicine, a complaint or an answer of a health form.
+
+These functions check nobody: the caller asks `duty.check_duty` first.
+"""
+
+import frappe
+
+from campit.cmp_camp.on_site import get_on_site
+from campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile import FOLLOW_UP
+from campit.cmp_health.doctype.cmp_medication.cmp_medication import ACCEPTED, PENDING
+
+MEDICATION, STOPPED = "Cmp Medication", "Stopped"
+
+
+def get_people_in_health_center(sessions: list[str]) -> set[str]:
+	"""Who of those that are at camp in *sessions* has an open visit of that camp week.
+
+	A visit that nobody closed last summer must not say this summer that a missing child is with the nurse.
+	"""
+	here = {(row.person, row.event) for row in get_on_site(sessions)}
+	filters = {"status": "Open", "person": ("in", [person for person, _event in here])}
+	visits = frappe.get_all("Cmp Health Visit", filters=filters, fields=["person", "event"])
+	return {visit.person for visit in visits if (visit.person, visit.event) in here}
+
+
+def count_medicines(registrations: list[str]) -> dict[str, dict]:
+	"""{registration: {to_accept, with_nurse, see_nurse}}, of campers and of staff.
+
+	`to_accept` counts what the family wrote down and the nurse has not yet accepted or refused for this camp week,
+	`with_nurse` what she keeps until the camper goes home, and `see_nurse` says that her review has a question.
+	"""
+	people = frappe.get_all(
+		"Cmp Registration", filters={"name": ("in", registrations)}, fields=["name", "attendee"], as_list=True
+	)
+	people = dict(people)
+	medicines = frappe.get_all(
+		MEDICATION,
+		filters={"person": ("in", list(people.values()))},
+		fields=["name", "person", "registration", "family_medication", "status", "self_carry", "returned_on"],
+	)
+	questions = frappe.get_all(
+		"Cmp Health Profile",
+		filters={"person": ("in", list(people.values())), "review_status": FOLLOW_UP},
+		pluck="person",
+	)
+	return {
+		registration: {
+			**count(registration, [row for row in medicines if row.person == person]),
+			"see_nurse": person in questions,
+		}
+		for registration, person in people.items()
+	}
+
+
+def count(registration: str, medicines: list[frappe._dict]) -> dict[str, int]:
+	"""Of one camper. A row of the family has no registration, and the nurse makes a copy of it for each camp week."""
+	answered = {row.family_medication for row in medicines if row.registration == registration}
+	return {
+		"to_accept": sum(
+			row.status == PENDING and not row.registration and row.name not in answered for row in medicines
+		),
+		"with_nurse": sum(
+			row.registration == registration
+			and row.status in (ACCEPTED, STOPPED)
+			and not row.self_carry
+			and not row.returned_on
+			for row in medicines
+		),
+	}

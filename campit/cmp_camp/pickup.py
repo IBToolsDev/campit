@@ -46,9 +46,13 @@ NOTICES = {
 }
 
 
-def get_restricted_children(person: str) -> set[str]:
-	"""The children from whom an active restriction keeps *person*."""
-	return get_all_restricted_children([person])[person]
+def get_restricted_children(person: str | None, name: str | None = None) -> set[str]:
+	"""The children from whom an active restriction keeps *person*, or whoever has the *name* of a user."""
+	restrictions = get_active_restrictions()
+	if not restrictions:
+		return set()
+	names = get_names(get_details([person]).get(person), name)
+	return {row.child for row in restrictions if is_meant(row, person, names)}
 
 
 def get_all_restricted_children(people: Iterable[str]) -> dict[str, set[str]]:
