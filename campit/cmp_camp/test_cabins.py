@@ -3,7 +3,7 @@
 
 """Who gets a bed in which cabin, what the board shows, and what a cabin does on a day.
 
-Two people who take the last bed at once are in tests/test_cabin_races.py.
+Two people who take the last bed at once are in tests/test_bed_races.py.
 """
 
 import json
