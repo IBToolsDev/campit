@@ -6,7 +6,7 @@ sidebar_position: 3
 Camp Settings holds the choices for your whole camp. Open it from **Setup** in the menu of the Camp part. The director and the office can change it.
 
 :::tip[Camp is free first]
-CampIT starts with **Payments** on **Free**, and then shows no money at all. "Freely ye have received, freely give." (Matthew 10:8) Change it only if your camp charges.
+Campit starts with **Payments** on **Free**, and then shows no money at all. "Freely ye have received, freely give." (Matthew 10:8) Change it only if your camp charges.
 :::
 
 ## Camp

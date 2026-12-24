@@ -3,19 +3,19 @@ title: Getting started
 emoji: 🚀
 sidebar_position: 1
 ---
-This page lists what to do, in order, before your camp uses CampIT. It needs someone with the System Manager role, the person who looks after your website or server, for the first two steps. That person can then also work for the camp: choose **Work as Camp Manager** on **Camp Setup**. The button adds the role **Camp Manager** and takes no role away. Do not give yourself a role profile, because a profile replaces the roles that you have.
+This page lists what to do, in order, before your camp uses Campit. It needs someone with the System Manager role, the person who looks after your website or server, for the first two steps. That person can then also work for the camp: choose **Work as Camp Manager** on **Camp Setup**. The button adds the role **Camp Manager** and takes no role away. Do not give yourself a role profile, because a profile replaces the roles that you have.
 
 :::caution[What is not there yet]
-CampIT cannot yet place campers in cabins, check them in, keep health forms or take payments.
+Campit cannot yet place campers in cabins, check them in, keep health forms or take payments.
 :::
 
 ## Set up email
 
-CampIT sends email, and two-factor sign-in needs it. Search for **Email Account** (the magnifying glass at the left), open it, add your camp's account, tick **Enable Outgoing** and **Default Outgoing**, and save. Frappe tries to connect when you save, and says so if it cannot. Then open **Camp Setup** and choose **Send a Test Email**, which sends one to your own address.
+Campit sends email, and two-factor sign-in needs it. Search for **Email Account** (the magnifying glass at the left), open it, add your camp's account, tick **Enable Outgoing** and **Default Outgoing**, and save. Frappe tries to connect when you save, and says so if it cannot. Then open **Camp Setup** and choose **Send a Test Email**, which sends one to your own address.
 
 ## Answer the setup questions
 
-The setup wizard of a new site asks for the camp's name, its phone number (you can leave it empty), the camp type and whether families pay. "No, camp is free" is chosen for you. If your site was set up before you added CampIT, open **Camp Setup** and answer the same questions there. See [Camp Settings](camp-settings.md) to change an answer later.
+The setup wizard of a new site asks for the camp's name, its phone number (you can leave it empty), the camp type and whether families pay. "No, camp is free" is chosen for you. If your site was set up before you added Campit, open **Camp Setup** and answer the same questions there. See [Camp Settings](camp-settings.md) to change an answer later.
 
 <picture>
   <source srcset="../../campit/public/manual/camp/get-ready-dark.webp" media="(prefers-color-scheme: dark)">

@@ -1,7 +1,7 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""The desk of CampIT: who gets its tile, which modules its dock shows a user, what Free mode hides, and the
+"""The desk of Campit: who gets its tile, which modules its dock shows a user, what Free mode hides, and the
 English names of its doctypes and modules in every language.
 
 Each module has one sidebar and one workspace of the same name, so a dock entry is open to a user when
@@ -20,7 +20,7 @@ MONEY_WORKSPACES = ("Camp Money", "Camp Manual: Money")
 
 
 def has_app_permission() -> bool:
-	"""Whether the Apps screen shows the CampIT tile."""
+	"""Whether the Apps screen shows the Campit tile."""
 	roles = {*DESK_ROLES, "System Manager"}
 	if not is_paid():
 		# A treasurer has nothing to open while camp is free.
@@ -90,7 +90,7 @@ def hide_money_in_print(doc, method: str | None = None, settings=None) -> None:
 
 class ListedRolesOnly:
 	"""Added to Module Onboarding. Frappe shows each checklist to a System Manager too, who may not be able to
-	open a single step of CampIT's.
+	open a single step of Campit's.
 	"""
 
 	def get_allowed_roles(self) -> list[str]:

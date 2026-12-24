@@ -24,7 +24,7 @@ The person who looks after your website or server does this part. It needs the S
 
 Skip this part when you start with no list.
 
-1. **Your families are in CampIT.** See [Import families](import-families.md) or [People and households](people-and-households.md).
+1. **Your families are in Campit.** See [Import families](import-families.md) or [People and households](people-and-households.md).
 2. **Each parent has their own email address**, and is an **Adult** of the household. Then their new account finds their children by itself. See [Family accounts](family-accounts.md#who-a-new-account-belongs-to).
 
 ## 4. Make the camp weeks
@@ -34,7 +34,7 @@ Skip this part when you start with no list.
 3. **The confirmation email says what to bring and where to arrive.** Fill in **Note in the Confirmation Email**. See [Registrations](registrations.md#change-the-words).
 4. **Someone reads the list each day** when **Registrations Need Approval** is ticked. See [Registrations](registrations.md#what-each-status-means).
 5. **Churches have their places.** Hold them before families come, and set each group to **Open**. See [Church groups](groups.md#hold-places-for-a-group).
-6. **Health forms, cabins and arrival are ready on paper.** CampIT does not do these yet.
+6. **Health forms, cabins and arrival are ready on paper.** Campit does not do these yet.
 7. **Publish** is ticked. See [Camp weeks](camp-weeks.md#publish-it).
 
 :::note[Only you know the address yet]
@@ -81,6 +81,6 @@ Do what a parent will do. Register your own children, or those of a friend who a
 Then the site does not do its work in the background. Ask the person who looks after your server to check the workers and the scheduler.
 :::
 
-Then ask a parent who has never seen CampIT to do the same, and watch without helping. Correct what they stumble over.
+Then ask a parent who has never seen Campit to do the same, and watch without helping. Correct what they stumble over.
 
 When all of this works, set **Registration Opens** if everyone should start at the same time, and share the link. You are open.

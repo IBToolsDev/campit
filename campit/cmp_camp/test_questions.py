@@ -308,7 +308,7 @@ class TestFormResponse(QuestionTestCase):
 
 
 def insert_as_camp(form, rows: list[dict]):
-	"""A response as CampIT's own methods save one for a family, which has no permission row."""
+	"""A response as Campit's own methods save one for a family, which has no permission row."""
 	response = {"doctype": "Cmp Form Response", "question_set": form.name, "answers": rows}
 	return frappe.get_doc(response).insert(ignore_permissions=True)
 

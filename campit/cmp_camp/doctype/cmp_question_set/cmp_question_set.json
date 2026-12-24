@@ -2,7 +2,7 @@
  "actions": [],
  "autoname": "CQS-.####",
  "creation": "2026-12-23 14:22:50.649197",
- "description": "Questions that the camp asks, such as when a family signs up. Do not ask health questions here: CampIT has no health form yet, so ask on paper.",
+ "description": "Questions that the camp asks, such as when a family signs up. Do not ask health questions here: Campit has no health form yet, so ask on paper.",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
@@ -58,7 +58,7 @@
    "fieldtype": "Section Break"
   },
   {
-   "description": "Asked in this order. Do not ask about health here: CampIT has no health form yet, so ask on paper.",
+   "description": "Asked in this order. Do not ask about health here: Campit has no health form yet, so ask on paper.",
    "fieldname": "questions",
    "fieldtype": "Table",
    "label": "Questions",
@@ -77,7 +77,7 @@
    "link_fieldname": "question_set"
   }
  ],
- "modified": "2026-12-24 00:04:44.991719",
+ "modified": "2026-12-24 00:58:04.739981",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Question Set",

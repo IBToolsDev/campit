@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Notes for anyone, person or agent, who changes CampIT. `README.md` says what the app does and how to install
+Notes for anyone, person or agent, who changes Campit. `README.md` says what the app does and how to install
 it. This file holds the rules that you can't see in a diff. When you break one, nothing fails right away: a
 family reads health data, or an app on the same site loses a record. So read it before you add a doctype, a
 field, a hook, an endpoint or a page.
@@ -33,7 +33,7 @@ field, a hook, an endpoint or a page.
 | `manual/`, `docs/build_manuals.py` | The user manual. The build writes the manual workspaces from it. |
 | `campit/tests/` | Tests that cover more than one doctype. The hygiene tests hold the rules below. |
 
-## CampIT works on its own
+## Campit works on its own
 
 A camp needs only Frappe and Payments. Never add another app to `required_apps`, never import one and never
 name one of its functions. Connect to another IBTools app only through a hook that the other app declares.
@@ -41,7 +41,7 @@ name one of its functions. Connect to another IBTools app only through a hook th
 ## Names
 
 Churchit and other apps may share the site, and Frappe lets one app overwrite another's record of the same
-name. So each name that CampIT ships starts with "Cmp ", "Camp " or "camp-": doctypes and modules "Cmp ",
+name. So each name that Campit ships starts with "Cmp ", "Camp " or "camp-": doctypes and modules "Cmp ",
 desk pages "camp-", roles, workspaces, reports and the rest "Camp ". A doctype label drops "Cmp " through
 `campit/translations/en.csv`. Frappe reads that file for English only, so `navigation.add_english_names` also
 gives the labels to a desk in a language without its own translation. Only the dock and the Apps tile carry the
@@ -50,7 +50,7 @@ name of the app.
 ## Roles
 
 Camp Manager, Camp Finance, Camp Health and Camp Safeguarding work in the desk. Camp Gate, Camp Staff and
-Camp User (a family) don't, and they **never get a permission row**. They read and write only through CampIT
+Camp User (a family) don't, and they **never get a permission row**. They read and write only through Campit
 methods that check the household, the cabin or the job. A row would also give them the record's comments and
 files through Frappe's own API. No permission row names a role of another app.
 
@@ -91,7 +91,7 @@ keeps its value.
 Anyone can type any address for an adult in their household. So nobody becomes that person before they say
 that this is their family (`accounts.is_invitation`).
 
-What people type is text and never HTML. `plain_text.keep_plain` runs on every save of a CampIT doctype and breaks
+What people type is text and never HTML. `plain_text.keep_plain` runs on every save of a Campit doctype and breaks
 each tag in its text fields, because Frappe prints such a field without escaping it. `frappe.db.set_value`
 goes past it, so store with it only what was saved before.
 
@@ -150,7 +150,7 @@ free camp has a word of `MONEY` in `flow_tests/conftest.py`.
 
 Delete All Data must take a camp back to nothing, so a new doctype goes into `RECORD_TYPES` or `KEPT_TYPES` in
 `campit/setup/sample_data.py`, and its sample records into a function that `create_sample_data` calls. Sample
-addresses come from `get_sample_email`, because CampIT sends nothing to them. Don't backdate the `creation` of
+addresses come from `get_sample_email`, because Campit sends nothing to them. Don't backdate the `creation` of
 a sample record. On a demo site (`demo.is_demo_site()`), take no real payment.
 
 ## Endpoints

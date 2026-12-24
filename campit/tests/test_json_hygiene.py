@@ -20,7 +20,7 @@ def get_problems(record: dict, now: datetime) -> list[str]:
 		problems.append("add a description")
 	# The /camp pages take what families send, with their own checks.
 	if record["doctype"] == "Web Form":
-		problems.append("CampIT ships no Web Form")
+		problems.append("Campit ships no Web Form")
 	return problems
 
 
@@ -40,4 +40,4 @@ class TestShippedRecords(UnitTestCase):
 			get_problems({"doctype": "DocType", "modified": "2026-01-01 12:00:01"}, now),
 			["set modified to the current time", "add a description"],
 		)
-		self.assertEqual(get_problems({"doctype": "Web Form"}, now), ["CampIT ships no Web Form"])
+		self.assertEqual(get_problems({"doctype": "Web Form"}, now), ["Campit ships no Web Form"])

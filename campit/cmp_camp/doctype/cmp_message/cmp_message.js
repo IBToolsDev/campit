@@ -1,7 +1,7 @@
 // This source code is freely given for the sake of the gospel (Matthew 10:8)
 // and is licensed under MIT No Attribution (MIT-0).
 
-// CampIT sends these by itself (campit/cmp_camp/email_templates.py), and they use placeholders that a message
+// Campit sends these by itself (campit/cmp_camp/email_templates.py), and they use placeholders that a message
 // does not have.
 const OWN_TEMPLATES = [
 	"Camp Registration Confirmed",

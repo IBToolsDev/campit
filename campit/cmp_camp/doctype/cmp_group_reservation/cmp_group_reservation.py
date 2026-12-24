@@ -154,7 +154,7 @@ def close_due_groups() -> None:
 			frappe.db.commit()
 		except Exception:
 			frappe.db.rollback()
-			frappe.log_error(f"CampIT group reservation {name}")
+			frappe.log_error(f"Campit group reservation {name}")
 
 
 def get_title(organization: str, session_title: str) -> str:

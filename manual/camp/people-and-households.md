@@ -37,19 +37,19 @@ An adult can be in one household only. To move an adult, choose the other **Hous
 
 ## Age and grade fill themselves
 
-CampIT works out the **Age** from the **Birth Date**, and the **Grade** from the **Graduation Year**: the year in which the person finishes grade 12. A child in grade 5 in the school year 2026 to 2027 finishes in 2034. The grade moves up on the first day of the month in **School Year Starts In** in [Camp Settings](camp-settings.md).
+Campit works out the **Age** from the **Birth Date**, and the **Grade** from the **Graduation Year**: the year in which the person finishes grade 12. A child in grade 5 in the school year 2026 to 2027 finishes in 2034. The grade moves up on the first day of the month in **School Year Starts In** in [Camp Settings](camp-settings.md).
 
 ## Photos and photo permission
 
-To add a photo, choose **Attach** under **Photo** and take or pick a picture. Keep it private: CampIT refuses a public file or a picture from another website.
+To add a photo, choose **Attach** under **Photo** and take or pick a picture. Keep it private: Campit refuses a public file or a picture from another website.
 
 <picture>
   <source srcset="../../campit/public/manual/camp/school-and-photos-dark.webp" media="(prefers-color-scheme: dark)">
   <img src="../../campit/public/manual/camp/school-and-photos-light.webp" alt="The School and Camp parts of a person, with Grade and Photos of This Person">
 </picture>
 
-**Photos of This Person** records what the family said: **Allowed** or **Not Allowed**. Empty means that nobody asked yet. CampIT does not hide a picture because of it, so look before you take or share one.
+**Photos of This Person** records what the family said: **Allowed** or **Not Allowed**. Empty means that nobody asked yet. Campit does not hide a picture because of it, so look before you take or share one.
 
-## When someone is in CampIT twice
+## When someone is in Campit twice
 
 Do not try to delete the extra one: merge the two, as in [Family accounts](family-accounts.md#when-someone-is-in-campit-twice).

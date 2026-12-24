@@ -6,7 +6,7 @@ sidebar_position: 8
 A form is a list of questions that your camp asks, such as a shirt size or who drives a camper home. Make it once and use it for as many camp weeks as you like.
 
 :::danger[Health questions]
-Do not ask health questions here: many people can read the answers. CampIT has no health form yet, so ask them on paper.
+Do not ask health questions here: many people can read the answers. Campit has no health form yet, so ask them on paper.
 :::
 
 ## Make a form

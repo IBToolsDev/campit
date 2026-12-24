@@ -23,7 +23,7 @@ Stay signed in while you test. Sign in as yourself in another browser and finish
 
 ## The first sign-in with an authenticator app
 
-After the password, CampIT sends the person an email with a link to a square code (a QR code). They scan it with an authenticator app on their phone, and then type the six digits that the app shows. Later sign-ins ask only for the digits.
+After the password, Campit sends the person an email with a link to a square code (a QR code). They scan it with an authenticator app on their phone, and then type the six digits that the app shows. Later sign-ins ask only for the digits.
 
 ## Families and two-factor
 

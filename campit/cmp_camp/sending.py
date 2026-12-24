@@ -170,7 +170,7 @@ def render_registrations(rows: list[frappe._dict]) -> str:
 	weeks = {}
 	for row in rows:
 		weeks.setdefault(row.event, []).append(row)
-	# nosemgrep: frappe-ssti (a template of CampIT)
+	# nosemgrep: frappe-ssti (a template of Campit)
 	return frappe.render_template(
 		"campit/templates/emails/camp_registrations.html",
 		{
@@ -249,7 +249,7 @@ def queue_email(address: str, subject: str, message: str, about: tuple[str, str]
 	"""
 	doctype, name = about or (None, None)
 	camp = get_camp()
-	# Gmail and Outlook show no SVG, and CampIT's own logo is one.
+	# Gmail and Outlook show no SVG, and Campit's own logo is one.
 	logo = get_url(camp["logo"]) if camp["logo"].lower().endswith(PICTURE_TYPES) else None
 	options = {
 		"add_unsubscribe_link": 0,

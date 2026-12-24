@@ -6,5 +6,5 @@ desk_title: 🙋Staff Manual
 The Staff part will cover applications, references, background checks and assignments for counselors and other staff. The director and the office (the Camp Manager role) will look after them.
 
 :::note
-Staff applications and checks are not in CampIT yet.
+Staff applications and checks are not in Campit yet.
 :::

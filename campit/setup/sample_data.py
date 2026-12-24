@@ -1,7 +1,7 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""A made-up camp to try CampIT with, and Delete All Data, which empties the camp.
+"""A made-up camp to try Campit with, and Delete All Data, which empties the camp.
 
 A later item adds its sample records with one function that create_sample_data calls, and its doctype with
 one line in RECORD_TYPES. Don't backdate the `creation` of a sample record: it tells the sample from the
@@ -195,14 +195,14 @@ def has_sample_data() -> bool:
 def has_online_payment() -> bool:
 	"""True once a family has paid online, and then nothing is deleted.
 
-	CampIT takes no payments yet. The payment phase looks for one here.
+	Campit takes no payments yet. The payment phase looks for one here.
 	"""
 	return False
 
 
 def refuse_after_online_payment() -> None:
 	if has_online_payment():
-		frappe.throw(_("A family has paid online, so CampIT deletes nothing."))
+		frappe.throw(_("A family has paid online, so Campit deletes nothing."))
 
 
 def create_sample_data() -> None:
@@ -307,7 +307,7 @@ def add_sessions() -> list[str]:
 		session = {
 			"doctype": "Cmp Session",
 			"title": title,
-			"description": _("A made-up camp week to try CampIT with. Nobody really goes."),
+			"description": _("A made-up camp week to try Campit with. Nobody really goes."),
 			"session_type": session_type,
 			"start_date": start,
 			"end_date": add_days(start, nights),
@@ -580,7 +580,7 @@ def show_progress(percent: int, title: str) -> None:
 def start_job(method: str) -> None:
 	"""Run *method* in the background, unless a create or delete runs already."""
 	if is_job_enqueued(JOB_ID):
-		frappe.throw(_("CampIT is busy with the sample data. Please wait until it is done."))
+		frappe.throw(_("Campit is busy with the sample data. Please wait until it is done."))
 	frappe.enqueue(method, queue="long", job_id=JOB_ID, deduplicate=True, enqueue_after_commit=True)
 
 

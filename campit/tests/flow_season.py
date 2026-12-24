@@ -77,7 +77,7 @@ def get_emails() -> dict[str, list[dict[str, str]]]:
 
 
 def take_jobs() -> list[dict]:
-	"""Take what CampIT left for the background out of the queues, the oldest first."""
+	"""Take what Campit left for the background out of the queues, the oldest first."""
 	jobs = [job for name in get_queue_list() for job in get_queue(name).jobs]
 	jobs = [
 		job

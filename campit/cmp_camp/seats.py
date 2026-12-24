@@ -295,4 +295,4 @@ def refresh_waitlists() -> None:
 			frappe.db.rollback()
 		except Exception:
 			frappe.db.rollback()
-			frappe.log_error(f"CampIT waitlist of {session}")
+			frappe.log_error(f"Campit waitlist of {session}")

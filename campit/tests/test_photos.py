@@ -1,7 +1,7 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""The photo of a person: who sees it, and what CampIT keeps of the file that a family sends."""
+"""The photo of a person: who sees it, and what Campit keeps of the file that a family sends."""
 
 from io import BytesIO
 

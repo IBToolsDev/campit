@@ -110,7 +110,7 @@ def send_account_email(user: Document, title: str, template: str, link: str | No
 		"link": link or sign_in,
 		"minutes": cint(frappe.get_system_settings("reset_password_link_expiry_duration")) // 60,
 	}
-	# nosemgrep: frappe-ssti (a template of CampIT, named in this file)
+	# nosemgrep: frappe-ssti (a template of Campit, named in this file)
 	message = frappe.render_template(f"campit/templates/emails/{template}.html", values)
 	queue_email(
 		user.email,
@@ -257,7 +257,7 @@ def tell_office(user: str) -> None:
 
 	address = get_address(user)
 	title = _(
-		"{0} ({1}) is waiting to use the camp app. Open the right person and choose this account in Login. If they are not in CampIT yet, add them first."
+		"{0} ({1}) is waiting to use the camp app. Open the right person and choose this account in Login. If they are not in Campit yet, add them first."
 	).format(frappe.bold(escape_html(get_fullname(user))), escape_html(address))
 	notification = {
 		"type": "Alert",

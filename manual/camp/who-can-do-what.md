@@ -3,7 +3,7 @@ title: Who can do what
 emoji: 🔑
 sidebar_position: 2
 ---
-CampIT has two places. The **office pages** are for the director, the office, the treasurer and the nurse, on a computer. The **camp app**, at your site's address with `/camp` after it, is for families and camp staff, mostly on a phone.
+Campit has two places. The **office pages** are for the director, the office, the treasurer and the nurse, on a computer. The **camp app**, at your site's address with `/camp` after it, is for families and camp staff, mostly on a phone.
 
 ## The four parts of the office pages
 
@@ -47,7 +47,7 @@ When a user has a role profile, each save keeps only the roles of their profiles
 The camp app has no screens for counselors and gate volunteers yet.
 :::
 
-You can change what a role profile holds: open **Role Profile**, choose it and add or remove a role. Everyone who has it gets the change, and an update of CampIT keeps it.
+You can change what a role profile holds: open **Role Profile**, choose it and add or remove a role. Everyone who has it gets the change, and an update of Campit keeps it.
 
 ## Add someone who works at the camp
 

@@ -11,9 +11,9 @@ A **Registration** is one person in one camp week. Two children in two camp week
 2. Choose the **Camper**, the **Camp Week** and, if the camp week has any, the **Selection**, such as Camper.
 3. Choose **Register**.
 
-The parent or guardian of the household is filled in for you, and CampIT sends them the same message as after a registration of their own. You can leave the camp's questions out, because a phone call rarely has the answers. A registration that you make needs no approval.
+The parent or guardian of the household is filled in for you, and Campit sends them the same message as after a registration of their own. You can leave the camp's questions out, because a phone call rarely has the answers. A registration that you make needs no approval.
 
-CampIT checks the age, the grade and the free places when you save. It also refuses a second camp week on the same days. One camp week can end on the day on which the next one starts.
+Campit checks the age, the grade and the free places when you save. It also refuses a second camp week on the same days. One camp week can end on the day on which the next one starts.
 
 A child counts in the grade they'll be in three months after the first day. So a camp in July goes by the grade that starts after the summer, and a camp in February by the grade of that winter.
 
@@ -26,7 +26,7 @@ A child counts in the grade they'll be in three months after the first day. So a
 | Waitlisted | Waits for a free place |
 | Cancelled | Does not come, or was declined |
 
-The number **Waiting for You** on the home page of the Camp part counts them, and opens the list. When a family registers and someone waits, the Camp Director and the Camp Office also get a notice in CampIT, at most once a day.
+The number **Waiting for You** on the home page of the Camp part counts them, and opens the list. When a family registers and someone waits, the Camp Director and the Camp Office also get a notice in Campit, at most once a day.
 
 These wait for the office as Pending:
 
@@ -44,7 +44,7 @@ An extra with a limit, such as before care, has no waitlist. When it is full, th
 
 ## Let someone in anyway
 
-**Register a Camper** and **Move to Another Camp Week** tell you in words what you pass over, such as a full camp week or an age that does not fit. Type why in **Reason for an Exception**. The camper then gets the place, and CampIT keeps your name with the reason.
+**Register a Camper** and **Move to Another Camp Week** tell you in words what you pass over, such as a full camp week or an age that does not fit. Type why in **Reason for an Exception**. The camper then gets the place, and Campit keeps your name with the reason.
 
 A full camp week does not ask for a reason when you register someone: without one, they go on the waitlist. No reason allows a second camp week on the same days, or an extra that is full.
 
@@ -56,13 +56,13 @@ Open the registration. The buttons that fit its status are at the top.
 | --- | --- |
 | Approve | Gives a Pending registration its place |
 | Decline | Says no to a Pending registration. The family does not see your note |
-| Move to Another Camp Week | Puts the camper into another camp week. The old place goes to the waitlist. Extras and answers that the new camp week does not have are left out, and CampIT names them |
+| Move to Another Camp Week | Puts the camper into another camp week. The old place goes to the waitlist. Extras and answers that the new camp week does not have are left out, and Campit names them |
 | Cancel Registration | Frees the place for the waitlist. You give a reason |
 | Reinstate | Takes a cancelled registration back, if there is still a place. Without one, it goes on the waitlist |
 
 The family gets a message after each of these.
 
-To approve many at once, tick them in the list of registrations and choose **Actions**, then **Approve**. CampIT names each one that it could not approve, with the reason.
+To approve many at once, tick them in the list of registrations and choose **Actions**, then **Approve**. Campit names each one that it could not approve, with the reason.
 
 ## See what a family has done before
 
@@ -72,7 +72,7 @@ To keep a note about a family, type it as a comment on their page. Families neve
 
 ## The emails that families get
 
-CampIT writes to the guardians by itself when a family registers in the camp app, when a camper comes in from the waitlist, and when a registration is approved, declined, cancelled or moved. One order gives one email, with every camper and camp week in it, and a link to the camp app. A child gets no email before the 18th birthday. After it, a camper with an email address of their own gets the emails too.
+Campit writes to the guardians by itself when a family registers in the camp app, when a camper comes in from the waitlist, and when a registration is approved, declined, cancelled or moved. One order gives one email, with every camper and camp week in it, and a link to the camp app. A child gets no email before the 18th birthday. After it, a camper with an email address of their own gets the emails too.
 
 **Register a Camper** sends it too, but a registration that you type into an empty form does not. When a parent can't find the email, choose **Send Confirmation Again** on the registration.
 
@@ -96,4 +96,4 @@ A System Manager changes the emails themselves in **Email Template**: Camp Regis
 | `{{ registrations }}` | The list of camp weeks, with the campers and how each of them stands |
 | `{{ change }}` | One sentence about what changed. Only in Camp Registration Changed |
 
-CampIT refuses a placeholder that it does not know when you save. An update of CampIT keeps your words.
+Campit refuses a placeholder that it does not know when you save. An update of Campit keeps your words.

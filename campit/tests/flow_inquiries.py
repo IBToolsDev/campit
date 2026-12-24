@@ -12,7 +12,7 @@ from campit.tests.flow_users import check_site
 
 FORM = "Flow Inquiry"
 SENDER = "flow-group@example.com"
-# One question that shows only after a tick, next to CampIT's own.
+# One question that shows only after a tick, next to Campit's own.
 EXTRA = (
 	{"label": "We bring our own cook", "fieldname": "has_cook", "question_type": "Check"},
 	{

@@ -36,7 +36,7 @@ class CmpSession(Document):
 		"""A second import of one file must not add each camp week again."""
 		if frappe.db.exists("Cmp Session", {"title": self.title, "start_date": self.start_date}):
 			frappe.throw(
-				_("{0} on this first day is in CampIT already. Take this row out of the file.").format(
+				_("{0} on this first day is in Campit already. Take this row out of the file.").format(
 					frappe.bold(escape_html(self.title))
 				)
 			)

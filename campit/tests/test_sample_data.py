@@ -17,7 +17,7 @@ from campit.setup import demo, sample_data
 from campit.tests.people import make_household, make_person, make_user
 from campit.tests.shipped import get_doctypes
 
-# What Frappe writes about any change and Delete All Data leaves, because it names no CampIT record.
+# What Frappe writes about any change and Delete All Data leaves, because it names no Campit record.
 FRAMEWORK_TABLES = {"tabError Log", "tabScheduled Job Log"}
 
 
@@ -143,7 +143,7 @@ class TestSampleData(IntegrationTestCase):
 		make_person("Anna")
 		with patch.object(sample_data, "has_online_payment", return_value=True):
 			self.assertRaises(frappe.ValidationError, sample_data.delete_all_data)
-			self.assertRaises(frappe.ValidationError, sample_data.delete_data, "CampIT")
+			self.assertRaises(frappe.ValidationError, sample_data.delete_data, "Campit")
 		self.assertEqual(frappe.db.count("Cmp Person"), 1)
 
 	def test_the_camp_name_must_be_typed(self):
@@ -157,7 +157,7 @@ class TestSampleData(IntegrationTestCase):
 		with self.set_user(make_user("Camp Director")):
 			self.assertRaises(frappe.PermissionError, sample_data.get_sample_data)
 			self.assertRaises(frappe.PermissionError, sample_data.add_sample_data)
-			self.assertRaises(frappe.PermissionError, sample_data.delete_data, "CampIT")
+			self.assertRaises(frappe.PermissionError, sample_data.delete_data, "Campit")
 
 	def test_a_second_job_is_refused(self):
 		with patch.object(sample_data, "is_job_enqueued", return_value=True):

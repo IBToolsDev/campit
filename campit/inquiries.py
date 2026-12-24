@@ -50,7 +50,7 @@ QUESTIONS = (
 def get_form() -> Document | None:
 	"""The form that the page asks, or None when the camp put its own out of use.
 
-	The first inquiry stores CampIT's own form. As a starter record it would make a new camp look like one that is
+	The first inquiry stores Campit's own form. As a starter record it would make a new camp look like one that is
 	in use (setup/sample_data.py).
 	"""
 	filters = {"kind": INQUIRY}

@@ -1,7 +1,7 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""The fields of a Cmp Person that CampIT works out: age, grade and life stage.
+"""The fields of a Cmp Person that Campit works out: age, grade and life stage.
 
 Each save sets them, and `refresh_people` brings them up to date every day, because birthdays and school years
 come without a save.

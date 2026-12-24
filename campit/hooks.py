@@ -2,13 +2,13 @@
 # and is licensed under MIT No Attribution (MIT-0).
 
 app_name = "campit"
-app_title = "CampIT"
+app_title = "Campit"
 app_publisher = "IBTools"
 app_description = "Camp management for Christian camps: registration, cabins, staff, health and check-in."
 app_email = "church@meichthys.com"
 app_license = "MIT-0"
 
-# Payments is the one app that CampIT needs. Never add churchit or another IBTools app here.
+# Payments is the one app that Campit needs. Never add churchit or another IBTools app here.
 required_apps = ["frappe/payments"]
 
 app_include_css = ["/assets/campit/css/desk.css"]
@@ -28,7 +28,7 @@ after_migrate = [
 	"campit.navigation.apply_payment_mode",
 ]
 
-# The CampIT tile on the Apps screen. It opens the first entry of the dock that the user can open.
+# The Campit tile on the Apps screen. It opens the first entry of the dock that the user can open.
 add_to_apps_screen = [
 	{
 		"name": "campit",
@@ -67,7 +67,7 @@ website_route_rules = [
 ]
 get_website_user_home_page = "campit.roles.get_home_page"
 
-# The roles whose logins belong to CampIT, for another IBTools app that adds people when they sign in.
+# The roles whose logins belong to Campit, for another IBTools app that adds people when they sign in.
 ibt_login_roles = ["Camp User", "Camp Staff", "Camp Gate"]
 
 # Payments replaces Frappe's save of a Web Form with an older copy that inserts any doctype that the browser

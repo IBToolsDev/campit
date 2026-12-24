@@ -1,11 +1,11 @@
-# Translations template for CampIT.
+# Translations template for Campit.
 # Copyright (C) 2026 IBTools
-# This file is distributed under the same license as the CampIT project.
+# This file is distributed under the same license as the Campit project.
 # FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: CampIT VERSION\n"
+"Project-Id-Version: Campit VERSION\n"
 "Report-Msgid-Bugs-To: church@meichthys.com\n"
 "POT-Creation-Date: 2026-12-23 19:45-0504\n"
 "PO-Revision-Date: 2026-12-23 19:45-0504\n"
@@ -63,7 +63,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "<b>Photos of This Person</b> records what the family said: <b>Allowed</b> or <b>Not Allowed</b>. Empty means that nobody asked yet. CampIT does not hide a picture because of it, so look before you take or share one."
+msgid "<b>Photos of This Person</b> records what the family said: <b>Allowed</b> or <b>Not Allowed</b>. Empty means that nobody asked yet. Campit does not hide a picture because of it, so look before you take or share one."
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -168,12 +168,12 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "<span class=\"camp-manual-callout camp-manual-callout-caution\">What is not there yet</span><br>CampIT cannot yet make a camp week, take a sign-up, place campers in cabins, check them in or take payments. Do not give families the address for sign-ups yet."
+msgid "<span class=\"camp-manual-callout camp-manual-callout-caution\">What is not there yet</span><br>Campit cannot yet make a camp week, take a sign-up, place campers in cabins, check them in or take payments. Do not give families the address for sign-ups yet."
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "<span class=\"camp-manual-callout camp-manual-callout-caution\">When your camp shares the site</span><br>Your camp can have its site together with your church or another ministry. An account then signs in to that whole site, not only to the camp app. So ask the people who run the other apps before you let families make their own accounts. When CampIT is added to such a site and nobody can make an account there, it starts with the switch off."
+msgid "<span class=\"camp-manual-callout camp-manual-callout-caution\">When your camp shares the site</span><br>Your camp can have its site together with your church or another ministry. An account then signs in to that whole site, not only to the camp app. So ask the people who run the other apps before you let families make their own accounts. When Campit is added to such a site and nobody can make an account there, it starts with the switch off."
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -193,12 +193,12 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual: Health Workspace
 #: campit/cmp_health/workspace/camp_manual:_health/camp_manual:_health.json:3
-msgid "<span class=\"camp-manual-callout camp-manual-callout-note\">Note</span><br>Health forms and the health center are not in CampIT yet."
+msgid "<span class=\"camp-manual-callout camp-manual-callout-note\">Note</span><br>Health forms and the health center are not in Campit yet."
 msgstr ""
 
 #. Paragraph text in the Camp Manual: Money Workspace
 #: campit/cmp_money/workspace/camp_manual:_money/camp_manual:_money.json:3
-msgid "<span class=\"camp-manual-callout camp-manual-callout-note\">Note</span><br>Payments are not in CampIT yet. Camp is free unless you choose otherwise."
+msgid "<span class=\"camp-manual-callout camp-manual-callout-note\">Note</span><br>Payments are not in Campit yet. Camp is free unless you choose otherwise."
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -208,7 +208,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual: Staff Workspace
 #: campit/cmp_staff/workspace/camp_manual:_staff/camp_manual:_staff.json:3
-msgid "<span class=\"camp-manual-callout camp-manual-callout-note\">Note</span><br>Staff applications and checks are not in CampIT yet."
+msgid "<span class=\"camp-manual-callout camp-manual-callout-note\">Note</span><br>Staff applications and checks are not in Campit yet."
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -223,12 +223,12 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "<span class=\"camp-manual-callout camp-manual-callout-tip\">Camp is free first</span><br>CampIT starts with <b>Payments</b> on <b>Free</b>, and then shows no money at all. \"Freely ye have received, freely give.\" (Matthew 10:8) Change it only if your camp charges."
+msgid "<span class=\"camp-manual-callout camp-manual-callout-tip\">Camp is free first</span><br>Campit starts with <b>Payments</b> on <b>Free</b>, and then shows no money at all. \"Freely ye have received, freely give.\" (Matthew 10:8) Change it only if your camp charges."
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "<span class=\"camp-manual-callout camp-manual-callout-tip\">Try a small file first</span><br>Import two or three rows, look at them in CampIT, and then import the rest."
+msgid "<span class=\"camp-manual-callout camp-manual-callout-tip\">Try a small file first</span><br>Import two or three rows, look at them in Campit, and then import the rest."
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -518,7 +518,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "<span class=\"h3\">When someone is in CampIT twice</span>"
+msgid "<span class=\"h3\">When someone is in Campit twice</span>"
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -548,7 +548,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "<table class=\"camp-manual-table\"><tr><th>Column</th><th>What to write</th></tr><tr><td>First Name</td><td>Needed.</td></tr><tr><td>Gender</td><td>Female, Male or Unverified, or nothing.</td></tr><tr><td>Birth Date</td><td>Year, month and day, such as 2016-04-09.</td></tr><tr><td>Grade</td><td>Kindergarten, or a number from 1 to 12. CampIT moves it up each school year.</td></tr><tr><td>Household Name</td><td>The name in your households file, written the same way.</td></tr><tr><td>Household Role</td><td>Adult for a parent or guardian, Child, or Other Adult for someone who lives there and has no say over the children. Always write Adult for a parent: an empty cell gives them no say.</td></tr><tr><td>Second Household Name</td><td>For a child who lives in two households: the other one.</td></tr></table>"
+msgid "<table class=\"camp-manual-table\"><tr><th>Column</th><th>What to write</th></tr><tr><td>First Name</td><td>Needed.</td></tr><tr><td>Gender</td><td>Female, Male or Unverified, or nothing.</td></tr><tr><td>Birth Date</td><td>Year, month and day, such as 2016-04-09.</td></tr><tr><td>Grade</td><td>Kindergarten, or a number from 1 to 12. Campit moves it up each school year.</td></tr><tr><td>Household Name</td><td>The name in your households file, written the same way.</td></tr><tr><td>Household Role</td><td>Adult for a parent or guardian, Child, or Other Adult for someone who lives there and has no say over the children. Always write Adult for a parent: an empty cell gives them no say.</td></tr><tr><td>Second Household Name</td><td>For a child who lives in two households: the other one.</td></tr></table>"
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -573,7 +573,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "<table class=\"camp-manual-table\"><tr><th>Setting</th><th>What it does</th></tr><tr><td>Camp Name</td><td>The name that families see.</td></tr><tr><td>Phone</td><td>The number that families see when they need help.</td></tr><tr><td>Camp Type</td><td>Filled in at setup. A later change does not change the switches.</td></tr><tr><td>Word for Cabin</td><td>Your word, such as Cabin, Group or Room. CampIT will use it when cabins are built.</td></tr><tr><td>Logo</td><td>Shows in the camp app, also before sign-in. It must be a public file.</td></tr><tr><td>Color</td><td>The color of the buttons in the camp app. Choose a dark one, because the text on it is white.</td></tr></table>"
+msgid "<table class=\"camp-manual-table\"><tr><th>Setting</th><th>What it does</th></tr><tr><td>Camp Name</td><td>The name that families see.</td></tr><tr><td>Phone</td><td>The number that families see when they need help.</td></tr><tr><td>Camp Type</td><td>Filled in at setup. A later change does not change the switches.</td></tr><tr><td>Word for Cabin</td><td>Your word, such as Cabin, Group or Room. Campit will use it when cabins are built.</td></tr><tr><td>Logo</td><td>Shows in the camp app, also before sign-in. It must be a public file.</td></tr><tr><td>Color</td><td>The color of the buttons in the camp app. Choose a dark one, because the text on it is white.</td></tr></table>"
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -598,12 +598,12 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "<table class=\"camp-manual-table\"><tr><th>What CampIT finds</th><th>What happens</th></tr><tr><td>One adult with this <b>Email</b> and no <b>Login</b></td><td>The account is linked to this person.</td></tr><tr><td>Nobody</td><td>The parent fills in <b>About you</b>: their name and mobile phone. CampIT makes a person and a household for them.</td></tr><tr><td>Two or more adults, or only a child or someone who may be one</td><td>The parent reads \"The office will link your account\", with your phone number and email address.</td></tr></table>"
+msgid "<table class=\"camp-manual-table\"><tr><th>What Campit finds</th><th>What happens</th></tr><tr><td>One adult with this <b>Email</b> and no <b>Login</b></td><td>The account is linked to this person.</td></tr><tr><td>Nobody</td><td>The parent fills in <b>About you</b>: their name and mobile phone. Campit makes a person and a household for them.</td></tr><tr><td>Two or more adults, or only a child or someone who may be one</td><td>The parent reads \"The office will link your account\", with your phone number and email address.</td></tr></table>"
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "<table class=\"camp-manual-table\"><tr><th>What it says</th><th>What to do</th></tr><tr><td>Is in CampIT already</td><td>A person with the same full name and the same email or birth date exists. Take the row out.</td></tr><tr><td>There is no household called</td><td>Import the households first, or correct the spelling.</td></tr><tr><td>Is not a grade</td><td>Write Kindergarten or a number from 1 to 12. For someone who has finished school, add a <b>Graduation Year</b> column.</td></tr></table>"
+msgid "<table class=\"camp-manual-table\"><tr><th>What it says</th><th>What to do</th></tr><tr><td>Is in Campit already</td><td>A person with the same full name and the same email or birth date exists. Take the row out.</td></tr><tr><td>There is no household called</td><td>Import the households first, or correct the spelling.</td></tr><tr><td>Is not a grade</td><td>Write Kindergarten or a number from 1 to 12. For someone who has finished school, add a <b>Graduation Year</b> column.</td></tr></table>"
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -617,7 +617,7 @@ msgid "A <b>guardian</b> may look after the children's details and the address. 
 msgstr ""
 
 #: campit/setup/sample_data.py:151
-msgid "A family has paid online, so CampIT deletes nothing."
+msgid "A family has paid online, so Campit deletes nothing."
 msgstr ""
 
 #. Description of the 'Guardian' (Check) field in DocType 'Cmp Household
@@ -628,7 +628,7 @@ msgstr ""
 
 #: campit/cmp_camp/data_import.py:100
 #, python-brace-format
-msgid "A household called {0} is in CampIT already. If this is another family, give it its own name, such as {0} (Oak Street)."
+msgid "A household called {0} is in Campit already. If this is another family, give it its own name, such as {0} (Oak Street)."
 msgstr ""
 
 #. Description of the Onboarding Step 'Add your first household'
@@ -642,7 +642,7 @@ msgid "A key opens every app on this site as its user, without a code. These use
 msgstr ""
 
 #: campit/cmp_camp/page/camp_setup/camp_setup.js:149
-msgid "A made-up camp with families, staff and five sample logins, to try CampIT with."
+msgid "A made-up camp with families, staff and five sample logins, to try Campit with."
 msgstr ""
 
 #. Description of the 'Staff Applications' (Check) field in DocType 'Cmp
@@ -663,17 +663,17 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "A parent makes their own account for the camp app, with an email address and a password. This page says how CampIT finds out who they are, and what the office does when it cannot."
+msgid "A parent makes their own account for the camp app, with an email address and a password. This page says how Campit finds out who they are, and what the office does when it cannot."
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "A parent opens your site's address with <code>/camp</code> after it. On the sign-in page they choose <b>Create an account</b> and type their name and email address. CampIT sends an email that says \"Welcome to\" with your camp's name, and its button opens the page where they choose a password. The link in it works for 20 minutes. After that, <b>Forgot password</b> on the sign-in page sends a new one."
+msgid "A parent opens your site's address with <code>/camp</code> after it. On the sign-in page they choose <b>Create an account</b> and type their name and email address. Campit sends an email that says \"Welcome to\" with your camp's name, and its button opens the page where they choose a password. The link in it works for 20 minutes. After that, <b>Forgot password</b> on the sign-in page sends a new one."
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "A parent who used another email address, or a child whom two people added, can be in CampIT twice. Make one out of two:"
+msgid "A parent who used another email address, or a child whom two people added, can be in Campit twice. Make one out of two:"
 msgstr ""
 
 #. Description of a DocType
@@ -697,7 +697,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "A sample login has no password, so nobody can sign in with a known one. To see CampIT as one of them, open that <b>User</b> from the <b>Sample Data</b> card, type a <b>New Password</b> and save. Then sign in with it in a private window of your browser."
+msgid "A sample login has no password, so nobody can sign in with a known one. To see Campit as one of them, open that <b>User</b> from the <b>Sample Data</b> card, type a <b>New Password</b> and save. Then sign in with it in a private window of your browser."
 msgstr ""
 
 #. Description of a DocType
@@ -738,7 +738,7 @@ msgid "Add a Sample Camp"
 msgstr ""
 
 #: campit/public/js/setup_wizard.js:87
-msgid "Add a sample camp so I can try CampIT"
+msgid "Add a sample camp so I can try Campit"
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -840,7 +840,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "After the password, CampIT sends the person an email with a link to a square code (a QR code). They scan it with an authenticator app on their phone, and then type the six digits that the app shows. Later sign-ins ask only for the digits."
+msgid "After the password, Campit sends the person an email with a link to a square code (a QR code). They scan it with an authenticator app on their phone, and then type the six digits that the app shows. Later sign-ins ask only for the digits."
 msgstr ""
 
 #: frontend/src/pages/Forms.vue:7
@@ -1051,39 +1051,39 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "Camp weeks are not in CampIT yet. This page will say how to add the first one when they are."
+msgid "Camp weeks are not in Campit yet. This page will say how to add the first one when they are."
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "CampIT has two places. The <b>office pages</b> are for the director, the office, the treasurer and the nurse, on a computer. The <b>camp app</b>, at your site's address with <code>/camp</code> after it, is for families and camp staff, mostly on a phone."
+msgid "Campit has two places. The <b>office pages</b> are for the director, the office, the treasurer and the nurse, on a computer. The <b>camp app</b>, at your site's address with <code>/camp</code> after it, is for families and camp staff, mostly on a phone."
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "CampIT holds facts about children. An AI app or another program that a person connects to your site acts with that person's own permissions: it can read what they can read, and change what they can change. CampIT adds no extra guard against it, so look after who may connect."
+msgid "Campit holds facts about children. An AI app or another program that a person connects to your site acts with that person's own permissions: it can read what they can read, and change what they can change. Campit adds no extra guard against it, so look after who may connect."
 msgstr ""
 
 #: campit/setup/sample_data.py:411
-msgid "CampIT is busy with the sample data. Please wait until it is done."
+msgid "Campit is busy with the sample data. Please wait until it is done."
 msgstr ""
 
 #: campit/cmp_camp/page/camp_setup/camp_setup.js:153
-msgid "CampIT is working on it."
+msgid "Campit is working on it."
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "CampIT sends email, and two-factor sign-in needs it. Search for <b>Email Account</b> (the magnifying glass at the left), open it, add your camp's account, tick <b>Enable Outgoing</b> and <b>Default Outgoing</b>, and save. Frappe tries to connect when you save, and says so if it cannot. Then open <b>Camp Setup</b> and choose <b>Send a Test Email</b>, which sends one to your own address."
+msgid "Campit sends email, and two-factor sign-in needs it. Search for <b>Email Account</b> (the magnifying glass at the left), open it, add your camp's account, tick <b>Enable Outgoing</b> and <b>Default Outgoing</b>, and save. Frappe tries to connect when you save, and says so if it cannot. Then open <b>Camp Setup</b> and choose <b>Send a Test Email</b>, which sends one to your own address."
 msgstr ""
 
 #: campit/public/js/setup_wizard.js:50
-msgid "CampIT starts with the words and tools that fit."
+msgid "Campit starts with the words and tools that fit."
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "CampIT works out the <b>Age</b> from the <b>Birth Date</b>, and the <b>Grade</b> from the <b>Graduation Year</b>: the year in which the person finishes grade 12. A child in grade 5 in the school year 2026 to 2027 finishes in 2034. The grade moves up on the first day of the month in <b>School Year Starts In</b> in Camp Settings."
+msgid "Campit works out the <b>Age</b> from the <b>Birth Date</b>, and the <b>Grade</b> from the <b>Graduation Year</b>: the year in which the person finishes grade 12. A child in grade 5 in the school year 2026 to 2027 finishes in 2034. The grade moves up on the first day of the month in <b>School Year Starts In</b> in Camp Settings."
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -1263,7 +1263,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "Each night, CampIT then deletes the sample camp with all that visitors changed, and the files, imports and notes that they added under a sample login. It then resets Camp Settings and adds the camp again. The first time, it does this only on a site with no records of its own. After that first night, the sign-in page offers the sample logins, and the site sends no email."
+msgid "Each night, Campit then deletes the sample camp with all that visitors changed, and the files, imports and notes that they added under a sample login. It then resets Camp Settings and adds the camp again. The first time, it does this only on a site with no records of its own. After that first night, the sign-in page offers the sample logins, and the site sends no email."
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -1341,7 +1341,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "Every sample email address ends in campit.example.com. CampIT never sends email to these addresses."
+msgid "Every sample email address ends in campit.example.com. Campit never sends email to these addresses."
 msgstr ""
 
 #. Description of the 'Logo' (Attach Image) field in DocType 'Cmp Settings'
@@ -1898,7 +1898,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "Open <b>Camp Settings</b> and untick <b>Families Make Their Own Accounts</b>. The sign-in page then offers no new accounts, and a user whom CampIT does not know reads that the office will link their account."
+msgid "Open <b>Camp Settings</b> and untick <b>Families Make Their Own Accounts</b>. The sign-in page then offers no new accounts, and a user whom Campit does not know reads that the office will link their account."
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -2205,7 +2205,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "So write each parent's own email address on their page before you invite families. It may be on their child's page too. When it is only there, the parent has to wait for you, because CampIT never links a child."
+msgid "So write each parent's own email address on their page before you invite families. It may be on their child's page too. When it is only there, the parent has to wait for you, because Campit never links a child."
 msgstr ""
 
 #. Description of a DocType
@@ -2245,7 +2245,7 @@ msgid "Switches"
 msgstr ""
 
 #: campit/setup/security.py:50
-msgid "Test email from CampIT"
+msgid "Test email from Campit"
 msgstr ""
 
 #: campit/www/camp_sign_in.html:120
@@ -2263,7 +2263,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "The Camp part is for setting up CampIT and for looking after families and camp weeks. Directors and office staff use it."
+msgid "The Camp part is for setting up Campit and for looking after families and camp weeks. Directors and office staff use it."
 msgstr ""
 
 #. Paragraph text in the Camp Manual: Health Workspace
@@ -2348,7 +2348,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "The first time that a parent opens the camp app, CampIT looks for their email address among your people."
+msgid "The first time that a parent opens the camp app, Campit looks for their email address among your people."
 msgstr ""
 
 #: campit/cmp_camp/data_import.py:56
@@ -2358,7 +2358,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "The history, files and queued emails of those people and households go too, as do the spreadsheets that you imported them from, and so do the sample logins. The next person that you add is number 1 again. Camp Settings, the list of relationships and your other users stay. Records of other apps on the site stay. Once a family has paid online, CampIT deletes nothing."
+msgid "The history, files and queued emails of those people and households go too, as do the spreadsheets that you imported them from, and so do the sample logins. The next person that you add is number 1 again. Camp Settings, the list of relationships and your other users stay. Records of other apps on the site stay. Once a family has paid online, Campit deletes nothing."
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -2434,7 +2434,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "The sample data is a made-up camp, so that you can try CampIT before you type in your own families. It holds ten households, a few staff members and five sample logins: a camp director, a nurse, a counselor, a gate volunteer and a parent. Only a person with the System Manager role can add or delete it."
+msgid "The sample data is a made-up camp, so that you can try Campit before you type in your own families. It holds ten households, a few staff members and five sample logins: a camp director, a nurse, a counselor, a gate volunteer and a parent. Only a person with the System Manager role can add or delete it."
 msgstr ""
 
 #. Description of the 'Is Set Up' (Check) field in DocType 'Cmp Settings'
@@ -2444,7 +2444,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "The setup wizard of a new site asks for the camp's name, its phone number (you can leave it empty), the camp type and whether families pay. \"No, camp is free\" is chosen for you. If your site was set up before you added CampIT, open <b>Camp Setup</b> and answer the same questions there. See Camp Settings to change an answer later."
+msgid "The setup wizard of a new site asks for the camp's name, its phone number (you can leave it empty), the camp type and whether families pay. \"No, camp is free\" is chosen for you. If your site was set up before you added Campit, open <b>Camp Setup</b> and answer the same questions there. See Camp Settings to change an answer later."
 msgstr ""
 
 #. Description of the 'Graduation Year' (Int) field in DocType 'Cmp Person'
@@ -2522,7 +2522,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "This page lists what to do, in order, before your camp uses CampIT. It needs someone with the System Manager role, the person who looks after your website or server, for the first two steps. That person can then also work for the camp: choose <b>Work as Camp Manager</b> on <b>Camp Setup</b>. The button adds the role <b>Camp Manager</b> and takes no role away. Do not give yourself a role profile, because a profile replaces the roles that you have."
+msgid "This page lists what to do, in order, before your camp uses Campit. It needs someone with the System Manager role, the person who looks after your website or server, for the first two steps. That person can then also work for the camp: choose <b>Work as Camp Manager</b> on <b>Camp Setup</b>. The button adds the role <b>Camp Manager</b> and takes no role away. Do not give yourself a role profile, because a profile replaces the roles that you have."
 msgstr ""
 
 #: campit/www/camp_offline.html:94
@@ -2560,7 +2560,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "Tick <b>Add a sample camp so I can try CampIT</b> in the setup wizard, or open <b>Camp Setup</b> later and choose <b>Add a Sample Camp</b> on the <b>Sample Data</b> card. CampIT adds it in the background. Adding it a second time changes nothing."
+msgid "Tick <b>Add a sample camp so I can try Campit</b> in the setup wizard, or open <b>Camp Setup</b> later and choose <b>Add a Sample Camp</b> on the <b>Sample Data</b> card. Campit adds it in the background. Adding it a second time changes nothing."
 msgstr ""
 
 #. Description of the 'Health Center' (Check) field in DocType 'Cmp Settings'
@@ -2570,7 +2570,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "To add a photo, choose <b>Attach</b> under <b>Photo</b> and take or pick a picture. Keep it private: CampIT refuses a public file or a picture from another website."
+msgid "To add a photo, choose <b>Attach</b> under <b>Photo</b> and take or pick a picture. Keep it private: Campit refuses a public file or a picture from another website."
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -2656,7 +2656,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "When a parent waits for the office, each user with the role <b>Camp Manager</b> gets a notification (the bell at the left) with the parent's name and email address. Open it to see the people with that address. To link the account, open the right <b>Person</b> and choose the account in <b>Login</b>. If the parent is not in CampIT yet, add them first."
+msgid "When a parent waits for the office, each user with the role <b>Camp Manager</b> gets a notification (the bell at the left) with the parent's name and email address. Open it to see the people with that address. To link the account, open the right <b>Person</b> and choose the account in <b>Login</b>. If the parent is not in Campit yet, add them first."
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -2666,12 +2666,12 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "When both people have a login, CampIT refuses the merge. Ask the family which account they use, clear <b>Login</b> on the other person, and merge again."
+msgid "When both people have a login, Campit refuses the merge. Ask the family which account they use, clear <b>Login</b> on the other person, and merge again."
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "When everyone is in CampIT, delete both imports in the list <b>Data Import</b>. That deletes the uploaded files too, which hold the details of your families."
+msgid "When everyone is in Campit, delete both imports in the list <b>Data Import</b>. That deletes the uploaded files too, which hold the details of your families."
 msgstr ""
 
 #: frontend/src/pages/Register.vue:6
@@ -2709,7 +2709,7 @@ msgid "Work as Camp Manager"
 msgstr ""
 
 #: campit/cmp_camp/page/camp_setup/camp_setup.js:20
-msgid "Work from the top down. CampIT changes none of these settings for you."
+msgid "Work from the top down. Campit changes none of these settings for you."
 msgstr ""
 
 #: campit/accounts.py:176
@@ -2739,7 +2739,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "You can change what a role profile holds: open <b>Role Profile</b>, choose it and add or remove a role. Everyone who has it gets the change, and an update of CampIT keeps it."
+msgid "You can change what a role profile holds: open <b>Role Profile</b>, choose it and add or remove a role. Everyone who has it gets the change, and an update of Campit keeps it."
 msgstr ""
 
 #: campit/public/js/setup_wizard.js:103
@@ -2825,7 +2825,7 @@ msgstr ""
 
 #: campit/accounts.py:226
 #, python-brace-format
-msgid "{0} ({1}) is waiting to use the camp app. Open the right person and choose this account in Login. If they are not in CampIT yet, add them first."
+msgid "{0} ({1}) is waiting to use the camp app. Open the right person and choose this account in Login. If they are not in Campit yet, add them first."
 msgstr ""
 
 #: campit/cmp_camp/doctype/cmp_person/cmp_person.py:86
@@ -2835,7 +2835,7 @@ msgstr ""
 
 #: campit/cmp_camp/data_import.py:39
 #, python-brace-format
-msgid "{0} is in CampIT already, with the same email or birth date. Take this row out of the file, or change the person on their own page."
+msgid "{0} is in Campit already, with the same email or birth date. Take this row out of the file, or change the person on their own page."
 msgstr ""
 
 #: campit/cmp_camp/doctype/cmp_household/cmp_household.py:98

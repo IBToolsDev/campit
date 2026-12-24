@@ -182,7 +182,7 @@ def get_household_to_change() -> Document:
 
 
 def get_tidy_values(given: dict) -> dict:
-	"""The details in *given* as CampIT keeps them, without those that the browser did not send (None)."""
+	"""The details in *given* as Campit keeps them, without those that the browser did not send (None)."""
 	values = {field: value for field, value in given.items() if value is not None}
 	for field, value in values.items():
 		if isinstance(value, str):

@@ -1,7 +1,7 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""What people type into a text field of CampIT is text on every page, and never HTML.
+"""What people type into a text field of Campit is text on every page, and never HTML.
 
 Frappe's print view puts such a field into the page as it is. So each save puts a space after a "<" that could begin
 a tag. All else stays as it was typed, such as "Tom & Ann", "5 < 6" and "I <3 camp", and a page that escapes the text
@@ -19,7 +19,7 @@ TEXT_FIELDS = ("Data", "Small Text", "Text", "Long Text", "Autocomplete")
 
 
 def keep_plain(doc: Document, method: str | None = None) -> None:
-	"""validate of every doctype, so that a new one of CampIT is covered too."""
+	"""validate of every doctype, so that a new one of Campit is covered too."""
 	if not doc.doctype.startswith("Cmp "):
 		return
 	for row in (doc, *doc.get_all_children()):

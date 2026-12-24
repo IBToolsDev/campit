@@ -48,7 +48,7 @@ Next to a camp week, a parent can read one of these.
 
 After that, each registration has a status. [Registrations](registrations.md#what-each-status-means) says when each one is given.
 
-| What the parent reads | Status in CampIT |
+| What the parent reads | Status in Campit |
 | --- | --- |
 | Confirmed | Confirmed |
 | Waits for the camp | Pending |
@@ -70,7 +70,7 @@ Each adult who is marked **Guardian** in the household sees the cards of its chi
 
 A guardian taps **Cancel registration** on the card, chooses a reason, and confirms. This works until the camp week starts. The place goes at once to the next camper on the [waitlist](registrations.md#the-waitlist).
 
-After the start, the family calls you, and you cancel it on the **Registration** in CampIT.
+After the start, the family calls you, and you cancel it on the **Registration** in Campit.
 
 ## When a parent calls
 

@@ -26,7 +26,7 @@ Under **Ages and Grades**, set the youngest and oldest age, or the lowest and hi
 
 ## Publish it
 
-Tick **Publish** when the camp week is ready for families. If something is still missing, CampIT does not publish the camp week. It names each step, with a link to where you can do it:
+Tick **Publish** when the camp week is ready for families. If something is still missing, Campit does not publish the camp week. It names each step, with a link to where you can do it:
 
 | Missing | What to do |
 | --- | --- |
@@ -35,7 +35,7 @@ Tick **Publish** when the camp week is ready for families. If something is still
 | Dates that are still to come | Set the **First Day** and the **Last Day**. |
 | A payment gateway, only when families pay online | Choose one in **Camp Settings**. |
 
-The sample camp is made up, so CampIT publishes it without an email account.
+The sample camp is made up, so Campit publishes it without an email account.
 
 The list shows where each one stands.
 
@@ -50,7 +50,7 @@ Choose **Calendar** at the top of the list to see the camp weeks on a calendar. 
 
 ## Change a camp week that families registered for
 
-CampIT saves your change and says whom it touches: how many registered, who is then in two camp weeks on the same days, and whether more places are taken than the new **Capacity**. It does not write to the families by itself, so choose **Write them a Message** there. A selection that someone registered as cannot be removed or renamed.
+Campit saves your change and says whom it touches: how many registered, who is then in two camp weeks on the same days, and whether more places are taken than the new **Capacity**. It does not write to the families by itself, so choose **Write them a Message** there. A selection that someone registered as cannot be removed or renamed.
 
 ## Copy a camp week
 

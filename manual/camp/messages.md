@@ -26,7 +26,7 @@ To send it at another time, fill in **Send At** before you choose Send. Until th
 | One Household | The guardians of that household |
 | Everyone This Season | Everyone with a confirmed place in a camp week of this season |
 
-For a child, the guardians get the message. CampIT never writes to a child. Tick **Include Their Households** to send a copy to the other adults in the household too.
+For a child, the guardians get the message. Campit never writes to a child. Tick **Include Their Households** to send a copy to the other adults in the household too.
 
 The season starts in the month that **Camp Settings** gives in **Season Starts In**.
 
@@ -51,7 +51,7 @@ Use Camp Safety only when something is urgent. It reaches people who turned off 
 
 ## Fill in names
 
-These words in double braces are filled in for each reader: `{{ first_name }}`, `{{ last_name }}`, `{{ full_name }}` and `{{ camp_name }}`. CampIT refuses any other when you save.
+These words in double braces are filled in for each reader: `{{ first_name }}`, `{{ last_name }}`, `{{ full_name }}` and `{{ camp_name }}`. Campit refuses any other when you save.
 
 A **Template** fills in the subject and the message for you. A System Manager adds templates in **Email Template**.
 
@@ -73,4 +73,4 @@ Start with `{{ camp_name }}`, because a text shows only a number. Up to 160 char
 
 ## When something stops
 
-If the mail server or the text service stops working halfway, CampIT writes the reason in the comments of the message. The people who have no copy yet still wait: choose **Send**, or **Send to the Others**, when it works again.
+If the mail server or the text service stops working halfway, Campit writes the reason in the comments of the message. The people who have no copy yet still wait: choose **Send**, or **Send to the Others**, when it works again.

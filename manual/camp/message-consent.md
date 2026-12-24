@@ -3,7 +3,7 @@ title: Consent to messages
 emoji: 💬
 sidebar_position: 9
 ---
-CampIT keeps what each person said about [messages](messages.md) from the camp: a yes, or a no. It leaves out the people who said no. This page says who gets what, and how the office writes down an answer.
+Campit keeps what each person said about [messages](messages.md) from the camp: a yes, or a no. It leaves out the people who said no. This page says who gets what, and how the office writes down an answer.
 
 ## Who gets what
 
@@ -23,9 +23,9 @@ A family always gets [the email about its own registration](registrations.md#the
 
 ## Texts need a yes for each number
 
-The law asks for a clear yes before you text someone. Parents give it with **Text me about camp**, when they make their account or later in the camp app. They read who sends the texts, that their phone company may charge for them, and how to stop. CampIT keeps those words with the yes.
+The law asks for a clear yes before you text someone. Parents give it with **Text me about camp**, when they make their account or later in the camp app. They read who sends the texts, that their phone company may charge for them, and how to stop. Campit keeps those words with the yes.
 
-A yes is for one phone number. When a person gets a new number, CampIT sends no texts there until they say yes again.
+A yes is for one phone number. When a person gets a new number, Campit sends no texts there until they say yes again.
 
 ## The link that stops emails
 
