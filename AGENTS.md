@@ -99,6 +99,9 @@ A sealed doctype has `exclude_from_linked_with = True` in its controller, or Fra
 the person how many hidden records link to them. Its files go into `sealed.SEALED_MARKS`, by which
 `empty_error_log` knows an error from them.
 
+A report leaves by scheduled email only past `sealed.CheckedReportEmail`: never one about a sealed doctype, and of the
+other data of Campit only what whoever set the email up may export.
+
 `campit/tests/test_who_reads_sealed_data.py` has a table of who reads a health fact or a restriction. A new method
 or report needs a line in it, and it tries each one as every role.
 
@@ -210,8 +213,8 @@ Both are a Cmp Form Response. So code that reads responses asks for the kind.
 - An application has a `person` and a `stage`. The board, the list, the form and the API all save the stage, so
   `hiring.check_stage` and `follow_stage` run in the controller. Hired gives the profile Camp Counselor, and leaving it
   takes that away through `roles.take_camp_access`. The newest application of a person decides, also after a merge, and
-  the access goes with their Login (`hiring.follow_login`). Being Hired is no right
-  over a child: ask for a place in the camp week and `clearance.is_cleared`.
+  the access goes with their Login (`hiring.follow_login`). Being Hired is no right over a child: ask for a place in
+  the camp week and `clearance.is_cleared`.
 - A reference is stored before it is answered, with the status Requested. Until then only `save_by_code` changes it,
   after the caller has locked it and checked the right. It keeps the answer out of Version, which more people read.
 - The key of a reference is in the email and nowhere else. Campit keeps its hash. Opening the link changes nothing,

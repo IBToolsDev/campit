@@ -35,7 +35,7 @@ The number **Staff Not Cleared** on the **Camp Staff** page counts the people wh
 Someone who is not cleared stays in the camp week until you do something. Before the camp week starts, get the result, or open their **Registration** and choose **Cancel Registration**.
 :::
 
-Only the director and the office can open this list. You can't print it or export it, so that no copy lies around.
+Only the director and the office can open this list. You can't print it or export it, and no scheduled email can send it, so that no copy lies around.
 
 ## What staff fill in
 

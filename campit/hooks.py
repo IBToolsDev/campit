@@ -47,7 +47,10 @@ doctype_js = {
 }
 
 extend_bootinfo = ["campit.navigation.extend_bootinfo"]
-extend_doctype_class = {"Module Onboarding": "campit.navigation.ListedRolesOnly"}
+extend_doctype_class = {
+	"Auto Email Report": "campit.sealed.CheckedReportEmail",
+	"Module Onboarding": "campit.navigation.ListedRolesOnly",
+}
 
 setup_wizard_requires = "/assets/campit/js/setup_wizard.js"
 setup_wizard_complete = "campit.setup.wizard.setup_wizard_complete"
