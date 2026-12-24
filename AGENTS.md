@@ -37,6 +37,7 @@ field, a hook, an endpoint or a page.
 | `campit/cmp_camp/readiness.py`, `forms_reminder.py` | All that someone still needs before camp, and its summary on the registration. The weekly email about it. |
 | `campit/forms_page.py` | The Forms screen of the web app: what each one of a family still needs. The Staff screen lists the same items. |
 | `campit/form_page.py` | A form in the web app, and the only code that makes a signature. |
+| `campit/register_again.py`, `campit/cmp_camp/last_answers.py` | Whom a family can register again, for which camp week, and who may read the answers of last time. |
 | `campit/health_form.py` | The health form in the web app, step by step, and the medicines on it. |
 | `campit/cmp_health/flags.py`, `review.py` | What staff may know about someone's health. The nurse's review. |
 | `campit/cmp_health/medicines.py`, `arrivals.py` | What the nurse decides about a medicine for one camp week, and her Arrivals tab. |

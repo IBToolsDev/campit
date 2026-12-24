@@ -29,6 +29,9 @@ from campit.tests.test_orders import make_key
 from campit.tests.test_photos import get_picture
 from campit.uploads import save_upload
 
+# The answers of last time when there are none that the user may read.
+NOTHING = {"is_again": False, "answers": {}, "open": []}
+
 
 class FormPageTestCase(FormTestCase):
 	"""Ben and his sister Lily go to Junior Week, and need a waiver."""
@@ -247,6 +250,134 @@ class TestLastAnswers(FormPageTestCase):
 		self.assertEqual(self.read_answers(own), {"fears": "Heights"})
 		self.assertRaises(frappe.PermissionError, self.read, self.parent, self.form)
 		self.assertNotIn("Heights", frappe.as_json(self.call(self.parent, get_forms)))
+
+
+class TestDueAgain(FormPageTestCase):
+	"""Ben goes to a second camp week, for which the camp asks once more what it asked for the first one."""
+
+	def setUp(self):
+		super().setUp()
+		questions = [
+			{"label": "Size", "question_type": "Select", "options": "Small\nLarge", "is_required": 1},
+			{"label": "Fears"},
+			{"label": "Can swim", "question_type": "Check"},
+			{"label": "Slip", "question_type": "Attach"},
+		]
+		self.form = make_form(
+			questions, title="Before You Come", needed_for="Every Camper", valid_for="Per Session"
+		)
+		week = make_open_session(title="Canoe Trip", start_date=add_days(nowdate(), 60), end_date=None)
+		self.second = self.register(self.ben, week)
+
+	def answer(self, user: str | None = None, registration=None, **answers) -> str:
+		answers = {"size": "Small", **answers}
+		return self.send(registration or self.registration, user=user, form=self.form, answers=answers)[0]
+
+	def read_again(self, user: str | None = None, registration=None) -> dict:
+		shown = self.read(user, self.form, registration or self.second)
+		self.assertIsNone(shown["note"])
+		return {key: shown[key] for key in ("is_again", "answers", "open")}
+
+	def test_it_opens_with_the_newest_answers_without_the_ticks_and_the_files(self):
+		self.assertEqual(self.read_again(), NOTHING)
+		slip = self.call(self.parent, save_upload, get_picture(), "slip.jpg").file_url
+		self.answer(fears="The dark")
+		self.assertEqual(
+			self.read_again(),
+			{"is_again": True, "answers": {"size": "Small", "fears": "The dark"}, "open": []},
+		)
+		self.answer(size="Large", can_swim=1, slip=slip)
+		self.assertEqual(
+			self.read_again(),
+			{"is_again": True, "answers": {"size": "Large"}, "open": ["can_swim", "slip"]},
+		)
+		# Lily never answered it, and for the first camp week it is done.
+		self.assertEqual(self.read_again(registration=self.lilys), NOTHING)
+		self.assertEqual(self.read_again(registration=self.registration), NOTHING)
+
+	def test_a_form_of_the_season_before_opens_with_them_too(self):
+		self.form.reload().update({"valid_for": "Annual"}).save()
+		response = self.answer()
+		self.assertEqual(self.read_again(), NOTHING)
+		frappe.db.set_value("Cmp Form Response", response, "valid_until", add_days(nowdate(), -90))
+		self.assertEqual(self.read_again()["answers"], {"size": "Small"})
+		self.answer(registration=self.second, size="Large")
+		self.assertEqual(self.read_again(), NOTHING)
+
+	def test_an_answer_that_does_not_fit_any_more_stays_empty(self):
+		self.answer(fears="The dark")
+		self.form.reload()
+		self.form.questions[0].options = "Medium\nLarge"
+		self.form.questions[1].label = "Favorite game"
+		self.form.save()
+		self.assertEqual(self.read_again(), {"is_again": True, "answers": {}, "open": ["size", "fears"]})
+
+	def test_a_paper_has_no_answers_and_the_ones_before_it_count(self):
+		self.answer()
+		week = make_open_session(title="Hiking", start_date=add_days(nowdate(), 90), end_date=None)
+		receive_on_paper(self.form.name, self.second.name, nowdate())
+		third = self.register(self.ben, week)
+		self.assertEqual(self.read_again(registration=third)["answers"], {"size": "Small"})
+
+	def test_the_answers_stay_with_those_who_may_read_them(self):
+		"""The other home gets its own ones, even when they are older than those that it may not read."""
+		father = make_user("Camp Family")
+		dan = make_person("Dan", 40, user=father).name
+		reed = make_household("Reed", {dan: ADULT, self.ben: CHILD}).name
+		child = frappe.get_doc("Cmp Person", self.ben)
+		weeks = [
+			make_open_session(title="Reed Week", start_date=add_days(nowdate(), days), end_date=None)
+			for days in (90, 120)
+		]
+		his, next_one = (make_registration(week, child, household=reed, person=dan) for week in weeks)
+		self.answer(fears="Of his father")
+		self.assertEqual(self.read_again(father, his), NOTHING)
+		self.answer(father, his, fears="Nothing")
+		self.assertEqual(self.read_again(father, next_one)["answers"], {"size": "Small", "fears": "Nothing"})
+		self.assertEqual(self.read_again()["answers"], {"size": "Small", "fears": "Of his father"})
+
+	def test_a_confidential_form_and_one_of_a_restricted_guardian_stay_closed(self):
+		father = make_user("Camp Family")
+		dan = make_person("Dan", 40, user=father).name
+		household = frappe.get_doc("Cmp Household", self.home)
+		household.append("members", {"member": dan, "household_role": ADULT})
+		household.save()
+		self.answer(father)
+		self.assertTrue(self.read_again()["is_again"])
+		self.form.reload().update({"is_confidential": 1}).save()
+		self.assertEqual(self.read_again(), NOTHING)
+		self.assertTrue(self.read_again(father)["is_again"])
+
+		self.form.reload().update({"is_confidential": 0}).save()
+		restrict(self.ben, dan)
+		self.assertEqual(self.read_again(), NOTHING)
+		self.assertRaises(frappe.PermissionError, self.read, father, self.form, self.second)
+
+	def test_the_eighteenth_birthday_closes_what_a_parent_wrote(self):
+		own = make_user("Camp Family")
+		frappe.db.set_value("Cmp Person", self.ben, "user", own)
+		self.answer()
+		frappe.get_doc("Cmp Person", self.ben).update({"birth_date": add_years(nowdate(), -18)}).save()
+		self.assertEqual(self.read_again(own), NOTHING)
+		self.assertRaises(frappe.PermissionError, self.read, self.parent, self.form, self.second)
+		self.answer(own, size="Large")
+		self.assertEqual(self.read_again(own)["answers"], {"size": "Large"})
+
+	def test_a_waiver_is_signed_as_it_is_now_and_only_its_questions_are_filled_in(self):
+		waiver = make_waiver(title="Ropes Course", questions=[{"label": "Weight"}], valid_for="Per Session")
+		self.send(self.registration, form=waiver, answers={"weight": "80"})
+		waiver.reload().update({"body": "<p>A new text.</p>"}).save()
+		shown = self.read(form=waiver, registration=self.second)
+		self.assertEqual((shown["is_again"], shown["answers"]), (True, {"weight": "80"}))
+		self.assertEqual((shown["body"], shown["version"]), (waiver.body, 2))
+		self.assertNotIn("Anna Smith", frappe.as_json(shown))
+		sign = {"form": waiver, "answers": {"weight": "80"}}
+		self.assert_refused("text has changed", self.second, version=1, **sign)
+		self.assert_refused("full name", self.second, signer_name="", **sign)
+		self.assert_refused("I agree", self.second, agreed=False, **sign)
+		[response] = self.send(self.second, **sign)
+		response = frappe.get_doc("Cmp Form Response", response)
+		self.assertEqual((response.agreement_version, response.agreement_text), (2, waiver.body))
 
 
 class TestSubmitForm(FormPageTestCase):

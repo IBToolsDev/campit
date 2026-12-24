@@ -51,8 +51,13 @@ PRIVATE_FIELDS = {
 	"vitals",
 }
 PRIVATE_ARGUMENTS = PRIVATE_FIELDS | {"cart", "values"}
-# A file is an answer too. The first two read what is missing.
-SEALED_BY_NAME = {"campit.home.get_home", "campit.home.get_pass", "campit.uploads.add_file"}
+# A file is an answer too. The first two read what is missing, and Register the answers of last time.
+SEALED_BY_NAME = {
+	"campit.home.get_home",
+	"campit.home.get_pass",
+	"campit.register.get_register",
+	"campit.uploads.add_file",
+}
 FORM_MODULES = (
 	"campit.form_page",
 	"campit.forms_page",
@@ -69,7 +74,6 @@ NOT_PRIVATE = {
 	"campit.cmp_camp.doctype.cmp_message.cmp_message.get_summary": "why somebody has no address",
 	"campit.cmp_camp.doctype.cmp_session.cmp_session.CmpSession.offer_it_freely": "the notes of a timetable",
 	"campit.family.save_preferences": "the notes of a consent, which Campit writes",
-	"campit.register.get_register": "why the age of a child does not fit",
 	"campit.setup.wizard.get_setup": "what a new camp answers about itself",
 	"campit.setup.wizard.save_setup": "what a new camp answers about itself",
 	"campit.unsubscribe.unsubscribe": "the notes of a consent, which Campit writes",

@@ -38,6 +38,7 @@ from campit.cmp_money.amounts import get_paying_organization, get_price
 from campit.family import get_people
 from campit.payment_mode import is_paid
 from campit.public_sessions import get_day_and_hour
+from campit.sealed import sealed_request
 
 OPEN, FEW, WAITLIST, REGISTERED, NOT_ELIGIBLE = (
 	"Open",
@@ -52,12 +53,16 @@ PERSON_FIELDS = ("name", "first_name", "full_name", "grade", "age", "photo")
 
 
 @frappe.whitelist(methods=["GET"])
-def get_register(session: str | None = None, join_code: str | None = None) -> dict:
+@sealed_request
+def get_register(session: str | None = None, join_code: str | None = None, again: bool = False) -> dict:
 	"""Everything that Register shows. *session* is the camp week that the family came for, and *join_code* the
-	code of the group with which it comes.
+	code of the group with which it comes. With *again* it has what `register_again.get_proposals` proposes too.
 
 	When families pay for camp, each selection and each extra has a `price`, and the group says whether it `pays`.
 	"""
+	# Imported late, because campit/register_again.py needs this module.
+	from campit.register_again import get_proposals
+
 	user = frappe.session.user
 	own = get_person(user)
 	fields = ["last_name", "family"]
@@ -99,6 +104,7 @@ def get_register(session: str | None = None, join_code: str | None = None) -> di
 		"notice": _(NO_OPEN_GROUP)
 		if join_code and not group
 		else get_notice(own, group.event if group else session, sessions),
+		**({"again": get_proposals(sessions, choices, me.family)} if again else {}),
 	}
 
 
