@@ -11,7 +11,7 @@
 			>
 				<span
 					class="size-5 shrink-0 text-ink-amber-8"
-					:class="job.route === '/account' ? 'lucide-wallet' : 'lucide-clipboard-list'"
+					:class="job.route === '/forms' ? 'lucide-clipboard-list' : 'lucide-wallet'"
 					aria-hidden="true"
 				/>
 				{{ job.label }}

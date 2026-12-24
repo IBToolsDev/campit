@@ -87,9 +87,7 @@ def get_pass(registration: str) -> dict:
 	)
 	needed = get_family_items([row])[row.name]
 	card = get_card(row, needed)
-	# On Home the line about the account says it, for the whole family at once.
-	if any(item["kind"] == DEPOSIT and item["state"] != DONE for item in needed):
-		card["to_do"].append({"label": _("Pay the deposit"), "route": "/account"})
+	card["to_do"] += get_pay_job(row, card, needed)
 	return {
 		**card,
 		"start_time": row.start_time and str(row.start_time),
@@ -208,6 +206,20 @@ def get_money(row: frappe._dict) -> dict:
 		back = max(round_money(row.amount_paid - fee), 0)
 		money["cancelling"] = {"kept": round_money(row.amount_paid - back), "back": back}
 	return money
+
+
+def get_pay_job(row: frappe._dict, card: dict, items: list[dict]) -> list[dict]:
+	"""What the pass asks this user to pay for the camper: at most one thing, and nothing in a free camp. Home says it
+	in the line about the account, for the whole family at once, or with the button of the card.
+	"""
+	account = get_account_household(get_person(frappe.session.user))
+	if card.get("pay_at"):
+		return [{"label": _("Pay now"), "route": card["pay_at"]}]
+	if card.get("hold_expires_on") and account and row.household == account:
+		return [{"label": _("Pay now"), "route": "/account"}]
+	if any(item["kind"] == DEPOSIT and item["state"] != DONE for item in items):
+		return [{"label": _("Pay the deposit"), "route": "/account"}]
+	return []
 
 
 def get_account_line() -> dict | None:

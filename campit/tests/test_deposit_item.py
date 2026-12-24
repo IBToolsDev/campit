@@ -19,11 +19,13 @@ from campit.cmp_camp.test_readiness import get_onload
 from campit.forms_page import get_forms
 from campit.groups import get_groups
 from campit.home import get_home, get_pass
+from campit.tests.money import take_payments
 from campit.tests.people import make_person, make_user
 from campit.tests.test_family_money import FamilyMoneyTestCase
 from campit.tests.test_navigation import set_payment_mode
+from campit.tests.test_orders import make_key
 
-PAY_JOB = {"label": "Pay the deposit", "route": "/account"}
+PAY_DEPOSIT = {"label": "Pay the deposit", "route": "/account"}
 
 
 class DepositTestCase(FamilyMoneyTestCase):
@@ -150,9 +152,28 @@ class TestWhereItIsNoForm(DepositTestCase):
 		forms = {"label": "Forms to do: 1", "route": "/forms"}
 		self.assertEqual(self.get_card(self.registration)["to_do"], [forms])
 		self.assertTrue(self.call(get_home)["account"]["is_deposit"])
-		self.assertEqual(self.call(get_pass, self.registration.name)["to_do"], [forms, PAY_JOB])
+		self.assertEqual(self.call(get_pass, self.registration.name)["to_do"], [forms, PAY_DEPOSIT])
 		self.pay(50)
 		self.assertEqual(self.call(get_pass, self.registration.name)["to_do"], [forms])
+
+	def test_the_pass_of_a_held_place_leads_whoever_pays_to_the_payment(self):
+		take_payments("Online")
+		aunt = self.join_household("Eva", 35, "Other Adult", user=make_user("Camp Family"))
+		own, key = make_user("Camp Family"), make_key()
+		frappe.db.set_value("Cmp Person", self.ben.name, "user", own)
+		held = self.register(self.week, self.ben)
+		hers = self.register(self.week, aunt, person=aunt.name, order_key=key)
+		self.assertEqual((held.status, hers.status), ("Pending", "Pending"))
+		for user, registration, routes in (
+			(self.user, held, ["/account"]),
+			(aunt.user, hers, [f"/register/done?order={key}"]),
+			(own, held, []),
+		):
+			with self.subTest(user):
+				jobs = self.call(get_pass, registration.name, user=user)["to_do"]
+				self.assertEqual(
+					[(job["label"], job["route"]) for job in jobs], [("Pay now", route) for route in routes]
+				)
 
 	def test_the_office_reads_it_and_an_adult_needs_no_account_for_it(self):
 		adult = self.register(self.week, make_person("Lee", 40))

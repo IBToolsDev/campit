@@ -31,8 +31,9 @@
 				<Button
 					v-if="home.data!.can_register"
 					size="lg"
-					variant="solid"
-					class="main-action mt-6 min-h-12 w-full"
+					class="mt-6 min-h-12 w-full"
+					:class="{ 'main-action': !asksToPay }"
+					:variant="asksToPay ? 'outline' : 'solid'"
 					route="/register"
 					:label="__('Register for a camp week')"
 				/>
@@ -50,7 +51,7 @@
 
 <script setup lang="ts">
 import { Button } from "frappe-ui";
-import { ref } from "vue";
+import { computed, ref } from "vue";
 
 import { useRead } from "@/api";
 import { boot } from "@/boot";
@@ -64,6 +65,13 @@ import CancelSheet from "./home/CancelSheet.vue";
 import type { Card, Home } from "./home/types";
 
 const home = useRead<Home>("campit.home.get_home");
+
+/** Then Pay is the next step, and the only strong button. */
+const asksToPay = computed(
+	() =>
+		!!home.data!.account?.asks_to_pay ||
+		home.data!.cards.some((card) => card.pay_at && card.hold_expires_on)
+);
 
 /** The card that the family is about to cancel. It stays while the sheet closes. */
 const leaving = ref<Card>();
