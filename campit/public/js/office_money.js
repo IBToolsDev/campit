@@ -89,7 +89,8 @@ function offer_it_freely(frm, to_free) {
 	if (to_free) {
 		sentences.push(
 			__("Registrations that become free: {0}.", [to_free]),
-			__("What families have paid shows as credit on their account.")
+			__("What families have paid shows as credit on their account."),
+			__("This cannot be taken back for those who are registered.")
 		);
 	}
 	frappe.confirm(sentences.join("<br>"), () =>

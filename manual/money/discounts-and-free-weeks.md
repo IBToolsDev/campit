@@ -14,6 +14,8 @@ A Camp Manager does this.
 
 Every camper then pays nothing, those who are registered already too. The prices stay on the camp week, so that everyone sees what the week costs. What families have paid shows as credit on their account.
 
+This cannot be taken back for those who are registered. When you take the **Freely Given** row out of **Discounts**, only campers who register later pay again.
+
 ## Discounts
 
 Add them in **Discounts** on the camp week. One discount comes off each registration, the largest that applies.
