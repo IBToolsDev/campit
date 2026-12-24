@@ -28,12 +28,20 @@ from campit.orders import place_order, retry_when_busy
 from campit.setup.sample_data import delete_documents
 from campit.tests.people import make_household, make_person, make_user
 
-# A newer MariaDB refuses a locking read of a row that changed after the first read of the request.
+# Since version 11.6, MariaDB refuses a locking read of a row that changed after the first read of the request. A
+# server can turn this off, so a test sets the mode that it means.
 STRICT = "innodb_snapshot_isolation"
 
 
-def run_at_once(*calls: Callable, is_strict: bool = False) -> list:
-	"""Run each of *calls* like a request of its own, all at once. Returns what each gave, or its exception."""
+def has_strict_mode() -> bool:
+	return bool(frappe.db.sql("show variables like %s", STRICT))
+
+
+def run_at_once(*calls: Callable, is_strict: bool = True) -> list:
+	"""Run each of *calls* like a request of its own, all at once. Returns what each gave, or its exception.
+
+	A call starts over when the database stops it, as every method for the web app and every background job does.
+	"""
 	site, sites_path = frappe.local.site, frappe.local.sites_path
 	start = threading.Barrier(len(calls), timeout=30)
 	results = [None] * len(calls)
@@ -42,15 +50,17 @@ def run_at_once(*calls: Callable, is_strict: bool = False) -> list:
 		frappe.init(site, sites_path=sites_path)
 		frappe.connect()
 		try:
-			if is_strict:
-				frappe.db.sql(f"set session {STRICT} = 1")
+			if has_strict_mode():
+				frappe.db.sql(f"set session {STRICT} = {int(is_strict)}")
 			# From here on a plain read answers from before the others stored anything.
 			frappe.db.get_value("Cmp Registration", {}, "name")
 			start.wait()
-			results[number] = call()
+			results[number] = retry_when_busy(call)()
 			frappe.db.commit()
 		except Exception as error:
 			results[number] = error
+			# The end of the connection alone frees its locks a moment later, when the test deletes its records.
+			frappe.db.rollback()
 		finally:
 			frappe.destroy()
 
@@ -110,11 +120,10 @@ class RaceTestCase(IntegrationTestCase):
 		def register(session, person, values):
 			return make_registration(session, person, **values).status
 
-		# Like the methods that the app calls, which start over when the database stops them.
-		return run_at_once(*(partial(retry_when_busy(register), *values) for values in registrations))
+		return run_at_once(*(partial(register, *values) for values in registrations))
 
 	def run_in_each_mode(self, test: Callable):
-		for is_strict in (False, True) if frappe.db.sql("show variables like %s", STRICT) else (False,):
+		for is_strict in (False, True) if has_strict_mode() else (False,):
 			with self.subTest(is_strict=is_strict):
 				test(is_strict)
 
