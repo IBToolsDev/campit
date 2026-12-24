@@ -10,4 +10,5 @@ frappe.query_reports["Camp Forms Status"] = {
 			options: "Cmp Session",
 		},
 	],
+	onload: campit.choose_next_session,
 };
