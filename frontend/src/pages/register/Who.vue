@@ -67,7 +67,13 @@
 			@click="isAdding = true"
 		/>
 	</StepPage>
-	<AddChild v-model:open="isAdding" :register="register" @added="pickNew" />
+	<PersonSheet
+		v-model:open="isAdding"
+		:grades="register.grades"
+		:last-name="register.last_name"
+		:is-adult="false"
+		@saved="pickNew"
+	/>
 </template>
 
 <script setup lang="ts">
@@ -81,7 +87,7 @@ import PickRow from "@/components/PickRow.vue";
 import { formatDays } from "@/dates";
 import { __ } from "@/translate";
 
-import AddChild from "./AddChild.vue";
+import PersonSheet from "../family/PersonSheet.vue";
 import { cart, setPerson } from "./cart";
 import StepPage from "./StepPage.vue";
 import { canJoin, getAbout, type Step } from "./types";

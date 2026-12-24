@@ -111,6 +111,12 @@ input[data-slot="control"][type="checkbox"] {
 	:is([data-slot="item-list-row"], [data-slot="sidebar-item"], [data-slot="sidebar-header"] button) {
 		min-height: 2.75rem;
 	}
+	[data-sonner-toast] [data-close-button] {
+		width: 2.75rem;
+		height: 2.75rem;
+		margin-block: -0.5rem;
+		margin-inline-end: -0.75rem;
+	}
 }
 
 /* frappe-ui spaces its side bar for reading from left to right only. */
@@ -128,5 +134,9 @@ input[data-slot="control"][type="checkbox"] {
 	/* frappe-ui's messages sit at a fixed spot, so they must clear the tab bar. */
 	[data-sonner-toaster] {
 		--mobile-offset-bottom: calc(76px + env(safe-area-inset-bottom)) !important;
+	}
+	/* The main button of a page too (BottomAction.vue). */
+	body:has(.bottom-action) [data-sonner-toaster] {
+		--mobile-offset-bottom: calc(149px + env(safe-area-inset-bottom)) !important;
 	}
 }

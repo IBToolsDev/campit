@@ -143,16 +143,18 @@ import { savePhoto } from "@/photo";
 import { __ } from "@/translate";
 
 import PhotoField from "./PhotoField.vue";
-import { getChanges, type Adult, type Family, type Person } from "./types";
+import { getChanges, type Adult, type Grade, type Person } from "./types";
 
 const props = defineProps<{
-	family: Family;
+	grades: Grade[];
+	/** What someone new is probably called. */
+	lastName?: string | null;
 	/** Whom to change. Without one, this adds someone. */
 	person?: Person | Adult;
 	isAdult: boolean;
 }>();
 const isOpen = defineModel<boolean>("open", { required: true });
-const emit = defineEmits<{ saved: [] }>();
+const emit = defineEmits<{ saved: [person: string] }>();
 
 const CHILDREN = [
 	{ value: "Female", label: __("Girl") },
@@ -211,11 +213,10 @@ watch(isOpen, () => isOpen.value && fill());
 
 function fill() {
 	const person: Partial<Adult> = props.person || {};
-	const you = props.family.adults.find((adult) => adult.is_you);
 	const guess = guessGrade(person.birth_date || "");
 	Object.assign(values, {
 		first_name: person.first_name || "",
-		last_name: (props.person || you)?.last_name || "",
+		last_name: (props.person ? person.last_name : props.lastName) || "",
 		nickname: person.nickname || "",
 		birth_date: person.birth_date || "",
 		gender: person.gender || "",
@@ -234,10 +235,10 @@ function clearErrors() {
 	problem.value = "";
 }
 
-const schoolYearEnd = Math.min(...props.family.grades.map((grade) => grade.graduation_year));
+const schoolYearEnd = Math.min(...props.grades.map((grade) => grade.graduation_year));
 const gradeLabel = __("Grade in the school year {0} to {1}", [schoolYearEnd - 1, schoolYearEnd]);
 const grades = computed(() => {
-	const known = props.family.grades.map((grade) => ({
+	const known = props.grades.map((grade) => ({
 		label: __(grade.grade),
 		value: String(grade.graduation_year),
 	}));
@@ -252,10 +253,9 @@ const grades = computed(() => {
 
 /** The graduation year of most children who were born on this *day*. */
 function guessGrade(day: string): string {
-	const { grades } = props.family;
-	const grade = grades.find((one) => one.born_from <= day && day <= one.born_to);
+	const grade = props.grades.find((one) => one.born_from <= day && day <= one.born_to);
 	if (grade) return String(grade.graduation_year);
-	return day > grades[0].born_to ? NOT_IN_SCHOOL : "";
+	return day > props.grades[0].born_to ? NOT_IN_SCHOOL : "";
 }
 
 function chooseGrade(year: unknown) {
@@ -285,8 +285,7 @@ async function save() {
 
 	isSaving.value = true;
 	try {
-		await send();
-		emit("saved");
+		emit("saved", await send());
 		isOpen.value = false;
 	} catch (error) {
 		explain(error);
@@ -294,7 +293,7 @@ async function save() {
 	isSaving.value = false;
 }
 
-async function send() {
+async function send(): Promise<string> {
 	const { person } = props;
 	if (person) {
 		const changes = getChanges(values, person);
@@ -302,18 +301,19 @@ async function send() {
 		if (photo.value) await savePhoto(person.name, photo.value);
 		else if (photo.value === null && person.photo) await removePhoto({ person: person.name });
 		toast.success(__("Saved"));
-		return;
+		return person.name;
 	}
-	const added = await add({
+	const added = (await add({
 		...values,
 		graduation_year: values.graduation_year || null,
 		household_role: props.isAdult ? role.value : "Child",
-	});
+	}))!;
 	toast.success(
 		values.primary_email
-			? __("{0} can make an account with this email address now.", [added!.first_name])
-			: __("{0} is in your household now.", [added!.first_name])
+			? __("{0} can make an account with this email address now.", [added.first_name])
+			: __("{0} is in your household now.", [added.first_name])
 	);
+	return added.name;
 }
 
 function explain(error: unknown) {

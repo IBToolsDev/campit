@@ -4,6 +4,8 @@
 import type { Question } from "@/forms/rule";
 import { __ } from "@/translate";
 
+import type { Grade } from "../family/types";
+
 /** What campit.register.get_register() answers (campit/register.py). */
 export interface Register {
 	/** This user. */
@@ -19,8 +21,8 @@ export interface Register {
 	choices: Record<string, Record<string, Choice>>;
 	/** Whether this user may add a child to the household. */
 	can_add_child: boolean;
-	/** The year in which the school year of today ends. */
-	school_year_end: number;
+	/** For a new child. */
+	grades: Grade[];
 	/** The camp's word for a cabin. */
 	cabin_label: string;
 	give_url: string | null;

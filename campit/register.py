@@ -11,9 +11,9 @@ from collections.abc import Iterable
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import formatdate, getdate, now_datetime, nowdate
+from frappe.utils import formatdate, now_datetime, nowdate
 
-from campit.cmp_camp.derived import CHILD, get_school_year_end
+from campit.cmp_camp.derived import CHILD, get_grade_choices
 from campit.cmp_camp.eligibility import (
 	get_camper,
 	get_double_booking,
@@ -68,7 +68,7 @@ def get_register(session: str | None = None) -> dict:
 		"sessions": [describe_session(open_session, spots[open_session.name]) for open_session in sessions],
 		"choices": choices,
 		"can_add_child": own in get_guardians(me.family) if me.family else bool(adults),
-		"school_year_end": get_school_year_end(getdate()),
+		"grades": get_grade_choices(),
 		"cabin_label": settings.cabin_label or _("Cabin"),
 		"give_url": None if is_paid() else settings.give_url or None,
 		"notice": get_notice(own, session, sessions),
