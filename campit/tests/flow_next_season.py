@@ -13,7 +13,7 @@ from campit.payment_mode import FREE
 from campit.roles import GATE_PROFILE, GATE_ROLE
 from campit.tests import flow_again
 from campit.tests.flow_camp import FAMILY, WEEK, delete_where
-from campit.tests.flow_season import OWN_WEEKS, remove_emails
+from campit.tests.flow_season import OWN_WEEKS, remove_emails, take_jobs
 from campit.tests.flow_users import add_person, check_site, delete, get_email, get_user, remove_people
 from campit.tests.people import make_person, make_user
 from campit.tests.test_sample_data import make_email_account
@@ -33,6 +33,9 @@ def make(mode: str = FREE) -> dict[str, str]:
 	remove_people([get_user(name).name for name in GATE_USERS])
 	volunteer = make_person(VOLUNTEER, 30, last_name=FAMILY, user=make_user(GATE_PROFILE))
 	incident = make_incident(children["Anna"], event=week.name)
+	# What the tests before left for the background is about records that are gone.
+	frappe.db.commit()
+	take_jobs()
 	return {"anna": children["Anna"], "volunteer": volunteer.name, "incident": incident.name}
 
 
