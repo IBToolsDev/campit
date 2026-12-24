@@ -16,6 +16,7 @@ from campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation import 
 	CODE_LENGTH,
 	CODE_SIGNS,
 	close_due_groups,
+	get_groups_that_travel,
 )
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
 	RegistrationTestCase,
@@ -62,6 +63,22 @@ class GroupTestCase(RegistrationTestCase):
 
 	def get_statuses(self, session, *groups) -> list[str]:
 		return [self.register(session, group).status for group in groups]
+
+
+class TestTravelsTogether(GroupTestCase):
+	def test_only_with_a_leader(self):
+		leader = make_person("Paul", 44).name
+		group = make_group(make_open_session(), 2, leader=leader, travels_together=1)
+		self.assertEqual(get_groups_that_travel([group.name]), {group.name: "Hill Chapel"})
+		change_group(group, leader=None)
+		self.assertEqual(group.reload().travels_together, 0)
+		change_group(group, travels_together=1)
+		self.assertEqual(group.reload().travels_together, 0)
+		change_group(group, leader=leader, travels_together=1)
+		change_group(group, status="Closed")
+		self.assertEqual(get_groups_that_travel([group.name]), {group.name: "Hill Chapel"})
+		change_group(group, status="Cancelled")
+		self.assertEqual(get_groups_that_travel([group.name]), {})
 
 
 class TestHeldPlaces(GroupTestCase):

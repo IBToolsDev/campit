@@ -89,6 +89,7 @@ def get_register(session: str | None = None, join_code: str | None = None) -> di
 			"join_code": group.join_code,
 			"organization": group.organization_name,
 			"session": group.event,
+			"travels_together": bool(group.travels_together),
 		},
 		"notice": _(NO_OPEN_GROUP)
 		if join_code and not group

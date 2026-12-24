@@ -21,6 +21,10 @@ export interface Card {
 	position: string | null;
 	/** Until the session starts, and only for a guardian or the person. Never for staff. */
 	can_cancel: boolean;
+	/** The group that comes and goes together, and takes the camper home. */
+	travels_with: string | null;
+	/** The day code, while the child is at a day camp. A child with an own login gets none. */
+	pickup_code: string | null;
 }
 
 export interface Home {

@@ -35,7 +35,11 @@
 						{{ [line.selection, ...line.items].filter(Boolean).join(", ") }}
 					</p>
 					<p v-if="register.group?.session === line.session">
-						{{ __("With {0}", [register.group.organization]) }}
+						{{
+							register.group.travels_together
+								? __("Travels home with {0}", [register.group.organization])
+								: __("With {0}", [register.group.organization])
+						}}
 					</p>
 					<StatusText class="mt-1.5" v-bind="getExpected(line)" />
 					<div

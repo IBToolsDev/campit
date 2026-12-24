@@ -11,6 +11,13 @@
 				{{ __("With {0}", [register.group.organization]) }}
 			</span>
 			{{ __("The group leader sees who comes, and which forms are missing.") }}
+			<span v-if="register.group.travels_together" class="mt-1 block">
+				{{
+					__(
+						"The group comes and goes together. When camp ends, its leader takes each camper home."
+					)
+				}}
+			</span>
 		</p>
 		<Button
 			size="lg"
