@@ -87,6 +87,21 @@ class TestSampleData(IntegrationTestCase):
 		sample_data.create_sample_data()
 		self.assertEqual(get_row_counts(), before)
 
+	def test_a_sample_login_is_signed_out_before_the_next_camp(self):
+		sample_data.create_sample_data()
+		director = sample_data.get_login_users()["director"]
+		row = (frappe.generate_hash(), director)
+		frappe.db.sql(
+			"insert into tabSessions (sid, user, lastupdate, status) values (%s, %s, now(), 'Active')", row
+		)
+
+		with patch.object(frappe.db, "commit") as commit:
+			sample_data.delete_all_data()
+			self.assertFalse(frappe.db.exists("Sessions", {"user": director}))
+			sample_data.create_sample_data()
+
+		commit.assert_not_called()
+
 	def test_the_sample_camp_has_each_kind_of_family_and_registration(self):
 		sample_data.create_sample_data()
 		rows = frappe.get_all("Cmp Household Member", fields=["member", "household_role"])

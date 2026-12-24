@@ -48,7 +48,7 @@ class TestWebForm(IntegrationTestCase):
 				self.subTest(method),
 				self.set_user("Guest"),
 				patch.object(frappe.local, "form_dict", sent.copy()),
-				patch.object(frappe.local, "request_ip", "127.0.0.1", create=True),
+				patch.object(frappe.local, "request_ip", "127.0.0.1"),
 			):
 				saved = execute_cmd(method)
 				self.assertEqual((saved.doctype, saved.description), ("ToDo", "When does camp start?"))

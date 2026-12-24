@@ -22,7 +22,7 @@ class PageTestCase(IntegrationTestCase):
 	def setUp(self):
 		super().setUp()
 		# Each request has one, and a new one starts each limit at 0.
-		self.enterContext(patch.object(frappe.local, "request_ip", frappe.generate_hash(), create=True))
+		self.enterContext(patch.object(frappe.local, "request_ip", frappe.generate_hash()))
 
 	def tearDown(self):
 		if hasattr(frappe.local, "request"):
@@ -167,10 +167,10 @@ class TestGuestLimits(IntegrationTestCase):
 	def test_one_email_address_has_one_count_from_every_place(self):
 		email = f"{frappe.generate_hash(length=10)}@example.com"
 		set_request(path="/")
-		with patch.object(frappe.local, "request_ip", "192.0.2.1", create=True):
+		with patch.object(frappe.local, "request_ip", "192.0.2.1"):
 			for _number in range(CALLS_FOR_ONE_EMAIL):
 				limit_calls_for(email, "ask")
-		with patch.object(frappe.local, "request_ip", "192.0.2.2", create=True):
+		with patch.object(frappe.local, "request_ip", "192.0.2.2"):
 			self.assertRaises(frappe.RateLimitExceededError, limit_calls_for, email, "ask")
 			limit_calls_for(f"other-{email}", "ask")
 			limit_calls_for(email, "another method")

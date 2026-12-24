@@ -52,7 +52,7 @@ Open the registration, and choose **Received on Paper** next to the item. Give t
 
 ## The weekly reminder
 
-Every Monday morning Campit sends one email to the parents and guardians of campers who still miss something, and to staff who do. It starts four weeks before the first item is due, and ends when the camp week starts. Whoever is done gets no email. Nobody gets two emails about one camp week on the same day: a family that got a confirmation, a change or a message from you about that week today gets the reminder a week later.
+Every Monday morning Campit sends one email to the parents and guardians of campers who still miss something, and to staff who do. It starts four weeks before the first item is due, and ends when the camp week starts. Whoever is done gets no email. A family that already got an email about that camp week today, such as a confirmation or a message from you, gets the reminder a week later.
 
 The email has a link to the forms in the camp app, where the reader signs in first. It names no child and no form, because others may see a phone.
 
