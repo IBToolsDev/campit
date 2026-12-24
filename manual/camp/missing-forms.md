@@ -9,11 +9,12 @@ Campit knows what each camper still needs before camp. The family sees it [in th
 
 | Item | Who needs it | When it is done |
 | --- | --- | --- |
-| Health form | Every camper, unless the camp week says otherwise | A parent finished it for this season |
+| Health form | Every camper and everyone on the staff, unless the camp week says otherwise | The family finished it for this season |
 | Forms and waivers | Those whom you chose on each form. See [Forms and waivers](forms-and-waivers.md) | The family sent it, or you received it on paper |
-| Pickup list | Each child at a day camp | A parent said who may collect the child this season |
+| Pickup list | Each camper who is a child, at a day camp | A parent said who may collect the child this season |
+| Staff checks | Everyone on the staff whose position needs them | You have a result that counts. See [Staff checks](../staff/staff-checks.md) |
 
-To change who fills in the health form, open the camp week and choose **Health Form** under **Before Camp**: every camper, only the children, or nobody. Staff are not asked for it.
+To change who fills in the health form, open the camp week and choose **Health Form** under **Before Camp**: every camper, only the children, or nobody. **Every Camper** means the staff too, and **Children Only** means a junior counselor who is under age too.
 
 Campit asks only for a registration that is **Confirmed**, and only until the camp week is over.
 
@@ -39,6 +40,8 @@ To call the families, open **Missing Items** under **Reports**. It has the phone
 
 The leader of a church group sees which items are missing for each camper of the group. A form with **Confidential** ticked is not in the reports, and a group leader does not hear of it. You see it on the registration.
 
+For staff checks open [Staff Clearance](../staff/who-is-ready.md) in the **Camp Staff** part. The other reports leave them out. On the registration of a staff member, only the director and the office read which check it is and how far it is, in the words of that page.
+
 :::note
 Under **Before Camp** you read only whether the health form is done. What is in it, only the nurse reads.
 :::
@@ -52,7 +55,7 @@ Open the registration, and choose **Received on Paper** next to the item. Give t
 
 ## The weekly reminder
 
-Every Monday morning Campit sends one email to the parents and guardians of campers who still miss something, and to staff who do. It starts four weeks before the first item is due, and ends when the camp week starts. Whoever is done gets no email. A family that already got an email about that camp week today, such as a confirmation or a message from you, gets the reminder a week later.
+Every Monday morning Campit sends one email to the parents and guardians of campers who still miss something, and to staff who do. It starts four weeks before the first item is due, and ends when the camp week starts. Whoever is done gets no email. Staff checks don't count here, because the camp orders them. A family that already got an email about that camp week today, such as a confirmation or a message from you, gets the reminder a week later.
 
 The email has a link to the forms in the camp app, where the reader signs in first. It names no child and no form, because others may see a phone.
 

@@ -28,12 +28,13 @@ field, a hook, an endpoint or a page.
 | `campit/family.py`, `photos.py` | What a family changes in the web app, and the photos of people. |
 | `campit/cmp_camp/required_forms.py` | Which forms and waivers someone needs for a camp week, and whether they are done. |
 | `campit/cmp_camp/readiness.py`, `forms_reminder.py` | All that someone still needs before camp, and its summary on the registration. The weekly email about it. |
-| `campit/forms_page.py` | The Forms screen of the web app: what each one of a family still needs. |
+| `campit/forms_page.py` | The Forms screen of the web app: what each one of a family still needs. The Staff screen lists the same items. |
 | `campit/form_page.py` | A form in the web app, and the only code that makes a signature. |
 | `campit/health_form.py` | The health form in the web app, step by step, and the medicines on it. |
 | `campit/cmp_health/flags.py`, `review.py` | What staff may know about someone's health. The nurse's review. |
 | `campit/cmp_health/records.py`, `reports.py` | Joining and deleting health records. The reports of the nurse and their download. |
-| `campit/cmp_staff/clearance.py` | Who may serve in a camp week, by the staff checks that the camp has of them. |
+| `campit/cmp_staff/clearance.py`, `expiry.py` | Who may serve in a camp week, by the staff checks that the camp has of them. The daily job and the email about a check that ends. |
+| `campit/cmp_staff/reports.py` | What the office reads about the checks: the report Camp Staff Clearance, its number, and the words of Add Staff. |
 | `campit/staff_applications.py`, `references.py` | Applying to serve at camp and the Staff screen of the web app. The referees, who answer by a key without an account. |
 | `campit/cmp_camp/hiring.py` | The stages of an application, what a move does, and what the office is told before it hires someone. |
 | `campit/uploads.py` | The photos and PDFs that a family adds to a form. `save_upload` checks them and makes photos small. |
@@ -127,7 +128,7 @@ file and writes an Access Log row.
 
 Whoever is not known to be cleared is not cleared. So other code asks `clearance.is_cleared`, or `get_cleared` for many
 registrations, with the last day of the camp week, and never reads the status of a Cmp Background Check itself. The
-daily job that writes Expired is for the list of the office only: `clearance.py` compares the days.
+daily job in `expiry.py` that writes Expired is for the list of the office only: `clearance.py` compares the days.
 
 Only a Camp Manager may read a result, a type or a day. Anyone else learns from a method at most that the camp still
 needs a check, that it is working on it, or that they should call the camp. Nobody reads "Not Cleared" about
@@ -199,6 +200,9 @@ and group pages read the summary, `forms_status` and `missing_items`, which only
 item also needs its refresh in `doc_events`. `missing_items` never names a confidential form, because group leaders
 read it.
 
+The camp does a staff check, so the weekly email and Home don't count an item of the kind Check, and the reports for
+the forms leave it out. But no screen says that everything is done while a check is missing.
+
 ## Applications and references
 
 Both are a Cmp Form Response. So code that reads responses asks for the kind.
@@ -211,6 +215,8 @@ Both are a Cmp Form Response. So code that reads responses asks for the kind.
   after the caller has locked it and checked the right. It keeps the answer out of Version, which more people read.
 - The key of a reference is in the email and nowhere else. Campit keeps its hash. Opening the link changes nothing,
   because mail programs open links. An unknown, an ended and a replaced key read the same.
+- A request to delete personal data blanks what an applicant wrote and what the referees wrote, unless the camp Hired
+  the applicant (`hiring.forget_answers`). Deleting an application deletes its references.
 - Only a Camp Manager reads an answer. The applicant learns whether there is one. The referee reads the name of the
   applicant and the questions, and no error or notice says more.
 

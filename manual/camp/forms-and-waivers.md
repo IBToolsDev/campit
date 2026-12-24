@@ -43,7 +43,9 @@ Ask health questions only in the health form. More people can read the answers t
 | Sign with the Health Form | Families sign it at the end of the health form |
 | Confidential | Group leaders and reports show nothing about it |
 
-Campit asks only for campers whose registration is **Confirmed**. Nobody on the waitlist signs anything.
+Campit asks only for people whose registration is **Confirmed**. Nobody on the waitlist signs anything.
+
+For your staff, make a waiver of its own, such as a staff agreement, and choose **Every Staff Member**. They find it under **Staff** in the camp app. See [Who is ready to serve](../staff/who-is-ready.md#what-staff-fill-in).
 
 ## How long it counts
 

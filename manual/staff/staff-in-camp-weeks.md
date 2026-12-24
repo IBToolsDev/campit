@@ -18,7 +18,7 @@ The person must be in Campit. When they are not, choose **Add Person** in **Peop
 
 <picture>
   <source srcset="../../campit/public/manual/staff/add-staff-dark.webp" media="(prefers-color-scheme: dark)">
-  <img src="../../campit/public/manual/staff/add-staff-light.webp" alt="The window Add Staff with a person under age, the position Counselor, three camp weeks and the question about the age">
+  <img src="../../campit/public/manual/staff/add-staff-light.webp" alt="The window Add Staff with a person under age, the position Counselor, three camp weeks, a staff check that is missing and the question about the age">
 </picture>
 
 Each camp week gets a **Registration** that is Confirmed at once. Campit adds all of the camp weeks that you ticked, or none.
@@ -30,7 +30,12 @@ Each camp week gets a **Registration** that is Confirmed at once. Campit adds al
 | In red, such as a position that is full, or a person who is in that camp week already | Leave out that camp week, or raise **Places** in the row of the position on the camp week |
 | The person is under age, or counts as a child in their household and has no birth date | Tick it when you take them anyway, such as a junior counselor of 16 |
 | The person must not collect a child who comes to the same camp week | Think about another camp week. Tick it only when you take them anyway |
-| In gray, that they are in another camp week on the same days | Nothing. This is allowed, such as a cook who serves two camp weeks |
+| In gray, which [staff checks](staff-checks.md) the position needs | Nothing. It tells you what to order |
+| In orange, a check that the person lacks, such as "Background Check: Missing" | Order it. You can add them now, but they must not serve before they are [cleared](who-is-ready.md) |
+| In orange, that their newest application is **Not Hired** | Look at the application before you go on |
+| In orange, that they are in another camp week on the same days | Nothing. This is allowed, such as a cook who serves two camp weeks |
+
+Lines in gray and orange stop nothing.
 
 The age and grade limits of a camp week are for campers. Staff also take no place of its **Capacity**. To limit a position, fill in **Places** in its row under **Selections**.
 
@@ -49,7 +54,7 @@ A camp week that has only positions with a tick at **Staff** still takes campers
 ## What the person gets
 
 - **One email** with the position and all of the camp weeks. It has no arrival time, because staff often come earlier: write that in a message. A System Manager can change the words in **Email Template**, under Camp Staff Placed.
-- **A card in the camp app** for each camp week, with the position and a pass to show at arrival. They need an account with the email address that you have for them. The card has no button to cancel, because they call you.
+- **A card in the camp app** for each camp week, with the position and a pass to show at arrival. They need an account with the email address that you have for them. The card has no button to cancel, because they call you. Under **Staff** they find [what is still to do](who-is-ready.md#what-the-person-sees).
 
 An adult gets all of this alone, even when their household calls them a child. Their parents, husband or wife see nothing of it. For someone under age, the guardians get the emails and see the card.
 
@@ -67,6 +72,7 @@ The person gets an email after each of these. A camper cannot turn into staff th
 
 ## See who serves
 
+- [Staff Clearance](who-is-ready.md) shows who is cleared for each camp week.
 - The **Roster** in **Reports** shows the campers of a camp week first, and then its staff with their positions.
 - In **Registrations**, tick **Staff** at the top of the list.
 

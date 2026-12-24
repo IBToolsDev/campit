@@ -31,6 +31,8 @@ People write openly only when they can trust you. Don't tell the applicant what 
 
 An email address doesn't prove who wrote. Call at least one referee, above all when someone works with children for the first time at your camp.
 
+A reference goes when you [delete the application](applications.md#when-someone-wants-their-data-deleted). You can also delete one alone: open it and choose **Actions**, then **Delete for Good**.
+
 ## When no answer comes
 
 Open the application. Under **Referees** you see one of these for each person:
@@ -40,6 +42,11 @@ Open the application. Under **Referees** you see one of these for each person:
 | Answered | Open it and read it |
 | Waiting since a day | Wait, or call. The applicant sees **Waiting** too, and can ask them |
 | Got no email | Campit could not write to this address. Your site may have no outgoing email yet, or the person wants no email from it |
+
+<picture>
+  <source srcset="../../campit/public/manual/staff/referees-dark.webp" media="(prefers-color-scheme: dark)">
+  <img src="../../campit/public/manual/staff/referees-light.webp" alt="The referees of an application: one has answered, and one is waiting, with the button Ask Again">
+</picture>
 
 Choose **Ask Again** to send a new email, also to another address when the first one was wrong.
 

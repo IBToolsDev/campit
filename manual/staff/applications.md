@@ -28,6 +28,11 @@ They sign in or make an account, and the application opens. Campit asks for:
 2. your questions
 3. the name and the email address of each referee, and how they know each other.
 
+<picture>
+  <source srcset="../../campit/public/manual/staff/apply-dark.webp" media="(prefers-color-scheme: dark)">
+  <img src="../../campit/public/manual/staff/apply-light.webp" alt="The first step of an application on a phone, with questions about experience, weeks and church">
+</picture>
+
 The answers stay on the phone until they send them, so nobody writes a testimony twice. They go away when someone closes the tab or signs out.
 
 - Someone under the adult age of your camp cannot apply here. They read that they should call you, and you can add them to the staff yourself.
@@ -71,7 +76,7 @@ Below you see the referees, and who has answered.
 - The person gets the role profile **Camp Counselor**, so the camp app shows them the pages for staff.
 - After 10 minutes, Campit writes to them with what comes next. When you move the card away before that, nobody gets the email. You can change the words in the email template **Camp Staff Welcome**.
 
-Being hired puts nobody in charge of children. For that, a person also needs a place in a camp week and their staff checks.
+Being hired puts nobody in charge of children. For that, a person also needs [a place in a camp week](staff-in-camp-weeks.md) and their [staff checks](staff-checks.md). [Who is ready to serve](who-is-ready.md) shows both.
 
 If Campit says that the person has no account, open the person and choose the account in **Login**.
 
@@ -83,6 +88,17 @@ Move the card to **Not Hired**, or back to another stage. Campit takes the staff
 - **The access is not taken away**: another role profile gives them the same role, as **Camp Nurse** does. Ask a System Manager to change it.
 
 When a person applies again in the next season, only the newest application counts. An old card does not give or take anything while the newest one is **Hired**.
+
+## When someone wants their data deleted
+
+Someone can [ask for this](../camp/family-accounts.md#when-a-parent-wants-their-data-deleted) themselves. What Campit then does with their applications depends on the stage:
+
+- **Hired:** the answers and the references stay, because you may have to show why you let this person serve.
+- **Each other stage:** the answers, the files and what the referees wrote are gone. An application that you had not decided on counts as **Withdrawn**, and its referees get no more emails.
+
+Your comments on the application stay in both cases.
+
+To remove an application with all that belongs to it, open it and choose **Actions**, then **Delete for Good**. The answers, the files, the references and your comments are gone, and nobody can bring them back. A copy stays in the backups of your site until they are deleted too. If it is their newest application and it is **Hired**, Campit takes the staff pages away too. First ask your camp's insurance company how long you must keep it.
 
 ## Who sees what
 

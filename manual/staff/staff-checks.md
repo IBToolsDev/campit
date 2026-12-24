@@ -3,7 +3,7 @@ title: Staff checks
 emoji: 🛡️
 sidebar_position: 4
 ---
-A staff check is a background check, a certificate or a training of one person. Campit keeps the results and tells you who is cleared for a camp week. It orders no background check: you do that with your provider, and type in what comes back.
+A staff check is a background check, a certificate or a training of one person. Campit keeps the results and tells you [who is cleared](who-is-ready.md) for a camp week. It orders no background check: you do that with your provider, and type in what comes back.
 
 ## Say what your camp needs
 
@@ -62,8 +62,9 @@ You can change the words in the email template **Camp Check Expiring**. Other pe
 | Who | What they see |
 | --- | --- |
 | The director and the office | All of it, and the files |
-| The nurse, the treasurer and the safeguarding lead, without the Camp Manager role | Nothing |
-| Counselors, gate volunteers and families | Nothing |
+| The person, and the parents or guardians of someone under age | Which checks are still to do, in [the words of the camp app](who-is-ready.md#what-the-person-sees). No result and no file |
+| The nurse and the treasurer, without the Camp Manager role | Only that **Staff checks** are still missing for a camp week. Never which one, or why |
+| Everyone else | Nothing |
 | A System Manager | Nothing. But they can give anyone a role, also themselves, so choose them with care |
 
 When you change the status, the type, the person or **Expires On**, the page of the check says who changed what, and when. Nobody can delete a check. When you [merge two people](../camp/family-accounts.md#when-someone-is-in-campit-twice), the checks of both stay.

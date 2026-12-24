@@ -17,4 +17,6 @@ The reports are under **Reports** in the sidebar. Each one starts with the next 
 
 To save a report as a spreadsheet, open its **...** menu and choose **Export**. To print it, choose **Print**.
 
+**Staff Clearance** is in the **Camp Staff** part, and shows who may serve. See [Who is ready to serve](../staff/who-is-ready.md).
+
 The grade is the one the camper counts in for that camp week, which in a summer camp is the grade that starts after the summer.
