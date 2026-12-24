@@ -15,15 +15,16 @@ from campit.cmp_health.campers import check_closing, note_read
 from campit.cmp_health.doctype.cmp_health_visit.cmp_health_visit import OPEN
 from campit.cmp_health.medicines import MEDICATION, WITH_CAMP
 from campit.cmp_health.visits import VISIT
-from campit.cmp_staff.duty import HEALTH_ROLE, get_current_roles, is_health_center_on
+from campit.cmp_staff.duty import NURSE, get_current_roles, has_job
 from campit.sealed import sealed_request
 
 
 @frappe.whitelist(methods=["GET"])
 @sealed_request
 def get_still_open() -> dict:
-	"""{medicines: [{medication, medication_name, name, week, count_left}], visits: [{visit, name, week, visit_on,
-	modified, complaint}]} of the camp weeks that are over, for the nurse alone.
+	"""{medicines: [{medication, medication_name, name, week, count_per_dose, count_left}], visits: [{visit, name, week,
+	visit_on, modified, complaint}]} of the camp weeks that are over, for the nurse alone. Nobody counts a medicine
+	without a count_per_dose.
 	"""
 	check_closing()
 	note_read("campit.cmp_health.after_camp.get_still_open", [])
@@ -36,6 +37,7 @@ def get_still_open() -> dict:
 				"medication_name": row.medication_name,
 				"name": row.full_name,
 				"week": titles.get(row.event),
+				"count_per_dose": row.count_per_dose or None,
 				"count_left": row.count_left if row.count_per_dose else None,
 			}
 			for row in medicines
@@ -56,7 +58,7 @@ def get_still_open() -> dict:
 
 def count_still_open() -> int:
 	"""How much waits for the signed-in user, who may be nobody that it is for. Then it is nothing."""
-	if HEALTH_ROLE not in get_current_roles() or not is_health_center_on():
+	if not has_job(NURSE, get_current_roles()):
 		return 0
 	return len(find_medicines()) + len(find_visits())
 

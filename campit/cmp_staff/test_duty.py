@@ -167,6 +167,10 @@ class TestJobs(DutyTestCase):
 			(week.name, week.title, week.session_type, week.registration, week.selection, week.cabin),
 			(self.week.name, "Junior Week", "Resident Week", self.place.name, "Counselor", None),
 		)
+		self.assertTrue(week.has_nights)
+		self.week.db_set("session_type", "Day Camp Week")
+		[week] = self.call(self.users[COUNSELOR], check_duty, COUNSELOR)
+		self.assertFalse(week.has_nights)
 
 	def test_from_the_day_before_the_first_day_until_the_last(self):
 		"""Each edge at one minute before and after midnight."""

@@ -39,7 +39,7 @@ from campit.cmp_health.doses import ask, get_count, get_last, note, set_count
 from campit.cmp_health.passes import get_days, get_label, get_pass_times, get_slots, get_weeks
 from campit.cmp_staff.duty import NURSE, check_duty, refuse_camper
 from campit.health_form import MEDICATION_FIELDS, get_tidy_values
-from campit.orders import ORDER_KEY, retry_when_busy
+from campit.orders import check_key, retry_when_busy
 from campit.sealed import sealed_request
 
 MEDICATION = "Cmp Medication"
@@ -137,8 +137,7 @@ def add_medicine(
 	before, the new words go into the row that is there, or the next camp week would show both.
 	"""
 	place = open_place(registration)
-	if not ORDER_KEY.fullmatch(send_key):
-		frappe.throw(_("Please open this page again."))
+	check_key(send_key)
 	rows = lock_rows(place.person)
 	if stored := next((row for row in rows if row.send_key == send_key), None):
 		return stored.name

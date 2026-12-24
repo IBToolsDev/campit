@@ -24,14 +24,13 @@ from campit.cmp_camp.seats import CONFIRMED
 from campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile import CONTACTS
 from campit.cmp_health.flags import get_flags
 from campit.cmp_staff.duty import (
-	HEALTH_ROLE,
 	NURSE,
 	check_duty,
-	get_checks_message,
 	get_current_roles,
+	has_job,
 	has_refused_check,
-	is_health_center_on,
 	refuse_camper,
+	refuse_duty,
 )
 from campit.photos import get_address
 
@@ -77,12 +76,10 @@ def check_closing() -> None:
 	"""Refuse whoever is not the nurse. It asks for no camp week, because after the last day `check_duty` has none, and
 	somebody must still give the medicines back and close the visits. Nothing else goes on after the last day.
 	"""
-	if HEALTH_ROLE not in get_current_roles() or not is_health_center_on():
-		frappe.throw(
-			_("This is not open to you right now. Please ask the camp office."), frappe.PermissionError
-		)
+	if not has_job(NURSE, get_current_roles()):
+		refuse_duty(is_held_back=False)
 	if has_refused_check(get_person(frappe.session.user)):
-		frappe.throw(get_checks_message(), frappe.PermissionError)
+		refuse_duty(is_held_back=True)
 
 
 def get_people(weeks: list[frappe._dict]) -> list[frappe._dict]:

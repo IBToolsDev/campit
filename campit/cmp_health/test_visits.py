@@ -97,14 +97,14 @@ class TestVisits(VisitTestCase):
 
 	def test_what_can_be_typed(self):
 		for field in ("status", "event", "send_key", "incident"):
-			self.refuse("open this page again", self.add, **{field: "x"})
+			self.refuse("load the page again", self.add, **{field: "x"})
 		with at(self.moment("09:00")):
 			self.refuse("in the future", self.add, visit_on=str(self.moment("09:30")))
 			self.assertEqual(self.add(visit_on=str(self.moment("08:30"))).visit_on, self.moment("08:30"))
 			# A phone that is a little fast.
 			self.assertEqual(self.add(visit_on=str(self.moment("09:04"))).visit_on, self.moment("09:00"))
 		self.assertRaises(frappe.MandatoryError, self.add, complaint=" ")
-		self.refuse("open this page again", self.add, key="1")
+		self.refuse("load the page again", self.add, key="1")
 
 	def test_the_office_page_keeps_the_same_rules(self):
 		"""Written there from paper, on the day after."""
@@ -209,8 +209,11 @@ class TestAfterTheCampWeek(VisitTestCase):
 			self.assertEqual(self.call(self.users[DIRECTOR], count_still_open), 0)
 			found = self.nurse_does(get_still_open)
 			self.assertEqual(
-				[(row["medication"], row["week"], row["count_left"]) for row in found["medicines"]],
-				[(copy.name, "Junior Week", 5)],
+				[
+					(row["medication"], row["week"], row["count_per_dose"], row["count_left"])
+					for row in found["medicines"]
+				],
+				[(copy.name, "Junior Week", 1, 5)],
 			)
 			self.assertEqual(
 				[(row["visit"], row["name"]) for row in found["visits"]], [(visit.name, "Anna Testfamily")]

@@ -31,7 +31,7 @@ from campit.cmp_health.doses import (
 from campit.cmp_health.med_pass import SAVEPOINT, check_not_stopped, get_answer
 from campit.cmp_health.medicines import check_reason, get_key, open_copy
 from campit.cmp_staff.duty import NURSE, check_duty
-from campit.orders import ORDER_KEY, retry_when_busy
+from campit.orders import check_key, retry_when_busy
 from campit.sealed import sealed_request
 
 MEDICATION, STANDING_ORDER, VISIT = "Cmp Medication", "Cmp Standing Order", "Cmp Health Visit"
@@ -193,8 +193,7 @@ def record_as_needed(
 	frappe.db.get_value("Cmp Person", person, "name", for_update=True)
 	copy = open_copy(medication) if medication else None
 	place = check_camper(person)
-	if not ORDER_KEY.fullmatch(dose_key):
-		frappe.throw(_("Please open this page again."))
+	check_key(dose_key)
 	given = get_given([person], now_datetime() - 2 * WINDOW, for_update=True)
 	if stored := next((row for row in given if row.dose_key == dose_key), None):
 		return get_answer(copy, stored)

@@ -62,12 +62,17 @@ def retry_when_busy(function: Callable) -> Callable:
 	return run
 
 
-def insert_once(doc: Document, send_key: str) -> bool:
+def check_key(send_key: str | None) -> None:
+	"""Refuse what is no key of the web app, because it finds no first send."""
+	if not ORDER_KEY.fullmatch(send_key or ""):
+		frappe.throw(_("Please load the page again."))
+
+
+def insert_once(doc: Document, send_key: str | None) -> bool:
 	"""Insert *doc*, whose field `send_key` the browser makes once for each send. False when an earlier send with this key
 	has stored it, also one of the same moment. The caller has checked the right.
 	"""
-	if not ORDER_KEY.fullmatch(send_key):
-		frappe.throw(_("Please load the page again."))
+	check_key(send_key)
 	doc.send_key = send_key
 	try:
 		doc.insert(ignore_permissions=True)

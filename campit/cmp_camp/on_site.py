@@ -68,12 +68,11 @@ def get_open_stays(sessions: list[str] | None) -> list[frappe._dict]:
 	]
 
 
-def get_expected(sessions: list[str], each_registration: bool = False) -> list[frappe._dict]:
+def get_expected(sessions: list[str]) -> list[frappe._dict]:
 	"""Who is still to come today in *sessions*, by name: {registration, person, event, cabin, is_staff}. In a camp week
 	with nights that is on its first day alone.
 
-	It counts people, so it leaves out who is here with another camp week. With *each_registration* it has these too,
-	because the gate checks them in to the next one.
+	It counts people, so it leaves out who is here with another camp week.
 	"""
 	today = getdate()
 	rows = frappe.get_all(
@@ -86,9 +85,7 @@ def get_expected(sessions: list[str], each_registration: bool = False) -> list[f
 	counted = {row.person for row in get_on_site()}
 	expected = []
 	for row in rows:
-		if not is_due(row, last_came.get(row.registration), today):
-			continue
-		if row.person in counted and not each_registration:
+		if row.person in counted or not is_due(row, last_came.get(row.registration), today):
 			continue
 		counted.add(row.person)
 		expected.append(

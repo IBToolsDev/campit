@@ -143,7 +143,7 @@ class TestOwnMedicines(AsNeededTestCase):
 		self.nurse_does(correct_dose, answer["recorded"]["dose"], MISSED, None, "The other child")
 		self.give(medication=copy.name, dose_key=key)
 		self.assertEqual(copy.reload().count_left, 5)
-		self.refuse("open this page again", self.give, medication=copy.name, dose_key="1")
+		self.refuse("load the page again", self.give, medication=copy.name, dose_key="1")
 
 	def test_the_reason_and_the_time(self):
 		self.refuse("Write down why", self.give, reason=" ")

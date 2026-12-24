@@ -29,7 +29,7 @@ from campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile import CHAN
 from campit.cmp_health.doctype.cmp_health_visit.cmp_health_visit import CLOSED, OPEN
 from campit.cmp_health.doses import get_last
 from campit.cmp_staff.duty import NURSE, check_duty, get_duty, refuse_camper
-from campit.orders import ORDER_KEY, retry_when_busy
+from campit.orders import insert_once, retry_when_busy
 from campit.sealed import sealed_request
 
 VISIT = "Cmp Health Visit"
@@ -142,15 +142,10 @@ def save_visit(
 
 def add_visit(person: str, values: dict, send_key: str | None) -> str:
 	check_camper(person)
-	if not ORDER_KEY.fullmatch(send_key or ""):
-		frappe.throw(_("Please open this page again."))
-	doc = frappe.new_doc(VISIT, person=person, send_key=send_key)
-	try:
-		doc.update(get_tidy_values(values)).insert(ignore_permissions=True)
-	except frappe.UniqueValidationError:
-		frappe.clear_last_message()
-		return frappe.db.get_value(VISIT, {"send_key": send_key}, "name", for_update=True)
-	return doc.name
+	doc = frappe.new_doc(VISIT, person=person).update(get_tidy_values(values))
+	if insert_once(doc, send_key):
+		return doc.name
+	return frappe.db.get_value(VISIT, {"send_key": send_key}, "name", for_update=True)
 
 
 def open_visit(visit: str) -> Document:
@@ -166,7 +161,7 @@ def get_tidy_values(values: dict) -> dict:
 	"""*values* as Campit keeps them, for the fields that the nurse types. Others are refused."""
 	unknown = set(values) - set(VISIT_FIELDS)
 	if unknown or any(isinstance(value, dict | list) for value in values.values()):
-		frappe.throw(_("Please open this page again."))
+		frappe.throw(_("Please load the page again."))
 	tidy = {field: cstr(value).strip() or None for field, value in values.items()}
 	if "parent_contacted" in tidy:
 		tidy["parent_contacted"] = cint(values["parent_contacted"])

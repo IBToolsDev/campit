@@ -109,9 +109,9 @@ class TestOnSite(OnSiteTestCase):
 
 
 class TestExpected(OnSiteTestCase):
-	def get_expected(self, moment: str, *args) -> set[str]:
+	def get_expected(self, moment: str) -> set[str]:
 		with at(moment):
-			rows = get_expected([self.week.name, self.day_camp.name], *args)
+			rows = get_expected([self.week.name, self.day_camp.name])
 			return {row.registration for row in rows if row.registration != self.place.name}
 
 	def test_a_week_with_nights_expects_everyone_on_its_first_day_alone(self):
@@ -144,19 +144,16 @@ class TestExpected(OnSiteTestCase):
 			with self.subTest(moment):
 				self.assertEqual(self.ben.name in self.get_expected(moment), is_expected)
 
-	def test_nobody_is_counted_twice_and_the_gate_still_sees_both(self):
+	def test_nobody_is_counted_twice(self):
 		"""Someone who stays from one camp week into the next, and a cook with two places."""
 		ending = self.make_camper("Mia", self.make_running_week("Senior Week", -5, 0))
 		make_check_in(ending)
 		weeks = [self.make_running_week("Canoe Trip", 0, 6), self.make_running_week("Family Camp", 0, 2)]
 		mia = frappe._dict(name=ending.attendee)
-		stays = make_registration(weeks[0], mia, override_reason="She stays").name
+		make_registration(weeks[0], mia, override_reason="She stays")
 		cook = [make_registration(week, self.people[COUNSELOR], selection="Counselor").name for week in weeks]
-		sessions = [week.name for week in weeks]
-		[row] = get_expected(sessions)
+		[row] = get_expected([week.name for week in weeks])
 		self.assertIn(row.registration, cook)
-		rows = get_expected(sessions, each_registration=True)
-		self.assertEqual({row.registration for row in rows}, {stays, *cook})
 
 	def test_only_a_confirmed_place_is_expected(self):
 		for status in ("Pending", "Waitlisted", "Cancelled"):

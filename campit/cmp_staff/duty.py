@@ -22,7 +22,7 @@ from frappe.utils.user import get_users_with_role
 
 from campit.cmp_camp.doctype.cmp_check_in.cmp_check_in import ON_SITE
 from campit.cmp_camp.household import get_person
-from campit.cmp_camp.on_site import CHECK_IN
+from campit.cmp_camp.on_site import CHECK_IN, is_day_session
 from campit.cmp_camp.pickup import get_restricted_children
 from campit.cmp_camp.staff import get_staff_registrations
 from campit.cmp_staff.clearance import (
@@ -45,8 +45,8 @@ SEE_EVERYONE = {MANAGER_ROLE, HEALTH_ROLE, "Camp Safeguarding"}
 def check_duty(*jobs: str) -> list[frappe._dict]:
 	"""The camp weeks in which the signed-in user does one of *jobs* now, or a refusal when there are none.
 
-	Each has name, title, session_type, start_date and end_date, and for a Counselor the registration, selection and
-	cabin of their own place. A camp week of several jobs comes once, as the first of *jobs* gives it.
+	Each has name, title, session_type, start_date, end_date and has_nights, and for a Counselor the registration,
+	selection and cabin of their own place. A camp week of several jobs comes once, as the first of *jobs* gives it.
 	"""
 	duties = [get_duty(job) for job in jobs]
 	weeks = {}
@@ -54,9 +54,13 @@ def check_duty(*jobs: str) -> list[frappe._dict]:
 		weeks.setdefault(week.name, week)
 	if weeks:
 		return list(weeks.values())
-	if any(is_held_back for _weeks, is_held_back in duties):
-		frappe.throw(get_checks_message(), frappe.PermissionError)
-	frappe.throw(_("This is not open to you right now. Please ask the camp office."), frappe.PermissionError)
+	refuse_duty(any(is_held_back for _weeks, is_held_back in duties))
+
+
+def refuse_duty(is_held_back: bool) -> NoReturn:
+	"""The refusal for somebody who does not have the job now, or whom their staff checks keep from it."""
+	message = _("This is not open to you right now. Please ask the camp office.")
+	frappe.throw(get_checks_message() if is_held_back else message, frappe.PermissionError)
 
 
 def get_jobs() -> list[str]:
@@ -156,7 +160,10 @@ def get_running_weeks() -> list[frappe._dict]:
 def get_weeks(filters: dict) -> list[frappe._dict]:
 	fields = ["name", "title", "session_type", "start_date", "end_date"]
 	weeks = frappe.get_all("Cmp Session", filters=filters, fields=fields, order_by="start_date, title, name")
-	return [week.update(registration=None, selection=None, cabin=None) for week in weeks]
+	return [
+		week.update(has_nights=not is_day_session(week), registration=None, selection=None, cabin=None)
+		for week in weeks
+	]
 
 
 def can_see(person: str) -> bool:
