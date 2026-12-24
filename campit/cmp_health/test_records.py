@@ -8,6 +8,10 @@ from frappe.model.rename_doc import update_document_title
 from frappe.tests import IntegrationTestCase
 
 from campit import hooks
+from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
+	make_open_session,
+	make_registration,
+)
 from campit.cmp_health.doctype.cmp_health_profile.test_cmp_health_profile import make_medication, make_profile
 from campit.cmp_health.records import compare_profiles, delete_health_records, join_profiles
 from campit.sealed import SEALED_DOCTYPES
@@ -61,10 +65,12 @@ class TestJoin(RecordsTestCase):
 
 	def test_a_no_to_medicines_is_a_yes_when_the_other_form_has_one(self):
 		self.kept.update({"takes_medications": "No"}).save()
-		returned = make_medication(self.ann, status="Returned")
+		week = make_open_session()
+		place = make_registration(week, frappe.get_doc("Cmp Person", self.ann))
+		returned = make_medication(self.ann, registration=place.name, event=week.name, status="Returned")
 		doubled = self.doubled.reload().version
 		self.call(self.nurse, join_profiles, self.kept.name, self.doubled.name, doubled)
-		self.assertEqual(self.kept.reload().takes_medications, "No", "Nobody gives it any more")
+		self.assertEqual(self.kept.reload().takes_medications, "No", "The family has none")
 		self.assertEqual(returned.reload().person, self.anna)
 
 		third = make_profile(make_person("Annie", 10).name)

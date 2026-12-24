@@ -130,6 +130,8 @@ class TestUndo(StayTestCase):
 		self.undo(second, f"{today} 18:00", self.users[DIRECTOR])
 
 	def test_a_release_that_was_wrong(self):
+		# A job deletes the comments of a stay after it, and the next one can have its number.
+		frappe.db.delete("Comment", {"reference_doctype": CHECK_IN})
 		today = self.day(0)
 		first = self.begin(self.anna, f"{today} 09:00")
 		father = make_person("Aaron", 40)
