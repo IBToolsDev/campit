@@ -1,7 +1,7 @@
 ---
 title: Staff in camp weeks
 emoji: 🧢
-sidebar_position: 2
+sidebar_position: 3
 ---
 A counselor who serves for eight weeks is in eight camp weeks. You add them all in one step, and the person gets one email. A volunteer for one weekend is the same, with one tick.
 

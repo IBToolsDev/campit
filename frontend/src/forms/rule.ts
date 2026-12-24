@@ -15,7 +15,9 @@ export type QuestionType =
 	| "Phone"
 	| "Attach"
 	| "Multi Select"
-	| "Time";
+	| "Time"
+	/** Only in the health form: a Select with few choices, which all show. */
+	| "Choice";
 
 /** A question as get_questions() sends it. */
 export interface Question {
@@ -24,6 +26,10 @@ export interface Question {
 	question_type: QuestionType;
 	is_required?: boolean | number;
 	options?: string[];
+	/** Those of a Choice. */
+	choices?: { value: string; label: string }[];
+	/** More for the line to type in, such as {maxlength: "140"}. */
+	input?: Record<string, string>;
 	help_text?: string | null;
 	depends_on_field?: string | null;
 	depends_on_value?: string | null;

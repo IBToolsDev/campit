@@ -7,3 +7,4 @@ execute:from campit.cmp_camp.doctype.cmp_communication_purpose.cmp_communication
 execute:from campit.setup.starter_forms import add_starter_forms; add_starter_forms()
 execute:from campit.cmp_staff.doctype.cmp_background_check_type.cmp_background_check_type import insert_starter_types; insert_starter_types()
 campit.patches.mark_staff
+execute:from campit.setup.starter_forms import add_staff_forms; add_staff_forms()

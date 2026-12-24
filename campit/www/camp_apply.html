@@ -1,0 +1,26 @@
+{% extends "campit/templates/camp/base.html" %}
+
+{% block content %}
+<section class="notice">
+	<!-- frontend/src/drawings/whistle.svg -->
+	<svg class="drawing" width="128" viewBox="0 12 96 56" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+		<path d="M42 32h33a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H56a14.5 14.5 0 1 1-14-10ZM54 32v5M28 41c-9-3-13-11-9-18 4-6.5 15-7.5 20-1.5 2 2.5 3 6 3 10" />
+		<circle cx="42" cy="46.5" r="5" fill="var(--accent)" stroke="var(--accent)" />
+	</svg>
+	{% if form %}
+	<h1>{{ _(form.title) | e }}</h1>
+	{% if form.description %}<p class="about">{{ form.description | e }}</p>{% endif %}
+	{% if form.references_needed == 1 %}
+	<p class="quiet">{{ _("We ask you for the email address of someone who knows you and is not in your family.") }}</p>
+	{% elif form.references_needed %}
+	<p class="quiet">{{ _("We ask you for the email addresses of {0} people who know you and are not in your family.").format(form.references_needed) }}</p>
+	{% endif %}
+	<a class="button main-action" href="/camp/serve/apply">{{ _("Apply to serve") }}</a>
+	{% else %}
+	<h1>{{ closed_text }}</h1>
+	<p>{{ _("Would you like to serve anyway? Please call the camp.") }}</p>
+	{% if contact.phone %}<p><a class="link" href="tel:{{ contact.phone | e }}" dir="ltr">{{ contact.phone | e }}</a></p>{% endif %}
+	{% if contact.email %}<p><a class="link" href="mailto:{{ contact.email | e }}">{{ contact.email | e }}</a></p>{% endif %}
+	{% endif %}
+</section>
+{% endblock %}

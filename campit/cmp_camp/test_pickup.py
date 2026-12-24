@@ -15,8 +15,9 @@ from campit.cmp_camp.pickup import (
 	get_restrictions,
 	is_confirmed,
 	is_restricted,
+	receive_on_paper,
 )
-from campit.tests.people import make_household, make_person
+from campit.tests.people import make_household, make_person, make_user
 
 
 def restrict(child: str, person: str | None = None, **values):
@@ -181,3 +182,15 @@ class TestWhatTheGateReads(PickupTestCase):
 				frappe.db.set_value("Cmp Household", self.home, "pickup_confirmed_on", day)
 				self.assertEqual(is_confirmed(self.home, week), expected)
 		self.assertFalse(is_confirmed(self.home, add_years(week, 2)))
+
+	def test_the_office_notes_a_list_that_came_on_paper(self):
+		for profile in ("Camp Family", "Camp Nurse"):
+			with self.set_user(make_user(profile)), self.subTest(profile):
+				self.assertRaises(frappe.PermissionError, receive_on_paper, self.home, nowdate())
+		self.assertRaises(frappe.ValidationError, receive_on_paper, self.home, add_days(nowdate(), 1))
+		self.assertFalse(is_confirmed(self.home, nowdate()))
+		with self.set_user(make_user("Camp Office")):
+			receive_on_paper(self.home, nowdate())
+			# An older paper does not take a newer one back.
+			receive_on_paper(self.home, add_days(nowdate(), -900))
+		self.assertTrue(is_confirmed(self.home, nowdate()))

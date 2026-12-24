@@ -122,6 +122,18 @@ def is_confirmed(household: str, start_date) -> bool:
 	return bool(day) and getdate(day) >= get_renewal_day(start_date)
 
 
+@frappe.whitelist(methods=["POST"])
+def receive_on_paper(household: str, received_on: str) -> None:
+	"""Note that a guardian confirmed the pickup list of *household* on paper. An older paper changes nothing."""
+	frappe.only_for("Camp Manager")
+	if getdate(received_on) > getdate():
+		frappe.throw(_("Received On is in the future."))
+	doc = frappe.get_doc("Cmp Household", household, for_update=True)
+	if not doc.pickup_confirmed_on or doc.pickup_confirmed_on < getdate(received_on):
+		doc.pickup_confirmed_on = received_on
+		doc.save()
+
+
 def refuse_second_record(person: Document, household: set[str]) -> None:
 	"""Refuse the child *person* whom a family adds or renames when a restriction protects a child with this name and
 	birth date who is not in *household*, the people of the user: nothing would protect the second one. It does not

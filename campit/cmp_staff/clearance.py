@@ -22,8 +22,8 @@ from campit.cmp_camp import email_templates
 from campit.cmp_camp.delivery import store
 from campit.cmp_camp.household import speaks_for_themselves
 from campit.cmp_camp.placeholders import get_person_values, render
-from campit.cmp_camp.seats import CONFIRMED, is_staff_selection
 from campit.cmp_camp.sending import get_copies, queue_email
+from campit.cmp_camp.staff import get_staff_registrations
 from campit.cmp_staff.doctype.cmp_background_check.cmp_background_check import (
 	CLEARED,
 	EXPIRED,
@@ -206,7 +206,9 @@ def remind(check: frappe._dict) -> None:
 	is_active = frappe.db.get_value(CHECK_TYPE, check.check_type, "is_active")
 	if not is_active or Checks([check.person]).newest[check.person, check.check_type].name != check.name:
 		return
-	recipients = list(get_copies(get_staff_registrations(check.person)))
+	recipients = list(
+		get_copies(get_staff_registrations({"attendee": check.person, "event.end_date": (">=", nowdate())}))
+	)
 	if not recipients:
 		return
 
@@ -226,17 +228,3 @@ def remind(check: frappe._dict) -> None:
 			render(message, filled, is_html=True),
 			redact_message_after_send=True,
 		)
-
-
-def get_staff_registrations(person: str) -> list[frappe._dict]:
-	"""The confirmed staff registrations of *person* in the camp weeks that are not over."""
-	rows = frappe.get_all(
-		"Cmp Registration",
-		filters={"attendee": person, "status": CONFIRMED, "event.end_date": (">=", nowdate())},
-		fields=["name", "event", "attendee", "household", "selection"],
-	)
-	return [
-		row
-		for row in rows
-		if is_staff_selection(frappe.get_cached_doc("Cmp Session", row.event), row.selection)
-	]

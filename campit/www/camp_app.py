@@ -15,6 +15,7 @@ from campit.accounts import link_or_ask
 from campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation import get_led_groups
 from campit.cmp_camp.household import get_person
 from campit.public_pages import get_sign_in_address
+from campit.staff_applications import get_forms, has_staff_page
 from campit.web_app import get_boot, get_camp
 
 no_cache = 1
@@ -35,7 +36,10 @@ def get_context(context):
 	context.camp = get_camp()
 	context.boot = get_boot()
 	context.boot["campit"].update(
-		account=account, leads_group=bool(get_led_groups(get_person(frappe.session.user)))
+		account=account,
+		leads_group=bool(get_led_groups(get_person(frappe.session.user))),
+		has_staff_page=has_staff_page(frappe.session.user),
+		takes_applications=bool(get_forms()),
 	)
 
 

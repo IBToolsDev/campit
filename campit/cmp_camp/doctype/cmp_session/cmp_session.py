@@ -232,7 +232,7 @@ def get_missing_site_steps() -> list[str]:
 
 def warn_about_samples():
 	"""Name the starter waivers that the camp does not use yet. A camp week opens without them."""
-	filters = {"is_sample": 1, "is_active": 0}
+	filters = {"kind": "Waiver", "is_sample": 1, "is_active": 0}
 	if forms := frappe.get_all(
 		"Cmp Question Set", filters=filters, fields=["name", "title"], order_by="title"
 	):

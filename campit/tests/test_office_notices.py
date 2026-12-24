@@ -47,7 +47,7 @@ class TestOfficeNotices(IntegrationTestCase):
 			frappe.cache.delete(frappe.cache.make_key(f"campit_inquiry_reply:{email}"))
 			with self.set_user("Guest"):
 				send_inquiry("Sam Hill", email, answers)
-		self.assertEqual(self.get_told(), ["/desk/cmp-form-response?status=New"])
+		self.assertEqual(self.get_told(), ["/desk/cmp-form-response?kind=Inquiry&status=New"])
 
 	def test_the_card_counts_who_waits_for_the_office(self):
 		before = get_waiting_card()["value"]

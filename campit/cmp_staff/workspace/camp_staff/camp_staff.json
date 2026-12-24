@@ -1,6 +1,6 @@
 {
  "charts": [],
- "content": "[{\"id\": \"camp_staff-intro\", \"type\": \"paragraph\", \"data\": {\"text\": \"Background checks, certificates and training of the people who serve at camp.\", \"col\": 12}}, {\"id\": \"camp_staff-checks\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Staff Checks\", \"col\": 4}}, {\"id\": \"camp_staff-types\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Staff Check Types\", \"col\": 4}}]",
+ "content": "[{\"id\": \"camp_staff-intro\", \"type\": \"paragraph\", \"data\": {\"text\": \"Who applies to serve at camp, and the background checks, certificates and training of the people who do.\", \"col\": 12}}, {\"id\": \"camp_staff-checks\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Staff Checks\", \"col\": 4}}, {\"id\": \"camp_staff-applications\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Staff Applications\", \"col\": 4}}, {\"id\": \"camp_staff-types\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Staff Check Types\", \"col\": 4}}]",
  "creation": "2026-12-23 14:01:37.988997",
  "custom_blocks": [],
  "docstatus": 0,
@@ -13,7 +13,7 @@
  "is_hidden": 0,
  "label": "Camp Staff",
  "links": [],
- "modified": "2026-12-24 01:53:22.298279",
+ "modified": "2026-12-24 02:20:45.365959",
  "modified_by": "Administrator",
  "module": "Cmp Staff",
  "name": "Camp Staff",
@@ -36,6 +36,16 @@
    "color": "Grey",
    "label": "Staff Checks",
    "link_to": "Cmp Background Check",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "Kanban",
+   "format": "{} Open",
+   "kanban_board": "Camp Staff Applications",
+   "label": "Staff Applications",
+   "link_to": "Cmp Form Response",
+   "stats_filter": "[[\"Cmp Form Response\", \"stage\", \"in\", [\"Applied\", \"Interview\", \"Offered\"]]]",
    "type": "DocType"
   },
   {

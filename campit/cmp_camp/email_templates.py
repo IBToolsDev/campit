@@ -20,6 +20,8 @@ JOIN_LINK = "Camp Group Join Link"
 INQUIRY = "Camp Inquiry Received"
 HEALTH_QUESTION = "Camp Health Follow-Up"
 CHECK_EXPIRING = "Camp Check Expiring"
+REFERENCE_REQUEST = "Camp Reference Request"
+STAFF_WELCOME = "Camp Staff Welcome"
 
 # What the emails about registrations fill in besides the names of the reader.
 REGISTRATION_PLACEHOLDERS = ("campers", "camp_weeks", "registrations")
@@ -102,6 +104,28 @@ TEMPLATES = {
 		+ "<p>If you have it already, please send it to us. If you don't, answer this email, and we tell you what"
 		+ " to do.</p>",
 		("staff_check", "staff_member", "last_day"),
+	),
+	# An applicant can type any address, so of what they typed only the two names are in here.
+	REFERENCE_REQUEST: (
+		"{{ camp_name }} asks you for a reference",
+		"<p>Hello {{ full_name }},</p>"
+		+ "<p>{{ applicant }} would like to serve at {{ camp_name }} and named you as someone who knows them. We want"
+		+ " to be sure about each person who works with children, so please answer a few questions.</p>"
+		+ '<p><a href="{{ reference_link }}">Answer the questions</a></p>'
+		+ "<p>The link is only for you. It works until {{ last_day }}, and you can send one answer. Only the camp"
+		+ " reads what you write.</p>"
+		+ "<p>If you do not know {{ applicant }}, you don't need to do anything.</p>",
+		("applicant", "reference_link", "last_day"),
+	),
+	STAFF_WELCOME: (
+		"You are on the staff of {{ camp_name }}",
+		GREETING
+		+ "<p>We are glad that you want to serve at {{ camp_name }}. Next, we place you in a camp week. Then the"
+		+ " Staff screen of the camp app shows what you still need, such as the staff agreement, the health form and"
+		+ " the staff checks.</p>"
+		+ '<p><a href="{{ staff_link }}">Open the Staff screen</a></p>'
+		+ CLOSING,
+		("staff_link",),
 	),
 }
 

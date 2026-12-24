@@ -37,8 +37,9 @@ SEALED_DOCTYPES: dict[str, tuple[str, ...]] = {
 # The Health Sheet and the MAR Sheet print from these two. No other sealed doctype prints.
 PRINTABLE_DOCTYPES = ("Cmp Health Profile", "Cmp Medication")
 
-# What an error about sealed data has in its text: the doctype, its file, code that reads health data, a restriction
-# or a staff check, or a row that such code holds.
+# What an error about sealed data has in its text: the doctype, its file, code that reads health data, a restriction,
+# a staff check, an application or a reference, or a row that such code holds. The answers of an applicant and of a
+# referee are in a Cmp Form Response, which is not sealed itself.
 SEALED_MARKS = (
 	*SEALED_DOCTYPES,
 	*(frappe.scrub(doctype) for doctype in SEALED_DOCTYPES),
@@ -47,6 +48,10 @@ SEALED_MARKS = (
 	"campit/cmp_health/",
 	"campit/health_form.py",
 	"campit/cmp_staff/",
+	"campit/cmp_camp/hiring.py",
+	"campit/references.py",
+	"campit/staff_applications.py",
+	"Cmp Form Response",
 	"restricted_person",
 )
 

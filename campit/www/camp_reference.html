@@ -1,0 +1,55 @@
+{% extends "campit/templates/camp/base.html" %}
+{% from "campit/templates/camp/questions.html" import ask with context %}
+
+{% macro call_the_camp() %}
+{% if contact.phone %}<p><a class="link" href="tel:{{ contact.phone | e }}" dir="ltr">{{ contact.phone | e }}</a></p>{% endif %}
+{% endmacro %}
+
+{% block main_class %}{% if form %}list{% endif %}{% endblock %}
+
+{% block content %}
+{% if not reference %}
+<section class="notice">
+	<h1>{{ _("Too many requests") }}</h1>
+	<p>{{ _("Please try again later.") }}</p>
+</section>
+{% elif reference.state == "ended" %}
+<section class="notice">
+	<!-- frontend/src/drawings/signpost.svg -->
+	<svg class="drawing" width="128" viewBox="0 12 96 56" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+		<path d="M34 62h28M48 14v4M48 32v5M48 49v13M33 18h29l7 7-7 7H33Z" />
+		<path fill="var(--accent)" stroke="var(--accent)" d="M63 37H35l-7 6 7 6h28Z" />
+	</svg>
+	<h1>{{ _("This link has ended.") }}</h1>
+	<p>{{ _("Please open the newest email, or call the camp.") }}</p>
+	{{ call_the_camp() }}
+</section>
+{% else %}
+{% if form %}
+<section id="ask">
+	<h1 tabindex="-1">{{ _("A reference for {0}").format(reference.applicant) | e }}</h1>
+	<p>{{ _("{0} would like to serve at {1}. Please tell us what you know. Only the camp reads your answers: {0} does not see them.").format(reference.applicant, camp.name) | e }}</p>
+	{% if form.description %}<p>{{ form.description | e }}</p>{% endif %}
+	<form novalidate>
+		{{ ask(form.questions) }}
+		<p class="error" role="alert" hidden></p>
+		<button class="button main-action">{{ _("Send the answers") }}</button>
+	</form>
+</section>
+{% endif %}
+
+<section id="sent" class="notice" {% if form %}hidden{% endif %}>
+	<!-- frontend/src/drawings/done.svg -->
+	<svg class="drawing" width="56" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+		<path d="M24 4a20 20 0 1 1 0 40 20 20 0 0 1 0-40Z" />
+		<path stroke="var(--accent)" d="m15 24.5 6.5 6.5L34 18" />
+	</svg>
+	<h1 tabindex="-1">{{ _("Thank you.") }}</h1>
+	<p>{{ _("We have your answer.") }}</p>
+</section>
+{% if form %}
+{% set page = {"key": key} %}
+{% include "campit/templates/camp/form_script.html" %}
+{% endif %}
+{% endif %}
+{% endblock %}

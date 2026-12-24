@@ -78,7 +78,7 @@
    "options": "Cmp Household Member"
   },
   {
-   "description": "When a guardian last said in the camp app who may collect the children.",
+   "description": "When a guardian last said, in the camp app or on paper, who may collect the children.",
    "fieldname": "pickup_confirmed_on",
    "fieldtype": "Date",
    "label": "Pickup List Confirmed On",
@@ -147,7 +147,7 @@
    "link_fieldname": "family"
   }
  ],
- "modified": "2026-12-23 20:53:59.603581",
+ "modified": "2026-12-24 01:51:48.537405",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Household",

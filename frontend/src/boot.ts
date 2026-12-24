@@ -37,6 +37,10 @@ export interface Boot {
 	account: { state: "ready" } | AboutYou | Invitation | OfficeLinks;
 	/** Whether the camp named the user the leader of a church group. */
 	leads_group: boolean;
+	/** Whether the user applied to serve in this season, or serves in a camp week that is not over. */
+	has_staff_page: boolean;
+	/** Whether the camp takes applications to serve now. */
+	takes_applications: boolean;
 	/** The user's Camp roles, such as "Camp Staff". */
 	roles: string[];
 	translations: Record<string, string>;

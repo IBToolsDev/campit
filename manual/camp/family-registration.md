@@ -59,6 +59,8 @@ After that, each registration has a status. [Registrations](registrations.md#wha
 
 **Home** in the camp app has one card for each camper and camp week. **Show pass** opens a page with a code to scan on the first day. The code holds no name.
 
+A line such as **2 to do** on the card and on the pass opens [Forms](family-forms.md), where the parent finds what the camp still needs.
+
 <picture>
   <source srcset="../../campit/public/manual/camp/pass-dark.webp" media="(prefers-color-scheme: dark)">
   <img src="../../campit/public/manual/camp/pass-light.webp" alt="The pass of a camper on a phone: the name, the camp week, the status and a code to scan">

@@ -16,6 +16,8 @@
   "approved_by",
   "cancel_reason",
   "cancelled_on",
+  "before_camp_section",
+  "before_camp",
   "family_section",
   "household",
   "person",
@@ -154,6 +156,16 @@
    "label": "Cancelled On",
    "no_copy": 1,
    "read_only": 1
+  },
+  {
+   "depends_on": "eval:((doc.__onload || {}).items || []).length",
+   "fieldname": "before_camp_section",
+   "fieldtype": "Section Break",
+   "label": "Before Camp"
+  },
+  {
+   "fieldname": "before_camp",
+   "fieldtype": "HTML"
   },
   {
    "fieldname": "family_section",
@@ -524,7 +536,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-24 01:45:48.250649",
+ "modified": "2026-12-24 02:44:43.534771",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Registration",

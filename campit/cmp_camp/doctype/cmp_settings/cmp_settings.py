@@ -6,9 +6,10 @@ import re
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import validate_url
+from frappe.utils import comma_and, escape_html, get_link_to_form, validate_url
 
 from campit.cmp_camp.derived import refresh_people
+from campit.cmp_camp.doctype.cmp_question_set.cmp_question_set import get_missing_kinds
 
 COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 # The years in which someone may become an adult.
@@ -34,6 +35,27 @@ class CmpSettings(Document):
 	def on_update(self):
 		if self.has_value_changed("adult_age") or self.has_value_changed("school_year_start_month"):
 			frappe.enqueue(refresh_people, enqueue_after_commit=True)
+		if self.enable_staff_hiring and (kinds := get_missing_kinds()):
+			self.name_missing_forms(kinds)
+
+	def name_missing_forms(self, kinds: list[str]):
+		"""Say what still keeps people from applying: of each of *kinds* the camp needs a form that is in use."""
+		found = []
+		for kind in kinds:
+			forms = frappe.get_all(
+				"Cmp Question Set", filters={"kind": kind}, fields=["name", "title"], order_by="creation"
+			)
+			links = [
+				get_link_to_form("Cmp Question Set", form.name, escape_html(form.title)) for form in forms
+			]
+			found.append(" / ".join(links) or _("a new form of the kind {0}").format(_(kind)))
+		frappe.msgprint(
+			_(
+				"Nobody can apply yet, because a form is not in use: {0}. Read the questions, change what does not fit, and tick Active."
+			).format(comma_and(found, add_quotes=False)),
+			title=_("Staff Applications"),
+			indicator="orange",
+		)
 
 
 def save_defaults() -> None:

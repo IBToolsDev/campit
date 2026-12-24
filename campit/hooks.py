@@ -53,14 +53,14 @@ setup_wizard_requires = "/assets/campit/js/setup_wizard.js"
 setup_wizard_complete = "campit.setup.wizard.setup_wizard_complete"
 
 website_route_rules = [
-	# The pages that need no sign-in (campit/public_pages.py). A signpost stands where a page is still to come.
+	# The pages that need no sign-in (campit/public_pages.py).
 	{"from_route": "/camp/sign-in", "to_route": "camp_sign_in"},
 	{"from_route": "/camp/sessions", "to_route": "camp_sessions"},
 	{"from_route": "/camp/sessions/<name>", "to_route": "camp_session"},
 	{"from_route": "/camp/join/<code>", "to_route": "camp_join"},
 	{"from_route": "/camp/inquire", "to_route": "camp_inquire"},
-	{"from_route": "/camp/apply", "to_route": "camp_signpost"},
-	{"from_route": "/camp/reference/<key>", "to_route": "camp_signpost"},
+	{"from_route": "/camp/apply", "to_route": "camp_apply"},
+	{"from_route": "/camp/reference/<key>", "to_route": "camp_reference"},
 	{"from_route": "/camp/unsubscribe", "to_route": "camp_unsubscribe"},
 	# The web app (frontend/) at /camp and every other path under it.
 	{"from_route": "/camp", "to_route": "camp_app"},
@@ -86,6 +86,8 @@ scheduler_events = {
 		"campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation.close_due_groups",
 		"campit.cmp_staff.clearance.expire_checks",
 		"campit.cmp_staff.clearance.send_expiry_reminders",
+		"campit.references.send_reference_reminders",
+		"campit.cmp_camp.readiness.refresh_open",
 		"campit.setup.demo.reload_demo",
 	],
 	"cron": {
@@ -105,6 +107,20 @@ doc_events = {
 	"Email Queue": {"before_insert": "campit.setup.demo.hold_back_email"},
 	"Error Log": {"before_insert": "campit.sealed.empty_error_log"},
 	"File": {"before_insert": "campit.photos.refuse_public_upload"},
+	# What a registration still needs. The registration itself looks before each save.
+	"Cmp Form Response": {
+		"on_update": "campit.cmp_camp.readiness.refresh_subject",
+		"after_delete": "campit.cmp_camp.readiness.refresh_subject",
+	},
+	"Cmp Health Profile": {
+		"on_update": "campit.cmp_camp.readiness.refresh_person",
+		"after_delete": "campit.cmp_camp.readiness.refresh_person",
+	},
+	"Cmp Household": {"on_update": "campit.cmp_camp.readiness.refresh_household"},
+	("Cmp Question Set", "Cmp Session"): {
+		"on_update": "campit.cmp_camp.readiness.queue_refresh",
+		"after_delete": "campit.cmp_camp.readiness.queue_refresh",
+	},
 	"Personal Data Deletion Request": {"on_change": "campit.inquiries.forget_phone"},
 	# Each doctype outside Camp Money that has money fields.
 	("Cmp Group Reservation", "Cmp Registration", "Cmp Session"): {

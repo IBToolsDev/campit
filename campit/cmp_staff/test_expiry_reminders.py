@@ -41,7 +41,7 @@ class TestExpiryReminders(RegistrationTestCase):
 	def place(self, person):
 		"""Put *person* on the staff as a cook. How the office does that is not the matter here."""
 		registration = make_registration(self.week, person)
-		registration.db_set({"selection": "Cook", "status": "Confirmed"})
+		registration.db_set({"selection": "Cook", "status": "Confirmed", "is_staff": 1})
 		return registration
 
 	def make(self, days: int = 20, person=None, **values):

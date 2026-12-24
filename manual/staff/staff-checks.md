@@ -1,7 +1,7 @@
 ---
 title: Staff checks
 emoji: 🛡️
-sidebar_position: 1
+sidebar_position: 4
 ---
 A staff check is a background check, a certificate or a training of one person. Campit keeps the results and tells you who is cleared for a camp week. It orders no background check: you do that with your provider, and type in what comes back.
 

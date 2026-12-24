@@ -25,6 +25,8 @@ Change `#168a48` to your camp's color. To link to one camp week, use the address
 
 A church that wants to bring a group asks you for places at `/camp/inquire`. [Church groups](groups.md#when-a-group-asks-for-places) says what happens then.
 
+People who want to serve at your camp apply at `/camp/apply`. [Applications](../staff/applications.md) says how to turn this page on.
+
 ## Pictures and shared links
 
 A camp week with a **Picture** shows it on both pages. When someone shares the address in a message or on social media, the title, the dates and the picture go with it. Use a picture without faces of children unless their families agreed to it.
