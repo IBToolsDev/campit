@@ -14,6 +14,7 @@ import frappe
 from frappe.utils import getdate
 
 from campit.checkout import confirm_payment
+from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import make_registration
 from campit.payment_mode import FREE, ONLINE
 from campit.tests import flow_camp, flow_groups
 from campit.tests.flow_users import check_site
@@ -73,6 +74,13 @@ def make_gateway() -> str:
 		settings.flags.ignore_mandatory = True
 		settings.insert()
 	return f"Stripe-{GATEWAY}"
+
+
+def register_in_the_office() -> dict[str, str]:
+	"""The office registers Ethan for the week with a deposit, and nobody has paid it. Returns {registration}."""
+	week = frappe.get_doc("Cmp Session", {"title": FAMILY_WEEK})
+	ethan = frappe.get_doc("Cmp Person", {"last_name": flow_camp.FAMILY, "first_name": "Ethan"})
+	return {"registration": make_registration(week, ethan, by_code=False).name}
 
 
 def charge() -> None:
