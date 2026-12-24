@@ -28,6 +28,7 @@ from campit.cmp_camp.household import OTHER_ADULT, get_person
 from campit.cmp_camp.required_forms import NEEDS_CORRECTION, add_response
 from campit.cmp_camp.seats import CONFIRMED
 from campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile import DETAILS, NO, REVIEWED
+from campit.cmp_staff.doctype.cmp_background_check.cmp_background_check import CLEARED, REQUESTED
 from campit.roles import grant_camp_access
 from campit.setup.starter_forms import MEDICAL_CONSENT, RELEASE_WAIVER, add_forms, add_starter_forms
 from campit.web_app import get_camp
@@ -76,6 +77,15 @@ LOGINS = {
 }
 # Staff without a login.
 STAFF = (("Dorothy", "Lane", "Female", 58), ("Andre", "Fuller", "Male", 23))
+
+# Staff checks: the person, the type, the status, and how many days ago the result came.
+STAFF_CHECKS = (
+	(("Micah", "Turner"), "Background Check", CLEARED, 90),
+	(("Micah", "Turner"), "Child Protection Training", CLEARED, 60),
+	(("Dorothy", "Lane"), "Background Check", CLEARED, 710),
+	(("Dorothy", "Lane"), "Child Protection Training", CLEARED, 400),
+	(("Andre", "Fuller"), "Background Check", REQUESTED, None),
+)
 
 # Households: family name, street, then the people, the primary contact first. An adult is
 # (first name, last name, gender, role, relation to the contact, age) and a child has the school grade
@@ -278,6 +288,7 @@ def create_sample_data() -> None:
 	add_pickups()
 	add_consents()
 	staff = add_staff()
+	add_staff_checks()
 	sessions = add_sessions()
 	group = add_group(sessions[GROUP[0]])
 	add_registrations(sessions, children, staff[-1], group)
@@ -356,11 +367,6 @@ def add_households() -> list[str]:
 def add_pickups() -> None:
 	"""Two people who may collect the children of others, and one who must not collect a child."""
 	relations = set(frappe.get_all("Cmp Relation Type", pluck="name"))
-
-	def get_newest(doctype: str, **filters: str) -> str:
-		"""The one that was just made, also when the camp has its own with this name."""
-		return frappe.db.get_value(doctype, filters, order_by="creation desc")
-
 	for family_name, person_name, relation, days in PICKUPS:
 		pickup = {
 			"doctype": "Cmp Authorized Pickup",
@@ -381,6 +387,25 @@ def add_pickups() -> None:
 		"reason": _("A made-up court order, to try Campit with."),
 	}
 	frappe.get_doc(restriction).insert(ignore_permissions=True)
+
+
+def get_newest(doctype: str, **filters: str) -> str:
+	"""The one that was just made, also when the camp has its own with this name."""
+	return frappe.db.get_value(doctype, filters, order_by="creation desc")
+
+
+def add_staff_checks() -> None:
+	"""The checks of three people on the staff. A type that the camp has deleted is left out."""
+	for (first_name, last_name), check_type, status, days in STAFF_CHECKS:
+		if frappe.db.exists("Cmp Background Check Type", check_type):
+			check = {
+				"doctype": "Cmp Background Check",
+				"person": get_newest("Cmp Person", first_name=first_name, last_name=last_name),
+				"check_type": check_type,
+				"status": status,
+				"completed_on": days and add_days(getdate(), -days),
+			}
+			frappe.get_doc(check).insert(ignore_permissions=True)
 
 
 def add_consents() -> None:
