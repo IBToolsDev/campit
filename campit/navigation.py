@@ -107,7 +107,7 @@ def get_switched_off(tools: dict[str, tuple[str, ...]]) -> set[str]:
 	return {name for switch, names in tools.items() if not settings.get(switch) for name in names}
 
 
-@frappe.whitelist(methods=["GET", "POST"])
+@frappe.whitelist(methods=["GET"])
 @frappe.read_only()
 def get_desktop_page(page: str) -> dict:
 	"""What a workspace shows its reader, without the tools whose switch is off.
