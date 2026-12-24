@@ -77,7 +77,7 @@ skips permissions, so a method names the fields that it returns. Delete sealed r
 A method takes the household from the signed-in user, never from the browser. Two parents can save at the same
 second, so a method that writes locks first (`household.get_own_person` or `check_can_edit` with
 `for_update=True`) and reads later, because a plain read answers from before the wait. It has
-`@orders.retry_when_busy` too. The browser sends only the fields that changed, and a field that it leaves out
+`@seats.retry_when_busy` too. The browser sends only the fields that changed, and a field that it leaves out
 keeps its value.
 
 Anyone can type any address for an adult in their household. So nobody becomes that person before they say
@@ -120,11 +120,11 @@ organization that pays, registrations, payments.
 
 The web app, the office and groups register people through `orders.make_order`: every line or none, and one
 result for each order key, however often it is sent. A method that takes these locks for a family has
-`@orders.retry_when_busy`, because the database can stop a request to let another one finish.
+`@seats.retry_when_busy`, because the database can stop a request to let another one finish.
 
 Only `approve`, `decline`, `cancel`, `reinstate`, `move` and `promote_waitlist` change the status of a
-registration, and `account.allocate`, which confirms a held place once it is paid. Each of them gives a freed
-place to the waitlist and queues the message to the family.
+registration, and for a place that waits for a payment `account.allocate`, which confirms it, and `checkout.py`.
+Each of them gives a freed place to the waitlist and queues the message to the family.
 
 ## The payment switch
 
@@ -139,6 +139,12 @@ change of one of them, `account.allocate` works out again from nothing which reg
 never write `amount_paid`, `sponsor_paid` or `payment_status` yourself, and change a registration or a payment
 with its `save_by_code`, which allocates. Prices and discounts come only from `amounts.py`, and what is due when
 only from `account.get_due`.
+
+The browser and the callback of a card payment can say anything. Only `checkout.confirm_payment` marks one as
+Paid, for a Completed Integration Request with its amount and currency. It works in every payment mode, because a
+charge is a fact. Hold no lock while a gateway answers, and call none in a test
+(`campit/tests/payment_gateway.py`). `problem` of a payment names the charges that Camp Finance heard of, so
+nothing may clear it.
 
 A payment is never changed or deleted. A mistake is put right with a refund and a new payment.
 

@@ -24,11 +24,12 @@ from campit.checkout import (
 )
 from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation import make_group
 from campit.cmp_camp.doctype.cmp_registration.cmp_registration import GAVE_UP, HOLD_HOURS, HOLD_OVER
+from campit.cmp_camp.doctype.cmp_session.test_cmp_session import make_session
 from campit.cmp_camp.sending import send_change
 from campit.cmp_money.account import HOUSEHOLD, ORGANIZATION
 from campit.cmp_money.doctype.cmp_payment.cmp_payment import CmpPayment
 from campit.home import cancel_registration
-from campit.payment_mode import get_card_problem
+from campit.payment_mode import get_card_problem, get_test_gateways
 from campit.tests.money import GATEWAY, change_settings
 from campit.tests.payment_gateway import CHECKOUT_URL, mock_gateway
 from campit.tests.people import make_household, make_person, make_user
@@ -605,6 +606,19 @@ class TestSetup(CheckoutTestCase):
 		frappe.get_doc({**gateway, "gateway_settings": "Braintree Settings"}).insert()
 		change_settings(payment_gateway="Braintree-Test")
 		self.assertIn("Braintree", get_card_problem())
+
+	def test_a_camp_that_opens_with_test_cards_hears_of_it(self):
+		publishable = {"publishable_key": "pk_test_none", "gateway_name": "Trial"}
+		frappe.get_doc({"doctype": "Stripe Settings", **publishable}).db_insert()
+		self.assertIn("Stripe-Trial", get_test_gateways())
+		frappe.clear_messages()
+		with patch("campit.cmp_camp.doctype.cmp_session.cmp_session.can_send_email", return_value=True):
+			make_session(capacity=10, publish=1).insert()
+			self.assertIn("Stripe-Trial", str(frappe.get_message_log()))
+			frappe.clear_messages()
+			change_settings(payment_mode="Pay at Camp")
+			make_session(capacity=10, publish=1).insert()
+		self.assertNotIn("Stripe-Trial", str(frappe.get_message_log()))
 
 	def test_an_hour_is_enough_to_find_the_card(self):
 		"""The hold of a new order and of a new checkout are the same, or giving up would not end it."""

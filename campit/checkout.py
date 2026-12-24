@@ -14,6 +14,7 @@ What CampIT relies on in the Payments app:
   "Completed", and undoes its own work after an error. A job then does it again.
 - It opens the page that the callback returns, and not one that the browser asked for.
 - A card that is refused leaves only an Integration Request that is not Completed.
+- Stripe gets the amount in cents, cut off and not rounded, and so one cent less for a few amounts.
 """
 
 from collections.abc import Callable
@@ -387,7 +388,9 @@ def book(payment: Document, charge: frappe._dict) -> None:
 		sentence = _("{0} of this is more than there was to pay. Pay it back, or keep it for the next time.")
 		report_problem(payment, sentence.format(fmt_money(credit, currency=payment.currency)))
 	if others := [name for name in get_test_gateways() if name != payment.payment_gateway]:
-		sentence = _("A test card may have paid this, because {0} is still on this site. Delete it.")
+		sentence = _(
+			"A test card may have paid this, because {0} still takes test cards on this site. Check it where your camp takes cards."
+		)
 		report_problem(payment, sentence.format(", ".join(others)))
 
 

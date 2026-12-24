@@ -125,7 +125,7 @@ class CmpSession(Document):
 			# Not refused, because a camp tries a payment before it opens.
 			frappe.msgprint(
 				_(
-					"{0} takes test cards, so anyone can register without paying. Delete it before families register."
+					"{0} takes test cards, so anyone can register without paying. Give it your live keys before families register."
 				).format(frappe.bold(escape_html(", ".join(gateways)))),
 				title=_("Test payments"),
 				indicator="orange",
