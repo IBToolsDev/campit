@@ -3,7 +3,7 @@
 {% if statement.phone %}<p>{{ statement.phone }}</p>{% endif %}
 <h3>{{ _("Statement for {0}").format(doc.get_title()) }}</h3>
 <p>{{ frappe.utils.formatdate(frappe.utils.nowdate()) }}</p>
-<table class="table table-bordered" width="100%" cellpadding="4" cellspacing="0">
+<table class="table" cellpadding="4" cellspacing="0">
 	<thead>
 		<tr>
 			<th align="left">{{ _("Date") }}</th>
