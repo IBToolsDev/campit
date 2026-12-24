@@ -23,6 +23,7 @@ from campit.cmp_camp.pickup import (
 	is_restricted,
 	report_meetings,
 	report_pickup,
+	report_workers,
 )
 from campit.cmp_camp.recipients import get_readers, get_subject
 from campit.cmp_camp.seats import CANCELLED
@@ -81,6 +82,7 @@ class CmpPickupRestriction(Document):
 		check_contacts(self.child)
 		coming = {"attendee": self.child, "status": ("!=", CANCELLED), "event.end_date": (">=", nowdate())}
 		report_meetings(self.child, frappe.get_all("Cmp Registration", filters=coming, pluck="event"))
+		report_workers(self.child)
 
 	@property
 	def is_active(self) -> bool:

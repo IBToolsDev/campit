@@ -32,6 +32,8 @@ from campit.cmp_camp.seats import CANCELLED
 RESTRICTION, PICKUP = "Cmp Pickup Restriction", "Cmp Authorized Pickup"
 # A shorter number reaches nobody, and says too little about whose it is.
 SHORTEST_PHONE = 7
+# These roles show someone each camper, or let them hand one over.
+WATCHED_ROLES = {"Camp Manager", "Camp Health", "Camp Safeguarding", "Camp Gate"}
 # What `tell_managers` writes, with the titles of the records that it gets.
 NOTICES = {
 	"tried": N_("{0} tried to add {1} to another household."),
@@ -42,6 +44,9 @@ NOTICES = {
 	"listed": N_("{0} is on the pickup list of {1} and must not collect them. The camp leaves them out."),
 	"serves": N_("{0} is on the staff of {1} and must not collect {2}, who comes there too."),
 	"renamed": N_("{0} had another name before. Look whether the pickup restriction of {1} means them."),
+	"works": N_(
+		"{0} must not collect {1}, and works in Campit. Decide whether they should keep this access."
+	),
 	"contact": N_("The health form names this person as an emergency contact. Ask the nurse to change it."),
 }
 
@@ -285,6 +290,37 @@ def report_meetings(someone: str, sessions: Iterable[str]) -> None:
 	for meeting in find_meetings(someone, sessions):
 		person, child = ("Cmp Person", meeting.person), ("Cmp Person", meeting.child)
 		tell_managers(meeting.restriction, "serves", person, ("Cmp Session", *meeting.sessions), child)
+
+
+def report_new_role(user: Document, method: str | None = None) -> None:
+	"""on_update of a User: tell the Camp Managers when someone who must not collect a child gets one of
+	WATCHED_ROLES, or an account with one is turned on again.
+	"""
+	before = user.get_doc_before_save()
+	old = {row.role for row in before.roles} if before and before.enabled else set()
+	if user.enabled and WATCHED_ROLES & {row.role for row in user.roles} - old:
+		report_workers(user=user.name)
+
+
+def report_workers(child: str | None = None, user: str | None = None) -> None:
+	"""Tell the Camp Managers about each user with one of WATCHED_ROLES who must not collect *child*, or any child.
+	With *user*, only this one counts.
+	"""
+	restrictions = get_active_restrictions(child)
+	if not restrictions:
+		return
+	filters = {"role": ("in", WATCHED_ROLES), "parenttype": "User", **({"parent": user} if user else {})}
+	workers = frappe.get_all("Has Role", filters=filters, pluck="parent", distinct=True)
+	filters = {"name": ("in", workers), "enabled": 1}
+	names = dict(frappe.get_all("User", filters=filters, fields=["name", "full_name"], as_list=True))
+	filters = {"user": ("in", list(names))}
+	people = dict(frappe.get_all("Cmp Person", filters=filters, fields=["user", "name"], as_list=True))
+	details = get_details(people.values())
+	for worker, name in names.items():
+		person = people.get(worker)
+		for row in restrictions:
+			if is_meant(row, person, get_names(details.get(person), name)):
+				tell_managers(row.name, "works", ("User", worker), ("Cmp Person", row.child))
 
 
 def keep_restricted(before: Document, after: Document) -> None:

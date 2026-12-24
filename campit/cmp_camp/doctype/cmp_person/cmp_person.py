@@ -17,6 +17,7 @@ from campit.cmp_camp.pickup import (
 	get_homes,
 	keep_restricted,
 	report_clashes,
+	report_workers,
 )
 from campit.cmp_health import records
 from campit.photos import refuse_public_photo
@@ -67,6 +68,8 @@ class CmpPerson(Document):
 	def on_update(self):
 		self.move_household()
 		join_households(self)
+		if self.user and self.has_value_changed("user"):
+			report_workers(user=self.user)
 		before = self.get_doc_before_save()
 		if not before:
 			return

@@ -108,6 +108,7 @@ doc_events = {
 	"Email Queue": {"before_insert": "campit.setup.demo.hold_back_email"},
 	"Error Log": {"before_insert": "campit.sealed.empty_error_log"},
 	"File": {"before_insert": "campit.photos.refuse_public_upload"},
+	"User": {"on_update": "campit.cmp_camp.pickup.report_new_role"},
 	# What a registration still needs. The registration itself looks before each save.
 	"Cmp Form Response": {
 		"on_update": "campit.cmp_camp.readiness.refresh_subject",
