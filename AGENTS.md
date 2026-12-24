@@ -17,6 +17,7 @@ field, a hook, an endpoint or a page.
 | `campit/navigation.py` | The dock, sidebars and workspaces, and what Free mode hides. |
 | `campit/setup/` | The setup wizard, and sample data that removes itself fully. |
 | `campit/public_pages.py`, `accounts.py` | The pages under `/camp` for a guest, family accounts, and which person a login belongs to. |
+| `campit/register.py`, `home.py` | What Register and Home of the web app show, and how a family cancels. |
 | `campit/family.py`, `photos.py` | What a family changes in the web app, and the photos of people. |
 | `campit/cmp_camp/consent.py` | Who may get which message, by email and by text. |
 | `campit/web_app.py`, `campit/www/`, `frontend/` | The web app at `/camp` (Vue and frappe-ui). |
