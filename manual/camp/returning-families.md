@@ -13,7 +13,7 @@ The families who were at camp last season are the first to hear that registratio
 4. The **Subject** and the **Message** have words that you can use, and the link **Register again**. Make them your own, and save.
 5. Look at **Who Gets It**, and choose **Send**.
 
-The link leads each family to [Register Again](family-registration.md#a-family-that-was-here-last-season), where most of it is filled in already. It says so on their Home screen too.
+The link leads each family to [Register Again](family-registration.md#a-family-that-was-here-last-season), where most of it is filled in already. Their Home screen has the same button.
 
 The message says for which season it is. When no family can register for that season yet, Campit tells you, and asks once more before it sends.
 
