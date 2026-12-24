@@ -15,6 +15,7 @@ CONFIRMED = "Camp Registration Confirmed"
 WAITLISTED = "Camp Waitlisted"
 PROMOTED = "Camp Promoted"
 CHANGED = "Camp Registration Changed"
+JOIN_LINK = "Camp Group Join Link"
 
 # What the emails about registrations fill in besides the names of the reader.
 REGISTRATION_PLACEHOLDERS = ("campers", "camp_weeks", "registrations")
@@ -52,6 +53,16 @@ TEMPLATES = {
 		"A change for {{ campers }} at {{ camp_name }}",
 		GREETING + "<p>{{ change }}</p>" + "{{ registrations }}" + CLOSING,
 		(*REGISTRATION_PLACEHOLDERS, "change"),
+	),
+	# To the leader, and to addresses that the leader typed, whose names the camp does not know.
+	JOIN_LINK: (
+		"{{ organization }}: register for {{ camp_week }}",
+		"<p>Hello,</p>"
+		+ "{{ leader_note }}"
+		+ "<p>{{ organization }} has a group in {{ camp_week }} at {{ camp_name }}, {{ dates }}.</p>"
+		+ '<p><a href="{{ join_link }}">Register with the group</a></p>'
+		+ "<p>Or type this group code when you register: <b>{{ join_code }}</b></p>",
+		("organization", "camp_week", "dates", "join_link", "join_code", "leader_note"),
 	),
 }
 

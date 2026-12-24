@@ -34,9 +34,25 @@ On this day the group closes, and the places that nobody took go to the [waitlis
 
 To give places back sooner, type a smaller number in **Places Held**. The campers who wait get them at once.
 
+## Name the leader
+
+Choose the person who leads the group in **Group Leader**: an adult with an email address in **People**. When the group is open and you save, CampIT sends the leader the link for the families, and tells them how to go on.
+
+The leader signs in to the camp app with the same address, and finds one more tab there, **Group**. It shows only the groups of this leader:
+
+- how many places you hold, and how many are free
+- the link and the group code
+- who comes: the name, the selection, whether each one has a place, and which forms are missing. No address, birth date or health note, and nothing about money
+
+There the leader can also:
+
+- **Share the link**, or **Invite by email**. The email goes only to the addresses that the leader types, at most 100 a day.
+- **Give back places** that the group doesn't need. The campers who wait get them at once, and the leader can't take them back. When the group grows again, raise **Places Held** yourself.
+- Write **Notes for the camp**, such as who wants to stay together. You read them in **Cabin Notes**, and what you write there the leader reads.
+
 ## Give families the link
 
-Open the group and choose **Copy Link for Families**. Send this link to the leader of the church, or put it in the church's own message to its families.
+The leader does this in the camp app. To do it yourself, open the group and choose **Copy Link for Families**, and put the link in the church's own message to its families.
 
 A family that opens the link sees the camp week and the name of the church, and taps **Register**. A family can also open `/camp/register` at your site's address, tap **I have a group code**, and type the **Group Code** of the reservation. Then it registers [as every family does](family-registration.md).
 
@@ -49,3 +65,15 @@ Anyone with the link can register with the group. Once the group closes, the lin
 ## Put a camper in a group
 
 When a family registered without the link, choose the **Group** on its **Registration**. A camper who moves to another camp week leaves the group.
+
+## Change the words of the email
+
+A System Manager changes the email with the link in **Email Template**, under Camp Group Join Link. The leader and the families get the same one, and these words in double braces are filled in:
+
+| Placeholder | Becomes |
+| --- | --- |
+| `{{ organization }}` | The name of the church or group |
+| `{{ camp_week }}`, `{{ dates }}` | The camp week and its days |
+| `{{ join_link }}`, `{{ join_code }}` | The link and the group code |
+| `{{ leader_note }}` | How the leader goes on. Empty in the email to a family |
+| `{{ camp_name }}` | The name of your camp |

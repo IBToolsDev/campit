@@ -7,7 +7,10 @@
 		class="flex items-center justify-between gap-3 rounded-5 bg-surface-gray-2 px-4 py-2 text-base text-ink-gray-7"
 	>
 		<p class="min-w-0 break-words">
-			{{ __("With {0}", [register.group.organization]) }}
+			<span class="block text-base-medium text-ink-gray-9">
+				{{ __("With {0}", [register.group.organization]) }}
+			</span>
+			{{ __("The group leader sees who comes, and which forms are missing.") }}
 		</p>
 		<Button
 			size="lg"

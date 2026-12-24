@@ -64,6 +64,12 @@ const router = createRouter({
 			meta: { title: __("Forms") },
 		},
 		{
+			path: "/group/:group?",
+			name: "group",
+			component: page(() => import("./pages/Group.vue")),
+			meta: { title: __("Group") },
+		},
+		{
 			path: "/family",
 			name: "family",
 			component: page(() => import("./pages/Family.vue")),
