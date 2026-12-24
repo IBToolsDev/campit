@@ -56,9 +56,13 @@ def get_chart(doctype: str, person: str, **values) -> dict:
 	return get_data(chart=chart, no_cache=1)
 
 
-def get_reads(doctype: str, name: str, field: str, person: str) -> dict:
-	"""{way: call} for each way of a browser to read *field* of the record *name*, which is about *person*."""
-	listed = {"doctype": doctype, "fields": ["name", field], "filters": {"person": person}}
+def get_reads(doctype: str, name: str, field: str, person: str, filters: dict | None = None) -> dict:
+	"""{way: call} for each way of a browser to read *field* of the record *name*, which is about *person*, and which
+	*filters* find when it has no field for the person.
+	"""
+	filters = filters or {"person": person}
+	listed = {"doctype": doctype, "fields": ["name", field], "filters": filters}
+	chart = {"filters_json": frappe.as_json([[doctype, key, "=", value] for key, value in filters.items()])}
 
 	def view(function, **values):
 		def call():
@@ -76,10 +80,10 @@ def get_reads(doctype: str, name: str, field: str, person: str) -> dict:
 		"form": lambda: getdoc(doctype, name),
 		"timeline": lambda: get_docinfo(doctype=doctype, name=name),
 		"client.get": lambda: client.get(doctype, name),
-		"client.get by person": lambda: client.get(doctype, filters={"person": person}),
+		"client.get by person": lambda: client.get(doctype, filters=filters),
 		"client.get_list": lambda: client.get_list(**listed),
-		"client.get_value": lambda: client.get_value(doctype, field, {"person": person}),
-		"client.get_count": lambda: client.get_count(doctype, {"person": person}),
+		"client.get_value": lambda: client.get_value(doctype, field, filters),
+		"client.get_count": lambda: client.get_count(doctype, filters),
 		"client.validate_link": lambda: client.validate_link_and_fetch(doctype, name, [field]),
 		"list": view(reportview.get),
 		"list count": view(reportview.get_count),
@@ -91,8 +95,10 @@ def get_reads(doctype: str, name: str, field: str, person: str) -> dict:
 		"print": lambda: get_html_and_style(doctype, name),
 		"PDF": lambda: download_pdf(doctype, name),
 		"data export": lambda: export_data(doctype=doctype, all_doctypes=False, with_data=True),
-		"group by chart": lambda: get_chart(doctype, person, chart_type="Group By", group_by_based_on=field),
-		"chart": lambda: get_chart(doctype, person, chart_type="Count", type="Line"),
+		"group by chart": lambda: get_chart(
+			doctype, person, chart_type="Group By", group_by_based_on=field, **chart
+		),
+		"chart": lambda: get_chart(doctype, person, chart_type="Count", type="Line", **chart),
 		"number card": lambda: number_card.get_result(
 			{"document_type": doctype, "function": "Count", "filters_json": "[]"}, "[]"
 		),

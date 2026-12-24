@@ -23,6 +23,7 @@ from pathlib import Path
 import frappe
 from frappe import _
 from frappe.model.document import Document
+from frappe.utils import get_fullname
 
 SEALED_DOCTYPES: dict[str, tuple[str, ...]] = {
 	"Cmp Health Profile": ("Camp Health",),
@@ -112,3 +113,14 @@ def empty_error_log(log: Document, method: str | None = None) -> None:
 	log.method = "An error with health or safety data"
 	log.error = "\n".join(PLACE.findall(log.error or ""))
 	log.metadata = None
+
+
+def empty_notice(notice: Document, method: str | None = None) -> None:
+	"""before_insert of a Notification Log: Frappe emails a comment to whomever it mentions, with the title of what it is
+	about, and an assignment with its description.
+	"""
+	if notice.document_type not in SEALED_DOCTYPES or notice.type not in ("Mention", "Assignment"):
+		return
+	notice.title = _("{0} asks you to open a page in Campit.").format(get_fullname(notice.from_user))
+	notice.subject = notice.title
+	notice.description = notice.email_content = None

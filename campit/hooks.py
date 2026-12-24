@@ -107,7 +107,11 @@ doc_events = {
 	# No email to a sample address, and none from a demo site.
 	"Email Queue": {"before_insert": "campit.setup.demo.hold_back_email"},
 	"Error Log": {"before_insert": "campit.sealed.empty_error_log"},
-	"File": {"before_insert": "campit.photos.refuse_public_upload"},
+	"File": {
+		"before_insert": "campit.photos.refuse_public_upload",
+		"validate": "campit.cmp_camp.doctype.cmp_incident.cmp_incident.refuse_file",
+	},
+	"Notification Log": {"before_insert": "campit.sealed.empty_notice"},
 	"User": {"on_update": "campit.cmp_camp.pickup.report_new_role"},
 	# What a registration still needs. The registration itself looks before each save.
 	"Cmp Form Response": {
@@ -131,6 +135,12 @@ doc_events = {
 		"before_print": "campit.navigation.hide_money_in_print"
 	},
 }
+
+# Who reads a confidential incident, for every list and count, and for one record.
+permission_query_conditions = {
+	"Cmp Incident": "campit.cmp_camp.doctype.cmp_incident.cmp_incident.get_permission_query_conditions"
+}
+has_permission = {"Cmp Incident": "campit.cmp_camp.doctype.cmp_incident.cmp_incident.has_permission"}
 
 # What Frappe gives a user who asks for their data, and blanks when they ask to be forgotten. Never by owner:
 # that is the office user who typed the family in.
