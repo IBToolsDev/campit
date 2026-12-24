@@ -80,6 +80,18 @@
 				@uploading="setUploading(question, $event)"
 			/>
 
+			<ChoiceField
+				v-else-if="question.question_type === 'Choice'"
+				:id="getId(question)"
+				:label="question.label"
+				:description="question.help_text || undefined"
+				:choices="question.choices!"
+				:required="!!question.is_required"
+				:error="errors[question.fieldname]"
+				:model-value="getText(question)"
+				@update:model-value="set(question, $event)"
+			/>
+
 			<component
 				:is="getControl(question)"
 				v-else
@@ -95,6 +107,8 @@
 				v-bind="getExtra(question)"
 				@update:model-value="set(question, $event ?? '')"
 			/>
+			<!-- What belongs to this question, such as the medicines after a Yes. -->
+			<slot :name="question.fieldname" />
 		</template>
 	</div>
 </template>
@@ -105,6 +119,7 @@ import { computed, nextTick, useId, useTemplateRef, watch, type Component } from
 
 import AttachQuestion from "./AttachQuestion.vue";
 import RequiredIndicator from "./RequiredIndicator.vue";
+import ChoiceField from "@/components/ChoiceField.vue";
 import { getShown, getValues, type Answer, type Answers, type Question } from "./rule";
 import { __ } from "@/translate";
 
@@ -164,7 +179,8 @@ function getControl(question: Question): Component {
 }
 
 function getExtra(question: Question): Record<string, unknown> {
-	if (question.question_type !== "Select") return INPUTS[question.question_type] || {};
+	if (question.question_type !== "Select")
+		return { ...INPUTS[question.question_type], ...question.input };
 	const options = (question.options || []).map((choice) => ({ label: choice, value: choice }));
 	// A way back to no answer, where one is allowed.
 	if (!question.is_required) options.unshift({ label: __("No answer"), value: "" });
