@@ -166,7 +166,7 @@ def get_unsubscribe_options(purpose: str, person: str) -> dict:
 		"add_unsubscribe_link": 1,
 		"unsubscribe_method": UNSUBSCRIBE,
 		"unsubscribe_params": {"person": person, "purpose": purpose},
-		"unsubscribe_message": _("Stop emails about {0}").format(_(purpose)),
+		"unsubscribe_message": _("Unsubscribe from {0}").format(_(purpose)),
 	}
 
 

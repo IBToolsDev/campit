@@ -138,6 +138,31 @@ def get_email(name: str) -> str:
 	return f"flow-{name.lower().replace(' ', '-')}@example.com"
 
 
+@pytest.fixture
+def open_guest(browser, site_url):
+	"""A phone on which nobody is signed in."""
+	contexts = []
+
+	def open_guest(color_scheme: str = "light", width: int = PHONE["width"]) -> Page:
+		context = browser.new_context(
+			base_url=site_url,
+			viewport={**PHONE, "width": width},
+			is_mobile=True,
+			has_touch=True,
+			color_scheme=color_scheme,
+		)
+		contexts.append(context)
+		return context.new_page()
+
+	yield open_guest
+	for context in contexts:
+		context.close()
+
+
+def fits_the_screen(page: Page) -> bool:
+	return page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+
+
 def get_accessibility_faults(page: Page) -> list[str]:
 	"""What axe finds on the page against WCAG 2.2 AA, one line for each rule."""
 	if not AXE.exists():

@@ -27,6 +27,16 @@ The law asks for a clear yes before you text someone. Parents give it with **Tex
 
 A yes is for one phone number. When a person gets a new number, CampIT sends no texts there until they say yes again.
 
+## The link that stops emails
+
+Each email that you send with a [message](messages.md) ends with a link, such as **Unsubscribe from Camp Updates**. It opens a page with one button, **Stop these emails**. No sign-in is needed.
+
+- It stops only the emails about that purpose, and only for that email address.
+- Opening the page changes nothing, only the button does. Some mail services open every link to check it, and nobody loses their emails that way.
+- To get the emails again, the person signs in to the camp app and turns them on under **Family**.
+
+The answer is in **Communication Consents**, with **Unsubscribe Link** in **How**. Emails with the purpose Camp Safety, and emails about someone's own registration, have no such link.
+
 ## Write down an answer
 
 Someone tells you on the phone that they want no more offers, or gives you a signed paper. In the sidebar, open **Communication Consents** and add one:

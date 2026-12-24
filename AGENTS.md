@@ -23,6 +23,7 @@ Some of these arrive during the foundation work, so a path may not exist yet.
 | `campit/cmp_camp/consent.py` | Who may get which message, by email and by text. |
 | `campit/cmp_camp/recipients.py`, `sending.py` | Who reads what is about a child. Emails in the look of the camp. |
 | `campit/cmp_camp/audiences.py`, `delivery.py` | Whom Send To of a message means. Sending it, part by part, once to each person. |
+| `campit/unsubscribe.py` | The signed link at the end of a message, and the page that it opens. |
 | `campit/web_app.py`, `campit/www/`, `frontend/` | The web app at `/camp` (Vue and frappe-ui). |
 | `manual/`, `docs/build_manuals.py` | The user manual. The build writes the manual workspaces from it. |
 | `campit/tests/` | Tests that cover more than one doctype. The hygiene tests hold the rules below. |
@@ -88,6 +89,9 @@ which would hand their author the whole database, and check them on save with `c
 A job that writes to families makes one Cmp Message with `delivery.send_once` and a `send_key` that names what
 it is about and for when, so a second run sends nothing. A new audience is a value of Send To and its people in
 `audiences.get_subjects`.
+
+A link in an email changes nothing when it is opened, because mail scanners open every link. The page shows a
+button, and the button sends a POST. Never write Frappe's Email Unsubscribe: it stops the emails of every app.
 
 ## Desk navigation
 

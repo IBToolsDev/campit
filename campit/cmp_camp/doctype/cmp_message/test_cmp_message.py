@@ -244,7 +244,7 @@ class TestSend(MessageTestCase):
 			# Frappe puts the link of each reader there when it sends.
 			self.assertIn(LINK_MARK, news[part])
 			self.assertNotIn(LINK_MARK, urgent[part])
-		self.assertIn("Stop emails about Camp Updates", news["html"])
+		self.assertIn("Unsubscribe from Camp Updates", news["html"])
 
 	def test_a_file_goes_along_and_a_picture_in_the_text_opens_for_the_readers(self):
 		message = self.make_message(message=f'<p>The lake: <img src="data:image/png;base64,{PICTURE}"></p>')

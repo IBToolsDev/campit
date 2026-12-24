@@ -6,8 +6,8 @@
 import re
 
 import pytest
-from conftest import PHONE, get_accessibility_faults
-from playwright.sync_api import Page, expect
+from conftest import fits_the_screen, get_accessibility_faults
+from playwright.sync_api import expect
 
 LIST = "/camp/sessions"
 WEEK = "Flow Week Junior"
@@ -18,30 +18,6 @@ def weeks(run_on_site):
 	run_on_site("campit.tests.flow_sessions.make")
 	yield
 	run_on_site("campit.tests.flow_sessions.remove")
-
-
-@pytest.fixture
-def open_guest(browser, site_url):
-	contexts = []
-
-	def open_guest(color_scheme: str = "light", width: int = PHONE["width"]) -> Page:
-		context = browser.new_context(
-			base_url=site_url,
-			viewport={**PHONE, "width": width},
-			is_mobile=True,
-			has_touch=True,
-			color_scheme=color_scheme,
-		)
-		contexts.append(context)
-		return context.new_page()
-
-	yield open_guest
-	for context in contexts:
-		context.close()
-
-
-def fits_the_screen(page: Page) -> bool:
-	return page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
 
 
 @pytest.mark.parametrize("color_scheme", ["light", "dark"])

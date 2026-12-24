@@ -22,7 +22,6 @@ SIGNPOSTS = (
 	"camp/inquire",
 	"camp/apply",
 	"camp/reference/abc123",
-	"camp/unsubscribe",
 )
 
 

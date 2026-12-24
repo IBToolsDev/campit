@@ -57,7 +57,7 @@ website_route_rules = [
 	{"from_route": "/camp/inquire", "to_route": "camp_signpost"},
 	{"from_route": "/camp/apply", "to_route": "camp_signpost"},
 	{"from_route": "/camp/reference/<key>", "to_route": "camp_signpost"},
-	{"from_route": "/camp/unsubscribe", "to_route": "camp_signpost"},
+	{"from_route": "/camp/unsubscribe", "to_route": "camp_unsubscribe"},
 	# The web app (frontend/) at /camp and every other path under it.
 	{"from_route": "/camp", "to_route": "camp_app"},
 	{"from_route": "/camp/<path:app_path>", "to_route": "camp_app"},
