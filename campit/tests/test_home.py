@@ -189,6 +189,21 @@ class TestCancel(HomeTestCase):
 		self.assertRaisesRegex(frappe.ValidationError, "has started", self.cancel)
 		self.assertEqual(self.get_status(self.registration), "Confirmed")
 
+	def test_a_child_with_a_login_asks_a_parent_until_the_eighteenth_birthday(self):
+		own = make_user("Camp Family")
+		frappe.db.set_value("Cmp Person", self.ben, "user", own)
+		self.assertFalse(self.get_cards(own)[0]["can_cancel"])
+		self.assertFalse(self.call(own, get_pass, self.registration.name)["can_cancel"])
+		with self.assertRaisesRegex(frappe.PermissionError, "ask a parent or guardian"):
+			self.call(own, cancel_registration, self.registration.name, REASON)
+		self.assertEqual(self.get_status(self.registration), "Confirmed")
+		self.assertTrue(self.get_cards()[0]["can_cancel"])
+
+		frappe.get_doc("Cmp Person", self.ben).update({"birth_date": add_years(nowdate(), -18)}).save()
+		self.assertTrue(self.get_cards(own)[0]["can_cancel"])
+		self.call(own, cancel_registration, self.registration.name, REASON)
+		self.assertEqual(self.get_status(self.registration), "Cancelled")
+
 	def test_an_adult_cancels_their_own_place(self):
 		session = make_open_session()
 		own = self.register(self.paul, session)

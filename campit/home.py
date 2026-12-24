@@ -7,6 +7,8 @@ A user sees their own registrations, and those of the children whose guardian th
 writes to them (`recipients.get_readers`), also after a birthday that makes one of these an adult. A child of two
 households has a card in the one that registered them. When families pay for camp, who sees the account of the
 household also reads what is still to pay and what cancelling costs.
+
+A child with a login of their own sees their cards, and a parent or guardian cancels for them.
 """
 
 import frappe
@@ -16,7 +18,12 @@ from frappe.utils.print_format_generator import get_qr_code
 
 from campit.cmp_camp.doctype.cmp_registration.cmp_registration import DECLINED
 from campit.cmp_camp.eligibility import get_times
-from campit.cmp_camp.household import get_account_household, get_family_children, get_person
+from campit.cmp_camp.household import (
+	get_account_household,
+	get_family_children,
+	get_person,
+	speaks_for_themselves,
+)
 from campit.cmp_camp.pickup import is_kept_from
 from campit.cmp_camp.readiness import get_family_items
 from campit.cmp_camp.recipients import Subject, get_readers
@@ -98,6 +105,10 @@ def cancel_registration(registration: str, reason: str) -> None:
 	# Before the reads, which could otherwise answer from before the wait.
 	lock_orders()
 	row = get_own_registration(registration)
+	if not may_cancel(row):
+		frappe.throw(
+			_("Please ask a parent or guardian to cancel this registration."), frappe.PermissionError
+		)
 	if row.status == CANCELLED:
 		# A second tap.
 		return
@@ -161,7 +172,7 @@ def get_card(row: frappe._dict, items: list[dict]) -> dict:
 		"photo": get_photo_address(row.attendee, row.photo),
 		"note": note if row.status == CANCELLED and row.cancel_reason == DECLINED else None,
 		"to_do": [{"label": _("{0} to do").format(open_count), "route": "/forms"}] if open_count else [],
-		"can_cancel": row.status != CANCELLED and not has_started(row),
+		"can_cancel": row.status != CANCELLED and not has_started(row) and may_cancel(row),
 		**(get_money(row) if is_paid() else {}),
 	}
 
@@ -207,6 +218,12 @@ def get_account_line() -> dict | None:
 		**describe_due(due),
 		"asks_to_pay": bool(due.due_on and can_pay_online() and date_diff(due.due_on, nowdate()) <= SOON),
 	}
+
+
+def may_cancel(row: frappe._dict) -> bool:
+	"""True for everyone who sees *row*, except for a child whose own registration it is."""
+	own = get_person(frappe.session.user)
+	return row.attendee != own or speaks_for_themselves(own)
 
 
 def has_started(row: frappe._dict) -> bool:
