@@ -13,6 +13,9 @@ from campit.cmp_camp.hiring import REQUESTED
 from campit.cmp_camp.questions import attach_files, check_answers
 from campit.cmp_camp.required_forms import NEEDS_CORRECTION
 
+# Frappe's list of linked records would count an application for everyone who can open the person.
+exclude_from_linked_with = True
+
 # What proves who filled in or signed the form, or applied. Only campit/form_page.py, required_forms.py,
 # staff_applications.py and references.py write it, with `flags.set_by_code`. Anyone else who adds a response gets
 # none of it, so the response counts for nobody.

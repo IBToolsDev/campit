@@ -9,6 +9,7 @@ from unittest.mock import patch
 import frappe
 from frappe.client import get as client_get
 from frappe.client import get_list, set_value
+from frappe.desk.form.linked_with import get as get_linked
 from frappe.desk.form.load import getdoc
 from frappe.utils import add_days, now_datetime, nowdate, set_request
 from frappe.website.doctype.personal_data_download_request.personal_data_download_request import (
@@ -22,6 +23,7 @@ from campit.public_pages import CALLS_FROM_ONE_PLACE
 from campit.references import answer_reference, ask_again, get_hash, send_reference_reminders
 from campit.staff_applications import get_staff_page, withdraw_application
 from campit.tests.people import make_person, make_user
+from campit.tests.reads import REFUSED, answer, get_reads
 from campit.tests.test_staff_applications import RESPONSE, ApplicationTestCase
 
 ENDED = "This link has ended."
@@ -222,6 +224,11 @@ class TestAnswer(ReferenceTestCase):
 
 
 class TestWhoReadsAnAnswer(ReferenceTestCase):
+	def setUp(self):
+		super().setUp()
+		for name in ("request", "form_dict", "response"):
+			self.addCleanup(setattr, frappe.local, name, getattr(frappe.local, name, None))
+
 	def test_no_other_record_holds_an_answer_or_a_key(self):
 		errors = frappe.db.count("Error Log")
 		saved = []
@@ -300,12 +307,31 @@ class TestWhoReadsAnAnswer(ReferenceTestCase):
 		self.answer()
 		doc = self.call(self.office, client_get, RESPONSE, self.reference.name)
 		self.assertIn(SECRET, frappe.as_json(doc))
-		for profile in ("Camp Treasurer", "Camp Nurse", "Camp Counselor", "Camp Gate Volunteer"):
-			with self.subTest(profile):
-				user = make_user(profile)
-				self.assertRaises(
-					frappe.PermissionError, self.call, user, client_get, RESPONSE, self.reference.name
-				)
+
+		admin = make_user("Camp Family")
+		frappe.get_doc("User", admin).add_roles("System Manager")
+		profiles = ("Camp Treasurer", "Camp Nurse", "Camp Counselor", "Camp Gate Volunteer")
+		others = {profile: make_user(profile) for profile in profiles}
+		others |= {"System Manager": admin, "the applicant": self.micah, "guest": "Guest"}
+		for role, user in others.items():
+			for way, read in get_reads(RESPONSE, self.reference.name, "email", self.person).items():
+				with self.subTest(role, way=way), self.set_user(user):
+					self.assertRaises(REFUSED, answer, read)
+
+	def test_the_ways_that_are_refused_work_for_the_office(self):
+		self.answer()
+		reads = get_reads(RESPONSE, self.reference.name, "email", self.person)
+		# It needs a web server.
+		reads.pop("PDF")
+		with self.set_user(self.office):
+			for way, read in reads.items():
+				with self.subTest(way):
+					self.assertTrue(answer(read))
+
+	def test_the_linked_records_of_a_person_do_not_tell_of_an_application(self):
+		for profile in ("Camp Treasurer", "Camp Nurse", "Camp Office"):
+			with self.subTest(profile), self.set_user(make_user(profile)):
+				self.assertNotIn(RESPONSE, answer(lambda: get_linked("Cmp Person", self.person)))
 
 	def test_the_office_hears_of_an_answer_without_a_name(self):
 		self.answer()
