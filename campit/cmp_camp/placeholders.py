@@ -23,7 +23,6 @@ HTML = SandboxedEnvironment(undefined=StrictUndefined, autoescape=True)
 
 def render(source: str | None, values: dict, is_html: bool = False) -> str:
 	"""*source* filled in with *values*. In HTML they are escaped, except Markup."""
-	# nosemgrep: frappe-format-string-injection (a sandbox, which knows nothing but the values)
 	return (HTML if is_html else TEXT).from_string(source or "").render(values)
 
 
@@ -36,7 +35,7 @@ def check_placeholders(source: str | None, label: str, extra: tuple[str, ...] = 
 			# Some mistakes, such as an unknown filter, show only when it runs.
 			render(source, dict.fromkeys(known, "x"))
 	except (TemplateError, ArithmeticError, LookupError, TypeError, ValueError) as error:
-		frappe.throw(_("{0} cannot be filled in for each person: {1}").format(label, error))
+		frappe.throw(_("{0} cannot be filled in for each person: {1}").format(label, str(error)))
 	if unknown:
 		frappe.throw(
 			_("{0} uses {1}, which CampIT does not know. Use only these: {2}.").format(
