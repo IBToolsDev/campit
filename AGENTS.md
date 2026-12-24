@@ -24,6 +24,9 @@ field, a hook, an endpoint or a page.
 | `campit/family.py`, `photos.py` | What a family changes in the web app, and the photos of people. |
 | `campit/cmp_camp/required_forms.py` | Which forms and waivers someone needs for a camp week, and whether they are done. |
 | `campit/form_page.py` | A form in the web app, and the only code that makes a signature. |
+| `campit/health_form.py` | The health form in the web app, step by step, and the medicines on it. |
+| `campit/cmp_health/flags.py`, `review.py` | What staff may know about someone's health. The nurse's review. |
+| `campit/cmp_health/records.py`, `reports.py` | Joining and deleting health records. The reports of the nurse and their download. |
 | `campit/uploads.py` | The photos and PDFs that a family adds to a form. `save_upload` checks them and makes photos small. |
 | `campit/cmp_camp/consent.py` | Who may get which message, by email and by text. |
 | `campit/cmp_camp/recipients.py`, `sending.py` | Who reads what is about a child. Emails in the look of the camp. |
@@ -79,6 +82,23 @@ Frappe copies the whole request into its Error Log when a server error happens. 
 returns such data has `@sealed.sealed_request`, under `@orders.retry_when_busy`, and never calls
 `frappe.log_error`.
 The office saves these records with Frappe's own methods: for them `sealed.empty_error_log` empties the row.
+
+## Health forms
+
+The profile holds everything, and only Camp Health reads it. Any other screen, print or method takes what staff may
+know from `cmp_health.flags.get_flags`, which never returns a condition, a medicine or the nurse's question. It checks
+no reader: the caller does that first.
+
+Empty is no answer, and never a No. A warning such as an allergy shows before the review, in the words of the family.
+Any other answer waits until the nurse has written it for staff. When a family changes a warning after the review,
+staff see both values.
+
+Two parents and the nurse can have one form open. So each write takes the `modified` that its user has seen, and
+`check_is_seen` refuses another one. A save by the family sets `flags.from_family`, and only `set_review` changes the
+fields of the review. The office cannot merge two people who both have a health form.
+
+No report of Cmp Health offers a print or an export. It leaves only through `reports.download_report`, which keeps no
+file and writes an Access Log row.
 
 ## What a family changes
 

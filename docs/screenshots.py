@@ -51,6 +51,7 @@ NURSE = "joanna.price@campit.example.com"
 PARENT = "sarah.miller@campit.example.com"
 MILLER_HOUSEHOLD = "/desk/cmp-household/CHH-0001"
 OWEN = "/desk/cmp-person/CPER-0028"  # a child in two households
+NOAHS_HEALTH_FORM = "/desk/cmp-health-profile/CHPR-0004"  # waits for the nurse
 
 # The desk opens its Getting Started panel for a new login, and a form has a side panel that the text
 # does not talk about.
@@ -106,6 +107,14 @@ def choose_nurse_profile(page) -> None:
 			cur_frm.refresh_field("role_profiles");
 		}"""
 	)
+
+
+def open_review(page) -> None:
+	"""Open the review of a health form and type a note, without saving it."""
+	page.get_by_role("button", name="Reviewed", exact=True).click()
+	note = page.locator(".modal.show [data-fieldname='staff_note'] textarea")
+	note.fill("Keep him away from the flower beds. After a sting, call the nurse at once.")
+	note.blur()
 
 
 def choose_weeks(page) -> None:
@@ -196,6 +205,14 @@ MANUAL_SHOTS = [
 		f"/desk/user/{NURSE}#roles_permissions_tab",
 		(".frappe-control[data-fieldname='role_profiles']",),
 		prepare=choose_nurse_profile,
+	),
+	ManualShot(
+		"health/review",
+		NOAHS_HEALTH_FORM,
+		("body",),
+		prepare=open_review,
+		user=NURSE,
+		height=760,
 	),
 ]
 
