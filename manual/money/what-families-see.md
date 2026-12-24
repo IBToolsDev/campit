@@ -21,7 +21,7 @@ The last step, **Is everything right?**, adds everything up:
 
 <picture>
   <source srcset="../../campit/public/manual/money/review-dark.webp" media="(prefers-color-scheme: dark)">
-  <img src="../../campit/public/manual/money/review-light.webp" alt="The last step on a phone: the price of a camper, the total, what is to pay today, and the choice between the deposit and everything">
+  <img src="../../campit/public/manual/money/review-light.webp" alt="The last step on a phone: the price of two children, a discount for the second one, the total, and the button Pay">
 </picture>
 
 When a camp week has a deposit, the family chooses **Pay the deposit** or **Pay in full**. The button always says what it does: **Pay** and the amount, **Register, pay at camp**, or **Ask the camp**.

@@ -37,7 +37,7 @@ CampIT starts with **Payments** on **Free**, and then shows no money at all. "Fr
 | Families Make Their Own Accounts | The sign-in page offers **Create an account**. | Only the office adds families. |
 
 :::note
-Payments, sign-ups, health visits, staff applications, decisions and pickup codes are not built yet. Their switches are ready for them.
+Sign-ups, health visits, staff applications, decisions and pickup codes are not built yet. Their switches are ready for them.
 :::
 
 ## People
