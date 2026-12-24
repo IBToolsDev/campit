@@ -217,6 +217,20 @@ def write_report(page) -> None:
 	page.locator("main h1").scroll_into_view_if_needed()
 
 
+def write_invitation(page) -> None:
+	"""Fill in a message to the families of last season and save it."""
+	form = page.locator(".form-layout:visible")
+	form.locator("[data-fieldname='send_to'] select").select_option("Returning Families")
+	form.locator("[data-fieldname='subject'] input").fill("Camp is open again")
+	form.locator("[data-fieldname='message'] .ql-editor[contenteditable=true]").fill(
+		"Come back to camp with us."
+	)
+	page.get_by_role("button", name="Save", exact=True).click()
+	audience = form.locator(".frappe-control[data-fieldname='who_gets_it']")
+	audience.get_by_text("Left out").wait_for()
+	audience.evaluate("part => part.scrollIntoView({block: 'center'})")
+
+
 def choose_weeks(page) -> None:
 	"""Go on with a child to the camp weeks that fit him, and pick one."""
 	page.get_by_role("checkbox", name="Ethan Miller").check()
@@ -358,6 +372,19 @@ MANUAL_SHOTS = [
 	ManualShot("camp/schedule", "/camp/staff/schedule", ("body",), user=COUNSELOR, width=PHONE, height=760),
 	ManualShot("camp/before-camp", ETHANS_REGISTRATION, (section("Before Camp"),), user=DIRECTOR),
 	ManualShot("camp/households", "/desk/cmp-household", (".frappe-list",), user=DIRECTOR, height=600),
+	ManualShot(
+		"camp/season-close",
+		"/desk/query-report/Camp%20Season%20Close",
+		(".page-head:visible", ".datatable"),
+		user=DIRECTOR,
+	),
+	ManualShot(
+		"camp/returning-families",
+		"/desk/cmp-message/new",
+		(".frappe-control[data-fieldname='who_gets_it']",),
+		prepare=write_invitation,
+		user=DIRECTOR,
+	),
 	ManualShot(
 		"camp/school-and-photos",
 		OWEN,
