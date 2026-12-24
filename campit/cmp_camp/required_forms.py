@@ -15,6 +15,7 @@ and *responses* once and hand them in.
 """
 
 from collections.abc import Hashable, Iterable
+from datetime import date
 
 import frappe
 from frappe import N_, _
@@ -124,9 +125,11 @@ def get_form_state(
 	newest = get_newest(form, registration.attendee, session.name, responses)
 	if not newest:
 		return frappe._dict(state=MISSING, response=None, note=None, valid_until=None)
+	# A response from before the form became an Annual one has no day.
+	valid_until = newest.valid_until or get_valid_until(form, get_session(newest))
 	if newest.status == NEEDS_CORRECTION:
 		state = NEEDS_CORRECTION
-	elif newest.valid_until and newest.valid_until < getdate(session.start_date):
+	elif valid_until and valid_until < getdate(session.start_date):
 		state = EXPIRED
 	else:
 		state = DONE
@@ -134,8 +137,13 @@ def get_form_state(
 		state=state,
 		response=newest.name,
 		note=newest.correction_note if state == NEEDS_CORRECTION else None,
-		valid_until=newest.valid_until,
+		valid_until=valid_until,
 	)
+
+
+def get_valid_until(form: frappe._dict | Document, session: Document) -> date | None:
+	"""The last day on which a response to *form* that was made for *session* counts, or None when it lasts."""
+	return get_season(session.start_date)[1] if form.valid_for == ANNUAL else None
 
 
 def get_listed(
@@ -183,7 +191,7 @@ def add_response(form: frappe._dict | Document, registration: frappe._dict | Doc
 		"subject": registration.attendee,
 		"registration": registration.name,
 		"event": session.name,
-		"valid_until": get_season(session.start_date)[1] if form.valid_for == ANNUAL else None,
+		"valid_until": get_valid_until(form, session),
 		**values,
 	}
 	response = frappe.get_doc(response)
@@ -204,8 +212,6 @@ def receive_on_paper(form: str, registration: str, received_on: str, scan: str |
 		frappe.throw(_("{0} does not need this form.").format(escape_html(registration.attendee_name)))
 	if get_form_state(needed[form], registration).state == DONE:
 		frappe.throw(_("{0} has done this form already.").format(escape_html(registration.attendee_name)))
-	if getdate(received_on) > getdate():
-		frappe.throw(_("Received On is in the future."))
 	if scan and not is_own_private_file(scan):
 		frappe.throw(_("Please add the scan again. Only the camp may see it, so it must be a private file."))
 	return add_response(
