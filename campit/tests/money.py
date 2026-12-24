@@ -7,7 +7,7 @@ import calendar
 
 import frappe
 from frappe.model.document import Document
-from frappe.utils import getdate
+from frappe.utils import getdate, nowdate
 
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import make_registration
 from campit.cmp_money.account import HOUSEHOLD, ORGANIZATION, get_balance
@@ -24,6 +24,14 @@ def change_settings(**values) -> None:
 	settings = frappe.get_doc("Cmp Settings")
 	settings.update(values)
 	settings.save()
+
+
+def refund(payment: Document, amount: float, refunded_on: str | None = None) -> None:
+	"""Store a refund of *payment* without what `record_refund` asks for first."""
+	payment.append(
+		"refunds", {"amount": amount, "refunded_on": refunded_on or nowdate(), "reason": "Left early"}
+	)
+	payment.save_by_code()
 
 
 class MoneyTestCase(OrderTestCase):

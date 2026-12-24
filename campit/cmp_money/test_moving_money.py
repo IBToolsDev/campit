@@ -11,7 +11,7 @@ from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation im
 	make_group,
 	make_organization,
 )
-from campit.tests.money import MoneyTestCase
+from campit.tests.money import MoneyTestCase, refund
 from campit.tests.people import make_household, make_person
 
 NOTIFY = "campit.cmp_camp.doctype.cmp_registration.cmp_registration.notify_finance"
@@ -64,7 +64,7 @@ class TestMovingMoney(MoneyTestCase):
 		self.assert_told(self.household)
 
 		# Camp Finance pays it back to the one, and the other one pays.
-		payment.save_by_code(status="Refunded", refund_amount=paid)
+		refund(payment, paid)
 		self.pay(300, self.other)
 		self.assert_accounts((0, 0), (0, 0))
 		self.assertEqual(self.get_money(registration), ("Confirmed", 300, "Paid"))

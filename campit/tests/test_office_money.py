@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 import frappe
 from frappe.model.document import Document
-from frappe.utils import nowdate
+from frappe.utils import add_days, getdate, nowdate
 
 from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation import (
 	make_group,
@@ -146,15 +146,19 @@ class TestChanges(OfficeMoneyTestCase):
 class TestRefunds(OfficeMoneyTestCase):
 	def test_a_partial_refund_opens_the_balance_again(self):
 		registration = self.register(self.make_week(300))
-		payment = self.pay(300)
+		payment, yesterday = self.pay(300), add_days(nowdate(), -1)
 		with self.set_user(self.finance):
-			frappe.get_doc("Cmp Payment", payment.name).record_refund(100, "Sick", nowdate())
+			frappe.get_doc("Cmp Payment", payment.name).record_refund(100, "Sick", yesterday)
 			frappe.get_doc("Cmp Payment", payment.name).record_refund(50, "Sick again")
 
 		self.assertEqual(self.get_money(registration), ("Confirmed", 150, "Unpaid"))
 		self.assertEqual(self.get_totals(), (150, 0))
 		stored = frappe.get_doc("Cmp Payment", payment.name)
 		self.assertEqual((stored.status, stored.refund_amount), ("Paid", 150))
+		self.assertEqual(
+			[(row.refunded_on, row.amount, row.reason) for row in stored.refunds],
+			[(getdate(yesterday), 100, "Sick"), (getdate(), 50, "Sick again")],
+		)
 
 	def test_a_camp_manager_records_no_refund_and_nobody_more_than_was_paid(self):
 		payment = self.pay(100)

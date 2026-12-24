@@ -13,6 +13,7 @@ from campit.cmp_money.account import (
 	REFUND_DUE,
 	get_balances,
 	get_payments,
+	get_refunds,
 )
 from campit.cmp_money.amounts import round_money
 from campit.payment_mode import require_paid
@@ -25,7 +26,8 @@ def get_month_card(filters: str | list | dict | None = None) -> dict:
 	start = get_first_day(getdate())
 	payments = get_payments(HOUSEHOLD, EVERY) + get_payments(ORGANIZATION, EVERY)
 	received = sum(row.amount for row in payments if row.received_on >= start)
-	refunded = sum(row.refund_amount for row in payments if row.refund_amount and row.refunded_on >= start)
+	refunds = [row for rows in get_refunds(payments).values() for row in rows]
+	refunded = sum(row.amount for row in refunds if row.refunded_on >= start)
 	return get_card(received - refunded, ["List", "Cmp Payment"], {"received_on": [">=", str(start)]})
 
 

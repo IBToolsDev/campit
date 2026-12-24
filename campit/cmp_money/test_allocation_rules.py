@@ -27,7 +27,7 @@ from campit.cmp_money.account import (
 	was_owed_after,
 )
 from campit.cmp_money.amounts import round_money
-from campit.tests.money import MoneyTestCase
+from campit.tests.money import MoneyTestCase, refund
 from campit.tests.people import make_household, make_person
 
 SEED = 2026
@@ -154,7 +154,7 @@ class TestRandomChanges(MoneyTestCase):
 		if self.payments:
 			payment = frappe.get_doc("Cmp Payment", pick.choice(self.payments))
 			left = round(100 * (payment.amount - payment.refund_amount))
-			payment.save_by_code(refund_amount=payment.refund_amount + pick.randint(0, left) / 100)
+			refund(payment, pick.randint(0, left) / 100)
 
 	def choose(self, pick: random.Random, is_cancelled: bool):
 		documents = [frappe.get_doc("Cmp Registration", name) for name in self.registrations]

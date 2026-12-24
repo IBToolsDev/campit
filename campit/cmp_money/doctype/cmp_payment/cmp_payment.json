@@ -24,9 +24,7 @@
   "email",
   "refund_section",
   "refund_amount",
-  "refunded_on",
-  "column_break_refund",
-  "refund_reason",
+  "refunds",
   "notes_section",
   "notes",
   "more_section",
@@ -191,21 +189,11 @@
    "read_only": 1
   },
   {
-   "fieldname": "refunded_on",
-   "fieldtype": "Date",
-   "label": "Refunded On",
+   "fieldname": "refunds",
+   "fieldtype": "Table",
+   "label": "Refunds",
    "no_copy": 1,
-   "read_only": 1
-  },
-  {
-   "fieldname": "column_break_refund",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "refund_reason",
-   "fieldtype": "Small Text",
-   "label": "Reason for the Refund",
-   "no_copy": 1,
+   "options": "Cmp Payment Refund",
    "read_only": 1
   },
   {
@@ -324,7 +312,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-24 03:42:58.134537",
+ "modified": "2026-12-24 04:00:20.387763",
  "modified_by": "Administrator",
  "module": "Cmp Money",
  "name": "Cmp Payment",

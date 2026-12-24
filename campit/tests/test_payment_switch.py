@@ -8,7 +8,7 @@ import frappe
 from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation import make_organization
 from campit.cmp_money.account import HOUSEHOLD
 from campit.setup import sample_data
-from campit.tests.money import MoneyTestCase, change_settings
+from campit.tests.money import MoneyTestCase, change_settings, refund
 from campit.tests.test_orders import make_key, make_line
 
 
@@ -38,7 +38,7 @@ class TestFree(SwitchTestCase):
 		self.assertIn(self.household.name, sentences)
 
 		self.pay(300)
-		frappe.get_last_doc("Cmp Payment", {"organization": church.name}).save_by_code(refund_amount=50)
+		refund(frappe.get_last_doc("Cmp Payment", {"organization": church.name}), 50)
 		change_settings(payment_mode="Free")
 		self.assertEqual(self.get_money(registration), ("Confirmed", 300, "Paid"))
 

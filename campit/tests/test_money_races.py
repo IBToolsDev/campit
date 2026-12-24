@@ -158,13 +158,18 @@ class TestPayAtCamp(MoneyRaceTestCase):
 				frappe.get_doc("Cmp Payment", payment).record_refund(amount, "Sick")
 
 			results = self.run_at_once(refund, refund, is_strict=is_strict, starts_over=False)
-			fields = ["status", "refund_amount", "refund_reason"]
-			return [results.count(None), *frappe.db.get_value("Cmp Payment", payment, fields)]
+			payment = frappe.get_doc("Cmp Payment", payment)
+			return [
+				results.count(None),
+				payment.status,
+				payment.refund_amount,
+				[row.amount for row in payment.refunds],
+			]
 
 		def run_both(is_strict: bool):
-			self.assertEqual(run(100, is_strict), [2, "Paid", 200, "Sick\nSick"])
+			self.assertEqual(run(100, is_strict), [2, "Paid", 200, [100, 100]])
 			self.assert_balance(credit=100)
-			self.assertEqual(run(200, is_strict), [1, "Paid", 200, "Sick"])
+			self.assertEqual(run(200, is_strict), [1, "Paid", 200, [200]])
 			self.assert_balance(credit=100)
 
 		self.run_in_each_mode(run_both)

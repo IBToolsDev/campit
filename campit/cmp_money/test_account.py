@@ -19,7 +19,7 @@ from campit.cmp_money.account import (
 	get_entries,
 	get_open_accounts,
 )
-from campit.tests.money import MoneyTestCase, change_settings
+from campit.tests.money import MoneyTestCase, change_settings, refund
 from campit.tests.people import make_household, make_person
 from campit.tests.test_orders import make_key
 
@@ -53,10 +53,10 @@ class TestAllocation(MoneyTestCase):
 		registration = self.register(self.make_week(300))
 		payment = self.pay(300)
 		self.assertEqual(self.get_money(registration), ("Confirmed", 300, "Paid"))
-		payment.save_by_code(refund_amount=120, refunded_on=nowdate(), refund_reason="Left early")
+		refund(payment, 120)
 		self.assertEqual((payment.status, self.get_totals()), ("Paid", (120, 0)))
 		self.assertEqual(self.get_money(registration), ("Confirmed", 180, "Unpaid"))
-		payment.save_by_code(refund_amount=300)
+		refund(payment, 180)
 		self.assertEqual((payment.status, self.get_totals()), ("Refunded", (300, 0)))
 		self.assertEqual(self.get_money(registration), ("Confirmed", 0, "Unpaid"))
 
@@ -68,7 +68,7 @@ class TestAllocation(MoneyTestCase):
 		self.assertEqual(self.get_money(ben), ("Confirmed", 200, "Paid"))
 		self.assertEqual(self.get_money(anna), ("Cancelled", 0, "Refund Due"))
 		self.assertEqual(self.get_totals(), (0, 100))
-		payment.reload().save_by_code(refund_amount=100)
+		refund(payment.reload(), 100)
 		self.assertEqual(self.get_money(anna), ("Cancelled", 0, "Refunded"))
 
 	def test_nobody_gets_money_back_for_what_was_free(self):
@@ -161,7 +161,7 @@ class TestStatement(MoneyTestCase):
 		registration = self.register(week, items=[{"item": "Before Care", "my_quantity": 2}])
 		registration.save_by_code(adjustment=-10, adjustment_reason="Private", aid_amount=100)
 		payment = self.pay(150, transaction_reference="1024")
-		payment.save_by_code(refund_amount=50, refunded_on=nowdate())
+		refund(payment, 50)
 		rows = [
 			("Charge", 300, 300),
 			("Charge", 40, 340),

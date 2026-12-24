@@ -10,7 +10,7 @@ from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation im
 	make_group,
 	make_organization,
 )
-from campit.tests.money import MoneyTestCase
+from campit.tests.money import MoneyTestCase, refund
 from campit.tests.people import make_user
 from campit.tests.test_navigation import set_payment_mode
 
@@ -53,6 +53,7 @@ class TestCmpPayment(MoneyTestCase):
 		sent = {
 			"status": "Refunded",
 			"refund_amount": 20,
+			"refunds": [{"amount": 20, "refunded_on": nowdate(), "reason": "Sent by a browser"}],
 			"order_key": "x" * 32,
 			"integration_request": "REQ-1",
 			"fee_amount": 5,
@@ -116,9 +117,19 @@ class TestCmpPayment(MoneyTestCase):
 		check.payment_method = "Online"
 		self.assertRaises(frappe.ValidationError, check.save)
 
+	def test_a_form_changes_no_refund(self):
+		payment = self.record()
+		refund(payment, 20)
+		payment = frappe.get_doc("Cmp Payment", payment.name)
+		payment.refunds[0].amount = 1
+		payment.append("refunds", {"amount": 5, "refunded_on": nowdate(), "reason": "Sent by a browser"})
+		payment.save()
+		payment.reload()
+		self.assertEqual(([row.amount for row in payment.refunds], payment.refund_amount), ([20], 20))
+
 	def test_a_refund_is_never_more_than_the_payment(self):
 		payment = self.pay(150)
-		self.assertRaises(frappe.ValidationError, payment.save_by_code, refund_amount=150.01)
+		self.assertRaises(frappe.ValidationError, refund, payment, 150.01)
 
 	def test_only_the_office_and_the_treasurer_have_payments(self):
 		payment = self.record()

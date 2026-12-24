@@ -9,7 +9,7 @@ So the credits less the debits of all rows are what the camp kept of all payment
 import frappe
 from frappe import _
 
-from campit.cmp_money.account import EVERY, HOUSEHOLD, ORGANIZATION, get_lines, get_payments
+from campit.cmp_money.account import EVERY, HOUSEHOLD, ORGANIZATION, get_lines, get_payments, get_refunds
 from campit.cmp_money.amounts import round_money
 from campit.cmp_money.statements import split_payments
 
@@ -25,14 +25,16 @@ def get_rows() -> list[dict]:
 	for doctype, title_field in ((HOUSEHOLD, "family_name"), (ORGANIZATION, "organization_name")):
 		titles = dict(frappe.get_all(doctype, fields=["name", title_field], as_list=True))
 		lines = group_by_account(get_lines(doctype, EVERY))
-		for account, payments in group_by_account(get_payments(doctype, EVERY)).items():
+		every_payment = get_payments(doctype, EVERY)
+		refunds = get_refunds(every_payment)
+		for account, payments in group_by_account(every_payment).items():
 			own = lines.get(account, [])
 			weeks = {line.name: line.week for line in own}
 			for payment, parts in split_payments(payments, own):
-				for week, debit, credit in split_by_week(payment, parts, weeks):
+				for week, day, debit, credit in split_by_week(payment, parts, weeks, refunds[payment.name]):
 					rows.append(
 						{
-							"date": payment.refunded_on if debit else payment.received_on,
+							"date": day,
 							"account": titles[account],
 							"session": week.title if week else "",
 							"kind": _("Refund") if debit else _("Payment"),
@@ -54,15 +56,16 @@ def group_by_account(rows: list[frappe._dict]) -> dict[str, list[frappe._dict]]:
 	return found
 
 
-def split_by_week(payment: frappe._dict, parts: dict, weeks: dict) -> list[tuple]:
-	"""(camp week or None, debit, credit) of one payment. What was refunded came in with its first part."""
+def split_by_week(
+	payment: frappe._dict, parts: dict, weeks: dict, refunds: list[frappe._dict]
+) -> list[tuple]:
+	"""(camp week or None, day, debit, credit) of one payment. What was refunded came in with its first part."""
 	amounts = [(weeks[name], part) for name, part in parts.items()]
 	if rest := round_money(payment.money - sum(parts.values())):
 		amounts.append((None, rest))
-	refund = round_money(payment.refund_amount)
-	if not refund:
-		return [(week, 0, amount) for week, amount in amounts]
-
 	first, amount = amounts[0] if amounts else (None, 0)
-	amounts[:1] = [(first, round_money(amount + refund))]
-	return [*((week, 0, amount) for week, amount in amounts), (first, refund, 0)]
+	amounts[:1] = [(first, round_money(amount + payment.refund_amount))]
+	return [
+		*((week, payment.received_on, 0, amount) for week, amount in amounts),
+		*((first, refund.refunded_on, refund.amount, 0) for refund in refunds),
+	]

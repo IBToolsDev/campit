@@ -182,7 +182,9 @@ def get_asking(registration: str, for_update: bool = False) -> list[str]:
 
 
 def record_refund(payment: Document, amount: float, reason: str, refunded_on: str | None) -> None:
-	"""Record that *amount* of *payment* went back to who paid it. A second refund adds to the first."""
+	"""Record that *amount* of *payment* went back to who paid it. Each refund keeps its own day, because the books of
+	the month of an earlier one may be closed.
+	"""
 	require_paid()
 	reason = require_reason(reason)
 	amount = round_money(amount)
@@ -200,12 +202,8 @@ def record_refund(payment: Document, amount: float, reason: str, refunded_on: st
 	payment.reload()
 	if payment.status not in RECEIVED:
 		frappe.throw(_("Only money that came in can be refunded."))
-	reasons = [payment.refund_reason, reason] if payment.refund_reason else [reason]
-	payment.save_by_code(
-		refund_amount=round_money(flt(payment.refund_amount) + amount),
-		refunded_on=day,
-		refund_reason="\n".join(reasons),
-	)
+	payment.append("refunds", {"refunded_on": day, "amount": amount, "reason": reason})
+	payment.save_by_code()
 
 
 def lock_registration(registration: Document) -> None:

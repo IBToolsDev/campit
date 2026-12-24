@@ -9,8 +9,8 @@ put right with a refund and a new payment, and so the books keep both.
 
 import frappe
 from frappe import _
-from frappe.model import no_value_fields
-from frappe.utils import fmt_money, getdate, now_datetime, nowdate
+from frappe.model import display_fieldtypes
+from frappe.utils import flt, fmt_money, getdate, now_datetime, nowdate
 
 from campit.cmp_camp.seats import SharedDocument, lock_orders, retry_when_busy
 from campit.cmp_money.account import (
@@ -101,7 +101,7 @@ class CmpPayment(SharedDocument):
 		else:
 			closed = self.meta.get("fields", {"read_only": 1})
 		for field in closed:
-			if field.fieldtype not in no_value_fields:
+			if field.fieldtype not in display_fieldtypes:
 				self.set(field.fieldname, before.get(field.fieldname) if before else None)
 
 		if self.payment_method == ONLINE and not is_by_card:
@@ -113,7 +113,8 @@ class CmpPayment(SharedDocument):
 	def refuse_impossible_values(self):
 		if bool(self.household) == bool(self.organization):
 			frappe.throw(_("Choose who paid: a household or an organization."))
-		self.amount, self.refund_amount = round_money(self.amount), round_money(self.refund_amount)
+		self.amount = round_money(self.amount)
+		self.refund_amount = round_money(sum(flt(row.amount) for row in self.refunds))
 		if self.amount <= 0:
 			frappe.throw(_("Enter an amount above 0."))
 		if self.refund_amount > self.amount:

@@ -5,14 +5,15 @@
 
 import frappe
 from frappe.desk.query_report import run as run_as_screen
-from frappe.utils import nowdate
+from frappe.utils import add_months, getdate
 
 from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation import make_organization
+from campit.cmp_money.account import get_entries
 from campit.cmp_money.amounts import round_money
 from campit.cmp_money.numbers import get_month_card, get_open_card, get_refunds_card
 from campit.cmp_money.statements import get_camp_statement
 from campit.setup.sample_data import create_sample_data, delete_all_data
-from campit.tests.money import MoneyTestCase, change_settings
+from campit.tests.money import MoneyTestCase, change_settings, refund
 from campit.tests.people import make_user
 from campit.tests.test_navigation import set_payment_mode
 
@@ -74,7 +75,7 @@ class TestReports(MoneyTestCase):
 	def test_the_ledger_balances_to_the_payments(self):
 		self.pay(350)
 		payment = self.pay(200)
-		payment.save_by_code(refund_amount=80, refunded_on=nowdate(), refund_reason="Test")
+		refund(payment, 80)
 
 		rows = run("Camp Ledger Export")
 		kept = sum(row["credit"] - row["debit"] for row in rows)
@@ -111,6 +112,28 @@ class TestReports(MoneyTestCase):
 		self.assertEqual(run("Camp Camperships"), [])
 		self.registration.db_set({"aid_requested": 1, "aid_amount_requested": 100})
 		self.assertEqual([row["aid_amount_requested"] for row in run("Camp Camperships")], [100])
+
+	def test_each_refund_keeps_its_own_day(self):
+		"""A second refund changes nothing in a month that the books have closed."""
+		today = getdate()
+		last_month, before_that = add_months(today, -1), add_months(today, -2)
+		payment = self.pay(300, received_on=before_that)
+		closed = {"from_date": before_that, "to_date": last_month}
+		refund(payment, 100, last_month)
+		books = [run(report, **closed) for report in ("Camp Payments by Day", "Camp Ledger Export")]
+		self.assertEqual(get_month_card()["value"], 0)
+
+		refund(payment.reload(), 40, today)
+		self.assertEqual(
+			[run(report, **closed) for report in ("Camp Payments by Day", "Camp Ledger Export")], books
+		)
+		self.assertEqual(sum(row["debit"] for row in run("Camp Ledger Export")), 140)
+		self.assertEqual(get_month_card()["value"], -40)
+		entries = get_entries("Cmp Household", self.household.name)
+		self.assertEqual(
+			[(entry.date, entry.amount) for entry in entries if entry.kind == "Refund"],
+			[(last_month, 100), (today, 40)],
+		)
 
 	def test_the_cards_count_money(self):
 		self.pay(550)

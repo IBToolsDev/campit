@@ -74,7 +74,6 @@ PAYMENT_FIELDS = (
 	"refund_amount",
 	"received_on",
 	"counted_at",
-	"refunded_on",
 	"payment_method",
 	"transaction_reference",
 	"order_key",
@@ -235,6 +234,20 @@ def get_payments(doctype: str, name: str | tuple | None, for_update: bool = Fals
 	return rows
 
 
+def get_refunds(payments: Iterable[frappe._dict]) -> dict[str, list[frappe._dict]]:
+	"""{payment: its refunds, the oldest first, each with refunded_on and amount}. One without refunds is not in it."""
+	names = [payment.name for payment in payments if flt(payment.refund_amount)]
+	refunds = defaultdict(list)
+	for row in frappe.get_all(
+		"Cmp Payment Refund",
+		filters={"parenttype": "Cmp Payment", "parent": ("in", names)},
+		fields=["parent", "refunded_on", "amount"],
+		order_by="refunded_on, idx",
+	):
+		refunds[row.parent].append(row)
+	return refunds
+
+
 def share_out(payments: Iterable[frappe._dict], lines: list[frappe._dict]) -> dict[str, float]:
 	"""{name of a line: what the payments cover of it}. What nobody needs stays over: the credit."""
 	parts = dict.fromkeys((line.name for line in lines), 0.0)
@@ -340,14 +353,16 @@ def get_entries(doctype: str, name: str) -> list[frappe._dict]:
 	entries = []
 	for line in get_lines(doctype, name):
 		entries += get_line_entries(line, doctype)
-	for payment in get_payments(doctype, name):
+	payments = get_payments(doctype, name)
+	refunds = get_refunds(payments)
+	for payment in payments:
 		words = [_(payment.payment_method), payment.transaction_reference]
 		values = {"payment": payment.name, "description": " ".join(word for word in words if word)}
 		entries.append({"date": payment.received_on, "kind": "Payment", "amount": -payment.amount, **values})
-		if flt(payment.refund_amount):
-			entries.append(
-				{"date": payment.refunded_on, "kind": "Refund", "amount": payment.refund_amount, **values}
-			)
+		entries += [
+			{"date": refund.refunded_on, "kind": "Refund", "amount": refund.amount, **values}
+			for refund in refunds[payment.name]
+		]
 
 	nothing = {"registration": None, "session": None, "payment": None}
 	entries = [frappe._dict({**nothing, **entry, "date": getdate(entry["date"])}) for entry in entries]

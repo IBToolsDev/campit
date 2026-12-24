@@ -11,7 +11,7 @@ A Camp Finance person then does this.
 2. Choose **Record Refund**.
 3. Type the amount, the day and the reason, and save.
 
-A second refund of the same payment adds to the first. A refund can't be more than the payment.
+A payment can have more than one refund, together no more than the payment. Each one keeps its own day, so a second refund changes nothing in a month that your books have closed.
 
 The account is worked out again. When a registration is no longer covered, it shows **Unpaid**, and it keeps its place.
 
