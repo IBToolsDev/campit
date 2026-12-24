@@ -47,6 +47,8 @@ class SeasonTestCase(RegistrationTestCase):
 	def clear(self) -> None:
 		for doctype in ("Cmp Registration", "Cmp Session"):
 			frappe.db.delete(doctype)
+			# A camp week of the test can have the number of one that is gone.
+			frappe.db.delete("Version", {"ref_doctype": doctype})
 
 	def start_in(self, month: str) -> None:
 		self.enterContext(self.change_settings("Cmp Settings", season_start_month=month))

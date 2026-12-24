@@ -21,6 +21,8 @@ class TestDelete(IntegrationTestCase):
 	def setUp(self):
 		self.enterContext(patch(CAN_SEND, return_value=True))
 		self.office = make_user("Camp Office")
+		# A camp week of the test can have the number of one that is gone.
+		frappe.db.delete("Version", {"ref_doctype": "Cmp Session"})
 
 	def delete(self, session, user: str | None = None) -> str | None:
 		"""Delete *session* as the list does. Returns the words of a refusal."""
