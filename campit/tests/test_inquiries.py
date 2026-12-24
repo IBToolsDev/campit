@@ -123,7 +123,7 @@ class TestInquiryPage(InquiryTestCase):
 		question = {"label": "Is <b>Anna</b> your pastor?", "question_type": "Check"}
 		form = {"doctype": "Cmp Question Set", "title": "Our Groups", "kind": "Inquiry"}
 		form = frappe.get_doc({**form, "questions": [question]}).insert()
-		self.assertIn("Is &lt;b&gt;Anna&lt;/b&gt; your pastor?", self.open_as_guest("camp/inquire")[1])
+		self.assertIn("Is &lt; b&gt;Anna&lt; /b&gt; your pastor?", self.open_as_guest("camp/inquire")[1])
 		week = self.make_week()
 		self.assertIn(
 			f"/camp/inquire?session={week.name}", self.open_as_guest(f"camp/sessions/{week.name}")[1]

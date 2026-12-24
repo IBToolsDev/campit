@@ -102,7 +102,7 @@ class TestSessionPages(PageTestCase):
 
 		for text in ("Grade 3 to Grade 5", "Ages 8 and up", "Sleeps in a cabin", "Camp Shirt"):
 			self.assertIn(text, html)
-		self.assertIn("Swim &lt;b&gt;daily&lt;/b&gt;", html)
+		self.assertIn("Swim &lt; b&gt;daily&lt; /b&gt;", html)
 		self.assertNotIn("Secret Counselor", html)
 
 	def test_the_title_and_text_for_a_shared_link_are_escaped(self):

@@ -94,6 +94,7 @@ scheduler_events = {
 }
 
 doc_events = {
+	"*": {"validate": "campit.plain_text.keep_plain"},
 	# on_change, not on_update: Frappe drops the cached settings between the two.
 	"Cmp Settings": {"on_change": "campit.navigation.apply_payment_mode"},
 	"Email Template": {"validate": "campit.cmp_camp.email_templates.check_template"},

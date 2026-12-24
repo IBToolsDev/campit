@@ -187,7 +187,8 @@ class TestOrder(SendingTestCase):
 		send_order(self.make_order((self.make_week("{{ 7 * 7 }} <i>Week</i>"), self.anna)))
 		[email] = get_queued(self.address)
 		self.assertIn("{{ camp_name }}", email["html"])
-		self.assertIn("{{ 7 * 7 }} &lt;i&gt;Week&lt;/i&gt;", email["html"])
+		self.assertIn("{{ 7 * 7 }} &lt; i&gt;Week&lt; /i&gt;", email["html"])
+		self.assertIn("{{ 7 * 7 }} < i>Week< /i>", email["text"])
 		self.assertNotIn("<b> {{", email["html"])
 
 	def test_a_confirmation_has_no_unsubscribe_link(self):

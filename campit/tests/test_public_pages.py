@@ -76,7 +76,7 @@ class TestPublicPages(PageTestCase):
 	def test_the_pages_show_the_camp_and_escape_it(self):
 		with self.change_settings("Cmp Settings", camp_name="Pine <b>Lake</b>", brand_color="#1D4ED8"):
 			_status, html = self.open_as_guest("camp/sign-in")
-		self.assertIn("Pine &lt;b&gt;Lake&lt;/b&gt;", html)
+		self.assertIn("Pine &lt; b&gt;Lake&lt; /b&gt;", html)
 		self.assertNotIn("<b>", html)
 		self.assertIn("--brand: #1D4ED8", html)
 

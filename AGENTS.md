@@ -16,6 +16,7 @@ field, a hook, an endpoint or a page.
 | `campit/office.py`, `connections.py` | Registering a camper for a family that calls, and approving several at once. What Connections counts on a person. |
 | `campit/cmp_camp/reports.py`, `numbers.py` | What the reports share. The number cards of the office. |
 | `campit/groups.py`, `inquiries.py` | What the leader of a church group sees and does in the web app. How a group asks for places. |
+| `campit/plain_text.py` | Keeps what people type as text, so that no page reads HTML in it. |
 | `campit/roles.py`, `payment_mode.py`, `sealed.py` | Roles, the payment switch, the sealed doctypes. |
 | `campit/navigation.py` | The dock, sidebars and workspaces, and what Free mode hides. |
 | `campit/setup/` | The setup wizard, and sample data that removes itself fully. |
@@ -82,6 +83,10 @@ keeps its value.
 
 Anyone can type any address for an adult in their household. So nobody becomes that person before they say
 that this is their family (`accounts.is_invitation`).
+
+What people type is text and never HTML. `plain_text.keep_plain` runs on every save of a CampIT doctype and breaks
+each tag in its text fields, because Frappe prints such a field without escaping it. `frappe.db.set_value`
+goes past it, so store with it only what was saved before.
 
 A photo stays a private file. `photos.get_photo` shows it to those who may change the person.
 
