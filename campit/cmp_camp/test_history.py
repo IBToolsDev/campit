@@ -3,6 +3,7 @@
 
 """Who gets the history of a form, and that every change is in it."""
 
+import json
 from unittest.mock import patch
 
 import frappe
@@ -34,8 +35,12 @@ class TestPrivateHistory(MoneyTestCase):
 		with patch.object(frappe, "in_test", False):
 			registration.reload().adjust(-17, "Father in prison")
 			with self.set_user(self.user):
-				cancel_registration(registration.name, CANCEL_REASONS[0])
-		words = ("Father in prison", CANCEL_REASONS[0])
+				cancel_registration(registration.name, CANCEL_REASONS[1])
+		# Camp Finance gets it too, so it holds no reason of the family and no form.
+		words = ("Father in prison", "cancelled_on")
+		history = json.dumps(frappe.get_all("Version", {"docname": registration.name}, pluck="data"))
+		for hidden in (CANCEL_REASONS[1], "cancel_reason", "forms_status", "missing_items"):
+			self.assertNotIn(hidden, history)
 		for profile, is_shown in (("Camp Nurse", False), ("Camp Office", True), ("Camp Treasurer", True)):
 			user = make_user(profile)
 			for history in self.get_history(user, registration.doctype, registration.name):

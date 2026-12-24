@@ -85,6 +85,7 @@
    "fieldtype": "Date",
    "label": "Pickup List Confirmed On",
    "no_copy": 1,
+   "permlevel": 2,
    "read_only": 1
   },
   {
@@ -171,7 +172,7 @@
    "link_fieldname": "household"
   }
  ],
- "modified": "2026-12-24 04:58:02.376938",
+ "modified": "2026-12-24 05:13:42.577227",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Household",
@@ -199,6 +200,12 @@
   },
   {
    "permlevel": 1,
+   "read": 1,
+   "role": "Camp Manager",
+   "write": 1
+  },
+  {
+   "permlevel": 2,
    "read": 1,
    "role": "Camp Manager",
    "write": 1

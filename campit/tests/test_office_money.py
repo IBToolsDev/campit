@@ -3,9 +3,11 @@
 
 """What the office does with money on a form, and who may do it."""
 
+from functools import partial
 from unittest.mock import patch
 
 import frappe
+from frappe.desk.form.load import getdoc
 from frappe.model.document import Document
 from frappe.utils import add_days, getdate, nowdate
 
@@ -65,6 +67,44 @@ class TestPayAtCamp(OfficeMoneyTestCase):
 				document.run_method("onload")
 				shown = document.get("__onload").get("account")
 			self.assertEqual(shown and {key: shown[key] for key in ("balance", "credit")}, account)
+
+
+class TestWhatTheTreasurerReads(OfficeMoneyTestCase):
+	def test_money_and_names_and_not_what_a_form_or_a_family_says(self):
+		"""Which form is open, whether the pickup list is, and why a camper stays at home: only the office reads it."""
+		registration = self.register(self.make_week(300))
+		registration.db_set({"forms_status": "Missing", "missing_items": "Health form"})
+		self.register(self.make_week(300, 60)).cancel("Broke his leg")
+		self.household.db_set("pickup_confirmed_on", nowdate())
+		self.addCleanup(setattr, frappe.local, "response", frappe.local.response)
+		for doctype, fields in (
+			("Cmp Registration", ("forms_status", "missing_items", "cancel_reason")),
+			("Cmp Household", ("pickup_confirmed_on",)),
+		):
+			link = "name" if doctype == "Cmp Household" else "household"
+			for user, is_read in (
+				(self.finance, False),
+				(make_user("Camp Nurse"), False),
+				(self.manager, True),
+			):
+				with self.subTest(doctype, user=user), self.set_user(user):
+					own = {link: self.household.name}
+					rows = frappe.get_list(doctype, filters=own, fields=["*"])
+					self.assertTrue(rows)
+					self.assertEqual([field in rows[0] for field in fields], [is_read] * len(fields))
+					for row in rows:
+						frappe.local.response = frappe._dict(docs=[])
+						getdoc(doctype, row.name)
+						[shown] = frappe.local.response.docs
+						if not is_read:
+							self.assertFalse([field for field in fields if shown.get(field)])
+							self.assertNotIn("items", shown.get("__onload") or {})
+					for field in fields:
+						find = partial(frappe.get_list, doctype, filters={**own, field: ("is", "set")})
+						if is_read:
+							self.assertTrue(find())
+						else:
+							self.assertRaises(frappe.PermissionError, find)
 
 
 class TestOfferItFreely(OfficeMoneyTestCase):

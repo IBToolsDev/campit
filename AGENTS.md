@@ -260,9 +260,11 @@ the camp takes no cards any more, `account.confirm_held_places` confirms everyon
 
 What a family pays is for the office and Camp Finance. Camp Health reads registrations too, so each money field
 there has permission level 1. Frappe sends the history of a form with every field in it, so a doctype with such a
-field and `track_changes` inherits from `history.PrivateHistory`. Of the family itself, only
-`household.get_account_readers` see the money: not an Other Adult, a child, or an adult who is no longer the
-guardian of the children.
+field and `track_changes` inherits from `history.PrivateHistory`. What Camp Finance may not read either has level 2,
+such as which forms are missing and why someone cancelled, and is in no history. Of the family itself, only
+`household.get_account_readers` see the money: not an Other Adult, a child, an adult who is no longer the
+guardian of the children, or one whom a pickup restriction keeps from a child on the account. A total also tells
+who is there: ask `pickup.is_kept_from` before you show what an order or a group costs.
 
 ## Sample data
 

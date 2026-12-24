@@ -151,6 +151,7 @@
    "fieldtype": "Small Text",
    "label": "Cancelled Because",
    "no_copy": 1,
+   "permlevel": 2,
    "read_only": 1
   },
   {
@@ -576,6 +577,7 @@
    "label": "Forms",
    "no_copy": 1,
    "options": "\nMissing\nComplete",
+   "permlevel": 2,
    "read_only": 1
   },
   {
@@ -584,6 +586,7 @@
    "hidden": 1,
    "label": "Missing Items",
    "no_copy": 1,
+   "permlevel": 2,
    "read_only": 1
   },
   {
@@ -606,7 +609,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-24 04:58:02.376938",
+ "modified": "2026-12-24 05:13:42.577227",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Registration",
