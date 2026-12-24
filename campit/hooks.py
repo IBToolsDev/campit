@@ -71,6 +71,8 @@ get_website_user_home_page = "campit.roles.get_home_page"
 # names. The last installed app wins, so this puts Frappe's own back.
 override_whitelisted_methods = {
 	"frappe.website.doctype.web_form.web_form.accept": "frappe.website.doctype.web_form.web_form.accept",
+	# Frappe counts the Connections of a form without the reader's permissions.
+	"frappe.desk.notifications.get_open_count": "campit.connections.get_open_count",
 }
 
 scheduler_events = {

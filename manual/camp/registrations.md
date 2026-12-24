@@ -61,3 +61,9 @@ Open the registration. The buttons that fit its status are at the top.
 The family gets a message after each of these.
 
 To approve many at once, tick them in the list of registrations and choose **Actions**, then **Approve**. CampIT names each one that it could not approve, with the reason.
+
+## See what a family has done before
+
+Open a person or a household. **Registrations** under **Connections** shows how many there are, with the earlier seasons too. Choose it to see the list, with the camp week and the status of each one.
+
+To keep a note about a family, type it as a comment on their page. Families never see comments.
