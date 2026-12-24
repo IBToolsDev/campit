@@ -36,6 +36,8 @@ UNPAID, PAID, REFUND_DUE, REFUNDED = "Unpaid", "Paid", "Refund Due", "Refunded"
 # With one of these, the money of a payment came in.
 RECEIVED = (PAID, REFUNDED)
 MONTHLY = "Monthly"
+# Instead of the name of one account: all of them.
+EVERY = ("is", "set")
 
 LINE_FIELDS = (
 	"name",
@@ -144,17 +146,19 @@ def is_held(line: frappe._dict) -> bool:
 	)
 
 
-def get_lines(doctype: str, name: str | None = None, for_update: bool = False) -> list[frappe._dict]:
-	"""The registrations of an account, or without *name* those of every account, in the order in which money
-	pays them: by the start of the camp week.
+def get_lines(doctype: str, name: str | tuple | None, for_update: bool = False) -> list[frappe._dict]:
+	"""The registrations of an account, or of EVERY one, in the order in which money pays them: by the start of
+	the camp week. Someone without a household has none.
 
 	Each has `account`, `share`, `first_part`, its camp week as `week`, and in `stored` its values as they are.
 	*for_update* is for a read under `lock_account`.
 	"""
+	if not name:
+		return []
 	link = LINE_LINKS[doctype]
 	rows = frappe.db.get_values(
 		"Cmp Registration",
-		{link: name or ("is", "set")},
+		{link: name},
 		LINE_FIELDS,
 		order_by="name asc",
 		for_update=for_update,
@@ -185,14 +189,16 @@ def get_share(line: frappe._dict | Document, doctype: str) -> float:
 	return round_money(family if doctype == HOUSEHOLD else sponsor)
 
 
-def get_payments(doctype: str, name: str | None = None, for_update: bool = False) -> list[frappe._dict]:
-	"""The payments that an account made, or without *name* those of every account, in the order in which they
-	came. Each has its `account`, and in `money` what is left of it after a refund.
+def get_payments(doctype: str, name: str | tuple | None, for_update: bool = False) -> list[frappe._dict]:
+	"""The payments that an account, or EVERY one, made, in the order in which they came. Each has its `account`,
+	and in `money` what is left of it after a refund.
 	"""
+	if not name:
+		return []
 	link = PAYMENT_LINKS[doctype]
 	rows = frappe.db.get_values(
 		"Cmp Payment",
-		{link: name or ("is", "set"), "status": ("in", RECEIVED)},
+		{link: name, "status": ("in", RECEIVED)},
 		PAYMENT_FIELDS,
 		order_by="received_on asc, creation asc, name asc",
 		for_update=for_update,
@@ -277,7 +283,7 @@ def get_balance(doctype: str, name: str, for_update: bool = False) -> frappe._di
 def get_balances(doctype: str) -> dict[str, frappe._dict]:
 	"""{account: what `get_balance` gives} of every account of *doctype* that has a registration or a payment."""
 	lines, payments = defaultdict(list), defaultdict(list)
-	for rows, found in ((get_lines(doctype), lines), (get_payments(doctype), payments)):
+	for rows, found in ((get_lines(doctype, EVERY), lines), (get_payments(doctype, EVERY), payments)):
 		for row in rows:
 			found[row.account].append(row)
 	return {name: add_up(lines[name], payments[name]) for name in sorted({*lines, *payments})}

@@ -11,6 +11,7 @@ from frappe.utils import getdate
 
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import make_registration
 from campit.cmp_money.account import HOUSEHOLD, ORGANIZATION, get_balance
+from campit.orders import get_quote
 from campit.tests.test_navigation import set_payment_mode
 from campit.tests.test_orders import OrderTestCase
 
@@ -59,6 +60,14 @@ class MoneyTestCase(OrderTestCase):
 			**{link: account.name, "amount": amount, "payment_method": "Check", "status": "Paid", **values}
 		)
 		return payment
+
+	def order(self, *lines: dict, **cart) -> dict:
+		"""An order of a family that has seen the right total, unless *cart* has another `due_shown`."""
+		if "due_shown" not in cart:
+			with self.set_user(cart.get("user") or self.user):
+				quote = {key: value for key, value in cart.items() if key not in ("key", "user")}
+				cart["due_shown"] = get_quote({**quote, "lines": list(lines)})["due"]
+		return super().order(*lines, **cart)
 
 	def get_money(self, registration: Document | str, *fields: str) -> tuple:
 		"""What is stored of *registration*: its *fields*, or its status, what was paid and the payment status."""

@@ -14,6 +14,7 @@ from campit.cmp_money.account import (
 	HOUSEHOLD,
 	ORGANIZATION,
 	allocate,
+	get_balance,
 	get_due,
 	get_entries,
 	get_open_accounts,
@@ -215,6 +216,13 @@ class TestDue(MoneyTestCase):
 
 	def test_nothing_is_due_without_a_balance(self):
 		self.assertEqual(self.get_due(), (0, None, 0))
+
+	def test_who_has_no_household_sees_no_money_of_others(self):
+		self.register(self.make_week(300))
+		self.pay(100)
+		self.assertEqual(get_due(HOUSEHOLD, None).balance, 0)
+		self.assertEqual(get_entries(HOUSEHOLD, None), [])
+		self.assertFalse(any(get_balance(HOUSEHOLD, None).values()))
 
 	def test_a_deposit_is_due_today_and_the_rest_before_the_first_open_week(self):
 		self.register(self.make_week(300, 60, deposit_amount=100))
