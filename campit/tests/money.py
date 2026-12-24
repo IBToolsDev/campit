@@ -7,6 +7,7 @@ import calendar
 
 import frappe
 from frappe.model.document import Document
+from frappe.tests import IntegrationTestCase
 from frappe.utils import getdate, nowdate
 
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import make_registration
@@ -26,6 +27,22 @@ def change_settings(**values) -> None:
 	settings.save()
 
 
+def keep_currency(test_class: type[IntegrationTestCase]) -> None:
+	"""Give the site a currency. Frappe's setup wizard sets it, and a test site often never ran it."""
+	if not frappe.db.get_default("currency"):
+		test_class.addClassCleanup(frappe.db.set_default, "currency", None)
+		frappe.db.set_default("currency", "USD")
+
+
+def take_payments(payment_mode: str, **values) -> None:
+	"""Turn on *payment_mode*, with a gateway when it is Online. The test calls `keep_payment_mode` before."""
+	if not frappe.db.exists("Payment Gateway", GATEWAY):
+		# A name only: no test may reach a gateway.
+		frappe.get_doc({"doctype": "Payment Gateway", "gateway": GATEWAY}).insert()
+	gateway = GATEWAY if payment_mode == "Online" else None
+	change_settings(payment_mode=payment_mode, payment_gateway=gateway, **values)
+
+
 def refund(payment: Document, amount: float, refunded_on: str | None = None) -> None:
 	"""Store a refund of *payment* without what `record_refund` asks for first."""
 	payment.append(
@@ -42,20 +59,13 @@ class MoneyTestCase(OrderTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
-		if not frappe.db.get_default("currency"):
-			# Frappe's setup wizard sets it, and a test site often never ran it.
-			cls.addClassCleanup(frappe.db.set_default, "currency", None)
-			frappe.db.set_default("currency", "USD")
+		keep_currency(cls)
 
 	def setUp(self):
 		super().setUp()
 		keep_payment_mode(self)
-		if not frappe.db.exists("Payment Gateway", GATEWAY):
-			# A name only: no test may reach a gateway.
-			frappe.get_doc({"doctype": "Payment Gateway", "gateway": GATEWAY}).insert()
-		change_settings(
-			payment_mode=self.mode,
-			payment_gateway=GATEWAY if self.mode == "Online" else None,
+		take_payments(
+			self.mode,
 			season_start_month=calendar.month_name[getdate().month],
 			balance_due_days_before=14,
 		)

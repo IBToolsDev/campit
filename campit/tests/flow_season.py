@@ -78,10 +78,11 @@ def get_emails() -> dict[str, list[dict[str, str]]]:
 
 def take_jobs() -> list[dict]:
 	"""Take what Campit left for the background out of the queues, the oldest first."""
-	jobs = [job for name in get_queue_list() for job in get_queue(name).jobs]
+	# A job with an ID of its own stands there twice when one transaction asked for it twice.
+	jobs = {job.id: job for name in get_queue_list() for job in get_queue(name).jobs}
 	jobs = [
 		job
-		for job in sorted(jobs, key=lambda job: job.enqueued_at)
+		for job in sorted(jobs.values(), key=lambda job: job.enqueued_at)
 		if job.kwargs["site"] == frappe.local.site and job.kwargs["job_name"].startswith("campit.")
 	]
 	calls = [job.kwargs for job in jobs]
@@ -115,6 +116,11 @@ def get_money() -> dict[str, int]:
 def remove() -> None:
 	delete_documents("Cmp Message", {"event.title": OWN_WEEKS})
 	flow_groups.remove()
+	remove_emails()
+
+
+def remove_emails() -> None:
+	"""Remove what waits for the flow users, and the account that would send it."""
 	emails = frappe.get_all("Email Queue Recipient", filters={"recipient": FLOW_ADDRESS}, pluck="parent")
 	delete_documents("Email Queue", {"name": ("in", emails)})
 	delete_documents("Communication", {"recipients": FLOW_ADDRESS})

@@ -10,6 +10,8 @@ const OWN_TEMPLATES = [
 	"Camp Registration Changed",
 	"Camp Group Join Link",
 	"Camp Inquiry Received",
+	"Camp Health Follow-Up",
+	"Camp Forms Reminder",
 	"Camp Balance Due",
 	"Camp Payment Receipt",
 	"Camp Aid Awarded",

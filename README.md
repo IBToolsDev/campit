@@ -11,8 +11,10 @@ Camp management · part of the [IBTools](https://github.com/IBToolsDev) suite of
 </div>
 
 > [!NOTE]
-> **Campit is in development and is not ready to use yet.** A camp can add camp weeks, and families can
-> register for them in the web app at `/camp`, but cabins, check-in, health forms and payments are not there yet.
+> **Campit is in development and is not ready to use yet.** A camp can add camp weeks, free or with a price. In the
+> web app at `/camp`, families can register for them, sign waivers and other forms, fill in the health form and keep
+> the list of who may pick up their children. When a camp charges, they pay at camp or by card and see their
+> account. Cabins and check-in are not there yet.
 > To help build it, or to tell us what your camp needs, please
 > [open an issue](https://github.com/IBToolsDev/campit/issues/new).
 
@@ -56,6 +58,9 @@ app. `campit/tests/test_standalone.py` checks this. Run the same checks as GitHu
 pre-commit run --all-files                          # in apps/campit
 bench --site <test site> run-tests --app campit     # in the bench
 ```
+
+Frappe allows 60 new users an hour, and the tests make more. Raise it once on a test site:
+`bench --site <test site> set-config --parse throttle_user_limit 100000`.
 
 The web app at `/camp` is in `frontend/` (Vue 3 and [frappe-ui](https://ui.frappe.io)). `bench build` builds it.
 While you change it, run these in `apps/campit`:

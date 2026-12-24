@@ -83,12 +83,12 @@ import { computed, reactive, ref } from "vue";
 import { useRouter } from "vue-router";
 
 import PickRow from "@/components/PickRow.vue";
+import StepPage from "@/components/StepPage.vue";
 import { getErrors } from "@/forms/errors";
 import FormQuestions from "@/forms/FormQuestions.vue";
 import { formatMoney } from "@/money";
 
 import { asksRoommate, cart, getLine, getLines, refusals, type Line } from "./cart";
-import StepPage from "./StepPage.vue";
 import { isPaidByGroup, type Step } from "./types";
 
 const props = defineProps<Step>();

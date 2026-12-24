@@ -24,6 +24,7 @@ from campit.cmp_money.account import (
 )
 from campit.cmp_money.amounts import round_money
 from campit.payment_mode import require_paid
+from campit.sealed import sealed_request
 
 ONLINE = "Online"
 # What a save from the form changes on a stored payment, and on one by card.
@@ -89,6 +90,7 @@ class CmpPayment(SharedDocument):
 
 	@frappe.whitelist(methods=["POST"])
 	@retry_when_busy
+	@sealed_request
 	def record_refund(self, amount: float, reason: str, refunded_on: str | None = None) -> None:
 		"""Record that money went back to who paid it. Camp Finance."""
 		frappe.only_for("Camp Finance")

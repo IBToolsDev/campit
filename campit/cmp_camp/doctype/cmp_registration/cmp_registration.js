@@ -17,6 +17,7 @@ frappe.ui.form.on("Cmp Registration", {
 		grid.reset_grid();
 		offer_selections(frm);
 		if (frm.is_new()) return;
+		show_items(frm);
 		if (frm.perm[0].write) add_office_buttons(frm);
 		show_family_mail(frm);
 	},
@@ -80,4 +81,86 @@ function offer_selections(frm) {
 		// An Autocomplete field reads its options only once, when the form is made.
 		frm.fields_dict.selection.set_data(session.selections.map((row) => row.selection));
 	});
+}
+
+// What the camper needs before camp, and what the office has on paper.
+function show_items(frm) {
+	const { items = [], needs_account } = frm.doc.__onload || {};
+	const { escape_html, get_form_link } = frappe.utils;
+	const colors = { Done: "green", "Needs Correction": "red" };
+	const rows = items.map((item) => {
+		const label = escape_html(item.label);
+		const link = `<u>${get_form_link("Cmp Form Response", item.response, true, label)}</u>`;
+		const note = escape_html(item.note || "");
+		const due = item.state === "Done" ? "" : frappe.datetime.str_to_user(item.due_on);
+		const color = colors[item.state] || "orange";
+		const state = __(item.state);
+		return `<tr>
+			<td>${item.response ? link : label}<div class="text-muted">${note}</div></td>
+			<td class="text-nowrap"><span class="indicator-pill ${color}">${state}</span></td>
+			<td class="text-nowrap">${due}</td>
+			<td class="paper text-nowrap"></td>
+		</tr>`;
+	});
+	const head = [__("Item"), __("State"), __("Due On"), ""].map((title) => `<th>${title}</th>`);
+	const wrapper = frm.fields_dict.before_camp.$wrapper.html(
+		`<div class="table-responsive"><table class="table table-bordered">
+			<thead><tr>${head.join("")}</tr></thead><tbody>${rows.join("")}</tbody>
+		</table></div>`
+	);
+	items.forEach((item, index) => {
+		// Record Payment is the way for a deposit.
+		if (item.state !== "Done" && item.kind !== "Deposit")
+			add_paper(frm, item, wrapper.find("td.paper").eq(index));
+	});
+	if (needs_account) {
+		const person = get_form_link(
+			"Cmp Person",
+			frm.doc.attendee,
+			true,
+			escape_html(frm.doc.attendee_name)
+		);
+		const advice = __("No account: link one, or use Received on Paper.");
+		$("<p>").html(`<u>${person}</u>: ${advice}`).appendTo(wrapper);
+	}
+}
+
+function add_paper(frm, item, cell) {
+	if (item.kind === "Health Form") {
+		cell.addClass("text-muted").text(__("The nurse adds a form on paper."));
+		return;
+	}
+	const is_form = item.kind === "Form";
+	const fields = [
+		{
+			fieldname: "received_on",
+			fieldtype: "Date",
+			label: __("Received On"),
+			default: frappe.datetime.get_today(),
+			reqd: 1,
+		},
+	];
+	if (is_form) {
+		fields.push({
+			fieldname: "scan",
+			fieldtype: "Attach",
+			label: __("Scan or Photo"),
+			description: __("Only the camp sees it."),
+		});
+	}
+	const method = is_form
+		? "campit.cmp_camp.required_forms.receive_on_paper"
+		: "campit.cmp_camp.pickup.receive_on_paper";
+	const about = is_form
+		? { form: item.form, registration: frm.doc.name }
+		: { household: frm.doc.household };
+	const receive = (values) =>
+		frappe
+			.call({ method, args: { ...about, ...values }, freeze: true })
+			.then(() => frm.reload_doc());
+	$("<button>")
+		.addClass("btn btn-default btn-xs")
+		.text(__("Received on Paper"))
+		.on("click", () => frappe.prompt(fields, receive, item.label, __("Save")))
+		.appendTo(cell);
 }

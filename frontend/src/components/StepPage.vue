@@ -1,14 +1,15 @@
 <!-- This source code is freely given for the sake of the gospel (Matthew 10:8)
      and is licensed under MIT No Attribution (MIT-0). -->
 <template>
-	<!-- One step of Register: where the family is, one thing to do, and one button in reach of the thumb. -->
+	<!-- One step of Register or of the health form, or a whole form: where the family is, one thing to do, and one
+	     button in reach of the thumb. -->
 	<form class="contents" novalidate @submit.prevent="emit('next')">
 		<PageBody :title="title" class="!pb-0">
 			<template #top>
 				<div class="flex items-center justify-between">
 					<BackLink v-if="back" :to="back" />
-					<p class="flex min-h-11 items-center text-base text-ink-gray-6">
-						{{ __("Step {0} of {1}", [step, steps]) }}
+					<p v-if="step" class="flex min-h-11 items-center text-base text-ink-gray-6">
+						{{ __("Step {0} of {1}", [step, steps!]) }}
 					</p>
 				</div>
 			</template>
@@ -42,8 +43,8 @@ import PageBody from "@/components/PageBody.vue";
 
 defineProps<{
 	title: string;
-	step: number;
-	steps: number;
+	step?: number;
+	steps?: number;
 	back?: string;
 	action: string;
 	problem?: string;

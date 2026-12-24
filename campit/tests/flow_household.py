@@ -57,6 +57,8 @@ def remove_all() -> None:
 		"Cmp Communication Consent", filters={"person.last_name": FAMILY}, pluck="name"
 	):
 		delete("Cmp Communication Consent", name)
+	for name in frappe.get_all("Cmp Authorized Pickup", filters={"family.family_name": FAMILY}, pluck="name"):
+		delete("Cmp Authorized Pickup", name)
 	remove_people(get_users(PARENT, LODGER, NEW_FAMILY))
 	for name in frappe.get_all("Cmp Person", filters={"last_name": FAMILY}, pluck="name"):
 		delete("Cmp Person", name)

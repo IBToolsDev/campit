@@ -85,12 +85,14 @@ override_whitelisted_methods = {
 	"payments.overrides.payment_webform.accept": "frappe.website.doctype.web_form.web_form.accept",
 	# Frappe counts the Connections of a form without the reader's permissions.
 	"frappe.desk.notifications.get_open_count": "campit.connections.get_open_count",
+	"frappe.desk.doctype.dashboard_chart.dashboard_chart.get": "campit.charts.get_chart",
 }
 
 scheduler_events = {
 	"daily": [
 		"campit.cmp_camp.derived.refresh_people",
 		"campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation.close_due_groups",
+		"campit.cmp_camp.readiness.refresh_open",
 		"campit.setup.demo.reload_demo",
 		"campit.cmp_money.reminders.send_balance_reminders",
 	],
@@ -99,7 +101,8 @@ scheduler_events = {
 		"*/5 * * * *": [
 			"campit.cmp_camp.seats.refresh_waitlists",
 			"campit.cmp_camp.delivery.send_due_messages",
-		]
+		],
+		"0 9 * * 1": ["campit.cmp_camp.forms_reminder.send_forms_reminder"],
 	},
 }
 
@@ -110,8 +113,35 @@ doc_events = {
 	"Email Template": {"validate": "campit.cmp_camp.email_templates.check_template"},
 	# No email to a sample address, and none from a demo site.
 	"Email Queue": {"before_insert": "campit.setup.demo.hold_back_email"},
-	"File": {"before_insert": "campit.photos.refuse_public_upload"},
-	"Personal Data Deletion Request": {"on_change": "campit.inquiries.forget_phone"},
+	"Error Log": {"before_insert": "campit.sealed.empty_error_log"},
+	"File": {"before_insert": "campit.photos.refuse_public_upload", "on_update": "campit.photos.keep_file"},
+	# Each doctype of photos.PRIVATE_DOCTYPES with a field for a file. on_change, because Frappe attaches the file
+	# in on_update.
+	(
+		"Cmp Authorized Pickup",
+		"Cmp Form Response",
+		"Cmp Health Profile",
+		"Cmp Household",
+		"Cmp Person",
+		"Cmp Pickup Restriction",
+	): {"on_change": "campit.photos.keep_files"},
+	# What a registration still needs. The registration itself looks before each save.
+	"Cmp Form Response": {
+		"on_update": "campit.cmp_camp.readiness.refresh_subject",
+		"after_delete": "campit.cmp_camp.readiness.refresh_subject",
+	},
+	"Cmp Health Profile": {
+		"on_update": "campit.cmp_camp.readiness.refresh_person",
+		"after_delete": "campit.cmp_camp.readiness.refresh_person",
+	},
+	"Cmp Household": {"on_update": "campit.cmp_camp.readiness.refresh_household"},
+	("Cmp Question Set", "Cmp Session"): {
+		"on_update": "campit.cmp_camp.readiness.queue_refresh",
+		"after_delete": "campit.cmp_camp.readiness.queue_refresh",
+	},
+	"Personal Data Deletion Request": {
+		"on_change": ["campit.inquiries.forget_phone", "campit.cmp_camp.required_forms.forget_names"]
+	},
 	# Each doctype outside Camp Money that has money fields.
 	("Cmp Group Reservation", "Cmp Household", "Cmp Registration", "Cmp Session"): {
 		"before_print": "campit.navigation.hide_money_in_print"
@@ -172,6 +202,13 @@ user_data_fields = [
 			"roommate_request",
 			"notes",
 		],
+	},
+	{
+		# A signature stays whole, because the camp may have to show it for years. The names on other forms go in
+		# required_forms.forget_names. Without any field here Frappe would replace the name in every text.
+		"doctype": "Cmp Form Response",
+		"filter_by": "person.user",
+		"redact_fields": ["correction_note"],
 	},
 	{
 		"doctype": "Cmp Payment",

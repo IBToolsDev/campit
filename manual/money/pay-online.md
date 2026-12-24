@@ -31,7 +31,7 @@ Then cancel the test registrations, use **Record Refund** on the test payment, a
 
 ## Take real payments
 
-Do this before the first family registers.
+Do this before the first family registers, with the rest of the list [Before opening day](../camp/before-opening-day.md).
 
 1. In Stripe, finish the questions about your camp and its bank account, and leave test mode.
 2. Open the same **Stripe Settings** and paste the two live keys over the test keys.

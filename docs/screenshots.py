@@ -21,6 +21,9 @@ The pictures of money/ need Payments on Online there, and a gateway, which can b
 The users of MANUAL_SHOTS are sample logins, which have no password: set --password for each of them and for
 Administrator first. Guest signs in as nobody.
 
+In every picture the camp is Pine Lake Camp with the phone number +1 555 010 0100: set both in the camp settings.
+Onboarding is on in the System Settings for camp/get-ready, and off for camp/office-pages.
+
 The pictures go to campit/public/manual/<folder>/<picture>-<light|dark>.webp. A picture keeps its file
 name when it is taken again: the wiki and the desk notice that its content changed. --stale names the
 pictures whose screen a change touches: the pre-commit hook and the manual-pictures workflow run it.
@@ -52,6 +55,8 @@ NURSE = "joanna.price@campit.example.com"
 PARENT = "sarah.miller@campit.example.com"
 MILLER_HOUSEHOLD = "/desk/cmp-household/CHH-0001"
 OWEN = "/desk/cmp-person/CPER-0028"  # a child in two households
+ETHANS_REGISTRATION = "/desk/cmp-registration/CREG-000001"  # must sign one waiver again
+NOAHS_HEALTH_FORM = "/desk/cmp-health-profile/CHPR-0004"  # waits for the nurse
 
 # The desk opens its Getting Started panel for a new login, and a form has a side panel that the text
 # does not talk about.
@@ -109,6 +114,14 @@ def choose_nurse_profile(page) -> None:
 	)
 
 
+def open_review(page) -> None:
+	"""Open the review of a health form and type a note, without saving it."""
+	page.get_by_role("button", name="Reviewed", exact=True).click()
+	note = page.locator(".modal.show [data-fieldname='staff_note'] textarea")
+	note.fill("Keep him away from the flower beds. After a sting, call the nurse at once.")
+	note.blur()
+
+
 def choose_weeks(page) -> None:
 	"""Go on with a child to the camp weeks that fit him, and pick one."""
 	page.get_by_role("checkbox", name="Ethan Miller").check()
@@ -136,6 +149,11 @@ def go_to_review(page) -> None:
 def show_pass(page) -> None:
 	page.get_by_role("link", name="Show pass").first.click()
 	page.get_by_role("img", name="The pass of").wait_for()
+
+
+def open_health_form(page) -> None:
+	page.get_by_role("link", name="Health form").first.click()
+	page.get_by_role("group", name="Any allergies?").wait_for()
 
 
 def show_example_address(page) -> None:
@@ -172,6 +190,8 @@ MANUAL_SHOTS = [
 		height=700,
 	),
 	ManualShot("camp/pass", "/camp", ("body",), prepare=show_pass, user=PARENT, width=PHONE, height=700),
+	ManualShot("camp/pickup-list", "/camp/family", ("#pickup",), user=PARENT, width=PHONE, height=1600),
+	ManualShot("camp/forms", "/camp/forms", ("body",), user=PARENT, width=PHONE, height=560),
 	ManualShot(
 		"camp/group",
 		"/camp/group",
@@ -194,7 +214,7 @@ MANUAL_SHOTS = [
 	ManualShot("camp/inquire", "/camp/inquire", ("body",), user="Guest", width=PHONE, height=700),
 	ManualShot("camp/sign-in", "/camp/sign-in", ("body",), user="Guest", width=PHONE, height=640),
 	ManualShot("camp/no-connection", "/camp_offline", ("body",), user="Guest", width=PHONE, height=560),
-	ManualShot("camp/office-pages", "/desk/camp", ("body",), user=DIRECTOR, width=1024, height=520),
+	ManualShot("camp/office-pages", "/desk/camp", ("body",), user=DIRECTOR, width=1024, height=620),
 	ManualShot("camp/get-ready", "/desk/camp", (".onboarding-widget-box",), user=DIRECTOR),
 	ManualShot("camp/security", "/desk/camp-setup", (".camp-setup-security",), height=1400),
 	ManualShot("camp/sample-data", "/desk/camp-setup", (".camp-setup-sample",), height=2200),
@@ -211,6 +231,7 @@ MANUAL_SHOTS = [
 		(".frappe-control[data-fieldname='members']",),
 		user=DIRECTOR,
 	),
+	ManualShot("camp/before-camp", ETHANS_REGISTRATION, (section("Before Camp"),), user=DIRECTOR),
 	ManualShot("camp/households", "/desk/cmp-household", (".frappe-list",), user=DIRECTOR, height=600),
 	ManualShot(
 		"camp/school-and-photos",
@@ -224,6 +245,23 @@ MANUAL_SHOTS = [
 		f"/desk/user/{NURSE}#roles_permissions_tab",
 		(".frappe-control[data-fieldname='role_profiles']",),
 		prepare=choose_nurse_profile,
+	),
+	ManualShot(
+		"health/family",
+		"/camp/forms",
+		("body",),
+		prepare=open_health_form,
+		user=PARENT,
+		width=PHONE,
+		height=700,
+	),
+	ManualShot(
+		"health/review",
+		NOAHS_HEALTH_FORM,
+		("body",),
+		prepare=open_review,
+		user=NURSE,
+		height=760,
 	),
 ]
 

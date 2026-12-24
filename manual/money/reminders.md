@@ -16,7 +16,10 @@ No reminder goes:
 
 - for less than 1 of your currency,
 - after the camp week began,
-- while the family waits to hear about their request for help with the cost.
+- while the family waits to hear about their request for help with the cost,
+- on a day on which someone of the family was already asked for [missing forms](../camp/missing-forms.md#the-weekly-reminder). Then it goes the next day, or still on that day when the next one is too late for it.
+
+When both would be due on one day, the money goes first, because it has a day. The forms follow a week later.
 
 Each reminder is a **Message**, so the office can see who got it. A reminder has the purpose **Camp Updates**, so a family who turned that off gets none.
 

@@ -25,11 +25,16 @@ from campit.cmp_camp.doctype.cmp_communication_purpose.cmp_communication_purpose
 from campit.cmp_camp.doctype.cmp_registration.cmp_registration import CAMP_APP, DESK
 from campit.cmp_camp.eligibility import get_fitting_selections, get_refusal
 from campit.cmp_camp.household import OTHER_ADULT, get_person
+from campit.cmp_camp.readiness import save_summaries
+from campit.cmp_camp.required_forms import NEEDS_CORRECTION, add_response
+from campit.cmp_camp.seats import CONFIRMED
+from campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile import DETAILS, NO, REVIEWED
 from campit.cmp_money.account import HOUSEHOLD, PAID, RECEIVED, get_balance
 from campit.cmp_money.amounts import SIBLING, get_earlier, set_amounts
 from campit.cmp_money.doctype.cmp_payment.cmp_payment import ONLINE
 from campit.payment_mode import is_online, is_paid
 from campit.roles import grant_camp_access
+from campit.setup.starter_forms import MEDICAL_CONSENT, RELEASE_WAIVER, add_forms, add_starter_forms
 from campit.web_app import get_camp
 
 # No mail goes to this domain (setup/demo.py). Every sample address is in it.
@@ -45,11 +50,16 @@ RECORD_TYPES = (
 	"Cmp Message",
 	"Cmp Communication Consent",
 	"Cmp Form Response",
+	"Cmp Medication",
+	"Cmp Health Profile",
+	"Cmp Standing Order",
 	"Cmp Registration",
 	"Cmp Group Reservation",
 	"Cmp Session",
 	"Cmp Question Set",
 	"Cmp Organization",
+	"Cmp Pickup Restriction",
+	"Cmp Authorized Pickup",
 	"Cmp Household",
 	"Cmp Person",
 )
@@ -149,6 +159,11 @@ HOUSEHOLDS = (
 	),
 )
 
+# Who else may collect the children of a household: its name, theirs, the relation, and how many days that counts.
+PICKUPS = (("Miller", "Helen Brooks", "Grandmother", None), ("Carter", "Victor Lane", "Neighbor", 60))
+# The child, and who must not collect them.
+RESTRICTION = (("Noah", "Nguyen"), "Leo Nguyen", "Tall, with a gray beard. Call the director.")
+
 # Camp weeks: title, type, days from today, nights, the first and the last grade, places, price, deposit. A free
 # camp shows no price. They show once it turns payments on, and so do the payments.
 SESSIONS = (
@@ -172,6 +187,46 @@ OWES, PAID_TOO_MUCH = "Miller", "Kim"
 FIRST_CHECK = 1041
 # As many more children than the Canoe Trip has places want to come. They are on its waitlist.
 MOST_WAITING = 2
+# Health forms: the child, what the family typed, a medicine, and what the nurse wrote for staff. Without that the
+# form waits for her.
+HEALTH_FORMS = (
+	(
+		("Micah", "Carter"),
+		{"food_allergies": "Peanuts and tree nuts", "allergy_severity": "Severe", "needs_epinephrine": "Yes"},
+		None,
+		{"staff_note": "Sits at the nut-free table. Knows how to say no to a snack."},
+	),
+	(("Naomi", "Carter"), {"diet": "Vegetarian"}, None, {"staff_note": None}),
+	(
+		("Ethan", "Miller"),
+		{"conditions": "Asthma, mostly in cold air", "activity_limits": "No long runs in cold weather"},
+		{
+			"medication_name": "Albuterol Inhaler",
+			"dose": "2 puffs",
+			"route": "Inhaled",
+			"reason": "Asthma",
+			"is_prn": 1,
+			"prn_instructions": "When he coughs or breathes fast",
+			"self_carry": 1,
+		},
+		{
+			"staff_note": "Let him rest when he coughs, and walk with him to the nurse.",
+			"staff_activity_limits": "No long runs in cold weather",
+		},
+	),
+	(
+		("Noah", "Nguyen"),
+		{"allergies": "Bee stings", "allergy_severity": "Mild", "needs_epinephrine": "No"},
+		{
+			"medication_name": "Cetirizine",
+			"dose": "1 tablet, 10 mg",
+			"route": "By Mouth",
+			"reason": "Pollen",
+			"at_breakfast": 1,
+		},
+		None,
+	),
+)
 QUESTIONS = (
 	{
 		"label": "Shirt size",
@@ -235,12 +290,17 @@ def add_records() -> None:
 	add_logins()
 	show_progress(40, _("Adding the sample camp"))
 	children = add_households()
+	add_pickups()
 	add_consents()
 	staff = add_staff()
 	sessions = add_sessions()
 	group = add_group(sessions[GROUP[0]])
 	add_registrations(sessions, children, staff[-1], group)
 	add_payments(children)
+	add_health_forms()
+	add_signatures(children)
+	# The sample forms came into use after the registrations.
+	save_summaries({"event": ("in", sessions)})
 	add_message(sessions[0])
 
 
@@ -306,6 +366,36 @@ def add_households() -> list[str]:
 		}
 		frappe.get_doc(household).insert(ignore_permissions=True)
 	return children
+
+
+def add_pickups() -> None:
+	"""Two people who may collect the children of others, and one who must not collect a child."""
+	relations = set(frappe.get_all("Cmp Relation Type", pluck="name"))
+
+	def get_newest(doctype: str, **filters: str) -> str:
+		"""The one that was just made, also when the camp has its own with this name."""
+		return frappe.db.get_value(doctype, filters, order_by="creation desc")
+
+	for family_name, person_name, relation, days in PICKUPS:
+		pickup = {
+			"doctype": "Cmp Authorized Pickup",
+			"family": get_newest("Cmp Household", family_name=family_name),
+			"person_name": person_name,
+			"relationship": relation if relation in relations else None,
+			"phone": "555-0180",
+			"valid_until": days and add_days(getdate(), days),
+		}
+		frappe.get_doc(pickup).insert(ignore_permissions=True)
+
+	(first_name, last_name), restricted_name, description = RESTRICTION
+	restriction = {
+		"doctype": "Cmp Pickup Restriction",
+		"child": get_newest("Cmp Person", first_name=first_name, last_name=last_name),
+		"restricted_name": restricted_name,
+		"description": description,
+		"reason": _("A made-up court order, to try Campit with."),
+	}
+	frappe.get_doc(restriction).insert(ignore_permissions=True)
 
 
 def add_consents() -> None:
@@ -424,6 +514,67 @@ def add_payments(children: list[str]) -> None:
 		)
 
 
+def add_health_forms() -> None:
+	nurse = get_login_users()["nurse"]
+	for (first_name, last_name), answers, medicine, notes in HEALTH_FORMS:
+		person = frappe.db.get_value("Cmp Person", {"first_name": first_name, "last_name": last_name})
+		if medicine:
+			medicine = {"doctype": "Cmp Medication", "person": person, **medicine}
+			frappe.get_doc(medicine).insert(ignore_permissions=True)
+		profile = {
+			"doctype": "Cmp Health Profile",
+			"person": person,
+			**{question: NO for question, details in DETAILS.items() if not answers.keys() & set(details)},
+			**answers,
+			"takes_medications": "Yes" if medicine else NO,
+			"otc_permission": "Yes",
+			"immunizations_up_to_date": "Yes",
+			"emergency_contact_name": f"Grandmother {last_name}",
+			"emergency_contact_phone": "555-0190",
+			"confirmed_by_family_on": getdate(),
+		}
+		profile = frappe.get_doc(profile).insert(ignore_permissions=True)
+		if notes:
+			profile.set_review({"review_status": REVIEWED, **notes}, nurse)
+			profile.save(ignore_permissions=True)
+
+
+def add_signatures(children: list[str]) -> None:
+	"""The release waiver of each child who has a place, and most of the medical consents.
+
+	The first child is one of the sample parent, whom the office asks to sign the release waiver again.
+	"""
+	titles = (RELEASE_WAIVER, MEDICAL_CONSENT)
+	add_forms(titles)
+	# A form that the camp uses already is no sample, and gets no made-up signature.
+	samples = {"is_sample": 1, "title": ("in", titles)}
+	for name in frappe.get_all("Cmp Question Set", filters=samples, pluck="name"):
+		# Not through a save, after which the text would count as the camp's own.
+		frappe.db.set_value("Cmp Question Set", name, "is_active", 1, update_modified=False)
+		form = frappe.get_doc("Cmp Question Set", name)
+		for number, child in enumerate(children):
+			if form.title == MEDICAL_CONSENT and number % 3 == 0:
+				continue
+			filters = {"attendee": child, "status": CONFIRMED}
+			if not (names := frappe.get_all("Cmp Registration", filters=filters, pluck="name", limit=1)):
+				continue
+			household = frappe.db.get_value("Cmp Household Member", {"member": child}, "parent")
+			signer = frappe.db.get_value("Cmp Household", household, "primary_contact")
+			signature = {
+				"person": signer,
+				"signer_name": frappe.db.get_value("Cmp Person", signer, "full_name"),
+				"agreed": 1,
+				"signed_on": now(),
+				"agreement_text": form.body,
+				"agreement_version": form.version,
+				"status": "Processed",
+			}
+			if number == 0:
+				note = _("Please type your full name, not only your initials.")
+				signature.update({"signer_name": "SM", "status": NEEDS_CORRECTION, "correction_note": note})
+			add_response(form, frappe.get_doc("Cmp Registration", names[0]), **signature)
+
+
 def add_message(session: str) -> None:
 	"""A draft for the families of the first camp week."""
 	message = {
@@ -484,6 +635,8 @@ def delete_all_data() -> None:
 	delete_traces()
 	for doctype in RECORD_TYPES:
 		reset_series(doctype)
+	# The settings stay, so the camp has the starter forms of its type again.
+	add_starter_forms()
 	for key in (STARTED, ENDED):
 		frappe.defaults.clear_default(key=key, parent="__global")
 	show_progress(100, title)
@@ -540,6 +693,7 @@ def delete_logins() -> None:
 		delete_documents("Contact", {"user": user.name, "creation": (">=", user.creation)})
 	delete_documents("File", {"attached_to_doctype": "User", "attached_to_name": ("in", names)})
 	delete_documents("User", {"name": ("in", names)})
+	end_sessions(names)
 	for name in names:
 		frappe.defaults.clear_default(parent=name)
 
@@ -555,6 +709,15 @@ def delete_logins() -> None:
 		("Deleted Document", {"deleted_doctype": "User", "deleted_name": ("in", names)}),
 	):
 		delete_rows(doctype, filters)
+
+
+def end_sessions(users: list[str]) -> None:
+	"""Sign *users* out. Frappe would do it when a user of the same name is made again, and commit half of the
+	sample camp."""
+	signed_in = {"user": ("in", users)}
+	if sessions := frappe.db.get_values("Sessions", signed_in, "sid", order_by="sid", pluck=True):
+		frappe.db.delete("Sessions", signed_in)
+		frappe.cache.hdel("session", sessions)
 
 
 def delete_rows(doctype: str, filters: dict) -> None:
@@ -626,9 +789,12 @@ def get_own_counts() -> list[dict]:
 			["creation", "<", frappe.db.get_global(STARTED)],
 			["creation", ">", frappe.db.get_global(ENDED)],
 		]
+	# A starter form whose text is still Campit's comes back by itself.
+	unchanged = frappe.get_all("Cmp Question Set", filters={"is_sample": 1, "version": 1}, pluck="name")
 	counts = []
 	for doctype in reversed(RECORD_TYPES):
-		if found := frappe.get_all(doctype, or_filters=sample_times, pluck="name"):
+		filters = {"name": ("not in", unchanged)} if doctype == "Cmp Question Set" else None
+		if found := frappe.get_all(doctype, filters=filters, or_filters=sample_times, pluck="name"):
 			counts.append({"label": _(doctype), "count": len(found)})
 	return counts
 
@@ -648,12 +814,12 @@ def start_job(method: str) -> None:
 def get_sample_data() -> dict:
 	"""What the Sample Data card on camp-setup shows."""
 	frappe.only_for("System Manager")
-	users = get_login_users()
+	users, own_counts = get_login_users(), get_own_counts()
 	return {
 		"is_added": has_sample_data(),
 		"is_running": is_job_enqueued(JOB_ID),
-		"has_records": any(frappe.db.count(doctype) for doctype in RECORD_TYPES),
-		"own_counts": get_own_counts(),
+		"has_records": bool(own_counts),
+		"own_counts": own_counts,
 		"camp_name": get_camp()["name"],
 		"logins": [
 			{"profile": _(LOGINS[login][0]), "email": email, "user": users[login]}

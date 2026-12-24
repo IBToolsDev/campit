@@ -16,6 +16,17 @@ campit.choose_next_session = function (report) {
 		.then(([next]) => next && report.set_filter_value("session", next.name));
 };
 
+// A report about health has no print, PDF or export. This download keeps no file and is written down.
+campit.add_health_download = function (report) {
+	report.page.add_inner_button(__("Download"), () =>
+		open_url_post(frappe.request.url, {
+			cmd: "campit.cmp_health.reports.download_report",
+			report: report.report_name,
+			filters: report.get_filter_values(),
+		})
+	);
+};
+
 // A report row carries `_<fieldname>_link_title` (cmp_camp/reports.py). Hand it to the Link formatter,
 // which then shows the title and keeps the link.
 (function show_report_link_titles() {

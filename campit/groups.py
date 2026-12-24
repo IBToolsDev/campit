@@ -24,9 +24,11 @@ from campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation import 
 	lock_group,
 )
 from campit.cmp_camp.household import get_person
+from campit.cmp_camp.pickup import get_restricted_children, is_kept_from
 from campit.cmp_camp.placeholders import get_person_values, get_values, render
+from campit.cmp_camp.readiness import get_missing_names
 from campit.cmp_camp.recipients import Recipient, get_details
-from campit.cmp_camp.seats import CANCELLED, GROUP, HELD, get_taken, lock_orders
+from campit.cmp_camp.seats import CANCELLED, CONFIRMED, GROUP, HELD, PENDING, get_taken, lock_orders
 from campit.cmp_camp.sending import queue_email, send_email
 from campit.cmp_money.account import ORGANIZATION, get_due, get_lines
 from campit.cmp_money.amounts import get_paying_organization, round_money
@@ -34,6 +36,7 @@ from campit.orders import retry_when_busy
 from campit.payment_mode import can_pay_online, is_paid
 from campit.public_pages import can_send_email
 from campit.public_sessions import get_dates
+from campit.sealed import sealed_request
 
 GROUP_PAGE = "/camp/group"
 # For all groups of one leader together: more than the families of a large youth group.
@@ -41,6 +44,7 @@ INVITATIONS_A_DAY = 100
 
 
 @frappe.whitelist(methods=["GET"])
+@sealed_request
 def get_groups() -> list[dict]:
 	"""The groups that the signed-in user leads, until their camp week is over."""
 	return [describe_group(name) for name in get_led_groups(get_person(frappe.session.user))]
@@ -50,9 +54,12 @@ def describe_group(name: str) -> dict:
 	group = frappe.get_doc("Cmp Group Reservation", name)
 	session = frappe.get_cached_doc("Cmp Session", group.event)
 	taken = get_taken([session])[session.name]
+	kept = get_restricted_children(group.leader)
+	hidden = count_places(name, kept)
 	is_open = group.status == OPEN
 	money = {}
-	if is_paid() and get_paying_organization(name):
+	# The bill counts everyone of the group, and so tells of a camper whom the list leaves out.
+	if is_paid() and get_paying_organization(name) and not is_kept_from(group.leader, group_reservation=name):
 		money["account"] = get_group_account(name, group.organization)
 	return {
 		"name": group.name,
@@ -64,10 +71,11 @@ def describe_group(name: str) -> dict:
 		"join_code": group.join_code if is_open else None,
 		"release_on": str(group.release_on),
 		"spots_held": group.spots_held,
-		"spots_used": taken[GROUP, name],
-		"spots_free": taken[HELD, name],
+		# The numbers agree with the list, and so do not tell that somebody is missing from it.
+		"spots_used": taken[GROUP, name] - hidden,
+		"spots_free": taken[HELD, name] + (hidden if is_open else 0),
 		"cabin_notes": group.cabin_notes,
-		"campers": get_campers(name),
+		"campers": get_campers(name, kept),
 		**money,
 	}
 
@@ -93,9 +101,19 @@ def get_group_account(group: str, organization: str, for_update: bool = False) -
 	}
 
 
-def get_campers(group: str) -> list[dict]:
-	"""Who comes with *group*. Never more than this: the leader is not their guardian."""
-	fields = ["attendee_name", "selection", "status", "forms_status", "missing_items"]
+def count_places(group: str, people: set[str]) -> int:
+	"""How many places of *group* the registrations of *people* take."""
+	statuses = ("in", (CONFIRMED, PENDING))
+	filters = {"group_reservation": group, "attendee": ("in", list(people)), "status": statuses}
+	return frappe.db.count("Cmp Registration", filters) if people else 0
+
+
+def get_campers(group: str, kept: set[str]) -> list[dict]:
+	"""Who comes with *group*, without those who are *kept* from the leader by a pickup restriction. Never more than
+	this: the leader is not their guardian. "All forms" leaves out a confidential one, of which the leader hears
+	nothing.
+	"""
+	fields = ["attendee", "attendee_name", "selection", "status", "forms_status", "missing_items"]
 	filters = {"group_reservation": group, "status": ("!=", CANCELLED)}
 	rows = frappe.get_all("Cmp Registration", filters=filters, fields=fields, order_by="attendee_name, name")
 	return [
@@ -103,10 +121,11 @@ def get_campers(group: str) -> list[dict]:
 			"attendee_name": row.attendee_name,
 			"selection": row.selection,
 			"status": row.status,
-			"has_all_forms": row.forms_status == "Complete",
-			"missing_items": (row.missing_items or "").splitlines(),
+			"has_all_forms": bool(row.forms_status) and not row.missing_items,
+			"missing_items": get_missing_names(row.missing_items),
 		}
 		for row in rows
+		if row.attendee not in kept
 	]
 
 
@@ -127,6 +146,7 @@ def hold_fewer(group: str, spots_held: int) -> None:
 
 @frappe.whitelist(methods=["POST"])
 @retry_when_busy
+@sealed_request
 def save_cabin_notes(group: str, cabin_notes: str) -> None:
 	reservation = lock_own_group(group)
 	reservation.cabin_notes = cabin_notes.strip()

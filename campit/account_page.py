@@ -15,6 +15,7 @@ from frappe import _
 
 from campit.checkout import ends_with_checkout, get_open_amount, is_on_its_way, make_payment
 from campit.cmp_camp.household import get_account_household, get_own_person
+from campit.cmp_camp.pickup import is_kept_from
 from campit.cmp_camp.seats import CONFIRMED, PENDING, lock_orders, retry_when_busy
 from campit.cmp_money.account import (
 	HOUSEHOLD,
@@ -126,11 +127,14 @@ def pay_for_group(group: str) -> dict:
 	require_online()
 	lock_orders()
 	check_own_group(group)
+	person = get_own_person()
+	if is_kept_from(person, group_reservation=group):
+		# They see no bill. This does not say why.
+		frappe.throw(_("Please call the camp to pay for this group."), frappe.PermissionError)
 	organization = frappe.db.get_value("Cmp Group Reservation", group, "organization")
 	lock_account(ORGANIZATION, organization)
 	account = get_group_account(group, organization, for_update=True)
 	to_pay = refuse_nothing(account["still_to_pay"])
-	person = get_own_person()
 	return {"payment": make_payment((ORGANIZATION, organization), to_pay, person, group_reservation=group)}
 
 
@@ -186,7 +190,7 @@ def get_placed_order(order_key: str) -> dict:
 
 def get_own_order(order_key: str) -> tuple[str, str | None, list[frappe._dict]]:
 	"""(person, the household whose account they see or None, the registrations of the order), or a refusal for
-	anyone who neither ordered nor sees the account.
+	anyone who neither ordered nor sees the account, and for whom a pickup restriction keeps from one of its campers.
 	"""
 	person = get_own_person()
 	household = get_account_household(person)
@@ -215,7 +219,7 @@ def get_own_order(order_key: str) -> tuple[str, str | None, list[frappe._dict]]:
 		],
 		order_by="name",
 	)
-	if not order_key or not rows:
+	if not order_key or not rows or is_kept_from(person, order_key=order_key):
 		frappe.throw(_("This order is not in your family."), frappe.PermissionError)
 	return person, household, rows
 

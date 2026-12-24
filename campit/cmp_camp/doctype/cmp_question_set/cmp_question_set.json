@@ -2,7 +2,7 @@
  "actions": [],
  "autoname": "CQS-.####",
  "creation": "2026-12-23 14:22:50.649197",
- "description": "Questions that the camp asks, such as when a family signs up. Do not ask health questions here: Campit has no health form yet, so ask on paper.",
+ "description": "Questions that the camp asks, and texts that a family signs. Ask health questions only in the health form, which fewer people can read.",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
@@ -10,9 +10,24 @@
   "kind",
   "column_break_1",
   "is_active",
+  "version",
+  "is_sample",
   "description",
+  "text_section",
+  "body",
+  "requires_signature",
   "questions_section",
-  "questions"
+  "questions",
+  "needed_section",
+  "needed_for",
+  "valid_for",
+  "due_days_before",
+  "column_break_2",
+  "session_type",
+  "event",
+  "blocks_check_in",
+  "with_health_form",
+  "is_confidential"
  ],
  "fields": [
   {
@@ -25,7 +40,7 @@
   },
   {
    "default": "Form",
-   "description": "What the form is for. Questions for a sign-up are a Form.",
+   "description": "What the form is for. Questions for a sign-up are a Form, and a text to sign is a Waiver.",
    "fieldname": "kind",
    "fieldtype": "Select",
    "in_list_view": 1,
@@ -48,22 +63,137 @@
    "label": "Active"
   },
   {
+   "default": "1",
+   "depends_on": "eval:doc.kind === \"Waiver\" && !doc.__islocal",
+   "description": "Goes up with each change of the text. A signature keeps the version and the text that the family signed.",
+   "fieldname": "version",
+   "fieldtype": "Int",
+   "label": "Version",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "description": "A text that Campit brought and that the camp does not use yet.",
+   "fieldname": "is_sample",
+   "fieldtype": "Check",
+   "hidden": 1,
+   "label": "Sample",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
    "description": "Shown above the questions. Say what they are for.",
    "fieldname": "description",
    "fieldtype": "Small Text",
    "label": "Description"
   },
   {
+   "depends_on": "eval:doc.kind === \"Waiver\"",
+   "fieldname": "text_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "description": "Families read this and sign it. Let your camp's own lawyer or insurance company read it first.",
+   "fieldname": "body",
+   "fieldtype": "Text Editor",
+   "label": "Text to Sign",
+   "mandatory_depends_on": "eval:doc.kind === \"Waiver\""
+  },
+  {
+   "default": "1",
+   "description": "The family types a full name and ticks I agree. Untick it for a text that they only read.",
+   "fieldname": "requires_signature",
+   "fieldtype": "Check",
+   "label": "Needs a Signature"
+  },
+  {
    "fieldname": "questions_section",
    "fieldtype": "Section Break"
   },
   {
-   "description": "Asked in this order. Do not ask about health here: Campit has no health form yet, so ask on paper.",
+   "description": "Asked in this order. Do not ask about health here: the health form does that, and fewer people can read it.",
    "fieldname": "questions",
    "fieldtype": "Table",
    "label": "Questions",
-   "options": "Cmp Question",
-   "reqd": 1
+   "mandatory_depends_on": "eval:doc.kind !== \"Waiver\"",
+   "options": "Cmp Question"
+  },
+  {
+   "depends_on": "eval:[\"Form\", \"Waiver\"].includes(doc.kind)",
+   "fieldname": "needed_section",
+   "fieldtype": "Section Break",
+   "label": "Who Needs It"
+  },
+  {
+   "default": "Not Required",
+   "description": "Families find it in the camp app once their registration is confirmed. Leave Not Required for the questions of a sign-up.",
+   "fieldname": "needed_for",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Needed For",
+   "options": "Not Required\nEvery Camper\nEvery Staff Member"
+  },
+  {
+   "default": "Annual",
+   "depends_on": "eval:doc.needed_for !== \"Not Required\"",
+   "description": "Annual: until the season of the camp week is over. Per Session: for one camp week. Once: for good.",
+   "fieldname": "valid_for",
+   "fieldtype": "Select",
+   "label": "Counts For",
+   "options": "Annual\nPer Session\nOnce"
+  },
+  {
+   "default": "14",
+   "depends_on": "eval:doc.needed_for !== \"Not Required\"",
+   "description": "How many days before the first day of camp it should be done.",
+   "fieldname": "due_days_before",
+   "fieldtype": "Int",
+   "label": "Due Days Before Camp",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "column_break_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "eval:doc.needed_for !== \"Not Required\" && !doc.event",
+   "description": "Leave it empty for camp weeks of every type.",
+   "fieldname": "session_type",
+   "fieldtype": "Select",
+   "label": "Only for Session Type",
+   "options": "\nResident Week\nDay Camp Week\nDay\nWeekend\nFamily Camp\nRetreat"
+  },
+  {
+   "depends_on": "eval:doc.needed_for !== \"Not Required\"",
+   "description": "Leave it empty for every camp week.",
+   "fieldname": "event",
+   "fieldtype": "Link",
+   "label": "Only for Session",
+   "options": "Cmp Session",
+   "search_index": 1
+  },
+  {
+   "depends_on": "eval:doc.needed_for !== \"Not Required\"",
+   "description": "On arrival, someone who has not done it needs a yes from a Camp Manager.",
+   "fieldname": "blocks_check_in",
+   "fieldtype": "Check",
+   "label": "Needed to Check In"
+  },
+  {
+   "depends_on": "eval:doc.kind === \"Waiver\" && doc.needed_for !== \"Not Required\"",
+   "description": "Families sign it at the end of the health form. Tick it for a consent to medical care.",
+   "fieldname": "with_health_form",
+   "fieldtype": "Check",
+   "label": "Sign with the Health Form"
+  },
+  {
+   "depends_on": "eval:doc.needed_for !== \"Not Required\"",
+   "description": "Only a Camp Manager sees the answers. The leader of a group and the reports show nothing about it.",
+   "fieldname": "is_confidential",
+   "fieldtype": "Check",
+   "label": "Confidential"
   }
  ],
  "index_web_pages_for_search": 0,
@@ -77,7 +207,7 @@
    "link_fieldname": "question_set"
   }
  ],
- "modified": "2026-12-24 00:58:04.739981",
+ "modified": "2026-12-24 01:19:19.000000",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Question Set",

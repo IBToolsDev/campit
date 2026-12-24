@@ -30,8 +30,10 @@ from campit.cmp_camp.eligibility import (
 	is_open_for_sign_up,
 )
 from campit.cmp_camp.history import PrivateHistory
+from campit.cmp_camp.household import speaks_for_themselves
 from campit.cmp_camp.questions import attach_files, check_answers
-from campit.cmp_camp.recipients import get_email_problems
+from campit.cmp_camp.readiness import get_items, get_summary, is_to_fill_in
+from campit.cmp_camp.recipients import get_email_problems, replace_restricted
 from campit.cmp_camp.seats import (
 	CANCELLED,
 	CONFIRMED,
@@ -68,6 +70,7 @@ from campit.cmp_money.amounts import (
 )
 from campit.cmp_money.notices import notify_finance
 from campit.payment_mode import can_pay_online, is_paid
+from campit.sealed import sealed_request
 
 CAMP_APP, DESK = "Camp App", "Office"
 DECLINED = N_("Declined by the camp")
@@ -132,6 +135,15 @@ class CmpRegistration(PrivateHistory, SharedDocument):
 		from campit.cmp_money import office_actions
 
 		office_actions.add_registration_onload(self)
+		if self.has_permission("write"):
+			self.add_items_onload()
+
+	def add_items_onload(self):
+		items = get_items(self.name)
+		self.set_onload("items", items)
+		is_open = any(is_to_fill_in(item) for item in items)
+		user = frappe.db.get_value("Cmp Person", self.attendee, "user")
+		self.set_onload("needs_account", is_open and not user and speaks_for_themselves(self.attendee))
 
 	def before_insert(self):
 		# Before Frappe locks its counter of registration numbers, because an order locks in this sequence.
@@ -156,6 +168,9 @@ class CmpRegistration(PrivateHistory, SharedDocument):
 				self.check_changes()
 			if is_paid():
 				self.set_money(frappe.get_cached_doc("Cmp Session", self.event))
+
+	def before_save(self):
+		self.update(get_summary(self))
 
 	def after_insert(self):
 		if self.answers:
@@ -194,7 +209,8 @@ class CmpRegistration(PrivateHistory, SharedDocument):
 			self.set(fieldname, before.get(fieldname) if before else self.meta.get_field(fieldname).default)
 
 	def set_names(self):
-		self.person = self.person or self.attendee
+		# Who must not collect a camper neither reads nor signs for them.
+		self.person = replace_restricted(self.person or self.attendee, self.attendee, self.household)
 		self.update(get_names(self))
 
 	def register(self):
@@ -376,6 +392,7 @@ class CmpRegistration(PrivateHistory, SharedDocument):
 
 	@frappe.whitelist(methods=["POST"])
 	@retry_when_busy
+	@sealed_request
 	def approve(self) -> None:
 		"""Say yes to a registration that waits for the office. Sends messages.
 
@@ -400,19 +417,21 @@ class CmpRegistration(PrivateHistory, SharedDocument):
 
 	@frappe.whitelist(methods=["POST"])
 	@retry_when_busy
+	@sealed_request
 	def decline(self, reason: str | None = None) -> None:
 		"""Say no to a registration that waits for the office. Sends messages.
 
-		*reason* is a note for the office, which the family does not see.
+		*reason* goes into the notes of the office, which the family does not see.
 		"""
 		lock_for_change(self)
 		self.refuse_unless_waiting_for_office()
-		self.release(DECLINED, "Declined")
 		if reason:
-			self.add_comment("Comment", _("Declined: {0}").format(reason))
+			self.add_note(_("Declined: {0}").format(reason))
+		self.release(DECLINED, "Declined")
 
 	@frappe.whitelist(methods=["POST"])
 	@retry_when_busy
+	@sealed_request
 	def cancel(self, reason: str = "") -> None:
 		"""Cancel, and give the place to the waitlist. Sends messages. A second call changes nothing.
 
@@ -427,6 +446,7 @@ class CmpRegistration(PrivateHistory, SharedDocument):
 
 	@frappe.whitelist(methods=["POST"])
 	@retry_when_busy
+	@sealed_request
 	def reinstate(self) -> None:
 		"""Take a cancelled registration back, with the status that a new one gets now. Sends messages."""
 		session = lock_for_change(self)
@@ -440,13 +460,14 @@ class CmpRegistration(PrivateHistory, SharedDocument):
 
 	@frappe.whitelist(methods=["POST"])
 	@retry_when_busy
+	@sealed_request
 	def move(
 		self, session: str, selection: str | None = None, override_reason: str | None = None
 	) -> str | None:
 		"""Move to the camp week *session*, and give the old place to the waitlist. Sends messages.
 
 		Answers and extras that the new camp week does not ask or offer are left out, and the returned sentence
-		names them. A reason passes its capacity, the dates of registration and the ages.
+		names them, as the notes do. A reason passes its capacity, the dates of registration and the ages.
 		"""
 		if not frappe.db.exists("Cmp Session", session):
 			frappe.throw(_("Choose a camp week."))
@@ -479,6 +500,10 @@ class CmpRegistration(PrivateHistory, SharedDocument):
 
 		if self.needs_approval(new) and (reason or self.status != PENDING):
 			self.approved_by = frappe.session.user
+		old_title, new_title = (frappe.db.get_value("Cmp Session", name, "title") for name in (old, session))
+		moved = _("Moved from {0} to {1}.").format(old_title, new_title)
+		if left_out:
+			self.add_note(f"{moved} {left_out}")
 		self.save_standing(
 			new,
 			taken,
@@ -487,14 +512,14 @@ class CmpRegistration(PrivateHistory, SharedDocument):
 			override_reason=reason,
 			overridden_by=frappe.session.user if reason else None,
 		)
-		old_title, new_title = (frappe.db.get_value("Cmp Session", name, "title") for name in (old, session))
-		note = _("Moved from {0} to {1}.").format(old_title, new_title)
-		if left_out:
-			note += f" {left_out}"
-		self.add_comment("Comment", escape_html(note))
+		self.add_comment("Comment", escape_html(moved))
 		queue_change(self.name, "Moved")
 		promote_waitlist(old)
 		return left_out
+
+	def add_note(self, note: str):
+		"""Add *note* to the notes, which only the office reads. Camp Finance and the nurse read the comments too."""
+		self.notes = f"{self.notes}\n{note}" if self.notes else note
 
 	def leave_out_what_is_not_asked(self, session: Document) -> str | None:
 		"""Drop the extras that *session* does not offer and the answers to what it does not ask."""
@@ -511,6 +536,7 @@ class CmpRegistration(PrivateHistory, SharedDocument):
 
 	@frappe.whitelist(methods=["POST"])
 	@retry_when_busy
+	@sealed_request
 	def adjust(self, amount: float, reason: str) -> None:
 		"""Add to the price or take off it, or set what the camp keeps of a cancelled one. Camp Finance."""
 		frappe.only_for("Camp Finance")
@@ -520,6 +546,7 @@ class CmpRegistration(PrivateHistory, SharedDocument):
 
 	@frappe.whitelist(methods=["POST"])
 	@retry_when_busy
+	@sealed_request
 	def award_aid(self, amount: float) -> None:
 		"""Say with how much of the cost of the order the camp helps. Camp Finance. Sends messages."""
 		frappe.only_for("Camp Finance")
@@ -529,6 +556,7 @@ class CmpRegistration(PrivateHistory, SharedDocument):
 
 	@frappe.whitelist(methods=["POST"])
 	@retry_when_busy
+	@sealed_request
 	def set_sponsor(self, sponsor: str | None = None, amount: float | None = None) -> None:
 		"""Let an organization pay a part or all of it. Camp Finance."""
 		frappe.only_for("Camp Finance")
@@ -537,6 +565,7 @@ class CmpRegistration(PrivateHistory, SharedDocument):
 		office_actions.set_sponsor(self, sponsor, amount)
 
 	@frappe.whitelist(methods=["POST"])
+	@sealed_request
 	def send_confirmation(self) -> list[str]:
 		"""Send the family once more what this registration and its order are now. Sends messages.
 

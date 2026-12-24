@@ -6,7 +6,10 @@
 import frappe
 
 from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation import make_organization
+from campit.cmp_camp.readiness import DEPOSIT, get_all_items, get_rows
+from campit.cmp_camp.required_forms import DONE
 from campit.cmp_money.account import HOUSEHOLD
+from campit.home import get_home
 from campit.setup import sample_data
 from campit.tests.money import MoneyTestCase, change_settings, refund
 from campit.tests.test_orders import make_key, make_line
@@ -142,6 +145,15 @@ class TestSampleCamp(SwitchTestCase):
 		statuses = frappe.get_all("Cmp Registration", {"status": "Confirmed"}, pluck="payment_status")
 		self.assertEqual(set(statuses), {"Unpaid", "Paid"})
 
+	def assert_forms_and_money(self):
+		"""Each deposit is paid, and the sample parent finds something to pay and something to fill in."""
+		items = [item for found in get_all_items(get_rows({})).values() for item in found]
+		self.assertEqual({item["state"] for item in items if item["kind"] == DEPOSIT}, {DONE})
+		with self.set_user(sample_data.get_login_users()["parent"]):
+			home = get_home()
+		self.assertEqual(home["account"]["balance"], 310)
+		self.assertEqual([job["label"] for job in home["cards"][0]["to_do"]], ["Forms to do: 2"])
+
 	def test_its_money_is_there_once_payments_are_on_and_free_hides_it_again(self):
 		sample_data.create_sample_data()
 		self.assert_money()
@@ -158,6 +170,7 @@ class TestSampleCamp(SwitchTestCase):
 				sample_data.create_sample_data()
 				self.assert_money()
 				self.assertFalse(frappe.db.exists("Cmp Registration", {"hold_expires_on": ("is", "set")}))
+				self.assert_forms_and_money()
 				queued = [str(call.args[0]) for call in self.enqueue.call_args_list]
 				self.assertEqual([method for method in queued if method.startswith("campit.")], [])
 				sample_data.delete_all_data()

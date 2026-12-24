@@ -13,8 +13,10 @@ from functools import cached_property
 
 import frappe
 from frappe.model.document import Document
+from frappe.utils import cint
 
-# What a family pays, and why an amount was changed.
+# What a family pays, and why an amount was changed. Who reads that gets the history, so nothing of a higher level
+# is in it, such as which forms are missing.
 PRIVATE_LEVEL = 1
 
 
@@ -34,8 +36,9 @@ class PrivateHistory(Document):
 		return meta
 
 	def save_version(self):
-		"""Keep every change, also one by someone who does not get the history, such as a parent in the web app."""
-		own_meta, self.meta = self.meta, frappe.get_meta(self.doctype)
+		"""Keep a change also of someone who does not get the history, such as a parent in the web app."""
+		own_meta, self.meta = self.meta, copy(frappe.get_meta(self.doctype))
+		self.meta.fields = [field for field in self.meta.fields if cint(field.permlevel) <= PRIVATE_LEVEL]
 		try:
 			super().save_version()
 		finally:

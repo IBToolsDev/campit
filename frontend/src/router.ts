@@ -65,6 +65,19 @@ const router = createRouter({
 			meta: { title: __("Forms") },
 		},
 		{
+			path: "/forms/:form/:registration",
+			name: "form",
+			component: page(() => import("./pages/Form.vue")),
+			meta: { title: __("Form") },
+		},
+		{
+			// One page for all steps, which keeps what is typed when the family goes back.
+			path: "/health-form/:person/:step(food|health|doctor|contacts|sign)?",
+			name: "health-form",
+			component: page(() => import("./pages/HealthForm.vue")),
+			meta: { title: __("Health form") },
+		},
+		{
 			path: "/group/:group?",
 			name: "group",
 			component: page(() => import("./pages/Group.vue")),

@@ -3,6 +3,7 @@
 
 """Who gets the history of a form, and that every change is in it."""
 
+import json
 from unittest.mock import patch
 
 import frappe
@@ -14,6 +15,9 @@ from campit.home import CANCEL_REASONS, cancel_registration
 from campit.tests.money import MoneyTestCase
 from campit.tests.people import make_user
 from campit.tests.shipped import get_doctypes
+
+NOTE = "Okapinote"
+WRITTEN = ("notes", "override_reason", "roommate_request")
 
 
 class TestPrivateHistory(MoneyTestCase):
@@ -30,12 +34,20 @@ class TestPrivateHistory(MoneyTestCase):
 	def test_only_who_reads_money_gets_the_history_of_a_registration(self):
 		self.addCleanup(setattr, frappe.local, "response", frappe.local.response)
 		registration = self.register(self.make_week(300))
+		answer = {"question": "why", "label": "Why camp?", "answer": NOTE}
 		# Frappe keeps no history in a test, unless the test asks for it.
 		with patch.object(frappe, "in_test", False):
-			registration.reload().adjust(-17, "Father in prison")
+			registration.reload().update({**dict.fromkeys(WRITTEN, NOTE), "answers": [answer]})
+			registration.save()
+			registration.adjust(-17, "Father in prison")
 			with self.set_user(self.user):
-				cancel_registration(registration.name, CANCEL_REASONS[0])
-		words = ("Father in prison", CANCEL_REASONS[0])
+				cancel_registration(registration.name, CANCEL_REASONS[1])
+		# Camp Finance gets it too, so it holds no reason of the family, no form, no answer and no note.
+		words = ("Father in prison", "cancelled_on")
+		history = json.dumps(frappe.get_all("Version", {"docname": registration.name}, pluck="data"))
+		hidden_words = (CANCEL_REASONS[1], "cancel_reason", "forms_status", "missing_items", NOTE, *WRITTEN)
+		for hidden in hidden_words:
+			self.assertNotIn(hidden, history)
 		for profile, is_shown in (("Camp Nurse", False), ("Camp Office", True), ("Camp Treasurer", True)):
 			user = make_user(profile)
 			for history in self.get_history(user, registration.doctype, registration.name):

@@ -7,12 +7,21 @@ import frappe
 from frappe.desk.query_report import run
 from frappe.utils import add_days, add_years, getdate, nowdate
 
+from campit.cmp_camp.doctype.cmp_question_set.test_cmp_question_set import make_waiver
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
 	RegistrationTestCase,
 	make_open_session,
 	make_registration,
 )
-from campit.cmp_camp.numbers import get_confirmed_card, get_places_left_card, get_waitlist_card
+from campit.cmp_camp.numbers import (
+	get_confirmed_card,
+	get_missing_card,
+	get_places_left_card,
+	get_waitlist_card,
+)
+from campit.cmp_camp.readiness import save_summaries
+from campit.cmp_camp.required_forms import add_response, mark_for_correction
+from campit.cmp_camp.test_questions import make_form
 from campit.tests.people import make_person, make_user
 from campit.tests.shipped import get_shipped
 
@@ -36,9 +45,10 @@ class TestReports(RegistrationTestCase):
 		return run(name, filters={"session": self.session.name, **filters})["result"]
 
 	def test_every_report_runs_with_and_without_a_camp_week(self):
-		frappe.set_user(self.office)
+		readers = {"Camp Manager": self.office, "Camp Health": make_user("Camp Nurse")}
 		# The money reports are for Camp Finance and refuse in a free camp (cmp_money/test_money_papers.py).
 		for report in [row for row in get_shipped("Report") if row["module"] != "Cmp Money"]:
+			frappe.set_user(readers[report["roles"][0]["role"]])
 			for filters in ({}, {"session": self.session.name}):
 				with self.subTest(report=report["name"], filters=filters):
 					self.assertTrue(run(report["name"], filters=filters)["columns"])
@@ -77,6 +87,75 @@ class TestReports(RegistrationTestCase):
 		self.assertEqual((registration.registrant_name, registration.phone), ("Ruth Hale", "555-0199"))
 		self.assertEqual(registration.attendee_name, "Anna Testfamily")
 
+	def use_forms(self):
+		"""A waiver and a confidential form that every camper needs."""
+		frappe.db.set_value("Cmp Question Set", {"is_active": 1}, "is_active", 0)
+		waiver = make_waiver(title="Release Waiver", due_days_before=20)
+		make_form(title="Private", needed_for="Every Camper", is_confidential=1)
+		registration = frappe.get_doc("Cmp Registration", {"attendee": self.camper.name})
+		save_summaries({"name": registration.name})
+		return waiver, registration
+
+	def test_the_missing_items_come_with_the_first_due_day_first(self):
+		waiver, registration = self.use_forms()
+		rows = self.run_report("Camp Missing Items")
+		self.assertEqual(
+			[(row["_attendee_link_title"], row["item"], row["state"]) for row in rows],
+			[("Anna Testfamily", "Release Waiver", "Missing"), ("Anna Testfamily", "Health form", "Missing")],
+		)
+		self.assertEqual(rows[0]["due_on"], getdate(add_days(self.session.start_date, -20)))
+		self.assertEqual(
+			self.run_report("Camp Session Roster")[0]["missing_items"], "Health form, Release Waiver"
+		)
+
+		frappe.set_user("Administrator")
+		add_response(waiver, registration)
+		self.assertEqual([row["item"] for row in self.run_report("Camp Missing Items")], ["Health form"])
+
+	def test_the_forms_are_counted_by_their_state(self):
+		waiver, registration = self.use_forms()
+		response = add_response(waiver, registration)
+
+		def get_counts() -> dict:
+			return {row["item"]: row for row in self.run_report("Camp Forms Status")}
+
+		self.assertEqual(
+			get_counts(),
+			{
+				"Health form": {
+					"item": "Health form",
+					"needed": 1,
+					"done": 0,
+					"missing": 1,
+					"expired": 0,
+					"needs_correction": 0,
+				},
+				"Release Waiver": {
+					"item": "Release Waiver",
+					"needed": 1,
+					"done": 1,
+					"missing": 0,
+					"expired": 0,
+					"needs_correction": 0,
+				},
+			},
+		)
+		frappe.set_user("Administrator")
+		mark_for_correction(response, "Please type your full name.")
+		self.assertEqual(get_counts()["Release Waiver"]["needs_correction"], 1)
+
+	def test_the_card_counts_who_still_misses_something(self):
+		self.use_forms()
+		frappe.set_user(self.office)
+		card = get_missing_card()
+		found = frappe.get_list(
+			"Cmp Registration",
+			filters={**card["route_options"], "event": self.session.name},
+			pluck="attendee",
+		)
+		self.assertEqual(found, [self.camper.name])
+		self.assertGreaterEqual(card["value"], 1)
+
 	def test_a_birthday_during_the_camp_week_is_listed_with_the_new_age(self):
 		rows = self.run_report("Camp Birthdays at Camp")
 		self.assertEqual(
@@ -94,5 +173,6 @@ class TestReports(RegistrationTestCase):
 
 	def test_a_family_opens_no_report_and_no_card(self):
 		frappe.set_user(make_user("Camp Family"))
-		self.assertRaises(frappe.PermissionError, run, "Camp Session Roster", filters={})
+		for report in ("Camp Session Roster", "Camp Missing Items", "Camp Forms Status"):
+			self.assertRaises(frappe.PermissionError, run, report, filters={})
 		self.assertRaises(frappe.PermissionError, get_places_left_card)

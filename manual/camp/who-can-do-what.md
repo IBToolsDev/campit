@@ -12,7 +12,7 @@ The narrow bar at the left has one icon for each part. A person sees only the pa
 | Part | What it holds | Who sees it |
 | --- | --- | --- |
 | Camp | People, households, settings | Director, office, safeguarding lead |
-| Camp Health | Health, when it is built | Director, nurse |
+| Camp Health | [Health forms](../health/health-forms.md) and medicines | Director, nurse |
 | Camp Staff | Staff, when it is built | Director, office |
 | Camp Money | What families owe and what they paid. Hidden while camp is free. | Director, office, treasurer |
 
@@ -22,6 +22,8 @@ The narrow bar at the left has one icon for each part. A person sees only the pa
 </picture>
 
 The nurse can also find a person or a household with the search at the left, to read it. Only the director and the office can change them.
+
+The treasurer and the nurse see who is registered, but not what the family answered, whom a camper wants to stay with, your notes, which forms are missing, or why somebody cancelled or got an exception.
 
 ## Give this person a role profile
 

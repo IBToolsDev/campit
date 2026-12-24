@@ -11,12 +11,14 @@ from frappe.utils import add_days, add_months, date_diff, getdate, nowdate
 
 from campit.cmp_camp import delivery
 from campit.cmp_camp.email_templates import insert_starter_templates
+from campit.cmp_camp.forms_reminder import send_forms_reminder
 from campit.cmp_camp.sending import send_change, send_order
+from campit.cmp_camp.test_questions import make_form
 from campit.cmp_camp.test_sending import get_queued
 from campit.cmp_money import account, reminders
 from campit.cmp_money.reminders import send_aid_answer, send_balance_reminders, send_receipt
 from campit.tests.money import GATEWAY, MoneyTestCase, change_settings
-from campit.tests.people import make_person
+from campit.tests.people import make_household, make_person
 from campit.tests.test_navigation import set_payment_mode
 from campit.tests.test_orders import make_key
 from campit.tests.test_sample_data import make_email_account
@@ -128,6 +130,61 @@ class TestReminders(EmailTestCase):
 		self.pay(299.5)
 		send_balance_reminders()
 		self.assertEqual(self.get_reminders(), [])
+
+
+class TestOneReminderADay(EmailTestCase):
+	"""Anna goes to a camp week for which the money is due today, and a form is missing."""
+
+	def setUp(self):
+		super().setUp()
+		frappe.db.set_value("Cmp Question Set", {"is_active": 1}, "is_active", 0)
+		frappe.db.delete("Cmp Message", {"send_key": ("like", "forms-%")})
+		self.enterContext(patch.object(delivery, "queue", delivery.deliver))
+		make_form(title="Travel", needed_for="Every Camper")
+		self.week = self.make_week(300, 14, health_form_needed="Not Needed")
+		self.register(self.week)
+
+	def test_the_money_goes_first_and_the_forms_wait_for_the_next_week(self):
+		noah = make_person("Noah", 9)
+		joan = make_person("Joan", 38, primary_email=f"{frappe.generate_hash(length=10)}@example.com")
+		other = make_household("Next Door", {joan.name: "Adult", noah.name: "Child"})
+		self.register(self.week, noah, household=other.name)
+		self.pay(300, other)
+		send_balance_reminders()
+		self.assertEqual(len(self.get_reminders()), 1)
+		send_forms_reminder()
+		# Joan has paid, and hears of the form.
+		self.assertEqual([len(get_queued(address)) for address in (self.address, joan.primary_email)], [1, 1])
+
+		for name in (
+			*self.get_reminders(),
+			*frappe.get_all("Cmp Message", {"send_key": ("like", "forms-%")}, pluck="name"),
+		):
+			frappe.db.set_value("Cmp Message", name, "creation", add_days(nowdate(), -7))
+		frappe.db.set_value("Cmp Message", {"send_key": ("like", "forms-%")}, "send_key", "forms-2020-W01")
+		send_forms_reminder()
+		self.assertEqual(len(get_queued(self.address)), 2)
+
+	def test_the_money_waits_a_day_when_the_forms_went_first(self):
+		send_forms_reminder()
+		send_balance_reminders()
+		self.assertEqual((self.get_reminders(), len(get_queued(self.address))), ([], 1))
+		with on_day(getdate(add_days(nowdate(), 1))):
+			frappe.db.set_value(
+				"Communication", {"creation": (">=", nowdate())}, "creation", add_days(nowdate(), -1)
+			)
+			send_balance_reminders()
+		self.assertEqual(len(self.get_reminders()), 1)
+
+	def test_the_money_does_not_wait_beyond_its_last_day(self):
+		"""Tomorrow the reminder shortly before camp takes the place of this one."""
+		send_forms_reminder()
+		with on_day(getdate(add_days(self.week.start_date, -4))):
+			send_balance_reminders()
+		self.assertEqual(len(self.get_reminders()), 1)
+		with on_day(getdate(add_days(self.week.start_date, -1))):
+			send_balance_reminders()
+		self.assertEqual(len(self.get_reminders()), 2)
 
 
 class TestReceiptsAndAnswers(EmailTestCase):

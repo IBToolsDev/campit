@@ -62,6 +62,8 @@ After that, each registration has a status. [Registrations](registrations.md#wha
 
 **Home** in the camp app has one card for each camper and camp week. **Show pass** opens a page with a code to scan on the first day. The code holds no name.
 
+A line such as **Forms to do: 2** on the card and on the pass opens [Forms](family-forms.md), where the parent finds what the camp still needs. When families pay for camp, **Home** also has one line for the [account of the family](../money/what-families-see.md#the-account-of-a-family), above the cards.
+
 <picture>
   <source srcset="../../campit/public/manual/camp/pass-dark.webp" media="(prefers-color-scheme: dark)">
   <img src="../../campit/public/manual/camp/pass-light.webp" alt="The pass of a camper on a phone: the name, the camp week, the status and a code to scan">
@@ -71,7 +73,7 @@ Each adult who is marked **Guardian** in the household sees the cards of its chi
 
 ## Cancel a registration
 
-A guardian taps **Cancel registration** on the card, chooses a reason, and confirms. This works until the camp week starts. The place goes at once to the next camper on the [waitlist](registrations.md#the-waitlist).
+A guardian taps **Cancel registration** on the card, chooses a reason, and confirms. This works until the camp week starts. The place goes at once to the next camper on the [waitlist](registrations.md#the-waitlist). A child with an account of their own can't cancel and asks a parent or guardian, but an adult and a camper of 18 or older cancel for themselves.
 
 When the family has paid already, it reads what the camp keeps before it confirms.
 

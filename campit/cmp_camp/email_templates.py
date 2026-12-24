@@ -17,6 +17,8 @@ PROMOTED = "Camp Promoted"
 CHANGED = "Camp Registration Changed"
 JOIN_LINK = "Camp Group Join Link"
 INQUIRY = "Camp Inquiry Received"
+HEALTH_QUESTION = "Camp Health Follow-Up"
+FORMS_REMINDER = "Camp Forms Reminder"
 BALANCE_DUE = "Camp Balance Due"
 RECEIPT = "Camp Payment Receipt"
 AID = "Camp Aid Awarded"
@@ -76,6 +78,22 @@ TEMPLATES = {
 		+ " you or call you.</p>"
 		+ "<p>If you did not ask for this, you don't need to do anything.</p>",
 		(),
+	),
+	# Anyone who sees the screen of a phone can read it, so it says nothing about health.
+	HEALTH_QUESTION: (
+		"{{ camper }}: please call {{ camp_name }}",
+		GREETING + "<p>This is about {{ camper }}. The nurse has a question. Please call the camp.</p>",
+		("camper",),
+	),
+	# It names no child and no form, for the same reason.
+	FORMS_REMINDER: (
+		"{{ camp_name }}: forms to finish before camp",
+		GREETING
+		+ "<p>Camp is coming, and we look forward to it. Something that we need from you before camp is not"
+		+ " finished yet.</p>"
+		+ '<p><a href="{{ forms_link }}">See what is missing</a></p>'
+		+ "<p>You sign in first, so that nobody else sees it. If you have a question, answer this email.</p>",
+		("forms_link",),
 	),
 	BALANCE_DUE: (
 		"{{ camp_name }}: still to pay for camp",

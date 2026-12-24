@@ -16,12 +16,12 @@ from frappe.utils import add_days, add_months, cint, comma_and, formatdate, getd
 from markupsafe import Markup
 
 from campit.cmp_camp import delivery, email_templates
-from campit.cmp_camp.audiences import LEAST_OWED, UNPAID
+from campit.cmp_camp.audiences import BALANCE_KEY, LEAST_OWED, UNPAID, was_asked_for_forms_today
 from campit.cmp_camp.consent import is_globally_unsubscribed
 from campit.cmp_camp.doctype.cmp_communication_purpose.cmp_communication_purpose import CAMP_UPDATES
 from campit.cmp_camp.household import get_account_readers
 from campit.cmp_camp.placeholders import get_person_values, get_values, render
-from campit.cmp_camp.recipients import Recipient, get_readers
+from campit.cmp_camp.recipients import Recipient, get_readers, leave_out_shared
 from campit.cmp_camp.seats import CANCELLED, CONFIRMED
 from campit.cmp_camp.sending import (
 	get_copies,
@@ -89,21 +89,27 @@ def list_what_it_paid(payment: Document, sees_account: bool) -> Markup:
 	"""The registrations that *payment* covers as the account stands now, and what of it is credit.
 
 	Who does not see the account reads only of the campers whose emails they get, and of the rest whose account it
-	is on.
+	is on. So does whoever shares their address with someone whom a pickup restriction keeps from a camper.
 	"""
 	lines = get_lines(*payment.account)
 	readers = get_readers(get_subject(line) for line in lines)
+	payer = {payment.person: frappe._dict(primary_email=payment.email)}
+	reached = leave_out_shared({subject: list(payer) for subject in readers}, payer, "primary_email")
 	titles = {
 		line.name: line.title
 		for line in lines
-		if sees_account or payment.person in readers[get_subject(line)]
+		if reached[get_subject(line)] and (sees_account or payment.person in readers[get_subject(line)])
 	}
 	for row, parts in split_payments(get_payments(*payment.account), lines):
 		if row.name != payment.name:
 			continue
 		amounts = [(titles[name], part) for name, part in parts.items() if name in titles]
-		if rest := round_money(row.money - sum(part for _title, part in amounts)):
-			amounts.append((_("Credit") if sees_account else payment.account_title, rest))
+		others = round_money(sum(part for name, part in parts.items() if name not in titles))
+		credit = round_money(row.money - sum(parts.values()))
+		if not sees_account:
+			others, credit = round_money(others + credit), 0
+		rest = ((payment.account_title, others), (_("Credit"), credit))
+		amounts += [(title, part) for title, part in rest if part]
 		items = [Markup("<li>{}: {}</li>").format(title, show_amount(part)) for title, part in amounts]
 		return Markup("<ul>{}</ul>").format(Markup("").join(items))
 	return Markup("")
@@ -188,6 +194,11 @@ def remind(household: str) -> None:
 	due = get_due(HOUSEHOLD, household)
 	if not day or due.amount < LEAST_OWED:
 		return
+	# A family gets one reminder a day, so this one waits for tomorrow, unless it is then too late for it.
+	tomorrow = getdate(add_days(today, 1))
+	can_wait = tomorrow < min(starts) and get_reminder_day(plan, min(starts), tomorrow) == day
+	if can_wait and was_asked_for_forms_today(household):
+		return
 
 	phone = frappe.get_cached_doc("Cmp Settings").phone
 	# The names stay as placeholders, which the message fills in for each reader.
@@ -202,7 +213,7 @@ def remind(household: str) -> None:
 	)
 	subject, message = email_templates.get_template(email_templates.BALANCE_DUE)
 	delivery.send_once(
-		f"balance-{household}-{day}",
+		f"{BALANCE_KEY}{household}-{day}",
 		channel=delivery.EMAIL_CHANNEL,
 		purpose=CAMP_UPDATES,
 		send_to=UNPAID,

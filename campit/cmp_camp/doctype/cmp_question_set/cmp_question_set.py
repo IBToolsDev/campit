@@ -4,7 +4,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import cstr
+from frappe.utils import cstr, strip_html
 
 from campit.cmp_camp.questions import (
 	CHOICE_TYPES,
@@ -15,11 +15,21 @@ from campit.cmp_camp.questions import (
 	get_fieldname,
 )
 
+WAIVER = "Waiver"
+# The kinds that a camper or staff member can need before camp.
+NEEDED_KINDS = ("Form", WAIVER)
+NOT_REQUIRED, EVERY_CAMPER, EVERY_STAFF_MEMBER = "Not Required", "Every Camper", "Every Staff Member"
+ANNUAL, PER_SESSION, ONCE = "Annual", "Per Session", "Once"
+
 
 class CmpQuestionSet(Document):
-	"""A form and its questions; `campit.cmp_camp.questions` asks them."""
+	"""A form: its questions, the text that a family signs, and who needs it. `campit.cmp_camp.questions` asks
+	the questions, and `campit.cmp_camp.required_forms` knows who has not filled it in yet."""
 
 	def validate(self):
+		self.check_content()
+		self.clear_what_does_not_fit()
+		self.count_versions()
 		self.name_the_answers()
 		for row in self.questions:
 			if row.question_type in CHOICE_TYPES and not get_choices(row.options):
@@ -27,6 +37,30 @@ class CmpQuestionSet(Document):
 			if self.kind == "Inquiry" and row.question_type == "Attach":
 				frappe.throw(_("Row {0}: a guest cannot add a file to an inquiry.").format(row.idx))
 			self.check_condition(row)
+
+	def check_content(self):
+		if self.kind == WAIVER:
+			if not strip_html(cstr(self.body)).strip():
+				frappe.throw(_("Write the Text to Sign."))
+		elif not self.questions:
+			frappe.throw(_("Add a question."))
+
+	def clear_what_does_not_fit(self):
+		"""Empty the fields that the form of this kind does not show."""
+		if self.kind != WAIVER:
+			self.update({"body": None, "requires_signature": 0, "with_health_form": 0})
+		if self.kind not in NEEDED_KINDS:
+			self.needed_for = NOT_REQUIRED
+		if self.event:
+			self.session_type = None
+		# The camp took the text into use, or does not need it.
+		if self.is_active or self.needed_for == NOT_REQUIRED:
+			self.is_sample = 0
+
+	def count_versions(self):
+		"""Raise the version when the text changes. Only this sets it."""
+		before = self.get_doc_before_save()
+		self.version = before.version + (self.body != before.body) if before else 1
 
 	def name_the_answers(self):
 		"""Give each question its own answer name. A typed name stays, and a blank one is made from the label."""

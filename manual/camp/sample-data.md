@@ -3,7 +3,7 @@ title: Sample data
 emoji: 🧪
 sidebar_position: 7
 ---
-The sample data is a made-up camp, so that you can try Campit before you type in your own families. It holds ten households, a few staff members and five sample logins: a camp director, a nurse, a counselor, a gate volunteer and a parent. Only a person with the System Manager role can add or delete it.
+The sample data is a made-up camp, so that you can try Campit before you type in your own families. It holds ten households, a few staff members and five sample logins: a camp director, a nurse, a counselor, a gate volunteer and a parent. Most of its children have signed waivers, some miss one, and one must sign again. Four have a health form, and one of these waits for the nurse. Two people are on a pickup list, and one must not collect a child. Only a person with the System Manager role can add or delete it.
 
 ## Add the sample camp
 
@@ -24,7 +24,7 @@ With two-factor sign-in on, the office logins also need a code, which goes to an
 
 As the parent, open `/camp` and [sign up a child](family-registration.md) for Day Camp 1. No other family has done so yet.
 
-The sample camp has prices and checks too. You see them when you set **Payments** in Camp Settings to **Pay at Camp**: the Miller family still has something to pay, and the Kim family paid too much. You can go back to **Free** at any time while only the sample families have open accounts.
+The sample camp has prices and checks too. You see them when you set **Payments** in Camp Settings to **Pay at Camp**: the Miller family still has something to pay and forms to fill in, and the Kim family paid too much. The sample parent is Sarah Miller, so she finds both in the camp app. You can go back to **Free** at any time while only the sample families have open accounts.
 
 ## Delete all data
 
@@ -36,7 +36,7 @@ The sample camp has prices and checks too. You see them when you set **Payments*
 2. Read the list of what you added after the sample data.
 3. Type the name of your camp, and confirm.
 
-The history, files and queued emails of those people and households go too, as do the spreadsheets that you imported them from, and so do the sample logins. The next person that you add is number 1 again. Camp Settings, the list of relationships and your other users stay. Records of other apps on the site stay. Once a family has paid online, Campit deletes nothing.
+The history, files and queued emails of those people and households go too, as do the spreadsheets that you imported them from, and so do the sample logins. The next person that you add is number 1 again. Camp Settings, the list of relationships and your other users stay, and the [sample waivers](forms-and-waivers.md#start-with-the-sample-waivers) are as new. Records of other apps on the site stay. Once a family has paid online, Campit deletes nothing.
 
 ## Run a public demo
 

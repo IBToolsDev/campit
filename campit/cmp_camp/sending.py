@@ -31,6 +31,7 @@ from campit.cmp_camp.recipients import (
 	get_details,
 	get_email_problems,
 	get_readers,
+	leave_out_shared,
 )
 from campit.cmp_camp.seats import CANCELLED, CONFIRMED, PENDING, WAITLISTED
 from campit.cmp_money.account import HOUSEHOLD, get_balance, get_share
@@ -168,11 +169,12 @@ def get_copies(
 		found = get_readers(get_subject(row) for row in rows)
 		readers = {row.name: found[get_subject(row)] for row in rows}
 	people = get_details(person for found in readers.values() for person in found)
+	reached = leave_out_shared({get_subject(row): list(people) for row in rows}, people, "primary_email")
 	recipients, copies = {}, {}
 	for row in rows:
 		for person in readers[row.name]:
 			address = people[person].primary_email
-			if not address or is_globally_unsubscribed(address):
+			if person not in reached[get_subject(row)] or not address or is_globally_unsubscribed(address):
 				continue
 			recipient = recipients.setdefault(address.lower(), Recipient(person, address))
 			about = copies.setdefault(recipient, [])
@@ -323,15 +325,19 @@ def send_email(
 	message: str,
 	about: list[tuple[str, str]],
 	template: str | None = None,
+	is_private: bool = False,
 	**options,
 ) -> str:
 	"""Queue *message*, which is HTML, for *recipient*, and keep it on their timeline and on those of *about*.
 
-	*about* holds (doctype, name) pairs, and *options* go to `frappe.sendmail`. Returns the Communication.
+	*about* holds (doctype, name) pairs, and *options* go to `frappe.sendmail`. With *is_private* only *about* keeps
+	it: more people open the page of a person. Returns the Communication.
 	"""
+	own = dict(zip(("reference_doctype", "reference_name"), about[0], strict=True)) if is_private else {}
 	copy = keep_copy(
 		recipient,
 		about,
+		**own,
 		communication_medium="Email",
 		subject=subject,
 		content=hide_amounts(message),

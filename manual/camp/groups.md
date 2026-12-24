@@ -65,7 +65,7 @@ The leader signs in to the camp app with the same address, and finds one more ta
 
 - how many places you hold, and how many are free
 - the link and the group code
-- who comes: the name, the selection, whether each one has a place, and which forms are missing. No address, birth date or health note, and nothing about what a family pays
+- who comes: the name, the selection, whether each one has a place, and which [items are missing](missing-forms.md). No address, birth date or health note, and nothing about what a family pays
 - only when the group pays for its campers: [what it still has to pay](../money/what-families-see.md#the-bill-of-a-group)
 
 <picture>

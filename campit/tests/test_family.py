@@ -223,6 +223,49 @@ class TestSavePerson(FamilyTestCase):
 			with self.subTest(change), self.assertRaises(frappe.ValidationError):
 				self.call(self.parent, save_person, person, **change)
 
+	def test_a_child_with_a_login_leaves_their_age_and_the_photos_to_a_parent(self):
+		"""With the birth date of an adult they would sign their own forms."""
+		child = make_user("Camp Family")
+		frappe.db.set_value("Cmp Person", self.ben, {"user": child, "photo_permission": "Not Allowed"})
+		self.assertTrue(self.call(child, get_family)["needs_guardian"])
+		self.assertFalse(self.call(self.parent, get_family)["needs_guardian"])
+		stored = frappe.get_doc("Cmp Person", self.ben).as_dict()
+		in_school = {"birth_date": add_years(nowdate(), -19), "graduation_year": getdate().year + 1}
+		for change in (
+			in_school,
+			{"birth_date": add_years(nowdate(), -10)},
+			{"graduation_year": in_school["graduation_year"]},
+			{"photo_permission": "Allowed"},
+		):
+			with (
+				self.subTest(change),
+				self.assertRaisesRegex(frappe.PermissionError, "ask a parent or guardian"),
+			):
+				self.call(child, save_person, self.ben, nickname="Benny", **change)
+		self.assertEqual(frappe.get_doc("Cmp Person", self.ben).as_dict(), stored)
+
+		self.call(child, save_person, self.ben, nickname="Benny")
+		self.assertEqual(self.get(self.ben, "nickname"), "Benny")
+		self.call(self.parent, save_person, self.ben, photo_permission="Allowed", graduation_year=2036)
+		self.assertEqual(self.get(self.ben, "photo_permission"), "Allowed")
+
+	def test_a_minor_without_a_household_does_not_make_themselves_an_adult(self):
+		user = make_user("Camp Counselor")
+		person = make_person("Micah", 16, user=user).name
+		grown = add_years(nowdate(), -19)
+		self.assertRaises(frappe.PermissionError, self.call, user, save_person, person, birth_date=grown)
+
+	def test_a_camper_of_adult_age_answers_for_themselves(self):
+		user = make_user("Camp Family")
+		frappe.db.set_value("Cmp Person", self.ben, {"user": user, "birth_date": add_years(nowdate(), -18)})
+		self.assertFalse(self.call(user, get_family)["needs_guardian"])
+		year = getdate().year + 1
+		self.call(user, save_person, self.ben, photo_permission="Not Allowed", graduation_year=year)
+		self.assertEqual(self.get(self.ben, "photo_permission"), "Not Allowed")
+		self.assertRaises(
+			frappe.PermissionError, self.call, self.parent, save_person, self.ben, photo_permission="Allowed"
+		)
+
 	def test_a_young_parent_can_still_change_their_phone(self):
 		frappe.db.set_value("Cmp Person", self.anna, "birth_date", add_years(nowdate(), -17))
 		self.call(self.parent, save_person, self.anna, primary_phone="+1 555 0177")

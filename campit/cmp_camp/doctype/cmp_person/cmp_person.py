@@ -10,11 +10,27 @@ from campit.cmp_camp.data_import import check_imported_person, join_households
 from campit.cmp_camp.derived import CHILD, get_derived_values
 from campit.cmp_camp.doctype.cmp_registration.cmp_registration import refresh_titles
 from campit.cmp_camp.household import role_of
+from campit.cmp_camp.pickup import (
+	RESTRICTION,
+	get_active_restrictions,
+	get_homes,
+	keep_restricted,
+	report_clashes,
+	report_second_records,
+)
 from campit.cmp_camp.seats import SharedDocument
+from campit.cmp_health import records
 from campit.photos import refuse_public_photo
+
+NAME_FIELDS = ("first_name", "middle_name", "last_name", "nickname")
 
 
 class CmpPerson(SharedDocument):
+	def onload(self):
+		if frappe.has_permission(RESTRICTION, "read"):
+			names = [row.name for row in get_active_restrictions(self.name)]
+			self.set_onload("pickup_restrictions", names)
+
 	def validate(self):
 		refuse_public_photo(self)
 		if frappe.flags.in_import:
@@ -48,13 +64,23 @@ class CmpPerson(SharedDocument):
 	def on_update(self):
 		self.move_household()
 		join_households(self)
-		if self.get_doc_before_save():
-			if self.has_value_changed("full_name"):
-				refresh_titles(attendee=self.name)
-			if any(
-				self.has_value_changed(field) for field in ("full_name", "primary_email", "primary_phone")
-			):
-				refresh_titles(person=self.name)
+		before = self.get_doc_before_save()
+		if not before or any(self.has_value_changed(field) for field in (*NAME_FIELDS, "birth_date")):
+			report_second_records(self.name)
+		if not before:
+			return
+		if any(self.has_value_changed(field) for field in NAME_FIELDS):
+			keep_restricted(before, self)
+		if any(self.has_value_changed(field) for field in ("full_name", "primary_email", "primary_phone")):
+			self.refresh_names()
+
+	def refresh_names(self):
+		"""Write the full name where another record shows it, and the address and phone where they registered."""
+		refresh_titles(attendee=self.name)
+		refresh_titles(person=self.name)
+		filters = {"child": self.name}
+		frappe.db.set_value(RESTRICTION, filters, "child_name", self.full_name, update_modified=False)
+		records.refresh_names(self.name)
 
 	def move_household(self):
 		"""Follow a change of `family` on the household's page: leave the old household and join the new one.
@@ -80,6 +106,7 @@ class CmpPerson(SharedDocument):
 	def before_rename(self, old: str, new: str, merge: bool = False):
 		if merge:
 			self.refuse_two_logins(old, new)
+			records.refuse_two_profiles(old, new)
 			self.prepare_rows(old, new)
 
 	def refuse_two_logins(self, old: str, new: str):
@@ -127,12 +154,10 @@ class CmpPerson(SharedDocument):
 		if doubled.user:
 			self.user = doubled.user
 			self.save(ignore_permissions=True)
-		homes = frappe.get_all(
-			"Cmp Household Member", filters={"parenttype": "Cmp Household", "member": new}, pluck="parent"
-		)
-		for home in set(homes):
+		for home in dict.fromkeys(get_homes(new)):
 			household = frappe.get_doc("Cmp Household", home, for_update=True)
 			household.members = [row for row in household.members if row.name not in self._local]
 			household.save(ignore_permissions=True)
-		refresh_titles(attendee=new)
-		refresh_titles(person=new)
+			report_clashes(home, {new})
+		keep_restricted(doubled, self)
+		self.refresh_names()

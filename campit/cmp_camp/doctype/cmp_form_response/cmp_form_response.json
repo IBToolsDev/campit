@@ -2,22 +2,46 @@
  "actions": [],
  "autoname": "CFRM-.#####",
  "creation": "2026-12-23 14:22:50.649197",
- "description": "One filled form: the answers that one person or family gave.",
+ "default_print_format": "Camp Signed Form",
+ "description": "One filled form: the answers and the signature that one person or family gave.",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
   "question_set",
+  "kind",
   "status",
-  "person",
-  "event",
-  "group_reservation",
+  "correction_note",
   "column_break_1",
+  "subject",
+  "event",
+  "registration",
+  "valid_until",
+  "person",
+  "group_reservation",
+  "contact_section",
   "first_name",
   "last_name",
+  "column_break_2",
   "email",
   "full_name",
+  "signature_section",
+  "agreement_text",
+  "signer_section",
+  "signer_name",
+  "agreed",
+  "agreement_version",
+  "column_break_3",
+  "signed_on",
+  "signed_ip",
   "answers_section",
-  "answers"
+  "answers",
+  "paper_section",
+  "received_on_paper",
+  "received_on",
+  "column_break_4",
+  "received_by",
+  "paper_scan",
+  "send_key"
  ],
  "fields": [
   {
@@ -32,32 +56,96 @@
    "set_only_once": 1
   },
   {
+   "fieldname": "kind",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Kind",
+   "no_copy": 1,
+   "options": "Form\nWaiver\nApplication\nReference\nInquiry",
+   "read_only": 1,
+   "set_only_once": 1
+  },
+  {
    "default": "New",
-   "description": "Mark it Processed when the camp has dealt with it.",
+   "description": "Mark it Processed when the camp has dealt with it. With Needs Correction the family fills it in again.",
    "fieldname": "status",
    "fieldtype": "Select",
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Status",
    "no_copy": 1,
-   "options": "New\nProcessed"
+   "options": "New\nProcessed\nNeeds Correction"
   },
   {
-   "fieldname": "person",
+   "depends_on": "eval:doc.status === \"Needs Correction\"",
+   "description": "The family reads this in the camp app.",
+   "fieldname": "correction_note",
+   "fieldtype": "Small Text",
+   "label": "What to Correct",
+   "mandatory_depends_on": "eval:doc.status === \"Needs Correction\"",
+   "no_copy": 1
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "subject",
+   "fieldname": "subject",
    "fieldtype": "Link",
-   "label": "Person",
+   "label": "About",
+   "no_copy": 1,
    "options": "Cmp Person",
-   "search_index": 1
+   "read_only": 1,
+   "search_index": 1,
+   "set_only_once": 1
   },
   {
    "depends_on": "event",
-   "description": "The camp week that a group asked about.",
+   "description": "The camp week that it was filled in for, or that a group asked about.",
    "fieldname": "event",
    "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
    "label": "Session",
+   "no_copy": 1,
    "options": "Cmp Session",
    "read_only": 1,
-   "search_index": 1
+   "search_index": 1,
+   "set_only_once": 1
+  },
+  {
+   "depends_on": "registration",
+   "fieldname": "registration",
+   "fieldtype": "Link",
+   "label": "Registration",
+   "no_copy": 1,
+   "options": "Cmp Registration",
+   "read_only": 1,
+   "search_index": 1,
+   "set_only_once": 1
+  },
+  {
+   "depends_on": "valid_until",
+   "description": "It counts for camp weeks that start on this day or before.",
+   "fieldname": "valid_until",
+   "fieldtype": "Date",
+   "label": "Valid Until",
+   "no_copy": 1,
+   "read_only": 1,
+   "set_only_once": 1
+  },
+  {
+   "depends_on": "person",
+   "description": "Who was signed in.",
+   "fieldname": "person",
+   "fieldtype": "Link",
+   "label": "Filled In By",
+   "no_copy": 1,
+   "options": "Cmp Person",
+   "read_only": 1,
+   "search_index": 1,
+   "set_only_once": 1
   },
   {
    "depends_on": "group_reservation",
@@ -71,34 +159,109 @@
    "search_index": 1
   },
   {
-   "fieldname": "column_break_1",
-   "fieldtype": "Column Break"
+   "depends_on": "eval:!doc.subject",
+   "fieldname": "contact_section",
+   "fieldtype": "Section Break"
   },
   {
    "fieldname": "first_name",
    "fieldtype": "Data",
-   "label": "First Name"
+   "label": "First Name",
+   "set_only_once": 1
   },
   {
    "fieldname": "last_name",
    "fieldtype": "Data",
-   "label": "Last Name"
+   "label": "Last Name",
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "column_break_2",
+   "fieldtype": "Column Break"
   },
   {
    "fieldname": "email",
    "fieldtype": "Data",
    "in_list_view": 1,
    "label": "Email",
-   "options": "Email"
+   "options": "Email",
+   "set_only_once": 1
   },
   {
-   "description": "First and last name, set when the response is saved.",
+   "description": "Who the form is about, or who sent it.",
    "fieldname": "full_name",
    "fieldtype": "Data",
+   "hidden": 1,
    "in_global_search": 1,
    "label": "Name",
    "no_copy": 1,
-   "read_only": 1
+   "read_only": 1,
+   "set_only_once": 1
+  },
+  {
+   "depends_on": "agreement_version",
+   "fieldname": "signature_section",
+   "fieldtype": "Section Break",
+   "label": "Signature"
+  },
+  {
+   "description": "The text as the family saw it. It never changes.",
+   "fieldname": "agreement_text",
+   "fieldtype": "Text Editor",
+   "label": "Text",
+   "no_copy": 1,
+   "read_only": 1,
+   "set_only_once": 1
+  },
+  {
+   "depends_on": "agreement_version",
+   "fieldname": "signer_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "signer_name",
+   "fieldtype": "Data",
+   "label": "Full Name Typed",
+   "no_copy": 1,
+   "read_only": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "agreed",
+   "fieldtype": "Check",
+   "label": "Ticked I Agree",
+   "no_copy": 1,
+   "read_only": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "agreement_version",
+   "fieldtype": "Int",
+   "label": "Version of the Text",
+   "no_copy": 1,
+   "read_only": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "column_break_3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "signed_on",
+   "fieldtype": "Datetime",
+   "label": "Signed On",
+   "no_copy": 1,
+   "read_only": 1,
+   "set_only_once": 1
+  },
+  {
+   "description": "Of the phone or computer that sent the signature.",
+   "fieldname": "signed_ip",
+   "fieldtype": "Data",
+   "label": "IP Address",
+   "no_copy": 1,
+   "read_only": 1,
+   "set_only_once": 1
   },
   {
    "fieldname": "answers_section",
@@ -109,12 +272,62 @@
    "fieldtype": "Table",
    "label": "Answers",
    "options": "Cmp Answer",
-   "read_only": 1
+   "read_only": 1,
+   "set_only_once": 1
+  },
+  {
+   "depends_on": "received_on_paper",
+   "fieldname": "paper_section",
+   "fieldtype": "Section Break",
+   "label": "Received on Paper"
+  },
+  {
+   "fieldname": "received_on_paper",
+   "fieldtype": "Check",
+   "label": "Received on Paper",
+   "no_copy": 1,
+   "read_only": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "received_on",
+   "fieldtype": "Date",
+   "label": "Received On",
+   "no_copy": 1
+  },
+  {
+   "fieldname": "column_break_4",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "received_by",
+   "fieldtype": "Link",
+   "label": "Received By",
+   "no_copy": 1,
+   "options": "User",
+   "read_only": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "paper_scan",
+   "fieldtype": "Attach",
+   "label": "Scan of the Paper",
+   "no_copy": 1
+  },
+  {
+   "fieldname": "send_key",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Send Key",
+   "no_copy": 1,
+   "read_only": 1,
+   "search_index": 1,
+   "set_only_once": 1
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-23 19:38:43.329643",
+ "modified": "2026-12-24 06:38:13.145905",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Form Response",
@@ -127,6 +340,12 @@
    "print": 1,
    "read": 1,
    "report": 1,
+   "role": "Camp Manager",
+   "write": 1
+  },
+  {
+   "permlevel": 2,
+   "read": 1,
    "role": "Camp Manager",
    "write": 1
   }
@@ -144,6 +363,10 @@
   {
    "color": "Green",
    "title": "Processed"
+  },
+  {
+   "color": "Red",
+   "title": "Needs Correction"
   }
  ],
  "title_field": "full_name",

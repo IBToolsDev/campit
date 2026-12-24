@@ -58,6 +58,17 @@ def get_open_money(name: str, data: dict) -> list[str]:
 	]
 
 
+def get_open_rows(data: dict, doctypes: dict[str, dict]) -> list[str]:
+	"""The fields in the tables of a doctype with a lower level than their table. Frappe looks at each by itself."""
+	return [
+		f"{table['fieldname']}.{field['fieldname']}"
+		for table in data["fields"]
+		if table["fieldtype"] == "Table" and table.get("permlevel")
+		for field in doctypes[table["options"]]["fields"]
+		if field.get("permlevel", 0) < table["permlevel"]
+	]
+
+
 class TestPermissions(UnitTestCase):
 	def test_the_two_permission_hooks_come_in_pairs(self):
 		one_sided = get_one_sided_hooks(
@@ -92,6 +103,15 @@ class TestPermissions(UnitTestCase):
 		self.assertEqual(get_open_money("Cmp Session", data), [])
 		data["permissions"].pop()
 		self.assertEqual(get_open_money("Cmp Registration", data), [])
+
+	def test_the_fields_of_a_table_have_the_level_of_the_table(self):
+		doctypes = get_doctypes()
+		found = {name: fields for name, data in doctypes.items() if (fields := get_open_rows(data, doctypes))}
+		self.assertEqual(found, {})
+
+		table = {"fieldname": "answers", "fieldtype": "Table", "options": "Cmp Answer", "permlevel": 2}
+		rows = {"Cmp Answer": {"fields": [{"fieldname": "label", "permlevel": 2}, {"fieldname": "answer"}]}}
+		self.assertEqual(get_open_rows({"fields": [table]}, rows), ["answers.answer"])
 
 	def test_a_breach_is_found(self):
 		self.assertEqual(get_problems("Cmp Person", {}), ["turn Track Changes on"])

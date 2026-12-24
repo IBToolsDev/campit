@@ -14,8 +14,10 @@ from frappe.utils import cstr
 from campit.cmp_camp.doctype.cmp_registration.cmp_registration import DESK
 from campit.cmp_camp.eligibility import get_camper, get_double_booking, get_misfit, is_open_for_sign_up
 from campit.cmp_camp.household import get_guardians, members
+from campit.cmp_camp.recipients import replace_restricted
 from campit.cmp_camp.seats import get_claims, get_taken, is_full, lock_orders, lock_sessions
 from campit.orders import get_plain_text, make_order, retry_when_busy
+from campit.sealed import sealed_request
 
 SAVEPOINT = "campit_approval"
 
@@ -62,6 +64,7 @@ def get_exceptions(
 
 @frappe.whitelist(methods=["POST"])
 @retry_when_busy
+@sealed_request
 def register_camper(
 	session: str,
 	attendee: str,
@@ -72,7 +75,8 @@ def register_camper(
 ) -> str:
 	"""Register *attendee* for the office, and return the name of the registration. Sends messages.
 
-	The parent is the primary contact of *household*, or of the camper's own household.
+	The parent is the primary contact of *household*, or of the camper's own household, or else another guardian
+	whom no pickup restriction keeps from the camper.
 	"""
 	frappe.has_permission("Cmp Registration", "create", throw=True)
 	# Before any other read, as in `orders.place_order`.
@@ -85,19 +89,20 @@ def register_camper(
 		cart,
 		order_key,
 		DESK,
-		get_guardian(household) or attendee,
+		get_guardian(household, attendee) or attendee,
 		household,
 		override_reason=cstr(override_reason).strip() or None,
 	)
 	return order["registrations"][0]["name"]
 
 
-def get_guardian(household: str | None) -> str | None:
-	"""Who registers the campers of *household*: its primary contact, or else a guardian."""
+def get_guardian(household: str | None, camper: str) -> str | None:
+	"""Who registers *camper* of *household*: its primary contact, or else a guardian."""
 	if not household:
 		return None
 	contact = frappe.db.get_value("Cmp Household", household, "primary_contact")
-	return contact or next(iter(get_guardians(household)), None)
+	person = contact or next(iter(get_guardians(household)), None)
+	return person and replace_restricted(person, camper, household)
 
 
 @frappe.whitelist(methods=["POST"])

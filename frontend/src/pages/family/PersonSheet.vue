@@ -81,6 +81,7 @@
 			</div>
 			<template v-if="person || !isAdult">
 				<TextInput
+					v-if="!needsGuardian"
 					v-model="values.birth_date"
 					type="date"
 					:required="!isAdult"
@@ -95,8 +96,11 @@
 					:error="errors.gender"
 				/>
 			</template>
+			<p v-if="needsGuardian" class="text-p-base text-ink-gray-6">
+				{{ __("A parent or guardian changes your birth date and your grade.") }}
+			</p>
 			<Select
-				v-if="!isAdult"
+				v-else-if="!isAdult"
 				size="lg"
 				variant="outline"
 				class="w-full"
@@ -152,6 +156,8 @@ const props = defineProps<{
 	/** Whom to change. Without one, this adds someone. */
 	person?: Person | Adult;
 	isAdult: boolean;
+	/** The user is a child, who does not change their own age. */
+	needsGuardian?: boolean;
 }>();
 const isOpen = defineModel<boolean>("open", { required: true });
 const emit = defineEmits<{ saved: [person: string] }>();
@@ -298,8 +304,9 @@ async function send(): Promise<string> {
 	if (person) {
 		const changes = getChanges(values, person);
 		if (Object.keys(changes).length) await change({ ...changes, person: person.name });
-		if (photo.value) await savePhoto(person.name, photo.value);
-		else if (photo.value === null && person.photo) await removePhoto({ person: person.name });
+		const record = { person: person.name };
+		if (photo.value) await savePhoto("campit.photos.save_photo", record, photo.value);
+		else if (photo.value === null && person.photo) await removePhoto(record);
 		toast.success(__("Saved"));
 		return person.name;
 	}

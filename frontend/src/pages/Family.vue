@@ -70,6 +70,19 @@
 					/>
 				</section>
 
+				<PickupSection
+					v-if="family.data.pickup"
+					:pickup="family.data.pickup"
+					:children="family.data.children"
+					:phone="family.data.contact.phone"
+					@changed="family.reload()"
+				/>
+
+				<PhotoQuestions
+					v-if="!family.data.needs_guardian"
+					:children="family.data.children"
+				/>
+
 				<section :aria-label="__('Messages from the camp')">
 					<h2 class="mb-1 text-xl-semibold text-ink-gray-9">
 						{{ __("Messages from the camp") }}
@@ -99,6 +112,7 @@
 				:last-name="family.data.adults.find((adult) => adult.is_you)?.last_name"
 				:person="chosen.person"
 				:is-adult="chosen.isAdult"
+				:needs-guardian="family.data.needs_guardian"
 				@saved="family.reload()"
 			/>
 		</template>
@@ -107,7 +121,8 @@
 
 <script setup lang="ts">
 import { Button } from "frappe-ui";
-import { computed, ref } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
+import { useRoute } from "vue-router";
 
 import { useRead } from "@/api";
 import ContactLinks from "@/components/ContactLinks.vue";
@@ -119,6 +134,8 @@ import HouseholdSheet from "./family/HouseholdSheet.vue";
 import MessageChoices from "./family/MessageChoices.vue";
 import PersonRow from "./family/PersonRow.vue";
 import PersonSheet from "./family/PersonSheet.vue";
+import PhotoQuestions from "./family/PhotoQuestions.vue";
+import PickupSection from "./family/PickupSection.vue";
 import type { Adult, Family, Person } from "./family/types";
 
 const family = useRead<Family>("campit.family.get_family");
@@ -131,6 +148,19 @@ function open(isAdult: boolean, person?: Person) {
 	chosen.value = { isAdult, person };
 	isPersonOpen.value = true;
 }
+
+/** Another page can lead to one part of this one, such as /camp/family#pickup. */
+const { hash } = useRoute();
+const stopWaiting = watch(
+	() => family.data,
+	async (data) => {
+		if (!data) return;
+		await nextTick();
+		stopWaiting();
+		if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+	},
+	{ immediate: true }
+);
 
 const address = computed(() => {
 	const { address_line1, address_line2, city, state, pincode, country } = family.data!.household;

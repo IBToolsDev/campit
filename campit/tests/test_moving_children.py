@@ -15,6 +15,7 @@ from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
 from campit.cmp_camp.household import get_editable_children
 from campit.cmp_camp.recipients import get_readers
 from campit.cmp_camp.sending import get_subject
+from campit.cmp_camp.test_pickup import restrict
 from campit.tests.people import make_household, make_person, make_user
 
 
@@ -71,6 +72,14 @@ class TestMovingChildren(RegistrationTestCase):
 		self.assert_registered(None, self.ruth, [])
 		lois = make_person("Lois", 60).name
 		grandparents = make_household("Hill", {lois: ADULT, self.ben.name: CHILD}).name
+		self.assert_registered(grandparents, lois, [lois])
+
+	def test_it_never_goes_to_the_home_of_someone_who_must_not_collect_the_child(self):
+		dan, lois = make_person("Dan", 40).name, make_person("Lois", 60).name
+		make_household("Reed", {dan: ADULT, self.ben.name: CHILD})
+		grandparents = make_household("Hill", {lois: ADULT, self.ben.name: CHILD}).name
+		restrict(self.ben.name, dan)
+		self.leave(self.ben.name, self.home)
 		self.assert_registered(grandparents, lois, [lois])
 
 	def test_a_parent_who_is_no_guardian_any_more_is_not_the_one_to_call(self):

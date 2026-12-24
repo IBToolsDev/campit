@@ -7,7 +7,10 @@
 		role="alert"
 		drawing="cloud"
 		:title="__('This page did not load')"
-		:body="__('Please try again. If it still does not load, check your internet connection.')"
+		:body="
+			reason ||
+			__('Please try again. If it still does not load, check your internet connection.')
+		"
 	>
 		<Button size="lg" class="min-h-11" :label="__('Try again')" @click="resource.reload?.()" />
 	</EmptyState>
@@ -18,10 +21,23 @@
 </template>
 
 <script setup lang="ts">
-import { Button } from "frappe-ui";
+import { Button, FrappeResponseError } from "frappe-ui";
+import { computed } from "vue";
 
+import { getErrorText } from "@/api";
 import Drawing from "./Drawing.vue";
 import EmptyState from "./EmptyState.vue";
 
-defineProps<{ resource: { data: unknown; error?: unknown; reload?: () => unknown } }>();
+const props = defineProps<{
+	resource: { data: unknown; error?: unknown; reload?: () => unknown };
+}>();
+
+/** Why the camp refused, such as that a parent has to do this. */
+const reason = computed(() => {
+	const { error } = props.resource;
+	const isRefusal =
+		error instanceof FrappeResponseError &&
+		["PermissionError", "ValidationError"].includes(error.type);
+	return isRefusal && getErrorText(error);
+});
 </script>

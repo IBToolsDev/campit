@@ -6,19 +6,31 @@
 from frappe.tests import UnitTestCase
 
 from campit.navigation import MONEY_DOCTYPES
-from campit.sealed import PRINTABLE_DOCTYPES, SEALED_DOCTYPES
+from campit.sealed import SEALED_DOCTYPES
 from campit.tests.shipped import APP_DIR, get_doctypes, get_shipped
+
+HEALTH = "Cmp Health"
 
 
 def get_problems(report: dict, doctypes: dict[str, dict]) -> list[str]:
 	reference = report["ref_doctype"]
+	rows = doctypes.get(reference, {}).get("permissions", [])
 	problems = []
-	# A report on a printable doctype offers Print and PDF, which copy health data into an Access Log.
-	if reference in PRINTABLE_DOCTYPES:
-		problems.append(f"do not base a report on {reference}")
+	if report["module"] == HEALTH:
+		if reference not in SEALED_DOCTYPES:
+			problems.append(f"{reference} is not sealed")
+		# These rights offer Print, PDF and Export on the report. A print copies health data into an Access Log.
+		problems += [
+			f"{row['role']} may {right} {reference}, so base the report on another sealed doctype"
+			for row in rows
+			for right in ("print", "export", "email")
+			if row.get(right)
+		]
+		if report.get("prepared_report") or not report.get("disable_prepared_report_automation"):
+			problems.append("a prepared report would keep health data in a file")
 	# Frappe refuses a role that the report names and that has no report right on the doctype.
 	if reference in doctypes:
-		reporting = {row["role"] for row in doctypes[reference].get("permissions", []) if row.get("report")}
+		reporting = {row["role"] for row in rows if row.get("report")}
 		problems += [
 			f"{row['role']} has no report right on {reference}"
 			for row in report.get("roles", [])
@@ -48,15 +60,22 @@ class TestReports(UnitTestCase):
 		self.assertTrue(uses_database_date("where start_date > curdate()"))
 
 	def test_each_breach_is_found(self):
-		doctypes = {"Cmp Medication": {"permissions": [{"role": "Camp Health", "report": 1}]}}
-		report = {"ref_doctype": "Cmp Medication", "roles": [{"role": "Camp Manager"}]}
+		row = {"role": "Camp Health", "report": 1, "print": 1}
+		doctypes = {"Cmp Medication": {"permissions": [row]}}
+		report = {
+			"ref_doctype": "Cmp Medication",
+			"module": "Cmp Health",
+			"roles": [{"role": "Camp Manager"}],
+		}
 		self.assertEqual(
 			get_problems(report, doctypes),
 			[
-				"do not base a report on Cmp Medication",
+				"Camp Health may print Cmp Medication, so base the report on another sealed doctype",
+				"a prepared report would keep health data in a file",
 				"Camp Manager has no report right on Cmp Medication",
 			],
 		)
+		self.assertIn("Cmp Person is not sealed", get_problems({**report, "ref_doctype": "Cmp Person"}, {}))
 
 
 class TestExport(UnitTestCase):

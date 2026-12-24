@@ -8,7 +8,7 @@ come without a save.
 """
 
 import calendar
-from datetime import date
+from datetime import date, timedelta
 
 import frappe
 from dateutil.relativedelta import relativedelta
@@ -59,6 +59,21 @@ def get_year_start(month: str, on_date: date) -> date:
 	"""The last first day of *month*, such as September, on or before *on_date*."""
 	number = list(calendar.month_name).index(month)
 	return date(on_date.year if on_date.month >= number else on_date.year - 1, number, 1)
+
+
+def get_season(on_date) -> tuple[date, date]:
+	"""The first and the last day of the camp season of *on_date*."""
+	start = get_year_start(frappe.get_cached_doc("Cmp Settings").season_start_month, getdate(on_date))
+	return start, start + relativedelta(years=1, days=-1)
+
+
+def get_renewal_day(start_date) -> date:
+	"""The first day on which what a family confirms each season counts for a camp week from *start_date*.
+
+	It is the first day of that season. A camp week early in the season also takes the 90 days before it, or a
+	family would have to confirm the same thing twice.
+	"""
+	return min(get_season(start_date)[0], getdate(start_date) - timedelta(days=90))
 
 
 def get_grade_choices() -> list[dict]:

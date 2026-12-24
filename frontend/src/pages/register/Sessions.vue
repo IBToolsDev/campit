@@ -101,12 +101,12 @@ import { useRouter } from "vue-router";
 
 import PickRow from "@/components/PickRow.vue";
 import StatusText, { STATUSES } from "@/components/StatusText.vue";
+import StepPage from "@/components/StepPage.vue";
 import { formatDays, formatShortDays } from "@/dates";
 import { formatMoney, formatPrices, isPaid } from "@/money";
 import { __ } from "@/translate";
 
 import { cart, getLine, getLines, isAboutQuestions, refusals, setSession } from "./cart";
-import StepPage from "./StepPage.vue";
 import { canJoin, getAbout, isPaidByGroup, type Session, type State, type Step } from "./types";
 
 const props = defineProps<Step>();

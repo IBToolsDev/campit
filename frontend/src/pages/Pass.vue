@@ -20,12 +20,9 @@
 				class="mt-2"
 				v-bind="STATUSES[camper.hold_expires_on ? 'Held' : camper.status]"
 			/>
-			<p
-				v-if="NEXT[camper.status] && !camper.hold_expires_on"
-				class="mt-1 text-p-lg text-ink-gray-7"
-			>
-				{{ NEXT[camper.status] }}
-			</p>
+			<p v-if="next" class="mt-1 text-p-lg text-ink-gray-7">{{ next }}</p>
+
+			<ToDo class="mt-2" :jobs="camper.to_do" :name="camper.attendee_name" />
 
 			<figure v-if="camper.qr_code" class="mt-6 text-center">
 				<!-- White in the dark mode too, or a scanner does not read it. -->
@@ -75,10 +72,11 @@ import BackLink from "@/components/BackLink.vue";
 import LoadState from "@/components/LoadState.vue";
 import PageBody from "@/components/PageBody.vue";
 import StatusText, { NEXT, STATUSES } from "@/components/StatusText.vue";
-import { formatDay, formatTime } from "@/dates";
+import { formatDay, formatMoment, formatTime } from "@/dates";
 import { __ } from "@/translate";
 
 import CancelSheet from "./home/CancelSheet.vue";
+import ToDo from "./home/ToDo.vue";
 import type { Pass } from "./home/types";
 
 const router = useRouter();
@@ -86,6 +84,12 @@ const registration = useRoute().params.registration as string;
 const pass = useRead<Pass>("campit.home.get_pass", { registration });
 const camper = computed(() => pass.data);
 const isAsking = ref(false);
+const next = computed(() => {
+	const { hold_expires_on: until, status } = camper.value!;
+	return until
+		? __("The camp keeps this place until {0}.", [formatMoment(until)])
+		: NEXT[status];
+});
 
 const getMoment = (day: string, time: string | null) =>
 	time ? __("{0}, {1}", [formatDay(day), formatTime(time)]) : formatDay(day);

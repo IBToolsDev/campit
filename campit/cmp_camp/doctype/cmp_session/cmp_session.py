@@ -215,6 +215,8 @@ class CmpSession(SharedDocument):
 		steps = self.get_missing_steps()
 		if steps:
 			frappe.throw(steps, title=_("Before you publish"), as_list=True)
+		if not frappe.flags.campit_sample:
+			warn_about_samples()
 		if is_online() and (gateways := get_test_gateways()):
 			# Not refused, because a camp tries a payment before it opens.
 			frappe.msgprint(
@@ -250,6 +252,22 @@ def get_missing_site_steps() -> list[str]:
 	if is_online() and (problem := get_card_problem()):
 		steps.append(problem)
 	return steps
+
+
+def warn_about_samples():
+	"""Name the starter waivers that the camp does not use yet. A camp week opens without them."""
+	filters = {"is_sample": 1, "is_active": 0}
+	if forms := frappe.get_all(
+		"Cmp Question Set", filters=filters, fields=["name", "title"], order_by="title"
+	):
+		links = [get_link_to_form("Cmp Question Set", form.name, escape_html(form.title)) for form in forms]
+		frappe.msgprint(
+			_(
+				"These waivers are samples, so families do not get them: {0}. Let your camp's own lawyer or insurance company read them, and then tick Active on each. Choose Not Required for one that your camp does not need."
+			).format(", ".join(links)),
+			title=_("Waivers are not in use yet"),
+			indicator="orange",
+		)
 
 
 def get_default_session_type() -> str | None:

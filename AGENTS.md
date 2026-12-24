@@ -14,6 +14,7 @@ field, a hook, an endpoint or a page.
 | `campit/cmp_camp/seats.py`, `eligibility.py` | The places of a camp week and its waitlist. Who may register. |
 | `campit/orders.py` | Registering several campers for several camp weeks at once. |
 | `campit/office.py`, `connections.py` | Registering a camper for a family that calls, and approving several at once. What Connections counts on a person. |
+| `campit/charts.py` | The numbers of a dashboard chart. A chart of camp records is never kept for the next reader, and has no Heatmap. |
 | `campit/office_notices.py` | The notices in the app when registrations or inquiries wait for the office. |
 | `campit/cmp_camp/reports.py`, `numbers.py` | What the reports share. The number cards of the office. |
 | `campit/cmp_money/amounts.py`, `account.py` | What a registration costs and who pays it. What an account owes, what its payments cover, and what is due when. |
@@ -24,11 +25,21 @@ field, a hook, an endpoint or a page.
 | `campit/plain_text.py` | Keeps what people type as text, so that no page reads HTML in it. |
 | `campit/roles.py`, `payment_mode.py`, `sealed.py` | Roles, the payment switch, the sealed doctypes. |
 | `campit/navigation.py` | The dock, sidebars and workspaces, and what Free mode hides. |
-| `campit/setup/` | The setup wizard, and sample data that removes itself fully. |
+| `campit/setup/` | The setup wizard, the sample waivers of a new camp, and sample data that removes itself fully. |
 | `campit/public_sessions.py`, `campit/cmp_camp/questions.py` | The camp weeks that a guest sees. The forms that the camp makes, and the check of their answers. |
 | `campit/public_pages.py`, `accounts.py` | The pages under `/camp` for a guest, family accounts, and which person a login belongs to. |
 | `campit/register.py`, `home.py` | What Register and Home of the web app show, and how a family cancels. |
 | `campit/family.py`, `photos.py` | What a family changes in the web app, and the photos of people. |
+| `campit/cmp_camp/required_forms.py` | Which forms and waivers someone needs for a camp week, and whether they are done. |
+| `campit/cmp_camp/readiness.py`, `forms_reminder.py` | All that someone still needs before camp, and its summary on the registration. The weekly email about it. |
+| `campit/forms_page.py` | The Forms screen of the web app: what each one of a family still needs. |
+| `campit/form_page.py` | A form in the web app, and the only code that makes a signature. |
+| `campit/health_form.py` | The health form in the web app, step by step, and the medicines on it. |
+| `campit/cmp_health/flags.py`, `review.py` | What staff may know about someone's health. The nurse's review. |
+| `campit/cmp_health/records.py`, `reports.py` | Joining and deleting health records. The reports of the nurse and their download. |
+| `campit/uploads.py` | The photos and PDFs that a family adds to a form. `save_upload` checks them and makes photos small. |
+| `campit/pickup_list.py` | The pickup list that a guardian keeps on the Family screen. |
+| `campit/cmp_camp/pickup.py` | Who may collect a child, and what a pickup restriction keeps from whom. |
 | `campit/cmp_camp/consent.py` | Who may get which message, by email and by text. |
 | `campit/cmp_camp/recipients.py`, `sending.py` | Who reads what is about a child. Emails in the look of the camp. |
 | `campit/cmp_camp/audiences.py`, `delivery.py` | Whom Send To of a message means. Sending it, part by part, once to each person. |
@@ -79,6 +90,57 @@ A role reads a sealed record, or a method returns the few fields that another ro
 skips permissions, so a method names the fields that it returns. Delete sealed records with
 `delete_permanently=True`, or Frappe keeps a full copy in Deleted Document.
 
+Frappe copies the whole request into its Error Log when a server error happens. So a method that takes or
+returns such data, or what a family or the office wrote (answers, notes, reasons, cabin notes), has
+`@sealed.sealed_request` as its last decorator, under `@orders.retry_when_busy`, and never calls
+`frappe.log_error`. A button of a form sends the whole document, so each method of such a doctype has it.
+The office saves these records with Frappe's own methods: for them `sealed.empty_error_log` empties the row.
+`campit/tests/test_sealed_request.py` finds the methods and doctypes, and says why some need no seal.
+
+A sealed doctype has `exclude_from_linked_with = True` in its controller, or Frappe tells everyone who can open
+the person how many hidden records link to them. Its files go into `sealed.SEALED_MARKS`, by which
+`empty_error_log` knows an error from them.
+
+`campit/tests/test_who_reads_sealed_data.py` has tables of who reads a health fact, a restriction, or what somebody
+wrote on a registration. A new method or report needs a line in it, and it tries each one as every role.
+
+## Health forms
+
+The profile holds everything, and only Camp Health reads it. Any other screen, print or method takes what staff may
+know from `cmp_health.flags.get_flags`, which never returns a condition, a medicine or the nurse's question. It checks
+no reader: the caller does that first.
+
+Empty is no answer, and never a No. A warning such as an allergy shows before the review, in the words of the family.
+Any other answer waits until the nurse has written it for staff. When a family changes a warning after the review,
+staff see both values.
+
+Two parents and the nurse can have one form open. So each write takes the `modified` that its user has seen, and
+`check_is_seen` refuses another one. A save by the family sets `flags.from_family`, and only `set_review` changes the
+fields of the review. The office cannot merge two people who both have a health form.
+
+On the phone, an answer of a form lives in the open page only: never in the browser's storage, an address or a page
+title. `frontend/src/api.ts` sends it: `post` throws a `Refusal` when the server said no, and any other error means
+that nobody knows whether it arrived. `useKey` gives the same `send_key` until the content changes, so a second tap
+is safe.
+
+No report of Cmp Health offers a print or an export. It leaves only through `reports.download_report`, which keeps no
+file and writes an Access Log row.
+
+## Who must not collect a child
+
+A pickup restriction keeps a person, who can be a guardian, from a child. So code that shows or changes something
+of a child for a family never trusts the Guardian tick alone:
+
+- A child of the household: `household.get_editable_children` or `household.can_edit`.
+- Something of the whole household: `household.can_change_household`.
+- A registration, a pass or a form: `recipients.get_readers`, which also decides who gets an email.
+- Who may take a child home: `pickup.get_allowed_adults`.
+- Any other way to a child: leave out `pickup.get_restricted_children`.
+
+Nothing tells a family that there is a restriction: a refusal uses the words that everyone gets. Only
+`pickup.tell_managers` writes about one, to the Camp Managers, and without the reason. A job about a restriction or
+someone's health gets the ID of the record and no name, because every System Manager reads what a job was given.
+
 ## What a family changes
 
 The household role decides, not the birthday. `household.get_family_children` says whom a guardian registers and
@@ -100,9 +162,41 @@ What people type is text and never HTML. `plain_text.keep_plain` runs on every s
 each tag in its text fields, because Frappe prints such a field without escaping it. `frappe.db.set_value`
 goes past it, so store with it only what was saved before.
 
-A photo stays a private file. `photos.get_photo` shows it to those who may change the person.
+A photo stays a private file. `photos.get_photo` shows it to those who may register the person. A file that a
+family adds goes through `uploads.save_upload`, never through Frappe's own upload, which takes more kinds of
+files and keeps the place where a photo was taken.
+
+Frappe opens a private file for its owner for ever, and lets them delete it. So a file on a record of
+`photos.PRIVATE_DOCTYPES` belongs to Administrator (`photos.keep_file`), and only who may read the record opens it.
+A new doctype with files goes into that list, and into `keep_files` in `hooks.py` when it has a field for one. Never
+look for the owner of a file to learn who added it: ask `questions.get_own_file`.
+
+## Forms and signatures
+
+What a family signed may matter in court, so nothing changes a stored Cmp Form Response. Each of its fields is Set
+Only Once, except the few that the office uses. The response keeps the text itself, because the form can change.
+Only `form_page.send_form` and `required_forms.receive_on_paper` make a response that counts, and they set
+`flags.set_by_code`: a response from the desk, an import or the API is emptied of every proof. No role may delete
+one, and a data request of the site leaves a signature whole. `required_forms.delete_response` deletes one for good.
+
+`form_page.can_read_answers` says who sees the answers of a form that the office sends back. Everyone else starts
+empty. Forms shows the registrations that Home shows, both from `home.get_own_registrations`.
+
+The newest response decides, and it counts for the season of its camp week, never of today.
+
+`readiness.get_items` says what a registration still needs, and it is always right. A new kind of item is one more
+function in `readiness.KINDS`: the web app, the registration, the reports and the weekly email then have it. Lists
+and group pages read the summary, `forms_status` and `missing_items`, which only `readiness` sets. What changes an
+item also needs its refresh in `doc_events`. `missing_items` never names a confidential form, because group leaders
+read it.
+
+The deposit is an item too, but it is money and no form. Only who sees the account that pays it, and a Camp Manager,
+may read it. A list, a count or an email about what is still to fill in asks `readiness.is_to_fill_in`, and a page of
+the web app takes `get_family_items`, which leaves out what the user may not know.
 
 ## Messages
+
+A family gets one reminder a day. A new reminder counts in `audiences.get_told_today`, or asks what the others sent.
 
 Ask `consent.allowed_people` before a message to many, and `consent.allowed` before any text. Only an email
 that answers what the person just did, such as a confirmation, needs neither. An answer is a new row and never
@@ -175,9 +269,13 @@ the camp takes no cards any more, `account.confirm_held_places` confirms everyon
 
 What a family pays is for the office and Camp Finance. Camp Health reads registrations too, so each money field
 there has permission level 1. Frappe sends the history of a form with every field in it, so a doctype with such a
-field and `track_changes` inherits from `history.PrivateHistory`. Of the family itself, only
-`household.get_account_readers` see the money: not an Other Adult, a child, or an adult who is no longer the
-guardian of the children.
+field and `track_changes` inherits from `history.PrivateHistory`. What Camp Finance may not read either has level 2
+and is in no history: which forms are missing, why someone cancelled or is an exception, the answers, the notes and
+the friends to stay with. Each field of a table with a level needs that level too. Camp Finance and Camp Health read
+the comments, so a reason or an answer goes into the notes with `add_note`. Of the family itself, only
+`household.get_account_readers` see the money: not an Other Adult, a child, an adult who is no longer the
+guardian of the children, or one whom a pickup restriction keeps from a child on the account. A total also tells
+who is there: ask `pickup.is_kept_from` before you show what an order or a group costs.
 
 ## Sample data
 
@@ -222,6 +320,10 @@ a sample record. On a demo site (`demo.is_demo_site()`), take no real payment.
 - Tests use `from frappe.tests import IntegrationTestCase` or `UnitTestCase`, made-up names and `example.com`
   addresses. Test behavior and refusals.
 - A new rule that fails with no error gets a hygiene test, with a planted breach that proves it.
+- Campit runs on Frappe 16 and 17. Frappe 17 keeps Access Log, Activity Log, Error Log, Route History and Web Page
+  View in a database of their own. `frappe.db` does not reach them (its `exists` always says no), and a list ends
+  after 20 rows. Delete such rows with `sample_data.delete_rows`. In a test, read them with
+  `campit/tests/logs.py`.
 - Run tests on a test site, never on a site with a camp's data. Before a pull request, run in `apps/campit`:
 
 ```bash

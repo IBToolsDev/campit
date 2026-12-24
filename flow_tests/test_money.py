@@ -205,6 +205,46 @@ def test_the_office_takes_a_check_and_the_balance_falls(open_family, open_phone,
 	expect(payments).to_contain_text("$100.00")
 
 
+@pytest.mark.parametrize("color_scheme", ["light", "dark"])
+def test_the_payment_and_the_forms_have_one_way_each(open_family, camp, run_on_site, color_scheme):
+	camp("Online")
+	registration = run_on_site(f"{FLOW_MONEY}.register_in_the_office")["registration"]
+	family = open_family(color_scheme=color_scheme)
+	page, errors = family.page, watch_errors(family.page)
+	page.goto("/camp")
+	ethan = page.get_by_role("article").filter(has_text="Ethan")
+	# The health form.
+	expect(ethan.get_by_role("link", name="Forms to do: 1")).to_be_visible()
+	pay = page.get_by_role("main").get_by_role("link", name=re.compile("^Pay"))
+	expect(pay).to_have_text("Pay")
+	# Only one button is strong.
+	expect(page.locator("main .main-action")).to_have_count(1)
+	check_screen(page)
+
+	page.goto(f"/camp/pass/{registration}")
+	expect(page.get_by_role("link", name=re.compile("Forms to do: 1"))).to_be_visible()
+	expect(pay).to_have_text("Pay the deposit")
+	check_screen(page)
+	page.goto("/camp/forms")
+	deposit = page.get_by_role("link", name=re.compile("^Deposit"))
+	expect(deposit).to_contain_text("Not paid yet")
+	expect(deposit).to_contain_text("Due now")
+	check_screen(page)
+	deposit.tap()
+	family.see("Your account")
+	family.tap("Pay $100.00")
+	expect(page.get_by_role("heading", name=CARD_PAGE)).to_be_visible()
+	run_on_site(f"{FLOW_MONEY}.charge")
+	run_on_site(f"{FLOW_MONEY}.confirm")
+
+	page.goto("/camp/forms")
+	expect(deposit).to_contain_text("Paid")
+	page.goto(f"/camp/pass/{registration}")
+	expect(page.get_by_role("link", name=re.compile("Forms to do: 1"))).to_be_visible()
+	expect(pay).to_have_count(0)
+	assert errors == []
+
+
 def test_a_family_asks_for_help_and_pays_after_the_answer(open_family, camp, run_on_site):
 	weeks = camp("Online")
 	family = open_family()
