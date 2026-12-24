@@ -43,7 +43,7 @@ The **Daily Schedule** shows the [schedule](schedule.md) of the camp week. What 
 
 When the network is back, do the same in the app under **Arrive** and **Depart**.
 
-The packet has no medicines. The nurse prints her own sheets.
+The packet has no medicines. The nurse prints her own sheets. It has no phone numbers either, so print the report [Roster](reports.md) for the director.
 
 :::caution[The paper does not change]
 A child who leaves early, a new adult on the pickup list and a new [pickup restriction](pickup.md) are not on a sheet that you printed before. Print it again after a change, and shred the old one.

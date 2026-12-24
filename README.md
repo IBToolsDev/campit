@@ -11,29 +11,39 @@ Camp management · part of the [IBTools](https://github.com/IBToolsDev) suite of
 </div>
 
 > [!NOTE]
-> **Campit is in development and is not ready to use yet.** A camp can add camp weeks, free or with a price. In the
-> web app at `/camp`, families can register for them, sign waivers and other forms, fill in the health form and keep
-> the list of who may pick up their children. When a camp charges, they pay at camp or by card and see their
-> account. Staff apply there too, and the camp keeps track of their checks and gives them places in camp weeks. The
-> office places campers in cabins, and at `/camp/staff` the staff run the camp day on their phones: arrival,
-> headcounts, medicines, incidents and going home.
+> **Campit is in development and is not ready to use yet.** What you read below is built, but there is no release yet.
 > To help build it, or to tell us what your camp needs, please
 > [open an issue](https://github.com/IBToolsDev/campit/issues/new).
 
 ## What it is for
 
-Campit will help a camp through its whole season: families sign up before camp, cabins and counselors are ready
-when campers arrive, and the camp knows who collected each child at the end.
+Campit helps a camp through its whole season: families sign up before camp, cabins and counselors are ready when
+campers arrive, and the camp knows who collected each child at the end.
 
 **Who it's for:** Christian camps, retreat centers and church camp weeks.
 
-## What it will do
+## What it does
 
-- **Registration**: Families sign up online for each camp week. Camp is free unless you turn payments on.
-- **Cabins and groups**: Cabin assignments that keep friends and age groups together.
-- **Staff and counselors**: Applications, background checks and assignments for the summer staff.
-- **Schedules**: The daily schedule, services and activities for each group.
-- **Check-in, health forms and pickup**: Arrival check-in, health forms and allergies, and authorized pickup.
+Before camp, in the web app at `/camp` and on the office pages:
+
+- **Registration**: Families sign up online for each camp week, alone or with a church group, with a waitlist when it
+  is full. Camp is free unless you turn payments on, at camp or by card.
+- **Forms**: Waivers, the health form and the list of who may pick up a child.
+- **Staff**: Applications, references, staff checks and places in the camp weeks.
+- **Cabins and schedule**: A board that keeps friends together, and what each cabin does on each day.
+
+On the camp days, in the staff app at `/camp/staff` on a phone:
+
+- **Arrival and going home**: The gate checks in a whole family with one tap, sees who may take each child home, and
+  gets a red stop for somebody who must not.
+- **Cabins**: Counselors see the allergies and limits of their own campers, count them, and note swim levels and
+  decisions for Christ.
+- **Health center**: The nurse accepts the medicines, gives each dose once, and writes down each visit.
+- **Director**: Who is at camp now, what needs somebody at once, incidents, and an urgent message to every family.
+- **Paper**: Rosters, the pickup sheet, the kitchen sheet and medicine sheets for a morning without a network.
+
+The staff app needs a network. The [manual](manual/README.md) explains each part, and has a
+[rehearsal](manual/camp/before-opening-day.md#9-rehearse-the-camp-days) for the week before camp.
 
 Campit works on its own. A camp needs no other IBTools app.
 
