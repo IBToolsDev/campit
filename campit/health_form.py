@@ -11,11 +11,12 @@ new state. A form that someone else changed meanwhile is refused, and the web ap
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import cint, cstr, get_time, getdate
+from frappe.utils import cint, cstr, get_time, getdate, nowdate
 
 from campit.cmp_camp.household import check_can_edit, get_editable_children, get_own_person, get_person
 from campit.cmp_camp.questions import TIME
 from campit.cmp_camp.recipients import get_children
+from campit.cmp_camp.required_forms import DONE, get_listed, get_needed_forms, get_required_forms
 from campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile import (
 	DETAILS,
 	DOCUMENTS,
@@ -26,6 +27,8 @@ from campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile import (
 	CmpHealthProfile,
 )
 from campit.cmp_health.doctype.cmp_medication.cmp_medication import PENDING, CmpMedication, get_medications
+from campit.form_page import get_form, send_form
+from campit.home import get_own_registrations
 from campit.orders import retry_when_busy
 from campit.photos import get_photo_address
 from campit.sealed import sealed_request
@@ -82,6 +85,10 @@ def get_health_form(person: str) -> dict:
 		"confirmed_on": finished,
 		"waiting_for_nurse": bool(finished) and profile.review_status != REVIEWED,
 		"same_as": get_children_with_contacts(person),
+		"consents": [
+			{**get_form(form.name, registration.name), "registration": registration.name}
+			for form, registration in get_waiting_consents(person)
+		],
 	}
 
 
@@ -203,6 +210,66 @@ def remove_document(person: str, field: str, modified: str | None = None) -> str
 	version = save(profile)
 	delete_file(file)
 	return version
+
+
+@frappe.whitelist(methods=["POST"])
+@retry_when_busy
+@sealed_request
+def confirm_health_form(person: str, send_key: str, consents: list[dict], modified: str | None = None) -> str:
+	"""Finish the health form of *person*, with the signature on each of *consents* that is still to be signed.
+
+	A form that lacks something is refused, and `health_errors` in the response says what: {field or the name of a
+	consent: what to do}. The camp needs an answer, so an empty one is never taken for a No.
+	"""
+	# Before the person, in the order of a form that is sent alone.
+	get_own_person(for_update=True)
+	profile = open_profile(person)
+	waiting = get_waiting_consents(person)
+	is_stored = not waiting and cstr(profile.confirmed_by_family_on) == nowdate()
+	profile.check_is_seen(modified, is_stored)
+
+	signed = {(consent.get("form"), consent.get("registration")): consent for consent in consents}
+	missing = get_missing(profile)
+	for form, registration in waiting:
+		if (form.name, registration.name) not in signed:
+			missing[form.name] = _("Please read this and sign it.")
+	if missing:
+		frappe.local.response["health_errors"] = missing
+		frappe.throw(_("The health form is not finished yet. Please look at what is marked."))
+	if is_stored:
+		return profile.version
+
+	for form, registration in waiting:
+		consent = signed[form.name, registration.name]
+		send_form(
+			form.name,
+			[registration.name],
+			consent.get("answers") or {},
+			send_key,
+			consent.get("version"),
+			consent.get("signer_name"),
+			consent.get("agreed"),
+		)
+	# Nothing that the nurse has read changes, so a review stays.
+	profile.confirmed_by_family_on = nowdate()
+	profile.save(ignore_permissions=True)
+	return profile.version
+
+
+def get_waiting_consents(person: str) -> list[tuple[frappe._dict, frappe._dict]]:
+	"""(form, registration) of each waiver at the end of the health form that *person* still needs signed."""
+	registrations = [
+		row for row in get_own_registrations({"event.end_date": (">=", nowdate())}) if row.attendee == person
+	]
+	return [
+		(form, registration)
+		for form in get_required_forms()
+		if form.with_health_form
+		for registration, state in get_listed(
+			form, [row for row in registrations if get_needed_forms(row, [form])]
+		)
+		if state.state != DONE
+	]
 
 
 def check_can_fill_in(person: str, for_update: bool = False) -> None:
