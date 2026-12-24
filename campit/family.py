@@ -9,6 +9,8 @@ the address. The browser never names a household: the server takes the one that 
 that the browser leaves out keeps its value, so two parents who save at once don't undo each other.
 """
 
+from datetime import date
+
 import frappe
 from frappe import _
 from frappe.model.document import Document
@@ -40,6 +42,7 @@ from campit.cmp_camp.doctype.cmp_communication_consent.cmp_communication_consent
 	WITHDRAWN,
 )
 from campit.cmp_camp.doctype.cmp_communication_purpose.cmp_communication_purpose import CAMP_UPDATES
+from campit.cmp_camp.hiring import has_applied_or_serves
 from campit.cmp_camp.household import (
 	OTHER_ADULT,
 	can_change_household,
@@ -231,6 +234,18 @@ def check_age(person: Document, role: str | None) -> None:
 		frappe.throw(_("{0} is a child by this birth date.").format(person.first_name))
 
 
+def check_new_birth_date(person: Document, before: date | None, role: str | None) -> None:
+	"""Refuse a birth date in place of *before* that only the camp may change, because the age decides which staff checks
+	someone needs. An adult by age stays one. Whoever applied or serves can only add the date that is missing, and only
+	that of an adult.
+	"""
+	was_adult, is_adult = (get_life_stage(None, get_age(day)) == ADULT for day in (before, person.birth_date))
+	# The role of an adult in the household says more than the date.
+	is_adult_lost = was_adult and not is_adult and role not in (ADULT, OTHER_ADULT)
+	if is_adult_lost or ((before or not is_adult) and has_applied_or_serves(person.name)):
+		frappe.throw(_("To change this birth date, please call the camp."))
+
+
 @frappe.whitelist(methods=["POST"])
 @retry_when_busy
 def save_person(
@@ -261,11 +276,14 @@ def save_person(
 		}
 	)
 	doc = frappe.get_doc("Cmp Person", person)
+	birth_date_before = doc.birth_date
 	doc.update(values)
 	role = role_of(person)
 	check_person(doc, role)
 	if "birth_date" in values:
 		check_age(doc, role)
+	if doc.birth_date != birth_date_before:
+		check_new_birth_date(doc, birth_date_before, role)
 	is_renamed = role == CHILD and not IDENTITY_FIELDS.isdisjoint(values)
 	if is_renamed:
 		household = frappe.db.get_value("Cmp Person", get_person(frappe.session.user), "family")

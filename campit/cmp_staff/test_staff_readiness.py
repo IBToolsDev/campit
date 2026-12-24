@@ -10,7 +10,7 @@ from unittest.mock import patch
 import frappe
 from frappe.desk.query_report import run
 from frappe.model.rename_doc import rename_doc
-from frappe.utils import add_days, getdate, nowdate
+from frappe.utils import add_days, add_years, getdate, nowdate
 
 from campit.cmp_camp.audiences import get_unready
 from campit.cmp_camp.doctype.cmp_question_set.test_cmp_question_set import make_waiver
@@ -20,11 +20,13 @@ from campit.cmp_camp.recipients import get_readers
 from campit.cmp_camp.test_readiness import get_onload
 from campit.cmp_camp.test_staff import StaffTestCase
 from campit.cmp_health.doctype.cmp_health_profile.test_cmp_health_profile import make_profile
+from campit.cmp_staff.clearance import is_cleared
 from campit.cmp_staff.doctype.cmp_background_check.test_cmp_background_check import make_check
 from campit.cmp_staff.doctype.cmp_background_check_type.test_cmp_background_check_type import (
 	CHECK_TYPE,
 	make_type,
 )
+from campit.family import save_person
 from campit.forms_page import get_forms
 from campit.health_form import get_health_form
 from campit.home import get_home
@@ -187,6 +189,65 @@ class TestSummary(ReadinessTestCase):
 				self.assertIn(waiver.title, text)
 				for word in (self.type, "Call the Camp", "Staff checks"):
 					self.assertNotIn(word, text)
+
+
+class TestBirthDate(ReadinessTestCase):
+	"""It decides whether someone needs a check for adults only. So nobody changes their own, and no parent a child's,
+	once the camp counts on it.
+	"""
+
+	def setUp(self):
+		super().setUp()
+		self.check()
+		self.adults = make_type(adults_only=1).name
+		self.sixteen = add_years(nowdate(), -16)
+
+	def assert_kept(self, person, user: str, *dates: str) -> None:
+		"""None of *dates* gets through, and *person* still needs the check for adults."""
+		make_check(person.name, self.type)
+		before = person.reload().birth_date
+		for day in dates:
+			with self.subTest(day):
+				self.assert_refused(
+					"please call the camp", self.call, user, save_person, person.name, birth_date=str(day)
+				)
+				self.assertEqual(person.reload().birth_date, before)
+				self.assertFalse(is_cleared(person.name, "Counselor", self.week.end_date))
+
+	def test_a_counselor_without_a_household(self):
+		user = self.give_login(self.micah)
+		self.assert_kept(self.micah, user, self.sixteen, "", add_years(nowdate(), -40))
+		# The rest is theirs, also when a browser sends the date with it.
+		same = str(self.micah.reload().birth_date)
+		self.call(user, save_person, self.micah.name, birth_date=same, nickname="Mike")
+		self.assertEqual(self.micah.reload().nickname, "Mike")
+
+	def test_a_counselor_whom_the_household_calls_a_child(self):
+		sam = self.make_member("Sam", 20, "Child", gender="Male")
+		self.add(sam, self.week)
+		self.assert_kept(sam, sam.user, self.sixteen)
+
+	def test_the_parent_of_a_junior_counselor_who_turns_18_at_camp(self):
+		tim = self.make_member("Tim", 17, "Child", gender="Male")
+		tim.update({"birth_date": add_days(add_years(self.week.end_date, -18), -2)}).save()
+		self.add(tim, self.week, confirmed=["under_age"])
+		self.assert_kept(tim, self.give_login(self.mother), add_days(tim.birth_date, 30))
+
+	def test_someone_who_was_placed_without_one_adds_only_that_of_an_adult(self):
+		self.micah.reload().update({"birth_date": None}).save()
+		user = self.give_login(self.micah)
+		self.assert_kept(self.micah, user, self.sixteen)
+		self.call(user, save_person, self.micah.name, birth_date=str(add_years(nowdate(), -30)))
+		self.assertFalse(is_cleared(self.micah.name, "Counselor", self.week.end_date))
+
+	def test_a_place_that_the_office_can_bring_back_counts_and_one_that_is_over_does_not(self):
+		user = self.give_login(self.micah)
+		self.call(self.manager, self.get(self.place).cancel, "Ill")
+		self.assert_kept(self.micah, user, add_years(nowdate(), -40))
+		days = {"start_date": add_days(nowdate(), -9), "end_date": add_days(nowdate(), -1)}
+		frappe.db.set_value("Cmp Session", self.week.name, days)
+		self.call(user, save_person, self.micah.name, birth_date=str(add_years(nowdate(), -40)))
+		self.assertEqual(self.micah.reload().age, 40)
 
 
 class TestStaffPage(ReadinessTestCase):

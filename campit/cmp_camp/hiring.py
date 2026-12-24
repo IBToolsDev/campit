@@ -140,6 +140,20 @@ def get_newest(person: str) -> frappe._dict | None:
 	return newest[0] if newest else None
 
 
+def has_applied_or_serves(person: str) -> bool:
+	"""True when the camp has an application of *person*, or a place on the staff of a camp week that is not over. Also a
+	cancelled one, because the office can take that back.
+
+	The caller has locked the person, for whom `staff.add_staff` and `send_application` wait too. The first two reads are
+	locking ones, as in `get_newest`.
+	"""
+	if get_newest(person):
+		return True
+	places = {"attendee": person, "is_staff": 1}
+	weeks = frappe.db.get_values("Cmp Registration", places, "event", for_update=True, pluck=True)
+	return bool(frappe.db.exists("Cmp Session", {"name": ("in", weeks), "end_date": (">=", nowdate())}))
+
+
 def end_access(application: Document, user: str | None) -> None:
 	"""Take the access of the staff from *user*, and tell the office what it has to do itself."""
 	name = frappe.bold(escape_html(application.full_name))

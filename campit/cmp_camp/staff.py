@@ -68,9 +68,11 @@ def add_staff(
 
 	*confirmed* holds the questions of `get_staff_warnings` that the office ticked.
 	"""
-	check_caller(person)
 	# Before any other read, as in `orders.place_order`.
 	lock_orders()
+	# Someone can change their birth date at this moment (`family.save_person`), and the questions ask for it.
+	frappe.db.get_value("Cmp Person", person, "name", for_update=True)
+	check_caller(person)
 	sessions = read_list(sessions)
 	if not sessions:
 		refuse(_("Choose a camp week."))

@@ -207,6 +207,19 @@ class TestApplying(ApplicationTestCase):
 		self.assertRaisesRegex(frappe.ValidationError, "Your own name", self.apply)
 		self.assertFalse(frappe.db.exists(RESPONSE, {"person": self.person}))
 
+	def test_the_birth_date_stays_what_it_was_when_the_camp_got_the_application(self):
+		self.call(self.micah, save_person, self.person, birth_date=add_years(nowdate(), -23))
+		self.apply()
+		self.assertRaisesRegex(
+			frappe.ValidationError,
+			"please call the camp",
+			self.call,
+			self.micah,
+			save_person,
+			self.person,
+			birth_date=add_years(nowdate(), -24),
+		)
+
 
 class TestHowOften(ApplicationTestCase):
 	def withdraw(self, application, user: str | None = None) -> None:
