@@ -119,13 +119,10 @@ function get_facts(frm) {
 	const none = __("nothing");
 	const parts = [];
 	if (changes.length) {
-		const lines = changes.map(({ label, before, now }) => [
-			label,
-			__("before: {0}, now: {1}", [
-				escape(__(before)) || none,
-				`<b>${escape(__(now)) || none}</b>`,
-			]),
-		]);
+		const lines = changes.map(({ label, before, now }) => {
+			const values = [before, now].map((value) => escape(__(value)) || none);
+			return [label, __("before: {0}, now: {1}", [values[0], values[1].bold()])];
+		});
 		parts.push(get_list(__("Changed since the last review"), lines));
 	}
 	const shown = SHOWN.filter((field) => doc[field]).map((field) => [
@@ -147,8 +144,8 @@ function get_list(title, lines) {
 	const items = lines.map(
 		([label, html]) => `<li>${escape(label)}${label.endsWith("?") ? "" : ":"} ${html}</li>`
 	);
-	return `<p class="bold mb-1">${title}</p>
-		<ul class="pl-4">${items.join("") || `<li>${__("Nothing")}</li>`}</ul>`;
+	if (!items.length) items.push(`<li>${__("Nothing")}</li>`);
+	return `<p class="bold mb-1">${title}</p><ul class="pl-4">${items.join("")}</ul>`;
 }
 
 // Someone is in Campit twice, and the office cannot merge the two people before their health forms are one.
