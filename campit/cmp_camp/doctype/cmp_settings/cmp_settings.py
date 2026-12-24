@@ -5,11 +5,10 @@ import re
 
 import frappe
 from frappe import _
-from frappe.model.document import Document
 from frappe.utils import escape_html, get_link_to_form, validate_url
 
 from campit.cmp_camp.derived import refresh_people
-from campit.cmp_camp.seats import lock_orders
+from campit.cmp_camp.seats import SharedDocument, lock_orders
 from campit.cmp_money.account import allocate_all, confirm_held_places, get_open_accounts
 from campit.cmp_money.amounts import format_money
 from campit.payment_mode import FREE, can_pay_online, is_paid
@@ -22,11 +21,10 @@ ADULT_AGES = range(10, 31)
 MOST_NAMED = 20
 
 
-class CmpSettings(Document):
-	def save(self, *args, **kwargs) -> Document:
-		# Before everything else, because an order must not come between a look at the accounts and the switch.
+class CmpSettings(SharedDocument):
+	def take_locks(self):
+		# An order must not come between a look at the accounts and the switch.
 		lock_orders()
-		return super().save(*args, **kwargs)
 
 	def validate(self):
 		# The web app puts it into its styles.

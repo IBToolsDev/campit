@@ -48,11 +48,21 @@ ATTEMPTS = 4
 def retry_when_busy(function: Callable) -> Callable:
 	"""Run *function* again when the database stopped it to let another request finish.
 
-	Each run starts from nothing, so *function* must be all that its request does.
+	Each run starts from nothing, so *function* must be all that its request does. When it runs inside of another
+	such function, only that one starts over.
 	"""
 
 	@wraps(function)
 	def run(*args, **kwargs):
+		if frappe.flags.starts_over:
+			return function(*args, **kwargs)
+		frappe.flags.starts_over = True
+		try:
+			return try_often(*args, **kwargs)
+		finally:
+			frappe.flags.starts_over = False
+
+	def try_often(*args, **kwargs):
 		for attempt in range(1, ATTEMPTS + 1):
 			try:
 				return function(*args, **kwargs)
@@ -66,6 +76,25 @@ def retry_when_busy(function: Callable) -> Callable:
 				time.sleep(random.uniform(0, 0.1 * attempt))
 
 	return run
+
+
+class SharedDocument(Document):
+	"""A document that a form, an order and a payment can change at the same moment."""
+
+	def take_locks(self):
+		"""What a save locks before Frappe locks the document itself, so that it follows the order of the locks."""
+
+	def save(self, *args, **kwargs) -> Document:
+		try:
+			self.take_locks()
+			return super().save(*args, **kwargs)
+		except (frappe.QueryDeadlockError, frappe.QueryTimeoutError):
+			if frappe.flags.starts_over or self.flags.set_by_code:
+				raise
+			# A form cannot start over: it holds what the user typed.
+			frappe.throw(
+				_("Something else changed this at the same moment, so it was not saved. Please try again.")
+			)
 
 
 def lock_orders() -> None:

@@ -10,10 +10,9 @@ put right with a refund and a new payment, and so the books keep both.
 import frappe
 from frappe import _
 from frappe.model import no_value_fields
-from frappe.model.document import Document
 from frappe.utils import fmt_money, getdate, nowdate
 
-from campit.cmp_camp.seats import lock_orders
+from campit.cmp_camp.seats import SharedDocument, lock_orders, retry_when_busy
 from campit.cmp_money.account import (
 	HOUSEHOLD,
 	ORGANIZATION,
@@ -32,14 +31,12 @@ OPEN_FIELDS = ("payment_method", "transaction_reference", "received_on", "notes"
 OPEN_CARD_FIELDS = ("notes",)
 
 
-class CmpPayment(Document):
+class CmpPayment(SharedDocument):
 	def before_insert(self):
 		lock_orders()
 
-	def save(self, *args, **kwargs) -> Document:
-		# Before Frappe locks the payment, because each change of an account locks in this order.
+	def take_locks(self):
 		lock_orders()
-		return super().save(*args, **kwargs)
 
 	def validate(self):
 		if not self.flags.set_by_code:
@@ -84,6 +81,7 @@ class CmpPayment(Document):
 		return frappe.db.get_value(doctype, name, frappe.get_meta(doctype).title_field)
 
 	@frappe.whitelist(methods=["POST"])
+	@retry_when_busy
 	def record_refund(self, amount: float, reason: str, refunded_on: str | None = None) -> None:
 		"""Record that money went back to who paid it. Camp Finance."""
 		frappe.only_for("Camp Finance")

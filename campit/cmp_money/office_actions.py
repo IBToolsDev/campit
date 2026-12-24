@@ -34,11 +34,9 @@ from campit.cmp_money.amounts import (
 	round_money,
 	set_amounts,
 )
-from campit.orders import retry_when_busy
 from campit.payment_mode import is_paid, require_paid
 
 
-@retry_when_busy
 def offer_it_freely(session: str) -> int:
 	"""Take the whole price of the camp week *session* off for everyone, those who are registered too.
 
@@ -84,7 +82,6 @@ def reprice(registration: Document, week: Document) -> bool:
 	return is_freed
 
 
-@retry_when_busy
 def adjust(registration: Document, amount: float, reason: str) -> None:
 	"""Put *amount* on top of the price, or below 0 take it off. On a cancelled registration it is what the
 	camp keeps.
@@ -104,7 +101,6 @@ def adjust(registration: Document, amount: float, reason: str) -> None:
 		save_and_allocate(registration, adjustment=amount, adjustment_reason=reason)
 
 
-@retry_when_busy
 def set_sponsor(registration: Document, sponsor: str | None, amount: float | None) -> None:
 	"""Let the organization *sponsor* pay *amount* of *registration*, or all of it without one. No *sponsor*
 	gives the whole amount back to the family.
@@ -120,7 +116,6 @@ def set_sponsor(registration: Document, sponsor: str | None, amount: float | Non
 	save_and_allocate(registration, sponsor=sponsor or None, sponsor_amount=amount)
 
 
-@retry_when_busy
 def award_aid(registration: Document, amount: float) -> None:
 	"""Help with *amount* of the cost, and tell the family. Sends messages.
 
@@ -186,7 +181,6 @@ def get_asking(registration: str, for_update: bool = False) -> list[str]:
 	)
 
 
-@retry_when_busy
 def record_refund(payment: Document, amount: float, reason: str, refunded_on: str | None) -> None:
 	"""Record that *amount* of *payment* went back to who paid it. A second refund adds to the first."""
 	require_paid()

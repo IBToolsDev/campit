@@ -40,6 +40,7 @@ from campit.cmp_camp.seats import (
 	PENDING,
 	PLACES,
 	WAITLISTED,
+	SharedDocument,
 	counts_genders,
 	get_claims,
 	get_item_refusal,
@@ -50,6 +51,7 @@ from campit.cmp_camp.seats import (
 	lock_session,
 	lock_sessions,
 	promote_waitlist,
+	retry_when_busy,
 )
 from campit.cmp_camp.sending import get_subject, send_again
 from campit.cmp_money.account import HOUSEHOLD, is_held, settle
@@ -119,7 +121,7 @@ SETTLED_FIELDS = (
 )
 
 
-class CmpRegistration(Document):
+class CmpRegistration(SharedDocument):
 	def onload(self):
 		self.set_onload("email_problems", get_email_problems([get_subject(self)]))
 		# Imported late, here and below, because it imports orders, which imports this module.
@@ -131,11 +133,9 @@ class CmpRegistration(Document):
 		# Before Frappe locks its counter of registration numbers, because an order locks in this sequence.
 		lock_orders()
 
-	def save(self, *args, **kwargs) -> Document:
+	def take_locks(self):
 		if is_paid():
-			# Before Frappe locks the registration, because a payment locks in this sequence.
 			lock_orders()
-		return super().save(*args, **kwargs)
 
 	def validate(self):
 		self.restore_protected_fields()
@@ -357,6 +357,7 @@ class CmpRegistration(Document):
 		return get_camper(self.attendee).gender not in GENDERS
 
 	@frappe.whitelist(methods=["POST"])
+	@retry_when_busy
 	def approve(self) -> None:
 		"""Say yes to a registration that waits for the office. Sends messages.
 
@@ -380,6 +381,7 @@ class CmpRegistration(Document):
 			queue_change(self.name, "Approved")
 
 	@frappe.whitelist(methods=["POST"])
+	@retry_when_busy
 	def decline(self, reason: str | None = None) -> None:
 		"""Say no to a registration that waits for the office. Sends messages.
 
@@ -392,6 +394,7 @@ class CmpRegistration(Document):
 			self.add_comment("Comment", _("Declined: {0}").format(reason))
 
 	@frappe.whitelist(methods=["POST"])
+	@retry_when_busy
 	def cancel(self, reason: str = "") -> None:
 		"""Cancel, and give the place to the waitlist. Sends messages. A second call changes nothing.
 
@@ -405,6 +408,7 @@ class CmpRegistration(Document):
 		self.release(cstr(reason).strip(), "Cancelled", get_cancellation_fee(self, session))
 
 	@frappe.whitelist(methods=["POST"])
+	@retry_when_busy
 	def reinstate(self) -> None:
 		"""Take a cancelled registration back, with the status that a new one gets now. Sends messages."""
 		session = lock_for_change(self)
@@ -417,6 +421,7 @@ class CmpRegistration(Document):
 		queue_change(self.name, "Reinstated")
 
 	@frappe.whitelist(methods=["POST"])
+	@retry_when_busy
 	def move(
 		self, session: str, selection: str | None = None, override_reason: str | None = None
 	) -> str | None:
@@ -487,6 +492,7 @@ class CmpRegistration(Document):
 		return _("Left out: {0}.").format(", ".join(left_out)) if left_out else None
 
 	@frappe.whitelist(methods=["POST"])
+	@retry_when_busy
 	def adjust(self, amount: float, reason: str) -> None:
 		"""Add to the price or take off it, or set what the camp keeps of a cancelled one. Camp Finance."""
 		frappe.only_for("Camp Finance")
@@ -495,6 +501,7 @@ class CmpRegistration(Document):
 		office_actions.adjust(self, amount, reason)
 
 	@frappe.whitelist(methods=["POST"])
+	@retry_when_busy
 	def award_aid(self, amount: float) -> None:
 		"""Say with how much of the cost of the order the camp helps. Camp Finance. Sends messages."""
 		frappe.only_for("Camp Finance")
@@ -503,6 +510,7 @@ class CmpRegistration(Document):
 		office_actions.award_aid(self, amount)
 
 	@frappe.whitelist(methods=["POST"])
+	@retry_when_busy
 	def set_sponsor(self, sponsor: str | None = None, amount: float | None = None) -> None:
 		"""Let an organization pay a part or all of it. Camp Finance."""
 		frappe.only_for("Camp Finance")

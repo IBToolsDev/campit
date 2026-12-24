@@ -328,3 +328,44 @@ class TestRetry(OrderTestCase):
 					always_busy()
 				self.assertIn("Please try again", str(refusal.exception))
 				self.assertEqual((len(calls), rollback.call_count), (runs, runs))
+
+	def test_only_the_outer_one_of_two_starts_over(self):
+		"""What the outer one did before must not be lost while the inner one goes on."""
+		calls = []
+
+		@retry_when_busy
+		def approve_one():
+			calls.append("one")
+			if calls.count("one") == 1:
+				raise frappe.QueryDeadlockError
+
+		@retry_when_busy
+		def approve_all():
+			calls.append("all")
+			approve_one()
+
+		with patch.object(frappe.db, "rollback"):
+			approve_all()
+			self.assertEqual(calls, ["all", "one", "all", "one"])
+			self.assertRaises(frappe.ValidationError, self.raise_always)
+			# Each of them starts over by itself again.
+			calls.clear()
+			approve_one()
+			self.assertEqual(calls, ["one", "one"])
+
+	@staticmethod
+	@retry_when_busy
+	def raise_always():
+		raise frappe.QueryDeadlockError
+
+	def test_the_save_of_a_form_says_so_and_code_hears_the_error(self):
+		for doctype in ("Cmp Registration", "Cmp Payment", "Cmp Household", "Cmp Person", "Cmp Session"):
+			document = frappe.new_doc(doctype)
+			with (
+				self.subTest(doctype=doctype),
+				patch("frappe.model.document.Document.save", side_effect=frappe.QueryDeadlockError),
+			):
+				with self.assertRaisesRegex(frappe.ValidationError, "Please try again"):
+					document.save()
+				document.flags.set_by_code = True
+				self.assertRaises(frappe.QueryDeadlockError, document.save)

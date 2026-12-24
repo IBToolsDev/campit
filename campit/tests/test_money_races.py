@@ -9,6 +9,7 @@ These tests store real records and delete them at the end.
 from functools import partial
 
 import frappe
+from frappe.desk.form.save import savedocs
 
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import make_registration
 from campit.cmp_money.account import HOUSEHOLD, get_balance
@@ -46,9 +47,9 @@ class MoneyRaceTestCase(RaceTestCase):
 		frappe.db.commit()
 		super().delete_all()
 
-	def run_at_once(self, *calls, is_strict: bool) -> list:
+	def run_at_once(self, *calls, **options) -> list:
 		frappe.db.commit()
-		results = run_at_once(*calls, is_strict=is_strict)
+		results = run_at_once(*calls, **options)
 		frappe.db.rollback()
 		return results
 
@@ -57,7 +58,7 @@ class MoneyRaceTestCase(RaceTestCase):
 
 	def record_check(self, amount: float) -> str:
 		payment = {"doctype": "Cmp Payment", "household": self.households[-1], "payment_method": "Check"}
-		return frappe.get_doc({**payment, "amount": amount}).insert().name
+		return frappe.get_doc({**payment, "amount": amount}).save().name
 
 	def get_rows(self, week) -> list[tuple]:
 		fields = ["status", "amount_paid", "payment_status", "cancellation_fee"]
@@ -103,6 +104,115 @@ class TestPayAtCamp(MoneyRaceTestCase):
 			self.assert_balance(paid=300, credit=300 - fee)
 
 		self.run_in_each_mode(run)
+
+	def test_a_camp_week_becomes_free_while_a_family_registers(self):
+		def run(is_strict: bool):
+			user, children = self.make_family("Anna", "Ben")
+			week = self.make_week()
+			make_registration(week, children[0])
+
+			def order() -> dict:
+				frappe.set_user(user)
+				line = {"attendee": children[1].name, "session": week.name, "selection": "Camper"}
+				return place_order({"lines": [line], "due_shown": 300}, frappe.generate_hash(length=32))
+
+			def offer() -> int:
+				return frappe.get_doc("Cmp Session", week.name).offer_it_freely()
+
+			freed, ordered = self.run_at_once(offer, order, is_strict=is_strict, starts_over=False)
+			if isinstance(ordered, frappe.ValidationError):
+				# The family has not seen yet that it is free.
+				self.assertIn("The price has changed", str(ordered))
+			# Whoever has a place pays nothing.
+			self.assertEqual(freed, 2 if isinstance(ordered, dict) else 1)
+			self.assertEqual(self.get_rows(week), ((("Confirmed", 0, "", 0),) * freed))
+			self.assert_balance(owed=0, balance=0)
+
+		self.run_in_each_mode(run)
+
+	def test_the_help_and_a_check_come_together(self):
+		def run(is_strict: bool):
+			_user, [anna] = self.make_family("Anna")
+			week = self.make_week()
+			registration = make_registration(week, anna, aid_requested=1).name
+			self.assertEqual(self.get_rows(week), (("Pending", 0, "", 0),))
+
+			def award():
+				frappe.get_doc("Cmp Registration", registration).award_aid(200)
+
+			results = self.run_at_once(
+				award, partial(self.record_check, 100), is_strict=is_strict, starts_over=False
+			)
+			if not isinstance(results[1], str):
+				# The save of a form does not start over.
+				self.assert_readable(results[1])
+				self.record_check(100)
+			self.assertIsNone(results[0])
+			self.assertEqual(self.get_rows(week), (("Confirmed", 100, "Paid", 0),))
+			self.assert_balance(owed=100, paid=100, balance=0, credit=0)
+
+		self.run_in_each_mode(run)
+
+	def test_two_refunds_never_give_back_more_than_came_in(self):
+		def run(amount: float, is_strict: bool) -> list:
+			self.make_family("Anna")
+			payment = self.record_check(300)
+
+			def refund():
+				frappe.get_doc("Cmp Payment", payment).record_refund(amount, "Sick")
+
+			results = self.run_at_once(refund, refund, is_strict=is_strict, starts_over=False)
+			fields = ["status", "refund_amount", "refund_reason"]
+			return [results.count(None), *frappe.db.get_value("Cmp Payment", payment, fields)]
+
+		def run_both(is_strict: bool):
+			self.assertEqual(run(100, is_strict), [2, "Paid", 200, "Sick\nSick"])
+			self.assert_balance(credit=100)
+			self.assertEqual(run(200, is_strict), [1, "Paid", 200, "Sick"])
+			self.assert_balance(credit=100)
+
+		self.run_in_each_mode(run_both)
+
+	def test_a_form_that_comes_too_late_says_so(self):
+		"""The save of a form cannot start over, because it holds what the user saw and typed."""
+
+		def run(is_strict: bool):
+			_user, [anna] = self.make_family("Anna")
+			week = self.make_week()
+			registration = frappe.get_doc("Cmp Registration", make_registration(week, anna).name)
+			payment = frappe.get_doc("Cmp Payment", self.record_check(100))
+			payment.notes, registration.roommate_request = "Dropped off", "Lydia"
+
+			def refund():
+				frappe.get_doc("Cmp Payment", payment.name).record_refund(100, "Bounced")
+
+			forms = [partial(savedocs, document.as_json(), "Save") for document in (payment, registration)]
+			*saved, refunded, check = self.run_at_once(
+				*forms, refund, partial(self.record_check, 200), is_strict=is_strict, starts_over=False
+			)
+			for result in (*saved, refunded):
+				if result is not None:
+					self.assert_readable(result)
+			if not isinstance(check, str):
+				self.assert_readable(check)
+			paid = (0 if refunded is None else 100) + (200 if isinstance(check, str) else 0)
+			status = "Paid" if paid == 300 else "Unpaid"
+			self.assertEqual(self.get_rows(week), (("Confirmed", paid, status, 0),))
+			self.assert_balance(paid=paid, balance=300 - paid, credit=0)
+			stored = [
+				frappe.db.get_value("Cmp Payment", payment.name, "notes"),
+				frappe.db.get_value("Cmp Registration", registration.name, "roommate_request"),
+			]
+			typed = ("Dropped off", "Lydia")
+			self.assertEqual(
+				stored, [text if result is None else None for text, result in zip(typed, saved, strict=True)]
+			)
+
+		self.run_in_each_mode(run)
+
+	def assert_readable(self, result):
+		self.assertIsInstance(result, frappe.ValidationError)
+		self.assertRegex(str(result), "Please try again|after you have opened it")
 
 
 class TestOnline(MoneyRaceTestCase):

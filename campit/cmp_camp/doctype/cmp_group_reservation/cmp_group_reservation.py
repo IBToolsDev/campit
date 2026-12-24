@@ -25,6 +25,7 @@ from campit.cmp_camp.seats import (
 	GROUP,
 	HELD,
 	PLACES,
+	SharedDocument,
 	get_taken,
 	lock_session,
 	lock_sessions,
@@ -45,7 +46,7 @@ CODES_IN_AN_HOUR = 300
 NO_OPEN_GROUP = N_("No open group has this code. Ask your group leader, or go on without the code.")
 
 
-class CmpGroupReservation(Document):
+class CmpGroupReservation(SharedDocument):
 	def onload(self):
 		if self.leader:
 			self.set_onload("email_problems", get_email_problems([Subject(self.leader, None)]))
@@ -53,10 +54,8 @@ class CmpGroupReservation(Document):
 	def before_insert(self):
 		self.join_code = make_join_code()
 
-	def save(self, *args, **kwargs) -> Document:
-		# Before Frappe locks the reservation, because an order locks the camp week first.
+	def take_locks(self):
 		lock_sessions([self.event])
-		return super().save(*args, **kwargs)
 
 	def validate(self):
 		if self.leader and frappe.db.get_value("Cmp Person", self.leader, "life_stage") == CHILD:

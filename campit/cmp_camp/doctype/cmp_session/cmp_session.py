@@ -5,14 +5,13 @@
 
 import frappe
 from frappe import _
-from frappe.model.document import Document
 from frappe.utils import cint, escape_html, get_datetime, get_link_to_form, get_time, getdate, nowdate
 from frappe.utils.data import get_url_to_list, quote
 
 from campit.cmp_camp.doctype.cmp_group_reservation import cmp_group_reservation
 from campit.cmp_camp.doctype.cmp_registration import cmp_registration
 from campit.cmp_camp.eligibility import get_double_booking, get_times
-from campit.cmp_camp.seats import CANCELLED, PLACES, get_taken
+from campit.cmp_camp.seats import CANCELLED, PLACES, SharedDocument, get_taken, retry_when_busy
 from campit.payment_mode import get_card_problem, get_test_gateways, is_online
 from campit.public_pages import can_send_email
 
@@ -24,7 +23,7 @@ SESSION_TYPE_OF_CAMP_TYPE = {
 }
 
 
-class CmpSession(Document):
+class CmpSession(SharedDocument):
 	def onload(self):
 		# Imported late, here and below, to keep the money and order code out of this module's imports.
 		from campit.cmp_money import office_actions
@@ -32,6 +31,7 @@ class CmpSession(Document):
 		office_actions.add_session_onload(self)
 
 	@frappe.whitelist(methods=["POST"])
+	@retry_when_busy
 	def offer_it_freely(self) -> int:
 		"""Take the whole price off for everyone. Camp Manager. Returns how many registrations become free."""
 		frappe.only_for("Camp Manager")

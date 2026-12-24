@@ -84,7 +84,8 @@ skips permissions, so a method names the fields that it returns. Delete sealed r
 The household role decides, not the birthday. `household.get_family_children` says whom a guardian registers and
 whose registrations they see: each Child, of any age. `get_editable_children` says whose details they change, which
 ends at the adult age. A registration that is not over follows its camper into another household
-(`household.move_registrations`).
+(`household.move_registrations`): the new household owes it, what was paid stays with the one that paid, and a payer
+from outside goes on paying.
 
 A method takes the household from the signed-in user, never from the browser. Two parents can save at the same
 second, so a method that writes locks first (`household.get_own_person` or `check_can_edit` with
@@ -135,12 +136,14 @@ get. Locks go in one order: all orders, sessions by name, cabins, group reservat
 organization that pays, registrations, payments.
 
 The web app, the office and groups register people through `orders.make_order`: every line or none, and one
-result for each order key, however often it is sent. A method that takes these locks for a family has
-`@seats.retry_when_busy`, because the database can stop a request to let another one finish.
+result for each order key, however often it is sent. A method that a browser calls and that takes these locks has
+`@seats.retry_when_busy`, because the database can stop a request to let another one finish
+(`test_lock_hygiene.py`). The save of a form cannot start over, so a doctype that an order or a payment changes
+too extends `seats.SharedDocument`, which tells the user to try again.
 
 Only `approve`, `decline`, `cancel`, `reinstate`, `move` and `promote_waitlist` change the status of a
-registration, and for a place that waits for a payment `account.allocate`, which confirms it, and `checkout.py`.
-Each of them gives a freed place to the waitlist and queues the message to the family.
+registration, and for a place that waits for a payment `account.allocate` and `follow_camper`, which confirm it,
+and `checkout.py`. Each of them gives a freed place to the waitlist and queues the message to the family.
 
 ## The payment switch
 
