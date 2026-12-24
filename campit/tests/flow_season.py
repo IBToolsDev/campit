@@ -78,10 +78,11 @@ def get_emails() -> dict[str, list[dict[str, str]]]:
 
 def take_jobs() -> list[dict]:
 	"""Take what Campit left for the background out of the queues, the oldest first."""
-	jobs = [job for name in get_queue_list() for job in get_queue(name).jobs]
+	# A job with an ID of its own stands there twice when one transaction asked for it twice.
+	jobs = {job.id: job for name in get_queue_list() for job in get_queue(name).jobs}
 	jobs = [
 		job
-		for job in sorted(jobs, key=lambda job: job.enqueued_at)
+		for job in sorted(jobs.values(), key=lambda job: job.enqueued_at)
 		if job.kwargs["site"] == frappe.local.site and job.kwargs["job_name"].startswith("campit.")
 	]
 	calls = [job.kwargs for job in jobs]
