@@ -1,0 +1,290 @@
+{
+ "actions": [],
+ "allow_import": 1,
+ "allow_rename": 1,
+ "autoname": "CPER-.####",
+ "creation": "2026-12-23 14:00:02.688198",
+ "description": "Someone the camp knows: a camper, a parent, a guardian, a leader or a staff member.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "first_name",
+  "middle_name",
+  "last_name",
+  "nickname",
+  "family",
+  "full_name",
+  "column_break_1",
+  "gender",
+  "birth_date",
+  "age",
+  "life_stage",
+  "photo",
+  "contact_section",
+  "primary_email",
+  "primary_phone",
+  "column_break_2",
+  "user",
+  "school_section",
+  "graduation_year",
+  "grade",
+  "column_break_3",
+  "school_name",
+  "camp_section",
+  "shirt_size",
+  "column_break_4",
+  "photo_permission",
+  "import_household",
+  "import_household_role",
+  "import_second_household"
+ ],
+ "fields": [
+  {
+   "allow_in_quick_entry": 1,
+   "fieldname": "first_name",
+   "fieldtype": "Data",
+   "label": "First Name",
+   "reqd": 1
+  },
+  {
+   "fieldname": "middle_name",
+   "fieldtype": "Data",
+   "label": "Middle Name"
+  },
+  {
+   "allow_in_quick_entry": 1,
+   "fieldname": "last_name",
+   "fieldtype": "Data",
+   "label": "Last Name",
+   "search_index": 1
+  },
+  {
+   "description": "The name this person goes by, if it isn't their first name.",
+   "fieldname": "nickname",
+   "fieldtype": "Data",
+   "label": "Nickname"
+  },
+  {
+   "description": "Choose another one to move this person. To put a child in a second household too, add them on the page of that household.",
+   "fieldname": "family",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Household",
+   "options": "Cmp Household",
+   "search_index": 1
+  },
+  {
+   "fieldname": "full_name",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "in_global_search": 1,
+   "label": "Full Name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "allow_in_quick_entry": 1,
+   "default": "Unverified",
+   "fieldname": "gender",
+   "fieldtype": "Select",
+   "label": "Gender",
+   "options": "Female\nMale\nUnverified"
+  },
+  {
+   "allow_in_quick_entry": 1,
+   "fieldname": "birth_date",
+   "fieldtype": "Date",
+   "label": "Birth Date"
+  },
+  {
+   "depends_on": "birth_date",
+   "fieldname": "age",
+   "fieldtype": "Int",
+   "label": "Age",
+   "read_only": 1
+  },
+  {
+   "description": "From their role in the household, or else from their age.",
+   "fieldname": "life_stage",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Life Stage",
+   "options": "\nAdult\nChild",
+   "read_only": 1
+  },
+  {
+   "fieldname": "photo",
+   "fieldtype": "Attach Image",
+   "label": "Photo"
+  },
+  {
+   "fieldname": "contact_section",
+   "fieldtype": "Section Break",
+   "label": "Contact"
+  },
+  {
+   "allow_in_quick_entry": 1,
+   "fieldname": "primary_email",
+   "fieldtype": "Data",
+   "label": "Email",
+   "options": "Email",
+   "search_index": 1
+  },
+  {
+   "allow_in_quick_entry": 1,
+   "fieldname": "primary_phone",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Phone",
+   "options": "Phone"
+  },
+  {
+   "fieldname": "column_break_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "The account that this person signs in with. A child has none. When you clear it, it comes back as long as Email is the address of the account.",
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "label": "Login",
+   "no_copy": 1,
+   "options": "User",
+   "unique": 1
+  },
+  {
+   "depends_on": "eval:doc.life_stage !== \"Adult\" || doc.graduation_year",
+   "fieldname": "school_section",
+   "fieldtype": "Section Break",
+   "label": "School"
+  },
+  {
+   "allow_in_quick_entry": 1,
+   "description": "The year this person finishes high school. Their grade comes from it.",
+   "fieldname": "graduation_year",
+   "fieldtype": "Int",
+   "label": "Graduation Year",
+   "non_negative": 1
+  },
+  {
+   "depends_on": "graduation_year",
+   "description": "Moves up when the school year starts.",
+   "fieldname": "grade",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Grade",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "school_name",
+   "fieldtype": "Data",
+   "label": "School"
+  },
+  {
+   "fieldname": "camp_section",
+   "fieldtype": "Section Break",
+   "label": "Camp"
+  },
+  {
+   "fieldname": "shirt_size",
+   "fieldtype": "Select",
+   "label": "Shirt Size",
+   "options": "\nYouth Small\nYouth Medium\nYouth Large\nYouth Extra Large\nAdult Small\nAdult Medium\nAdult Large\nAdult Extra Large\nAdult 2XL\nAdult 3XL"
+  },
+  {
+   "fieldname": "column_break_4",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "May the camp take pictures of this person and show them? Empty means that nobody asked yet.",
+   "fieldname": "photo_permission",
+   "fieldtype": "Select",
+   "label": "Photos of This Person",
+   "options": "\nAllowed\nNot Allowed"
+  },
+  {
+   "description": "For a file of people that you import: the name of the household that this person is in. Import the households first.",
+   "fieldname": "import_household",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "is_virtual": 1,
+   "label": "Household Name"
+  },
+  {
+   "description": "For a file of people that you import: Adult, Other Adult or Child in that household.",
+   "fieldname": "import_household_role",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "is_virtual": 1,
+   "label": "Household Role"
+  },
+  {
+   "description": "For a file of people that you import: the other household of a child who lives in two.",
+   "fieldname": "import_second_household",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "is_virtual": 1,
+   "label": "Second Household Name"
+  }
+ ],
+ "image_field": "photo",
+ "index_web_pages_for_search": 0,
+ "links": [
+  {
+   "group": "Household",
+   "is_child_table": 1,
+   "link_doctype": "Cmp Household Member",
+   "link_fieldname": "member",
+   "parent_doctype": "Cmp Household",
+   "table_fieldname": "members"
+  }
+ ],
+ "modified": "2026-12-23 19:09:55.894697",
+ "modified_by": "Administrator",
+ "module": "Cmp Camp",
+ "name": "Cmp Person",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "export": 1,
+   "import": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Camp Manager",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Camp Finance"
+  },
+  {
+   "read": 1,
+   "role": "Camp Health"
+  },
+  {
+   "read": 1,
+   "role": "Camp Safeguarding"
+  }
+ ],
+ "quick_entry": 1,
+ "row_format": "Dynamic",
+ "search_fields": "primary_email, primary_phone, nickname, middle_name",
+ "show_title_field_in_link": 1,
+ "sort_field": "last_name",
+ "sort_order": "ASC",
+ "states": [],
+ "title_field": "full_name",
+ "track_changes": 1
+}

@@ -17,6 +17,22 @@ repos:
       - id: check-yaml
       - id: debug-statements
 
+  - repo: local
+    hooks:
+      - id: build-manuals
+        name: "Build the Manual workspaces from manual/"
+        entry: python docs/build_manuals.py
+        language: python
+        files: ^(manual/|campit/public/manual/)
+        pass_filenames: false
+
+      - id: manual-pictures
+        name: "Name the manual pictures that a changed screen may make old"
+        entry: python docs/screenshots.py --stale
+        language: python
+        files: ^(campit/[^/]+/(doctype|page|report)/|frontend/src/).+\.(json|js|ts|vue|html|css)$
+        verbose: true
+
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.14.10
     hooks:

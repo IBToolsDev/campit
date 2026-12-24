@@ -11,8 +11,102 @@ app_license = "MIT-0"
 # Payments is the one app that CampIT needs. Never add churchit or another IBTools app here.
 required_apps = ["frappe/payments"]
 
-# The web app (frontend/) at /camp and every path under it.
+app_include_css = ["/assets/campit/css/desk.css"]
+
+before_install = "campit.roles.add_missing_roles"
+after_install = [
+	"campit.cmp_camp.doctype.cmp_settings.cmp_settings.save_defaults",
+	"campit.cmp_camp.doctype.cmp_relation_type.cmp_relation_type.insert_starter_list",
+	"campit.navigation.apply_payment_mode",
+]
+before_migrate = ["campit.roles.add_missing_roles"]
+after_migrate = ["campit.navigation.apply_payment_mode"]
+
+# The CampIT tile on the Apps screen. It opens the first entry of the dock that the user can open.
+add_to_apps_screen = [
+	{
+		"name": "campit",
+		"logo": "/assets/campit/images/campit-logo.svg",
+		"title": app_title,
+		"route": "/desk",
+		"setup_wizard_text": "Let's get your camp ready. It only takes a few minutes.",
+		"has_permission": "campit.navigation.has_app_permission",
+	}
+]
+
+extend_bootinfo = ["campit.navigation.extend_bootinfo"]
+extend_doctype_class = {"Module Onboarding": "campit.navigation.ListedRolesOnly"}
+
+setup_wizard_requires = "/assets/campit/js/setup_wizard.js"
+setup_wizard_complete = "campit.setup.wizard.setup_wizard_complete"
+
 website_route_rules = [
+	# The pages that need no sign-in (campit/public_pages.py). A signpost stands where a page is still to come.
+	{"from_route": "/camp/sign-in", "to_route": "camp_sign_in"},
+	{"from_route": "/camp/sessions", "to_route": "camp_signpost"},
+	{"from_route": "/camp/sessions/<name>", "to_route": "camp_signpost"},
+	{"from_route": "/camp/join/<code>", "to_route": "camp_signpost"},
+	{"from_route": "/camp/inquire", "to_route": "camp_signpost"},
+	{"from_route": "/camp/apply", "to_route": "camp_signpost"},
+	{"from_route": "/camp/reference/<key>", "to_route": "camp_signpost"},
+	{"from_route": "/camp/unsubscribe", "to_route": "camp_signpost"},
+	# The web app (frontend/) at /camp and every other path under it.
 	{"from_route": "/camp", "to_route": "camp_app"},
 	{"from_route": "/camp/<path:app_path>", "to_route": "camp_app"},
+]
+get_website_user_home_page = "campit.roles.get_home_page"
+
+# The roles whose logins belong to CampIT, for another IBTools app that adds people when they sign in.
+ibt_login_roles = ["Camp User", "Camp Staff", "Camp Gate"]
+
+# Payments replaces Frappe's save of a Web Form with an older copy that inserts any doctype that the browser
+# names. The last installed app wins, so this puts Frappe's own back, also at the address of the copy.
+override_whitelisted_methods = {
+	"frappe.website.doctype.web_form.web_form.accept": "frappe.website.doctype.web_form.web_form.accept",
+	"payments.overrides.payment_webform.accept": "frappe.website.doctype.web_form.web_form.accept",
+}
+
+scheduler_events = {
+	"daily": ["campit.cmp_camp.derived.refresh_people", "campit.setup.demo.reload_demo"],
+}
+
+doc_events = {
+	# on_change, not on_update: Frappe drops the cached settings between the two.
+	"Cmp Settings": {"on_change": "campit.navigation.apply_payment_mode"},
+	# No email to a sample address, and none from a demo site.
+	"Email Queue": {"before_insert": "campit.setup.demo.hold_back_email"},
+	"File": {"before_insert": "campit.photos.refuse_public_upload"},
+}
+
+# What Frappe gives a user who asks for their data, and blanks when they ask to be forgotten. Never by owner:
+# that is the office user who typed the family in.
+user_data_fields = [
+	{
+		"doctype": "Cmp Person",
+		"filter_by": "user",
+		"redact_fields": [
+			"first_name",
+			"middle_name",
+			"last_name",
+			"full_name",
+			"nickname",
+			"birth_date",
+			"primary_email",
+			"primary_phone",
+			"school_name",
+		],
+	},
+	{
+		"doctype": "Cmp Household",
+		"filter_by": "primary_contact.user",
+		"redact_fields": [
+			"family_name",
+			"home_church_name",
+			"address_line1",
+			"address_line2",
+			"city",
+			"state",
+			"pincode",
+		],
+	},
 ]

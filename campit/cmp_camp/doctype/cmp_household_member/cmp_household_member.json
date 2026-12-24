@@ -1,0 +1,67 @@
+{
+ "actions": [],
+ "creation": "2026-12-23 14:00:02.691976",
+ "description": "A person in a household.",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "member",
+  "household_role",
+  "relationship_to_primary_contact",
+  "is_guardian"
+ ],
+ "fields": [
+  {
+   "columns": 4,
+   "fieldname": "member",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Person",
+   "options": "Cmp Person",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "columns": 2,
+   "description": "An Adult is responsible for the household. An Other Adult lives here but has no say over the children, such as a lodger.",
+   "fieldname": "household_role",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Household Role",
+   "options": "\nAdult\nOther Adult\nChild",
+   "reqd": 1
+  },
+  {
+   "columns": 3,
+   "fieldname": "relationship_to_primary_contact",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Relationship to Primary Contact",
+   "options": "Cmp Relation Type"
+  },
+  {
+   "columns": 1,
+   "default": "1",
+   "depends_on": "eval:doc.household_role === \"Adult\"",
+   "description": "A guardian can change the children and the address in the camp app. Only an Adult can be one.",
+   "fieldname": "is_guardian",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Guardian"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-23 14:08:27.646746",
+ "modified_by": "Administrator",
+ "module": "Cmp Camp",
+ "name": "Cmp Household Member",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

@@ -1,0 +1,111 @@
+# This source code is freely given for the sake of the gospel (Matthew 10:8)
+# and is licensed under MIT No Attribution (MIT-0).
+
+"""Who is in a household, what part they play in it, and who may change whom.
+
+An Adult is responsible for the household, and a guardian too unless the office takes that away. An Other
+Adult lives there and has no say over the children. An adult is in one household. A Child can be in two, and
+then the guardians of both may change the child.
+"""
+
+from collections.abc import Iterable
+
+import frappe
+
+from campit.cmp_camp.derived import (
+	ADULT,
+	CHILD,
+	GRADUATED,
+	get_age,
+	get_derived_values,
+	get_grade,
+	get_life_stage,
+	save_changes,
+)
+
+OTHER_ADULT = "Other Adult"
+
+
+def get_person(user: str) -> str | None:
+	"""The person who signs in as *user*, or None."""
+	return user and frappe.db.get_value("Cmp Person", {"user": user}, "name")
+
+
+def role_of(person: str) -> str | None:
+	"""The household role of *person*, or None. Someone in two households is a Child in both."""
+	return frappe.db.get_value(
+		"Cmp Household Member", {"parenttype": "Cmp Household", "member": person}, "household_role"
+	)
+
+
+def members(household: str, roles: list[str] | None = None) -> list[str]:
+	"""The people of *household*, the primary contact first; with *roles*, only those who have one of them."""
+	filters = {"parenttype": "Cmp Household", "parent": household}
+	if roles is not None:
+		filters["household_role"] = ("in", roles)
+	people = frappe.get_all("Cmp Household Member", filters=filters, order_by="idx", pluck="member")
+	contact = frappe.db.get_value("Cmp Household", household, "primary_contact")
+	return sorted(people, key=lambda person: person != contact)
+
+
+def get_guardians(household: str) -> list[str]:
+	"""The people who may change the children and the address of *household*."""
+	filters = {"parenttype": "Cmp Household", "parent": household, "is_guardian": 1}
+	return frappe.get_all("Cmp Household Member", filters=filters, order_by="idx", pluck="member")
+
+
+def can_edit(user: str, person: str) -> bool:
+	"""True when *user* may change *person* in the web app: themselves, or a child whose guardian they are."""
+	own = get_person(user)
+	return bool(own) and (own == person or person in get_editable_children(user))
+
+
+def get_editable_children(user: str) -> list[str]:
+	"""The children of the households in which *user* is a guardian, without those known to be of adult age."""
+	own = get_person(user)
+	if not own:
+		return []
+
+	Guardian = frappe.qb.DocType("Cmp Household Member").as_("guardian")
+	Child = frappe.qb.DocType("Cmp Household Member").as_("child")
+	rows = (
+		frappe.qb.from_(Guardian)
+		.join(Child)
+		.on((Child.parent == Guardian.parent) & (Child.parenttype == Guardian.parenttype))
+		.select(Child.member)
+		.distinct()
+		.where((Guardian.parenttype == "Cmp Household") & (Guardian.member == own))
+		.where((Guardian.is_guardian == 1) & (Child.household_role == CHILD))
+	)
+	children = rows.run(pluck=True)
+	born = frappe.get_all("Cmp Person", filters={"name": ("in", children)}, fields=["name", "birth_date"])
+	return [child.name for child in born if get_life_stage(None, get_age(child.birth_date)) != ADULT]
+
+
+def get_default_role(person: str) -> str:
+	"""Child for someone under the adult age or still in school, else Other Adult, who gets no rights."""
+	values = frappe.db.get_value("Cmp Person", person, ["birth_date", "graduation_year"], as_dict=True)
+	stage = get_life_stage(None, get_age(values.birth_date))
+	if not stage and values.graduation_year and get_grade(values.graduation_year) != GRADUATED:
+		stage = CHILD
+	return CHILD if stage == CHILD else OTHER_ADULT
+
+
+def sync_people(people: Iterable[str]) -> None:
+	"""Bring *people* in step with the households that they are in.
+
+	`family` stays one of them, and the oldest of them when it is not.
+	"""
+	for name in people:
+		rows = frappe.get_all(
+			"Cmp Household Member",
+			filters={"parenttype": "Cmp Household", "member": name},
+			fields=["parent", "household_role"],
+			order_by="creation, name",
+		)
+		households = [row.parent for row in rows]
+		fields = ["name", "family", "birth_date", "graduation_year", "age", "grade", "life_stage"]
+		person = frappe.db.get_value("Cmp Person", name, fields, as_dict=True)
+		family = person.family if person.family in households else next(iter(households), None)
+		role = rows[0].household_role if rows else None
+		save_changes(person, {"family": family, **get_derived_values(person, role)})

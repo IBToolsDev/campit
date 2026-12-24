@@ -1,0 +1,38 @@
+{
+ "charts": [],
+ "content": "[{\"id\": \"camp_health-intro\", \"type\": \"paragraph\", \"data\": {\"text\": \"Health forms, medications and health center visits will be here.\", \"col\": 12}}]",
+ "creation": "2026-12-23 14:01:37.988997",
+ "custom_blocks": [],
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "for_user": "",
+ "hide_custom": 0,
+ "icon": "heart-pulse",
+ "idx": 0,
+ "indicator_color": "",
+ "is_hidden": 0,
+ "label": "Camp Health",
+ "links": [],
+ "modified": "2026-12-23 14:01:37.988997",
+ "modified_by": "Administrator",
+ "module": "Cmp Health",
+ "name": "Camp Health",
+ "number_cards": [],
+ "owner": "Administrator",
+ "parent_page": "",
+ "public": 1,
+ "quick_lists": [],
+ "roles": [
+  {
+   "role": "Camp Health"
+  },
+  {
+   "role": "System Manager"
+  }
+ ],
+ "sequence_id": 2.0,
+ "shortcuts": [],
+ "standard": 1,
+ "title": "Camp Health",
+ "type": "Workspace"
+}

@@ -1,0 +1,262 @@
+# This source code is freely given for the sake of the gospel (Matthew 10:8)
+# and is licensed under MIT No Attribution (MIT-0).
+
+"""Sample data and Delete All Data leave the site as it was, and a demo site is the only one that opens
+without a password.
+"""
+
+from unittest.mock import MagicMock, patch
+
+import frappe
+from frappe.tests import IntegrationTestCase, UnitTestCase
+
+from campit.accounts import create_account, get_address
+from campit.setup import demo, sample_data
+from campit.tests.people import make_household, make_person, make_user
+from campit.tests.shipped import get_doctypes
+
+# What Frappe writes about any change and Delete All Data leaves, because it names no CampIT record.
+FRAMEWORK_TABLES = {"tabError Log", "tabScheduled Job Log"}
+
+
+def get_row_counts() -> dict[str, int]:
+	counts = {}
+	for table in frappe.db.get_tables():
+		if table not in FRAMEWORK_TABLES:
+			counts[table] = frappe.db.sql(f"select count(*) from `{table}`")[0][0]
+	return counts
+
+
+def get_series() -> dict[str, int]:
+	return dict(frappe.db.sql("select name, `current` from tabSeries"))
+
+
+def get_unlisted(doctypes: dict[str, dict]) -> list[str]:
+	listed = (*sample_data.RECORD_TYPES, *sample_data.KEPT_TYPES)
+	return [name for name, record in doctypes.items() if not record.get("istable") and name not in listed]
+
+
+class TestDeleteList(UnitTestCase):
+	def test_each_doctype_is_emptied_or_kept(self):
+		self.assertEqual(
+			get_unlisted(get_doctypes()), [], "Add it to RECORD_TYPES or KEPT_TYPES in setup/sample_data.py"
+		)
+
+	def test_a_new_doctype_is_found(self):
+		self.assertEqual(get_unlisted({"Cmp Cabin": {}, "Cmp Row": {"istable": 1}}), ["Cmp Cabin"])
+
+
+class TestSampleData(IntegrationTestCase):
+	def setUp(self):
+		sample_data.delete_all_data()
+
+	def test_create_and_delete_leave_every_table_as_it_was(self):
+		before, series = get_row_counts(), get_series()
+		sample_data.create_sample_data()
+		self.assertEqual(sample_data.get_own_counts(), [])
+		sample_data.delete_all_data()
+
+		after = get_row_counts()
+		changed = {table: (before[table], count) for table, count in after.items() if count != before[table]}
+		self.assertEqual(changed, {})
+		self.assertEqual(get_series(), series)
+		self.assertEqual(make_person("Anna").name, "CPER-0001")
+
+	def test_a_long_log_is_deleted_to_its_end(self):
+		for _ in range(25):
+			frappe.get_doc(doctype="Access Log", export_from="Cmp Person").insert(ignore_permissions=True)
+
+		sample_data.delete_all_data()
+
+		self.assertEqual(frappe.get_all("Access Log", filters={"export_from": "Cmp Person"}), [])
+
+	def test_a_second_create_adds_nothing(self):
+		sample_data.create_sample_data()
+		before = get_row_counts()
+		sample_data.create_sample_data()
+		self.assertEqual(get_row_counts(), before)
+
+	def test_the_sample_camp_has_each_kind_of_family(self):
+		sample_data.create_sample_data()
+		rows = frappe.get_all("Cmp Household Member", fields=["member", "household_role"])
+		children = [row.member for row in rows if row.household_role == "Child"]
+		self.assertGreater(len(children), len(set(children)))
+		self.assertIn("Other Adult", {row.household_role for row in rows})
+		grades = frappe.get_all("Cmp Person", filters={"name": ("in", children)}, pluck="grade")
+		self.assertIn("Grade 12", grades)
+		users = sample_data.get_login_users()
+		self.assertEqual(list(users), list(sample_data.LOGINS))
+		for login, user in users.items():
+			with self.subTest(login=login):
+				self.assertTrue(frappe.db.exists("Cmp Person", {"user": user}))
+				self.assertFalse(frappe.db.sql("select 1 from __Auth where name = %s", user))
+		# The card on camp-setup links each address to its user.
+		for login in sample_data.get_sample_data()["logins"]:
+			self.assertEqual(get_address(login["user"]), login["email"])
+
+	def test_the_camps_own_records_are_counted_then_deleted_and_other_users_stay(self):
+		user = make_user("Camp Family")
+		sample_data.create_sample_data()
+		person = make_person("Anna", user=user)
+		person.add_comment("Comment", "Called the office")
+		make_household("Testfamily", {person.name: "Adult"})
+		self.assertEqual(
+			sample_data.get_own_counts(),
+			[{"label": "Person", "count": 1}, {"label": "Household", "count": 1}],
+		)
+
+		roles = frappe.get_roles(user)
+		sample_data.delete_all_data()
+		self.assertEqual([frappe.db.count(doctype) for doctype in sample_data.RECORD_TYPES], [0, 0])
+		self.assertFalse(frappe.db.exists("Comment", {"reference_doctype": "Cmp Person"}))
+		self.assertEqual(frappe.get_roles(user), roles)
+
+	def test_the_spreadsheets_of_an_import_of_camp_records_are_deleted(self):
+		camp, camp_file = make_import("Cmp Person")
+		other, other_file = make_import("Contact")
+
+		sample_data.delete_all_data()
+
+		self.assertFalse(frappe.db.exists("Data Import", camp))
+		self.assertFalse(frappe.db.exists("File", camp_file))
+		self.assertTrue(frappe.db.exists("Data Import", other))
+		self.assertTrue(frappe.db.exists("File", other_file))
+
+	def test_nothing_is_deleted_after_an_online_payment(self):
+		make_person("Anna")
+		with patch.object(sample_data, "has_online_payment", return_value=True):
+			self.assertRaises(frappe.ValidationError, sample_data.delete_all_data)
+			self.assertRaises(frappe.ValidationError, sample_data.delete_data, "CampIT")
+		self.assertEqual(frappe.db.count("Cmp Person"), 1)
+
+	def test_the_camp_name_must_be_typed(self):
+		with patch.object(sample_data, "start_job") as start:
+			self.assertRaises(frappe.ValidationError, sample_data.delete_data, "Some other camp")
+			start.assert_not_called()
+			sample_data.delete_data(sample_data.get_camp()["name"])
+			start.assert_called_once()
+
+	def test_only_a_system_manager_uses_the_card(self):
+		with self.set_user(make_user("Camp Director")):
+			self.assertRaises(frappe.PermissionError, sample_data.get_sample_data)
+			self.assertRaises(frappe.PermissionError, sample_data.add_sample_data)
+			self.assertRaises(frappe.PermissionError, sample_data.delete_data, "CampIT")
+
+	def test_a_second_job_is_refused(self):
+		with patch.object(sample_data, "is_job_enqueued", return_value=True):
+			self.assertRaises(frappe.ValidationError, sample_data.add_sample_data)
+
+	def test_no_email_goes_to_a_sample_address(self):
+		make_email_account()
+		sample = sample_data.get_login_emails()["parent"]
+		queued = frappe.sendmail([sample, "someone@example.com"], subject="Hello", message="Hello")
+		statuses = {row.recipient: row.status for row in queued.recipients}
+		self.assertEqual(statuses, {sample: "Sent", "someone@example.com": "Not Sent"})
+
+		queued = frappe.sendmail([sample], subject="Hello", message="Hello")
+		self.assertEqual(queued.status, "Sent")
+
+
+def make_file(**values) -> str:
+	file = {"doctype": "File", "file_name": f"{frappe.generate_hash(length=8)}.csv", "is_private": 1}
+	content = f"First Name\n{frappe.generate_hash()}"
+	return frappe.get_doc({**file, "content": content, **values}).insert(ignore_permissions=True).name
+
+
+def make_import(doctype: str) -> tuple[str, str]:
+	"""An import of *doctype* and the spreadsheet attached to it."""
+	values = {"doctype": "Data Import", "reference_doctype": doctype, "import_type": "Insert New Records"}
+	name = frappe.get_doc(values).insert(ignore_permissions=True).name
+	return name, make_file(attached_to_doctype="Data Import", attached_to_name=name)
+
+
+def make_email_account() -> None:
+	if not frappe.db.exists("Email Account", {"default_outgoing": 1}):
+		account = {
+			"doctype": "Email Account",
+			"email_account_name": "Camp Test",
+			"email_id": "office@example.com",
+			"enable_outgoing": 1,
+			"default_outgoing": 1,
+			"smtp_server": "localhost",
+			"no_smtp_authentication": 1,
+		}
+		with patch("frappe.email.doctype.email_account.email_account.EmailAccount.validate_smtp_conn"):
+			frappe.get_doc(account).insert(ignore_permissions=True)
+
+
+class TestDemoSite(IntegrationTestCase):
+	def setUp(self):
+		sample_data.delete_all_data()
+		frappe.defaults.clear_default(key=demo.MARK, parent="__global")
+		self.login_manager = MagicMock()
+		patcher = patch.object(frappe.local, "login_manager", self.login_manager, create=True)
+		patcher.start()
+		self.addCleanup(patcher.stop)
+
+	def sign_in(self, login: str) -> str:
+		# Without the rate limit, which needs a request.
+		return demo.sign_in.__wrapped__(login)
+
+	def test_without_the_switch_no_sample_login_signs_in(self):
+		sample_data.create_sample_data()
+		frappe.db.set_global(demo.MARK, 1)
+		self.assertEqual(demo.get_logins(), [])
+		self.assertRaises(frappe.PermissionError, self.sign_in, "director")
+		demo.reload_now()
+		self.login_manager.login_as.assert_not_called()
+
+	def test_the_switch_alone_deletes_nothing_on_a_real_camp(self):
+		person = make_person("Anna").name
+		with patch.dict(frappe.conf, {"campit_demo": 1}):
+			demo.reload_now()
+			self.assertFalse(demo.is_demo_site())
+			self.assertRaises(frappe.PermissionError, self.sign_in, "director")
+		self.assertTrue(frappe.db.exists("Cmp Person", person))
+
+	def test_the_reload_deletes_what_visitors_left_under_a_sample_login(self):
+		with patch.dict(frappe.conf, {"campit_demo": 1}):
+			demo.reload_now()
+			data_import, attached = make_import("Contact")
+			loose = make_file()
+			note = frappe.get_doc({"doctype": "Note", "title": frappe.generate_hash()}).insert().name
+			director = sample_data.get_login_users()["director"]
+			for doctype, name in (("Data Import", data_import), ("File", loose), ("Note", note)):
+				frappe.db.set_value(doctype, name, "owner", director, update_modified=False)
+			kept = make_file()
+
+			demo.reload_now()
+
+		for doctype, name in (
+			("Data Import", data_import),
+			("File", attached),
+			("File", loose),
+			("Note", note),
+		):
+			self.assertFalse(frappe.db.exists(doctype, name), f"{doctype} {name}")
+		self.assertTrue(frappe.db.exists("File", kept))
+
+	def test_a_demo_site_reloads_and_offers_the_sample_logins(self):
+		with patch.dict(frappe.conf, {"campit_demo": 1}):
+			demo.reload_now()
+			self.assertTrue(demo.is_demo_site())
+			make_person("Visitor")
+			frappe.db.set_single_value("Cmp Settings", "camp_name", "Changed by a visitor")
+			demo.reload_now()
+			self.assertEqual(sample_data.get_own_counts(), [])
+			self.assertEqual(frappe.get_cached_doc("Cmp Settings").camp_name, demo.CAMP["camp_name"])
+
+			logins = [offered["login"] for offered in demo.get_logins()]
+			self.assertEqual(logins, list(sample_data.LOGINS))
+			self.assertEqual(self.sign_in("director"), "/desk")
+			self.assertEqual(self.sign_in("parent"), "/camp")
+			self.assertRaises(frappe.PermissionError, self.sign_in, "Administrator")
+
+			# A visitor's own address is never taken into a new account.
+			self.assertRaises(
+				frappe.ValidationError, create_account.__wrapped__, "visitor@example.com", "Vera Visitor"
+			)
+
+			make_email_account()
+			queued = frappe.sendmail(["someone@example.com"], subject="Hello", message="Hello")
+			self.assertEqual(queued.status, "Sent")

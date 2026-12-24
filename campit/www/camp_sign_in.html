@@ -1,0 +1,125 @@
+{% extends "campit/templates/camp/base.html" %}
+
+{% macro field(id, label, type, autocomplete) %}
+<div class="field">
+	<label for="{{ id }}">{{ label }}</label>
+	<input id="{{ id }}" type="{{ type }}" autocomplete="{{ autocomplete }}" aria-describedby="{{ id }}-error" {% if type == "email" %}autocapitalize="none" spellcheck="false"{% endif %} {% if autocomplete == "one-time-code" %}inputmode="numeric"{% endif %} />
+	<p class="error" id="{{ id }}-error" hidden></p>
+</div>
+{% endmacro %}
+
+{% macro submit(label) %}
+<p class="error" role="alert" hidden></p>
+<button class="button main-action">{{ label }}</button>
+{% endmacro %}
+
+{% macro call_the_camp() %}
+<p>{{ _("This site cannot send emails yet. Please call the camp, and they will help you.") }}</p>
+{% if contact.phone %}<p><a class="link" href="tel:{{ contact.phone | e }}" dir="ltr">{{ contact.phone | e }}</a></p>{% endif %}
+{% if contact.email %}<p><a class="link" href="mailto:{{ contact.email | e }}">{{ contact.email | e }}</a></p>{% endif %}
+{% endmacro %}
+
+{% block content %}
+<section id="sign-in">
+	<h1 tabindex="-1">{{ _("Sign in") }}</h1>
+	{% if demo_logins %}
+	<div id="demo">
+		<p>{{ _("This is a demo with a made-up camp. Each night it starts again. Try it as:") }}</p>
+		{% for offered in demo_logins %}
+		<button class="button" type="button" data-login="{{ offered.login }}">{{ offered.label }}</button>
+		{% endfor %}
+		<p class="error" role="alert" hidden></p>
+	</div>
+	{% endif %}
+	{% if has_password_sign_in %}
+	<form novalidate>
+		{{ field("usr", _("Email"), "email", "username") }}
+		{{ field("pwd", _("Password"), "password", "current-password") }}
+		<div class="links">
+			<button class="link" type="button" id="show-password" aria-pressed="false">{{ _("Show password") }}</button>
+			<a class="link" href="#forgot-password">{{ _("Forgot password") }}</a>
+		</div>
+		{{ submit(_("Sign in")) }}
+	</form>
+	{% endif %}
+	{% if can_create_account %}
+	<a class="button" href="#create-account">{{ _("Create an account") }}</a>
+	{% endif %}
+	{% if has_other_sign_in or not has_password_sign_in %}
+	<a class="button" href="/login?redirect-to={{ next | urlencode }}">{{ _("Other ways to sign in") }}</a>
+	{% endif %}
+</section>
+
+{% if can_create_account %}
+<section id="create-account" hidden>
+	<h1 tabindex="-1">{{ _("Create an account") }}</h1>
+	{% if can_send_email %}
+	<p>{{ _("One account is enough for your whole family. You choose your password from the email that we send you.") }}</p>
+	<form novalidate>
+		{{ field("full_name", _("Your name"), "text", "name") }}
+		{{ field("email", _("Email"), "email", "email") }}
+		{{ submit(_("Create an account")) }}
+	</form>
+	{% else %}
+	{{ call_the_camp() }}
+	{% endif %}
+	<a class="button" href="#sign-in">{{ _("I have an account") }}</a>
+</section>
+{% endif %}
+
+<section id="forgot-password" hidden>
+	<h1 tabindex="-1">{{ _("Forgot password") }}</h1>
+	{% if can_send_email %}
+	<p>{{ _("We send you an email with a link. Choose a new password there.") }}</p>
+	<form novalidate>
+		{{ field("user", _("Email"), "email", "username") }}
+		{{ submit(_("Send the link")) }}
+	</form>
+	{% else %}
+	{{ call_the_camp() }}
+	{% endif %}
+	<a class="button" href="#sign-in">{{ _("Back to sign in") }}</a>
+</section>
+
+<section id="code" hidden>
+	<h1 tabindex="-1">{{ _("Enter your code") }}</h1>
+	<p id="code-prompt"></p>
+	<form novalidate>
+		{{ field("otp", _("Code"), "text", "one-time-code") }}
+		{{ submit(_("Sign in")) }}
+	</form>
+	<a class="button" href="#sign-in">{{ _("Back to sign in") }}</a>
+</section>
+
+<section id="email-sent" class="notice" hidden>
+	<!-- frontend/src/drawings/postcard.svg -->
+	<svg class="drawing" width="128" viewBox="0 12 96 56" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+		<path d="M22 20h52a3 3 0 0 1 3 3v34a3 3 0 0 1-3 3H22a3 3 0 0 1-3-3V23a3 3 0 0 1 3-3ZM49 27v26M26 31h16M26 38h16M26 45h10M56 45h14M56 52h14" />
+		<path fill="var(--accent)" stroke="var(--accent)" d="M61 27h9v10.5h-9Z" />
+	</svg>
+	<h1 tabindex="-1">{{ _("Check your email") }}</h1>
+	<p id="email-sent-text"></p>
+	<p class="quiet">{{ _("Nothing there after a few minutes? Look in the spam folder, or call the camp.") }}</p>
+	<a class="button" href="#sign-in">{{ _("Back to sign in") }}</a>
+</section>
+
+<script type="application/json" id="page">
+	{{ {
+		"next": next,
+		"account_text": _("An email to {0} is on its way. Open the link in it to go on."),
+		"password_text": _("If {0} has an account here, an email with a link is on its way."),
+		"old_password_text": _("Your password is too old. An email with a link to choose a new one is on its way."),
+		"need_name": _("Enter your name."),
+		"need_email": _("Enter your email address, such as anna@example.com."),
+		"need_password": _("Enter your password."),
+		"need_code": _("Enter the code."),
+		"wrong_password": _("Invalid credentials, try again."),
+		"wrong_code": _("This code is wrong or too old. Try again, or go back to get a new one."),
+		"too_many": _("Too many requests. Please try again later."),
+		"no_connection": _("There is no internet connection."),
+		"failed": _("That did not work. Please try again, or call the camp."),
+		"code_from_app": _("Enter the code that your authenticator app shows."),
+		"no_code": _("We could not send your code. Please call the camp."),
+	} | tojson }}
+</script>
+{% endblock %}
