@@ -5,21 +5,25 @@
 	<section v-if="family.data">
 		<h2 class="mb-3 text-xl-semibold text-ink-gray-9">{{ __("How the camp reaches you") }}</h2>
 		<dl class="divide-y divide-outline-gray-2 border-y border-outline-gray-2">
-			<div v-for="row in rows" :key="row.label" class="flex items-center gap-3 py-3">
-				<div class="min-w-0 flex-1">
-					<dt class="text-base text-ink-gray-6">{{ row.label }}</dt>
-					<dd class="mt-0.5 break-words text-lg text-ink-gray-9">
-						<bdi>{{ row.text }}</bdi>
-					</dd>
-				</div>
-				<Button
-					v-if="row.change"
-					size="lg"
-					class="min-h-11 shrink-0"
-					:label="__('Change')"
-					:aria-label="__('Change: {0}', [row.label])"
-					@click="row.change"
-				/>
+			<div
+				v-for="row in rows"
+				:key="row.label"
+				class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 py-3"
+			>
+				<dt class="text-base text-ink-gray-6">{{ row.label }}</dt>
+				<dd class="col-start-1 break-words text-lg text-ink-gray-9">
+					<bdi>{{ row.text }}</bdi>
+				</dd>
+				<dd v-if="row.change" class="col-start-2 row-span-2 row-start-1 self-center">
+					<button
+						type="button"
+						class="min-h-11 text-base-medium text-ink-gray-7 underline underline-offset-4"
+						:aria-label="__('Change: {0}', [row.label])"
+						@click="row.change"
+					>
+						{{ __("Change") }}
+					</button>
+				</dd>
 			</div>
 		</dl>
 		<HouseholdSheet
@@ -39,7 +43,6 @@
 </template>
 
 <script setup lang="ts">
-import { Button } from "frappe-ui";
 import { computed, ref } from "vue";
 
 import { useRead } from "@/api";

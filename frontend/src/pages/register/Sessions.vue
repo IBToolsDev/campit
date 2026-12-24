@@ -103,14 +103,14 @@
 					/>
 				</template>
 			</div>
-			<Button
+			<button
 				v-if="cart.again && people.length > 1"
-				size="lg"
-				variant="ghost"
-				class="-ms-3 mt-1 min-h-11"
-				:label="__('{0} is not coming', [one.first_name])"
+				type="button"
+				class="mt-1 min-h-11 text-start text-base-medium text-ink-gray-7 underline underline-offset-4"
 				@click="setPerson(register, one.name, false)"
-			/>
+			>
+				{{ __("{0} is not coming", [one.first_name]) }}
+			</button>
 		</fieldset>
 		<RouterLink
 			v-if="cart.again"
@@ -123,7 +123,7 @@
 </template>
 
 <script setup lang="ts">
-import { Avatar, Button, Select } from "frappe-ui";
+import { Avatar, Select } from "frappe-ui";
 import { computed, nextTick, ref } from "vue";
 import { useRouter } from "vue-router";
 
