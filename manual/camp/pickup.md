@@ -88,7 +88,7 @@ The question tells you when they are the only guardian. After that, nobody in th
 
 ### When the child is in Campit twice
 
-A restriction protects the child whom you chose, and not a second entry of the same child. So Campit looks for someone else with the same birth date and a name in common, each time that you save a restriction or add or change a person. You get a notice with both IDs. If they are one child, [merge the two](family-accounts.md#when-someone-is-in-campit-twice) soon.
+You get a notice with both IDs when somebody else has the same birth date and a name in common with a child who has a restriction. Campit looks each time that you save a restriction, and each time that you add or change a person. If they are one child, [merge the two](family-accounts.md#when-someone-is-in-campit-twice) on the same day.
 
 :::tip
 You find the notices under the bell. They hold names, but never a reason, and Campit does not email them.
