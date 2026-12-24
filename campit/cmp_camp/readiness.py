@@ -66,6 +66,7 @@ FAMILY_FIELDS = (
 	"due_on",
 	"blocks_check_in",
 	"opens",
+	"opens_on",
 )
 # A change of one of these changes who needs what, or by when.
 RULE_FIELDS = {
@@ -88,7 +89,7 @@ def get_items(registration: str) -> list[dict]:
 
 	Each item has its key, kind, label, state, note, due_on, blocks_check_in and is_confidential, the form,
 	registration, person, session and session_title that it is about, the newest response, and what it `opens` in
-	the web app: form, health, pickup, or None while nobody can do it yet.
+	the web app: form, health, pickup, or None while nobody can do it yet. Then `opens_on` is the first day for it.
 	"""
 	return get_all_items(get_rows({"name": registration}))[registration]
 
@@ -125,8 +126,8 @@ def get_days(doctype: str, key: str, names: Iterable[str | None], field: str) ->
 def get_family_items(registrations: list[frappe._dict | Document]) -> dict[str, list[dict]]:
 	"""{registration: what the signed-in user may know of its items}, for *registrations* that they see.
 
-	They open what they may fill in, and read of the others no more than how far they are. What nobody can do yet is
-	left out, and so is the pickup list for someone who may not change it.
+	They open what they may fill in, and read of the others no more than how far they are. The pickup list is left out
+	for someone who may not change it.
 	"""
 	own = get_person(frappe.session.user)
 	opened = {person for person in {row.attendee for row in registrations} if signs_for(person)}
@@ -141,7 +142,7 @@ def get_family_items(registrations: list[frappe._dict | Document]) -> dict[str, 
 				**({} if row.attendee in opened else {"opens": None, "note": None}),
 			}
 			for item in items[row.name]
-			if (item["opens"] or item["state"] == DONE) and (item["kind"] != PICKUP or row.household in homes)
+			if item["kind"] != PICKUP or row.household in homes
 		]
 		for row in registrations
 	}
@@ -161,11 +162,12 @@ def get_health_items(registration: frappe._dict | Document, facts: frappe._dict)
 
 
 def get_form_items(registration: frappe._dict | Document, facts: frappe._dict) -> list[dict]:
-	health = get_health_items(registration, facts)
-	is_health_open = bool(health) and health[0]["state"] != DONE
+	health = next((item for item in get_health_items(registration, facts) if item["state"] != DONE), None)
 	items = []
 	for form in get_needed_forms(registration, facts.forms):
 		state = get_form_state(form, registration, facts.responses)
+		# Families sign it in the last step of the health form, so it waits with that for the season.
+		opens_on = health["opens_on"] if health and form.with_health_form else None
 		items.append(
 			make_item(
 				registration,
@@ -179,8 +181,8 @@ def get_form_items(registration: frappe._dict | Document, facts: frappe._dict) -
 				due_days=form.due_days_before,
 				blocks_check_in=bool(form.blocks_check_in),
 				is_confidential=bool(form.is_confidential),
-				# Families sign it in the last step of the health form.
-				opens="health" if form.with_health_form and is_health_open else "form",
+				opens="health" if health and form.with_health_form and not opens_on else "form",
+				opens_on=opens_on,
 			)
 		)
 	return items
@@ -209,8 +211,9 @@ def make_season_item(
 		key=opens,
 		label=_(LABELS[kind]),
 		state=DONE if is_done else EXPIRED if day else MISSING,
+		opens=opens,
 		# For a camp week of a later season nobody can confirm it yet.
-		opens=opens if renewal_day <= getdate() else None,
+		opens_on=renewal_day if renewal_day > getdate() else None,
 		**values,
 	)
 
@@ -218,6 +221,10 @@ def make_season_item(
 def make_item(
 	registration: frappe._dict | Document,
 	kind: str,
+	key: str,
+	state: str,
+	opens: str | None,
+	opens_on: date | None = None,
 	due_days: int = DUE_DAYS,
 	form: str | None = None,
 	response: str | None = None,
@@ -227,8 +234,14 @@ def make_item(
 	**values,
 ) -> dict:
 	session = get_session(registration)
+	is_waiting = bool(opens_on) and state != DONE
 	return {
+		# What a family does today for this season does not cover the later one.
+		"key": f"{key} {opens_on}" if is_waiting else key,
 		"kind": kind,
+		"state": state,
+		"opens": None if is_waiting else opens,
+		"opens_on": opens_on if is_waiting else None,
 		"form": form,
 		"response": response,
 		"registration": registration.name,
@@ -245,11 +258,6 @@ def make_item(
 
 def get_rows(filters: dict) -> list[frappe._dict]:
 	return frappe.get_all("Cmp Registration", filters=filters, fields=FIELDS, order_by="name")
-
-
-def refresh(registrations: Iterable[str]) -> None:
-	"""Bring the summary on *registrations* up to date."""
-	save_summaries({"name": ("in", list(registrations))})
 
 
 def refresh_open() -> None:

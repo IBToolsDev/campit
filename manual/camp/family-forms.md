@@ -20,8 +20,9 @@ Forms has a card for each camper, with everything that this camper needs before 
 | Expired | It counted for an earlier season. The parent does it again |
 | Needs Correction | You asked for a correction. Your note is below it |
 | Done | There is nothing to do |
+| Opens on | It is for a camp week of a later season. The parent can do it from that day on |
 
-A tap opens the form, the [health form](../health/family-health-form.md) or the [pickup list](pickup.md#for-families-your-pickup-list). **Home** and the pass say how much is left, such as "2 to do". When all of it is done, the card says **Ready for camp**.
+A tap opens the form, the [health form](../health/family-health-form.md) or the [pickup list](pickup.md#for-families-your-pickup-list). **Home** and the pass say how much is left, such as "2 to do". When all of it is done, the card says **Ready for camp**. While something opens later, the card gives the first day for it instead.
 
 ## Sign a waiver
 

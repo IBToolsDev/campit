@@ -13,6 +13,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cint, cstr, get_time, getdate, nowdate
 
+from campit.cmp_camp.derived import get_renewal_day
 from campit.cmp_camp.household import (
 	check_can_edit,
 	get_editable_children,
@@ -280,9 +281,13 @@ def confirm_health_form(person: str, send_key: str, consents: list[dict], modifi
 
 
 def get_waiting_consents(person: str) -> list[tuple[frappe._dict, frappe._dict]]:
-	"""(form, registration) of each waiver at the end of the health form that *person* still needs signed."""
+	"""(form, registration) of each waiver at the end of the health form that *person* still needs signed. One for a
+	camp week of a later season waits for the health form of that season.
+	"""
 	registrations = [
-		row for row in get_own_registrations({"event.end_date": (">=", nowdate())}) if row.attendee == person
+		row
+		for row in get_own_registrations({"event.end_date": (">=", nowdate())})
+		if row.attendee == person and get_renewal_day(row.start_date) <= getdate()
 	]
 	return [
 		(form, registration)

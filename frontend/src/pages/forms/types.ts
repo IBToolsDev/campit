@@ -20,8 +20,10 @@ export interface Item {
 	note: string | null;
 	due_on: string | null;
 	blocks_check_in: boolean;
-	/** The page behind it, or nothing for a user who may not do it. */
+	/** The page behind it, or nothing for a user who may not do it, and for one that is too early. */
 	opens: "form" | "health" | "pickup" | null;
+	/** The first day for something that a family does once in each season, while that day is not there yet. */
+	opens_on: string | null;
 }
 
 export interface PersonForms {
