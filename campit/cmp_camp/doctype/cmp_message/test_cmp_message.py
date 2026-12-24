@@ -491,7 +491,7 @@ class TestSendOnceRace(RaceTestCase):
 		household = make_household("Testfamily", {make_person("Ruth", 40).name: "Adult"})
 		self.households.append(household.name)
 		self.people += [row.member for row in household.members]
-		frappe.db.commit()
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit (the other connections read it)
 		key = frappe.generate_hash(length=12)
 		self.addCleanup(frappe.db.commit)
 		self.addCleanup(frappe.db.delete, "Cmp Message", {"send_key": ("like", f"{key}%")})

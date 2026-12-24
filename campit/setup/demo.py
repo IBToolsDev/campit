@@ -38,14 +38,14 @@ def get_logins() -> list[dict]:
 	"""The sample logins that the sign-in page offers: none unless this is a demo site."""
 	if not is_demo_site():
 		return []
-	emails = sample_data.get_login_emails()
+	users = sample_data.get_login_users()
 	enabled = set(
-		frappe.get_all("User", filters={"name": ("in", list(emails.values())), "enabled": 1}, pluck="name")
+		frappe.get_all("User", filters={"name": ("in", list(users.values())), "enabled": 1}, pluck="name")
 	)
 	return [
 		{"login": login, "label": _(sample_data.LOGINS[login][0])}
-		for login, email in emails.items()
-		if email in enabled
+		for login, user in users.items()
+		if user in enabled
 	]
 
 
@@ -60,9 +60,9 @@ def sign_in(login: str) -> str:
 	if login not in {offered["login"] for offered in get_logins()}:
 		frappe.throw(_("This sign-in works only on a demo site."), frappe.PermissionError)
 
-	email = sample_data.get_login_emails()[login]
-	frappe.local.login_manager.login_as(email)
-	return "/desk" if is_system_user(email) else APP
+	user = sample_data.get_login_users()[login]
+	frappe.local.login_manager.login_as(user)
+	return "/desk" if is_system_user(user) else APP
 
 
 def reload_demo() -> None:
@@ -95,7 +95,9 @@ def reload_now() -> None:
 
 def delete_uploads() -> None:
 	"""Delete what visitors left under the shared sample logins, for the next visitor would see it."""
-	owned = {"owner": ("in", list(sample_data.get_login_emails().values()))}
+	# Never an empty list, which would match the records with no owner.
+	owners = [*sample_data.get_login_emails().values(), *sample_data.get_login_users().values()]
+	owned = {"owner": ("in", owners)}
 	sample_data.delete_documents("File", {**owned, "is_folder": 0})
 	for doctype in ("Data Import", "Note"):
 		sample_data.delete_documents(doctype, owned)

@@ -8,7 +8,7 @@ from unittest.mock import patch
 import frappe
 from frappe.utils import add_days, nowdate
 
-from campit.accounts import link_or_ask
+from campit.accounts import get_address, link_or_ask
 from campit.cmp_camp import email_templates
 from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation import (
 	change_group,
@@ -35,7 +35,7 @@ class GroupScreenTestCase(SendingTestCase):
 	def setUp(self):
 		super().setUp()
 		self.leader = make_user("Camp Family")
-		self.person = make_person("Sam", 40, user=self.leader, primary_email=self.leader)
+		self.person = make_person("Sam", 40, user=self.leader, primary_email=get_address(self.leader))
 		self.week = self.make_week(capacity=12)
 		self.group = make_group(self.week, 10, leader=self.person.name)
 
@@ -120,7 +120,7 @@ class TestGroupScreen(GroupScreenTestCase):
 	def test_a_leader_whose_age_the_camp_does_not_know_gets_into_the_app(self):
 		"""The office typed only a name and an address."""
 		user = make_user("Camp Family")
-		person = make_person("Joan", primary_email=user)
+		person = make_person("Joan", primary_email=get_address(user))
 		self.assertEqual(self.call(link_or_ask, user=user)["state"], "office")
 		make_group(self.week, leader=person.name)
 		self.assertEqual(self.call(link_or_ask, user=user)["state"], "ready")
@@ -234,10 +234,12 @@ class TestJoinLink(GroupScreenTestCase):
 
 	def test_the_leader_reads_how_to_go_on_and_the_office_keeps_a_copy(self):
 		send_join_link(self.group.name)
-		[email] = get_queued(self.leader)
+		[email] = get_queued(get_address(self.leader))
 		for text in ("You lead this group", "/camp/group", f"/camp/join/{self.group.join_code}"):
 			self.assertIn(text, email["html"])
-		[copy] = frappe.get_all("Communication", {"recipients": self.leader}, ["name", "email_template"])
+		[copy] = frappe.get_all(
+			"Communication", {"recipients": get_address(self.leader)}, ["name", "email_template"]
+		)
 		self.assertEqual(copy.email_template, email_templates.JOIN_LINK)
 		link = {"parent": copy.name, "link_doctype": "Cmp Group Reservation", "link_name": self.group.name}
 		self.assertTrue(frappe.db.exists("Communication Link", link))
@@ -246,4 +248,4 @@ class TestJoinLink(GroupScreenTestCase):
 		change_group(self.group, status="Closed")
 		send_join_link(self.group.name, [self.address])
 		send_join_link(self.group.name)
-		self.assertEqual(get_queued(self.address) + get_queued(self.leader), [])
+		self.assertEqual(get_queued(self.address) + get_queued(get_address(self.leader)), [])

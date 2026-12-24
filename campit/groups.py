@@ -109,7 +109,7 @@ def invite_families(group: str, emails: list[str]) -> None:
 	check_own_group(group)
 	if frappe.db.get_value("Cmp Group Reservation", group, "status") != OPEN:
 		frappe.throw(_("Families can no longer join this group."))
-	emails = list(dict.fromkeys(filter(None, (email.strip().lower() for email in emails))))
+	emails = list(dict.fromkeys(email.strip().lower() for email in emails if email.strip()))
 	if not emails:
 		frappe.throw(_("Enter an email address, such as anna@example.com."))
 	if wrong := [email for email in emails if not is_email_address(email)]:

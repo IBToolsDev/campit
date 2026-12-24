@@ -15,7 +15,15 @@ from campit.cmp_camp.derived import ADULT, CHILD
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import make_registration
 from campit.cmp_camp.household import OTHER_ADULT
 from campit.tests.flow_household import LODGER, PARENT
-from campit.tests.flow_users import NEW_FAMILY, add_person, check_site, delete, get_email, remove_people
+from campit.tests.flow_users import (
+	NEW_FAMILY,
+	add_person,
+	check_site,
+	delete,
+	get_user,
+	get_users,
+	remove_people,
+)
 from campit.tests.people import make_household, make_person
 
 FAMILY = "Flowfamily"
@@ -34,9 +42,9 @@ def make() -> dict[str, str]:
 	weeks = [make_week(f"{WEEK} {number}", 20 + 10 * number, question_set=form) for number in (1, 2)]
 	full_week = make_week(FULL_WEEK, 60, capacity=1)
 
-	parent = get_email(PARENT)
-	ruth = make_person("Ruth", 40, last_name=FAMILY, user=parent, primary_email=parent)
-	paul = make_person("Paul", 25, last_name=FAMILY, user=get_email(LODGER))
+	parent = get_user(PARENT)
+	ruth = make_person("Ruth", 40, last_name=FAMILY, user=parent.name, primary_email=parent.email)
+	paul = make_person("Paul", 25, last_name=FAMILY, user=get_user(LODGER).name)
 	anna = make_person("Anna", 10, last_name=FAMILY, gender="Female")
 	ethan = make_person("Ethan", 8, last_name=FAMILY, gender="Male")
 	roles = {ruth.name: ADULT, paul.name: OTHER_ADULT, anna.name: CHILD, ethan.name: CHILD}
@@ -83,14 +91,14 @@ def remove() -> None:
 	"""Remove it, and make its users the people again whom the other flow tests know."""
 	remove_all()
 	for name in (PARENT, LODGER):
-		add_person(name, get_email(name))
+		add_person(name, get_user(name))
 
 
 def remove_all() -> None:
 	"""Remove the camp weeks and the families, with what they did, and the people whom the users are elsewhere."""
 	check_site()
 	delete_where("Cmp Registration", {"event.title": ("like", f"{WEEK}%")})
-	remove_people(("in", [get_email(name) for name in (PARENT, LODGER, NEW_FAMILY)]))
+	remove_people(get_users(PARENT, LODGER, NEW_FAMILY))
 	delete_where("Cmp Household", {"family_name": ("like", f"{FAMILY}%")})
 	delete_where("Cmp Person", {"last_name": FAMILY})
 	delete_where("Cmp Session", {"title": ("like", f"{WEEK}%")})

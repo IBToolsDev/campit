@@ -207,7 +207,7 @@ def link_or_ask() -> dict:
 			frappe.local.flags.commit = True
 		return {"state": READY}
 
-	people = get_people_with_address(user)
+	people = get_people_with_address(get_address(user))
 	invitations = [person for person in people if is_invitation(person, user)]
 	if invitations and len(invitations) == len(people):
 		return {"state": INVITED, **get_invitation(invitations[0])}
@@ -263,19 +263,25 @@ def get_invitation(person: frappe._dict) -> dict:
 	}
 
 
+def get_address(user: str) -> str:
+	"""The email address of *user*. Before Frappe 17 it is also their ID."""
+	return frappe.db.get_value("User", user, "email")
+
+
 def tell_office(user: str) -> None:
 	"""Tell the camp managers, at most once a day, that *user* waits until they choose the login of a person."""
 	if not is_first_today("waits", user):
 		return
 
+	address = get_address(user)
 	title = _(
 		"{0} ({1}) is waiting to use the camp app. Open the right person and choose this account in Login. If they are not in CampIT yet, add them first."
-	).format(frappe.bold(escape_html(get_fullname(user))), escape_html(user))
+	).format(frappe.bold(escape_html(get_fullname(user))), escape_html(address))
 	notification = {
 		"type": "Alert",
 		"title": title,
 		"document_type": "Cmp Person",
-		"link": f"/desk/cmp-person?primary_email={quote(user)}",
+		"link": f"/desk/cmp-person?primary_email={quote(address)}",
 		"from_user": user,
 	}
 	enqueue_create_notification(get_users_with_role("Camp Manager"), notification)
@@ -321,7 +327,7 @@ def save_about_you(first_name: str, last_name: str, primary_phone: str, text_me:
 			"doctype": "Cmp Person",
 			"first_name": first_name,
 			"last_name": last_name,
-			"primary_email": user,
+			"primary_email": get_address(user),
 			"primary_phone": primary_phone,
 			"user": user,
 		}

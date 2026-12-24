@@ -7,6 +7,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_years, getdate, nowdate
 
+from campit.accounts import get_address
 from campit.cmp_camp.consent import allowed, record
 from campit.cmp_camp.derived import ADULT, CHILD
 from campit.cmp_camp.household import OTHER_ADULT, can_edit, get_guardians
@@ -20,7 +21,7 @@ class FamilyTestCase(IntegrationTestCase):
 	def setUp(self):
 		super().setUp()
 		self.parent, self.lodger = make_user("Camp Family"), make_user("Camp Family")
-		self.anna = make_person("Anna", 40, user=self.parent, primary_email=self.parent).name
+		self.anna = make_person("Anna", 40, user=self.parent, primary_email=get_address(self.parent)).name
 		self.paul = make_person("Paul", 30, user=self.lodger).name
 		self.ben = make_person("Ben", 9, gender="Male").name
 		roles = {self.anna: ADULT, self.paul: OTHER_ADULT, self.ben: CHILD}

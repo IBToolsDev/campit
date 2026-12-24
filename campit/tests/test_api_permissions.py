@@ -22,15 +22,15 @@ class TestAppRolesOverRest(IntegrationTestCase):
 	def setUpClass(cls):
 		super().setUpClass()
 		user = {"doctype": "User", "email": USER, "first_name": "Rest", "send_welcome_email": 0}
-		frappe.get_doc(user).insert(ignore_if_duplicate=True)
-		frappe.get_doc("User", USER).add_roles(
+		cls.user = frappe.db.get_value("User", {"email": USER}) or frappe.get_doc(user).insert().name
+		frappe.get_doc("User", cls.user).add_roles(
 			*(role for role in APP_ROLES if frappe.db.exists("Role", role))
 		)
 
 	def test_no_campit_doctype_is_readable(self):
 		modules = frappe.get_module_list("campit")
 		doctypes = frappe.get_all("DocType", filters={"module": ("in", modules), "istable": 0}, pluck="name")
-		self.assertEqual(get_readable(doctypes, USER), [])
+		self.assertEqual(get_readable(doctypes, self.user), [])
 
 	def test_a_readable_doctype_is_found(self):
-		self.assertEqual(get_readable(["ToDo"], USER), ["ToDo"])
+		self.assertEqual(get_readable(["ToDo"], self.user), ["ToDo"])

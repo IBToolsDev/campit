@@ -34,6 +34,11 @@ REFUSED_STATUSES = (400, 422)
 UNSUBSCRIBE = "/camp/unsubscribe"
 
 
+def store() -> None:
+	"""Keep what a job did so far: a copy that went out must not go out again when the job dies."""
+	frappe.db.commit()  # nosemgrep: frappe-manual-commit (only jobs come here)
+
+
 def get_sending_problem(channel: str) -> str | None:
 	"""Why this user can't send on *channel* now, in words, or None."""
 	if channel == EMAIL_CHANNEL:
@@ -63,7 +68,7 @@ def send_once(send_key: str, **values) -> str | None:
 	except frappe.UniqueValidationError:
 		frappe.clear_last_message()
 		return None
-	frappe.db.commit()
+	store()
 	queue(message.name)
 	return message.name
 
@@ -84,12 +89,12 @@ def send_due_messages() -> None:
 	channels = [channel for channel in (EMAIL_CHANNEL, TEXT_CHANNEL) if not get_sending_problem(channel)]
 	due = {"status": SCHEDULED, "channel": ("in", channels), "send_after": ("<=", now_datetime())}
 	for name in frappe.get_all("Cmp Message", filters=due, pluck="name", order_by="send_after asc"):
-		frappe.db.commit()
+		store()
 		message = frappe.get_doc("Cmp Message", name, for_update=True)
 		if message.status == SCHEDULED:
 			message.save_by_code(status=SENDING)
 			queue(name)
-	frappe.db.commit()
+	store()
 
 	long_ago = add_to_date(now_datetime(), minutes=-STALLED_AFTER)
 	for name in frappe.get_all(
@@ -113,14 +118,14 @@ def deliver(message: str) -> None:
 def deliver_part(name: str) -> bool:
 	"""Send the next part of the message and store it. False when nobody waits any more."""
 	# After the lock, and not before it, comes the first plain read: it sees what another job stored.
-	frappe.db.commit()
+	store()
 	message = frappe.get_doc("Cmp Message", name, for_update=True)
 	if message.status != SENDING:
 		return False
 	waiting = message.get_reach().waiting
 	if not waiting:
 		message.finish(SENT)
-		frappe.db.commit()
+		store()
 		return False
 
 	if message.is_text:
@@ -128,7 +133,7 @@ def deliver_part(name: str) -> bool:
 	else:
 		send_email_copies(message, waiting[:EMAILS_AT_ONCE])
 	message.db_set("recipients", message.count_copies())
-	frappe.db.commit()
+	store()
 	return True
 
 
@@ -139,7 +144,7 @@ def stop(name: str, error: Exception) -> None:
 	message = frappe.get_doc("Cmp Message", name, for_update=True)
 	message.finish(SENT if message.count_copies() else DRAFT)
 	message.add_comment("Comment", _("Sending stopped: {0}").format(frappe.utils.escape_html(str(error))))
-	frappe.db.commit()
+	store()
 
 
 def send_email_copies(message: Document, recipients: list[Recipient]) -> None:
@@ -184,13 +189,13 @@ def send_text_copy(message: Document, recipient: Recipient) -> None:
 		phone_no=recipient.address,
 		delivery_status="Sending",
 	)
-	frappe.db.commit()
+	store()
 	try:
 		is_sent = send_text(recipient.address, text)
 	except Exception:
 		# The gateway is down or does not know us. This person waits, like all the others.
 		frappe.delete_doc("Communication", copy, force=True, ignore_permissions=True, delete_permanently=True)
-		frappe.db.commit()
+		store()
 		raise
 	frappe.db.set_value("Communication", copy, "delivery_status", "Sent" if is_sent else "Error")
 

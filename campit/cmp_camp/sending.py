@@ -73,7 +73,9 @@ def send_again(registration: str) -> list[str]:
 	addresses = send_registrations(rows)
 	if not addresses:
 		problems = get_email_problems([get_subject(row) for row in rows])
-		frappe.throw("<br>".join(map(escape_html, problems)), title=_("Nobody gets this email"))
+		frappe.throw(
+			"<br>".join(escape_html(problem) for problem in problems), title=_("Nobody gets this email")
+		)
 	return addresses
 
 
@@ -158,6 +160,7 @@ def render_registrations(rows: list[frappe._dict]) -> str:
 	weeks = {}
 	for row in rows:
 		weeks.setdefault(row.event, []).append(row)
+	# nosemgrep: frappe-ssti (a template of CampIT)
 	return frappe.render_template(
 		"campit/templates/emails/camp_registrations.html",
 		{"weeks": [describe_week(week) for week in weeks.values()]},
@@ -195,7 +198,7 @@ def get_details_of(row: frappe._dict) -> list[str]:
 		order_by="idx",
 	)
 	return [
-		*filter(None, [row.selection]),
+		*([row.selection] if row.selection else []),
 		*(f"{extra.item} x {extra.my_quantity}" if extra.my_quantity > 1 else extra.item for extra in extras),
 	]
 

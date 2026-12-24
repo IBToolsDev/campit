@@ -56,6 +56,7 @@ def get_allowed(link: Link) -> set[str]:
 	return allowed_people(link.people, EMAIL, link.purpose)
 
 
+# nosemgrep: guest-whitelisted-method (the link of an email, which is signed)
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 @rate_limit(limit=CALLS_FROM_ONE_PLACE, seconds=HOUR)
 def unsubscribe(query: str) -> None:

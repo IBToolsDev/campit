@@ -18,7 +18,7 @@ from frappe.utils import set_request
 from frappe.utils.password import check_password, encrypt
 from frappe.utils.password import update_password as update_stored_password
 
-from campit.accounts import create_account, get_tidy_email, get_tidy_name, open_account
+from campit.accounts import create_account, get_address, get_tidy_email, get_tidy_name, open_account
 from campit.public_pages import CALLS_FOR_ONE_EMAIL, CALLS_FROM_ONE_PLACE
 from campit.tests.people import fill_system_settings, make_user
 
@@ -68,7 +68,7 @@ class AccountTestCase(IntegrationTestCase):
 class TestCreateAccount(AccountTestCase):
 	def test_a_known_and_an_unknown_address_get_the_same_answer(self):
 		"""The answer comes before the site looks for the address, so not even its time tells them apart."""
-		known, unknown = self.make_user(), get_new_address()
+		known, unknown = get_address(self.make_user()), get_new_address()
 		frappe.clear_messages()
 		for email in (known, unknown):
 			with patch("frappe.db.get_value", side_effect=AssertionError("looked up the address")):
@@ -162,12 +162,12 @@ class TestOpenAccount(AccountTestCase):
 		with self.set_user("Guest"):
 			open_account(email, "Anna Maria Smith")
 			self.assertEqual(frappe.session.user, "Guest")
-		user = frappe.get_doc("User", email)
+		user = frappe.get_doc("User", {"email": email})
 		self.assertEqual((user.first_name, user.last_name), ("Anna Maria", "Smith"))
 		self.assertEqual(user.user_type, "Website User")
 		self.assertEqual([row.role for row in user.roles], ["Camp User"])
-		self.assertRaises(frappe.AuthenticationError, check_password, email, "")
-		self.assertFalse(frappe.db.exists("Sessions", {"user": email}))
+		self.assertRaises(frappe.AuthenticationError, check_password, user.name, "")
+		self.assertFalse(frappe.db.exists("Sessions", {"user": user.name}))
 
 	def test_the_email_leads_to_the_web_app(self):
 		email = get_new_address()
@@ -191,11 +191,12 @@ class TestOpenAccount(AccountTestCase):
 
 	def test_the_holder_of_a_known_address_gets_one_email_a_day(self):
 		known = self.make_user()
+		address = get_address(known)
 		password_key = frappe.db.get_value("User", known, "reset_password_key")
 		for _number in range(2):
-			open_account(known, "Somebody Else")
+			open_account(address, "Somebody Else")
 		self.sendmail.assert_called_once()
-		self.assertEqual(self.sendmail.call_args.kwargs["recipients"], known)
+		self.assertEqual(self.sendmail.call_args.kwargs["recipients"], address)
 		self.assertEqual(urlsplit(self.get_link()).path, "/camp/sign-in")
 		self.assertNotIn("Somebody", self.get_message())
 		user = frappe.get_doc("User", known)
@@ -204,7 +205,7 @@ class TestOpenAccount(AccountTestCase):
 
 	def test_an_account_that_is_turned_off_stays_off(self):
 		known = self.make_user(enabled=0)
-		open_account(known, "Ruth")
+		open_account(get_address(known), "Ruth")
 		self.assertFalse(frappe.db.get_value("User", known, "enabled"))
 		self.assertIn("turned off", self.get_message())
 		self.assertNotIn("/camp/sign-in", self.get_message())
@@ -214,7 +215,7 @@ class TestOpenAccount(AccountTestCase):
 		frappe.db.set_value("User", "Administrator", "email", email)
 		open_account(email, "Anna")
 		self.sendmail.assert_not_called()
-		self.assertFalse(frappe.db.exists("User", email))
+		self.assertEqual(frappe.get_all("User", {"email": email}, pluck="name"), ["Administrator"])
 
 
 class TestSignIn(AccountTestCase):

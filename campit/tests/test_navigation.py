@@ -21,6 +21,11 @@ MANAGER, NURSE, TREASURER, OFFICE, FAMILY = USERS
 MONEY = {"Camp Money", "Camp Manual: Money"}
 
 
+def get_user_id(user: str) -> str:
+	"""The ID of *user*, an address of USERS or a standard user."""
+	return frappe.db.get_value("User", {"email": user}) or user
+
+
 def set_payment_mode(mode: str) -> None:
 	settings = frappe.get_doc("Cmp Settings")
 	settings.payment_mode = mode
@@ -38,7 +43,7 @@ class TestNavigation(IntegrationTestCase):
 		super().setUpClass()
 		for email, roles in USERS.items():
 			user = {"doctype": "User", "email": email, "first_name": "Test", "send_welcome_email": 0}
-			if not frappe.db.exists("User", email):
+			if not frappe.db.exists("User", {"email": email}):
 				frappe.get_doc(user).insert().add_roles(*roles)
 
 	def setUp(self):
@@ -48,7 +53,7 @@ class TestNavigation(IntegrationTestCase):
 
 	def get_boot(self, user: str) -> frappe._dict:
 		rows = [{"link_to": row.link_to, "hidden": 0} for row in frappe.get_doc("Dock", "campit").items]
-		with self.set_user(user):
+		with self.set_user(get_user_id(user)):
 			bootinfo = frappe._dict(dock={"campit": rows}, user=frappe.get_user().load_user())
 			forget_workspaces()
 			extend_bootinfo(bootinfo)
@@ -58,12 +63,12 @@ class TestNavigation(IntegrationTestCase):
 		return [row["link_to"] for row in self.get_boot(user).dock["campit"] if not row["hidden"]]
 
 	def get_workspace_names(self, user: str) -> set[str]:
-		with self.set_user(user):
+		with self.set_user(get_user_id(user)):
 			forget_workspaces()
 			return {page.name for page in get_workspaces()["pages"]}
 
 	def has_tile(self, user: str) -> bool:
-		with self.set_user(user):
+		with self.set_user(get_user_id(user)):
 			return has_app_permission()
 
 	def test_the_tile_is_for_the_desk_roles(self):

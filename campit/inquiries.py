@@ -63,6 +63,7 @@ def get_form() -> Document | None:
 	return frappe.get_cached_doc("Cmp Question Set", forms[0].name) if forms[0].is_active else None
 
 
+# nosemgrep: guest-whitelisted-method (the form that a church fills in before the camp knows it)
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 @rate_limit(limit=INQUIRIES_FROM_ONE_PLACE, seconds=HOUR)
 def send_inquiry(full_name: str, email: str, answers: dict, session: str | None = None) -> None:
@@ -79,6 +80,7 @@ def send_inquiry(full_name: str, email: str, answers: dict, session: str | None 
 
 	response = add_response(form, full_name, email, answers, session)
 	replied = frappe.cache.make_key(f"campit_inquiry_reply:{email}")
+	# nosemgrep: frappe-cache-breaks-multitenancy (make_key puts the site in the key)
 	if frappe.cache.set(replied, 1, nx=True, ex=DAY):
 		frappe.enqueue(send_reply, enqueue_after_commit=True, response=response.name, email=email)
 

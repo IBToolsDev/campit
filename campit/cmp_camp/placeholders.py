@@ -23,6 +23,7 @@ HTML = SandboxedEnvironment(undefined=StrictUndefined, autoescape=True)
 
 def render(source: str | None, values: dict, is_html: bool = False) -> str:
 	"""*source* filled in with *values*. In HTML they are escaped, except Markup."""
+	# nosemgrep: frappe-format-string-injection (a sandbox, which knows nothing but the values)
 	return (HTML if is_html else TEXT).from_string(source or "").render(values)
 
 

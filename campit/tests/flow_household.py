@@ -11,7 +11,15 @@ import frappe
 
 from campit.cmp_camp.derived import ADULT, CHILD
 from campit.cmp_camp.household import OTHER_ADULT
-from campit.tests.flow_users import NEW_FAMILY, add_person, check_site, delete, get_email, remove_people
+from campit.tests.flow_users import (
+	NEW_FAMILY,
+	add_person,
+	check_site,
+	delete,
+	get_user,
+	get_users,
+	remove_people,
+)
 from campit.tests.people import make_household, make_person
 
 FAMILY = "Flowhouse"
@@ -21,11 +29,16 @@ PARENT, LODGER = "Camp Family", "Camp Counselor"
 def make() -> None:
 	"""Make the household anew."""
 	remove_all()
-	parent = get_email(PARENT)
+	parent = get_user(PARENT)
 	grace = make_person(
-		"Grace", 40, last_name=FAMILY, user=parent, primary_email=parent, primary_phone="+1 555 010 0110"
+		"Grace",
+		40,
+		last_name=FAMILY,
+		user=parent.name,
+		primary_email=parent.email,
+		primary_phone="+1 555 010 0110",
 	)
-	peter = make_person("Peter", 25, last_name=FAMILY, user=get_email(LODGER))
+	peter = make_person("Peter", 25, last_name=FAMILY, user=get_user(LODGER).name)
 	noah = make_person("Noah", 10, last_name=FAMILY, gender="Male")
 	make_household(FAMILY, {grace.name: ADULT, peter.name: OTHER_ADULT, noah.name: CHILD})
 
@@ -34,7 +47,7 @@ def remove() -> None:
 	"""Remove it, and make its users the people again whom the other flow tests know."""
 	remove_all()
 	for name in (PARENT, LODGER):
-		add_person(name, get_email(name))
+		add_person(name, get_user(name))
 
 
 def remove_all() -> None:
@@ -44,6 +57,6 @@ def remove_all() -> None:
 		"Cmp Communication Consent", filters={"person.last_name": FAMILY}, pluck="name"
 	):
 		delete("Cmp Communication Consent", name)
-	remove_people(("in", [get_email(name) for name in (PARENT, LODGER, NEW_FAMILY)]))
+	remove_people(get_users(PARENT, LODGER, NEW_FAMILY))
 	for name in frappe.get_all("Cmp Person", filters={"last_name": FAMILY}, pluck="name"):
 		delete("Cmp Person", name)

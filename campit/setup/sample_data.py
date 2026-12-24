@@ -180,6 +180,14 @@ def get_login_emails() -> dict[str, str]:
 	return {login: get_sample_email(first, last) for login, (_profile, first, last, _age) in LOGINS.items()}
 
 
+def get_login_users() -> dict[str, str]:
+	"""{login: user} of the sample logins that exist. Before Frappe 17 the ID of a user is their email address."""
+	emails = get_login_emails()
+	rows = frappe.get_all("User", filters={"email": ("in", list(emails.values()))}, fields=["email", "name"])
+	users = {row.email: row.name for row in rows}
+	return {login: users[email] for login, email in emails.items() if email in users}
+
+
 def has_sample_data() -> bool:
 	return bool(frappe.db.get_global(STARTED))
 
@@ -220,24 +228,24 @@ def create_sample_data() -> None:
 
 def add_logins() -> None:
 	"""The five sample logins and the person of each. None has a password."""
+	users = get_login_users()
 	for login, (profile, first_name, last_name, age) in LOGINS.items():
-		email = get_sample_email(first_name, last_name)
-		if not frappe.db.exists("User", email):
+		if login not in users:
 			user = {
 				"doctype": "User",
-				"email": email,
+				"email": get_sample_email(first_name, last_name),
 				"first_name": first_name,
 				"last_name": last_name,
 				"send_welcome_email": 0,
 				# Many visitors of a demo site share one login.
 				"simultaneous_sessions": 100,
 			}
-			frappe.get_doc(user).insert(ignore_permissions=True)
-			grant_camp_access(email, profile)
+			users[login] = frappe.get_doc(user).insert(ignore_permissions=True).name
+			grant_camp_access(users[login], profile)
 		# The parent is in a household, which adds the person.
 		if login != "parent":
 			gender = "Female" if login in ("director", "nurse") else "Male"
-			add_person(first_name, last_name, gender, age=age, user=email)
+			add_person(first_name, last_name, gender, age=age, user=users[login])
 
 
 def add_staff() -> list[str]:
@@ -249,7 +257,7 @@ def add_staff() -> list[str]:
 def add_households() -> list[str]:
 	"""Make the households with their people. Returns the children."""
 	people, children = {}, []
-	parent = get_login_emails()["parent"]
+	parent = get_login_users()["parent"]
 	relations = set(frappe.get_all("Cmp Relation Type", pluck="name"))
 	for number, (family_name, street, *members) in enumerate(HOUSEHOLDS):
 		rows = []
@@ -259,7 +267,7 @@ def add_households() -> list[str]:
 				values = {"age": years}
 				if role == CHILD:
 					values = {"grade": years}
-				elif get_sample_email(*key) == parent:
+				elif get_sample_email(*key) == get_login_emails()["parent"]:
 					values["user"] = parent
 				people[key] = add_person(first_name, last_name, gender, **values)
 				if role == CHILD:
@@ -467,8 +475,9 @@ def delete_imports() -> None:
 
 def delete_logins() -> None:
 	"""Delete the sample logins with what Frappe keeps about each. No other user changes."""
-	emails = list(get_login_emails().values())
-	users = frappe.get_all("User", filters={"name": ("in", emails)}, fields=["name", "creation"])
+	# What an address did before its user was deleted by hand goes too.
+	names = [*get_login_emails().values(), *get_login_users().values()]
+	users = frappe.get_all("User", filters={"name": ("in", names)}, fields=["name", "creation"])
 	for user in users:
 		# Deleting a User keeps its settings in Deleted Document and only unlinks its Contact.
 		delete_documents("Notification Settings", {"name": user.name})
@@ -477,21 +486,21 @@ def delete_logins() -> None:
 		delete_documents("Custom Sidebar", {"user": user.name})
 		# An older Contact with that address is not ours.
 		delete_documents("Contact", {"user": user.name, "creation": (">=", user.creation)})
-	delete_documents("File", {"attached_to_doctype": "User", "attached_to_name": ("in", emails)})
-	delete_documents("User", {"name": ("in", emails)})
-	for email in emails:
-		frappe.defaults.clear_default(parent=email)
+	delete_documents("File", {"attached_to_doctype": "User", "attached_to_name": ("in", names)})
+	delete_documents("User", {"name": ("in", names)})
+	for name in names:
+		frappe.defaults.clear_default(parent=name)
 
 	for doctype, filters in (
-		("Activity Log", {"user": ("in", emails)}),
-		("Access Log", {"user": ("in", emails)}),
-		("View Log", {"viewed_by": ("in", emails)}),
-		("Route History", {"user": ("in", emails)}),
-		("Notification Log", {"for_user": ("in", emails)}),
-		("Permission Log", {"for_doctype": "User", "for_document": ("in", emails)}),
-		("Version", {"ref_doctype": "User", "docname": ("in", emails)}),
-		("Comment", {"reference_doctype": "User", "reference_name": ("in", emails)}),
-		("Deleted Document", {"deleted_doctype": "User", "deleted_name": ("in", emails)}),
+		("Activity Log", {"user": ("in", names)}),
+		("Access Log", {"user": ("in", names)}),
+		("View Log", {"viewed_by": ("in", names)}),
+		("Route History", {"user": ("in", names)}),
+		("Notification Log", {"for_user": ("in", names)}),
+		("Permission Log", {"for_doctype": "User", "for_document": ("in", names)}),
+		("Version", {"ref_doctype": "User", "docname": ("in", names)}),
+		("Comment", {"reference_doctype": "User", "reference_name": ("in", names)}),
+		("Deleted Document", {"deleted_doctype": "User", "deleted_name": ("in", names)}),
 	):
 		frappe.db.delete(doctype, filters)
 
@@ -568,6 +577,7 @@ def start_job(method: str) -> None:
 def get_sample_data() -> dict:
 	"""What the Sample Data card on camp-setup shows."""
 	frappe.only_for("System Manager")
+	users = get_login_users()
 	return {
 		"is_added": has_sample_data(),
 		"is_running": is_job_enqueued(JOB_ID),
@@ -575,7 +585,9 @@ def get_sample_data() -> dict:
 		"own_counts": get_own_counts(),
 		"camp_name": get_camp()["name"],
 		"logins": [
-			{"profile": _(LOGINS[login][0]), "email": email} for login, email in get_login_emails().items()
+			{"profile": _(LOGINS[login][0]), "email": email, "user": users[login]}
+			for login, email in get_login_emails().items()
+			if login in users
 		],
 	}
 

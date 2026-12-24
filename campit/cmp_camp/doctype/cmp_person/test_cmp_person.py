@@ -13,6 +13,7 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, nowdate, set_request
 from frappe.website.doctype.personal_data_download_request.personal_data_download_request import get_user_data
 
+from campit.accounts import get_address
 from campit.tests.people import make_household, make_person, make_user
 
 
@@ -61,7 +62,7 @@ class TestCmpPerson(IntegrationTestCase):
 
 	def test_the_office_reads_when_a_login_that_it_clears_comes_back(self):
 		user = make_user("Camp Family")
-		for email, comes_back in ((user.title(), True), ("anna@example.com", False)):
+		for email, comes_back in ((get_address(user).title(), True), ("anna@example.com", False)):
 			person = make_person("Anna", 35, user=user, primary_email=email)
 			frappe.clear_messages()
 			person.user = None
@@ -176,13 +177,14 @@ class TestPrivacy(IntegrationTestCase):
 			primary_contact=father.name,
 			address_line1="2 Well Road",
 		)
-		request = frappe.get_doc({"doctype": "Personal Data Deletion Request", "email": user})
+		address = get_address(user)
+		request = frappe.get_doc({"doctype": "Personal Data Deletion Request", "email": address})
 		with patch.object(type(request), "send_verification_mail"):
 			request.insert()
 		request._anonymize_data()
 
 		kept = str([father.reload().as_dict(), household.reload().as_dict()])
-		for value in ("Isaac", "555 010 0001", "Beersheba", "2 Well Road", user):
+		for value in ("Isaac", "555 010 0001", "Beersheba", "2 Well Road", address):
 			with self.subTest(value):
 				self.assertNotIn(value, kept)
 		self.assertEqual(son.reload().first_name, "Jacob")

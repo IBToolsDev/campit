@@ -11,6 +11,7 @@ from frappe.core.doctype.system_settings.system_settings import clear_system_set
 from frappe.desk.utils import slug
 from frappe.tests import IntegrationTestCase
 
+from campit.accounts import get_address
 from campit.setup.security import get_security, send_test_email
 from campit.tests.people import make_user
 
@@ -133,8 +134,8 @@ class TestSecurityCard(IntegrationTestCase):
 				patch.object(frappe, "sendmail", return_value=queued) as sendmail,
 			):
 				if status == "Sent":
-					self.assertEqual(send_test_email(), self.manager)
+					self.assertEqual(send_test_email(), get_address(self.manager))
 				else:
 					self.assertRaises(frappe.ValidationError, send_test_email)
 				send.assert_called_once()
-				self.assertEqual(sendmail.call_args.kwargs["recipients"], [self.manager])
+				self.assertEqual(sendmail.call_args.kwargs["recipients"], [get_address(self.manager)])

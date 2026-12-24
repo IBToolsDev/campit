@@ -10,7 +10,7 @@ from unittest.mock import MagicMock, patch
 import frappe
 from frappe.tests import IntegrationTestCase, UnitTestCase
 
-from campit.accounts import create_account
+from campit.accounts import create_account, get_address
 from campit.register import get_register
 from campit.setup import demo, sample_data
 from campit.tests.people import make_household, make_person, make_user
@@ -79,14 +79,19 @@ class TestSampleData(IntegrationTestCase):
 		self.assertIn("Grade 12", grades)
 		statuses = set(frappe.get_all("Cmp Registration", pluck="status"))
 		self.assertEqual(statuses, {"Confirmed", "Waitlisted", "Pending"})
-		for login, email in sample_data.get_login_emails().items():
+		users = sample_data.get_login_users()
+		self.assertEqual(list(users), list(sample_data.LOGINS))
+		for login, user in users.items():
 			with self.subTest(login=login):
-				self.assertTrue(frappe.db.exists("Cmp Person", {"user": email}))
-				self.assertFalse(frappe.db.sql("select 1 from __Auth where name = %s", email))
+				self.assertTrue(frappe.db.exists("Cmp Person", {"user": user}))
+				self.assertFalse(frappe.db.sql("select 1 from __Auth where name = %s", user))
+		# The card on camp-setup links each address to its user.
+		for login in sample_data.get_sample_data()["logins"]:
+			self.assertEqual(get_address(login["user"]), login["email"])
 
 	def test_the_sample_parent_can_sign_up_each_child(self):
 		sample_data.create_sample_data()
-		with self.set_user(sample_data.get_login_emails()["parent"]):
+		with self.set_user(sample_data.get_login_users()["parent"]):
 			register = get_register()
 		self.assertTrue(register["children"])
 		for child in register["children"]:
@@ -223,7 +228,7 @@ class TestDemoSite(IntegrationTestCase):
 			data_import, attached = make_import("Contact")
 			loose = make_file()
 			note = frappe.get_doc({"doctype": "Note", "title": frappe.generate_hash()}).insert().name
-			director = sample_data.get_login_emails()["director"]
+			director = sample_data.get_login_users()["director"]
 			for doctype, name in (("Data Import", data_import), ("File", loose), ("Note", note)):
 				frappe.db.set_value(doctype, name, "owner", director, update_modified=False)
 			kept = make_file()

@@ -15,7 +15,7 @@ from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation im
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import make_registration
 from campit.cmp_camp.household import get_person
 from campit.tests import flow_camp
-from campit.tests.flow_users import get_email
+from campit.tests.flow_users import get_user
 
 CHURCH = "Flow Chapel"
 GROUP_WEEK = f"{flow_camp.WEEK} Together"
@@ -27,7 +27,7 @@ def make() -> dict[str, str]:
 	remove()
 	flow_camp.make()
 	week = flow_camp.make_week(GROUP_WEEK, 70, capacity=2)
-	leader = get_person(get_email(LEADER))
+	leader = get_person(get_user(LEADER).name)
 	group = make_group(week, 2, organization=make_organization(CHURCH).name, leader=leader)
 	return {"code": group.join_code, "group": group.name}
 
