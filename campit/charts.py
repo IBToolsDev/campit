@@ -12,7 +12,7 @@ from frappe.desk.doctype.dashboard_chart import dashboard_chart
 from frappe.utils import getdate
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["GET", "POST"])
 def get_chart(
 	chart_name: str | None = None,
 	chart: str | dict[str, Any] | None = None,
