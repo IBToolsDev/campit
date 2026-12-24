@@ -68,18 +68,22 @@ PROTECTED_FIELDS = (
 	"missing_items",
 	"swim_level",
 	"swim_tested_on",
+	"price",
 	"discount",
 	"adjustment",
 	"adjustment_reason",
+	"cancellation_fee",
 	"amount_due",
 	"amount_paid",
 	"payment_status",
 	"sponsor",
 	"sponsor_amount",
+	"sponsor_paid",
 	"aid_requested",
 	"aid_amount_requested",
 	"aid_reason",
 	"aid_amount",
+	"aid_answered_on",
 )
 # These too, once the registration is stored.
 FIXED_FIELDS = ("event", "attendee")

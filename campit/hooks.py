@@ -151,4 +151,9 @@ user_data_fields = [
 			"notes",
 		],
 	},
+	{
+		"doctype": "Cmp Payment",
+		"filter_by": "person.user",
+		"redact_fields": ["payer_name", "email", "title", "notes"],
+	},
 ]

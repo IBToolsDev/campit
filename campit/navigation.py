@@ -17,6 +17,7 @@ from campit.roles import DESK_ROLES
 
 # Gone while camp is free. The dock entry and the sidebar of a module go with its workspace.
 MONEY_WORKSPACES = ("Camp Money", "Camp Manual: Money")
+MONEY_DOCTYPES = ("Cmp Payment",)
 
 
 def has_app_permission() -> bool:
@@ -41,6 +42,11 @@ def extend_bootinfo(bootinfo) -> None:
 		user.can_import = [doctype for doctype in user.can_import if not doctype.startswith("Cmp ")]
 
 	paid = bootinfo.campit_paid = is_paid()
+	if not paid:
+		# No form then shows its connection to them, and the search bar finds no list.
+		rights = bootinfo.get("user") or {}
+		for right in [right for right in rights if right.startswith("can_")]:
+			rights[right] = [doctype for doctype in rights[right] if doctype not in MONEY_DOCTYPES]
 	rows = bootinfo.get("dock", {}).get("campit", [])
 	if not rows:
 		return

@@ -1,6 +1,6 @@
 {
  "charts": [],
- "content": "[{\"id\": \"camp_money-intro\", \"type\": \"paragraph\", \"data\": {\"text\": \"Payments, balances and money reports will be here.\", \"col\": 12}}]",
+ "content": "[{\"id\": \"camp_money-intro\", \"type\": \"paragraph\", \"data\": {\"text\": \"What families and groups paid for camp.\", \"col\": 12}}, {\"id\": \"camp_money-payments\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Payments\", \"col\": 3}}]",
  "creation": "2026-12-23 14:01:37.988997",
  "custom_blocks": [],
  "docstatus": 0,
@@ -13,7 +13,7 @@
  "is_hidden": 0,
  "label": "Camp Money",
  "links": [],
- "modified": "2026-12-23 14:01:37.988997",
+ "modified": "2026-12-23 20:31:06.873625",
  "modified_by": "Administrator",
  "module": "Cmp Money",
  "name": "Camp Money",
@@ -34,7 +34,14 @@
   }
  ],
  "sequence_id": 4.0,
- "shortcuts": [],
+ "shortcuts": [
+  {
+   "color": "Grey",
+   "label": "Payments",
+   "link_to": "Cmp Payment",
+   "type": "DocType"
+  }
+ ],
  "standard": 1,
  "title": "Camp Money",
  "type": "Workspace"

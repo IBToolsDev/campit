@@ -9,9 +9,11 @@ frappe.ui.form.on("Cmp Registration", {
 		// A session shares this table and shows there how many of an extra it has. Here one takes some.
 		const grid = frm.fields_dict.items.grid;
 		grid.update_docfield_property("my_quantity", "in_list_view", 1);
-		["price", "quantity_needed", "is_limited", "description"].forEach((field) =>
+		["quantity_needed", "is_limited", "description"].forEach((field) =>
 			grid.update_docfield_property(field, "hidden", 1)
 		);
+		grid.update_docfield_property("price", "hidden", frappe.boot.campit_paid ? 0 : 1);
+		grid.update_docfield_property("price", "read_only", 1);
 		grid.reset_grid();
 		offer_selections(frm);
 		if (!frm.is_new() && frm.perm[0].write) add_office_buttons(frm);

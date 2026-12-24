@@ -39,20 +39,24 @@
   "column_break_override",
   "overridden_by",
   "money_section",
+  "price",
   "discount_code",
   "discount",
   "adjustment",
   "adjustment_reason",
+  "cancellation_fee",
   "amount_due",
   "amount_paid",
   "payment_status",
   "column_break_money",
   "sponsor",
   "sponsor_amount",
+  "sponsor_paid",
   "aid_requested",
   "aid_amount_requested",
   "aid_reason",
   "aid_amount",
+  "aid_answered_on",
   "history_section",
   "source",
   "order_key",
@@ -309,6 +313,15 @@
   },
   {
    "depends_on": "eval:frappe.boot.campit_paid",
+   "description": "The price of the selection on the day of registration. A new price of the camp week does not change it.",
+   "fieldname": "price",
+   "fieldtype": "Currency",
+   "label": "Price",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:frappe.boot.campit_paid",
    "fieldname": "discount_code",
    "fieldtype": "Data",
    "label": "Discount Code"
@@ -339,7 +352,17 @@
    "read_only": 1
   },
   {
+   "depends_on": "eval:frappe.boot.campit_paid && doc.cancellation_fee",
+   "description": "What the camp keeps after the cancellation.",
+   "fieldname": "cancellation_fee",
+   "fieldtype": "Currency",
+   "label": "Cancellation Fee",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
    "depends_on": "eval:frappe.boot.campit_paid",
+   "description": "The family's share, without what a sponsor pays.",
    "fieldname": "amount_due",
    "fieldtype": "Currency",
    "label": "Amount Due",
@@ -348,6 +371,7 @@
   },
   {
    "depends_on": "eval:frappe.boot.campit_paid",
+   "description": "What the payments of the household cover.",
    "fieldname": "amount_paid",
    "fieldtype": "Currency",
    "label": "Amount Paid",
@@ -374,13 +398,22 @@
    "label": "Sponsor",
    "no_copy": 1,
    "options": "Cmp Organization",
-   "read_only": 1
+   "read_only": 1,
+   "search_index": 1
   },
   {
    "depends_on": "eval:frappe.boot.campit_paid",
    "fieldname": "sponsor_amount",
    "fieldtype": "Currency",
    "label": "Sponsor Pays",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:frappe.boot.campit_paid && doc.sponsor",
+   "fieldname": "sponsor_paid",
+   "fieldtype": "Currency",
+   "label": "Paid by the Sponsor",
    "no_copy": 1,
    "read_only": 1
   },
@@ -413,6 +446,14 @@
    "fieldname": "aid_amount",
    "fieldtype": "Currency",
    "label": "Help Given",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:frappe.boot.campit_paid && doc.aid_answered_on",
+   "fieldname": "aid_answered_on",
+   "fieldtype": "Datetime",
+   "label": "Help Answered On",
    "no_copy": 1,
    "read_only": 1
   },
@@ -509,7 +550,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-23 20:16:00.000000",
+ "modified": "2026-12-23 20:31:06.873625",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Registration",

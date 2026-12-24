@@ -92,6 +92,8 @@ class TestNavigation(IntegrationTestCase):
 		self.assertEqual(self.get_workspace_names(MANAGER) & MONEY, set())
 		self.assertNotIn("Camp Money", self.get_rail("Administrator"))
 		self.assertFalse(self.has_tile(TREASURER))
+		# The connections of a household and the search bar go by this list.
+		self.assertNotIn("Cmp Payment", self.get_boot("Administrator").user.can_read)
 
 	def test_saving_a_paid_mode_shows_money_and_free_hides_it_again(self):
 		set_payment_mode("Pay at Camp")
@@ -100,6 +102,7 @@ class TestNavigation(IntegrationTestCase):
 		self.assertEqual(self.get_rail(MANAGER), ["Camp", "Camp Staff", "Camp Money"])
 		self.assertTrue(self.has_tile(TREASURER))
 		self.assertEqual(self.get_rail(TREASURER), ["Camp Money"])
+		self.assertIn("Cmp Payment", self.get_boot(TREASURER).user.can_read)
 
 		set_payment_mode("Free")
 		self.assertEqual(self.get_workspace_names(MANAGER) & MONEY, set())
