@@ -50,10 +50,11 @@ class SeasonTestCase(RegistrationTestCase):
 	def start_in(self, month: str) -> None:
 		self.enterContext(self.change_settings("Cmp Settings", season_start_month=month))
 
-	def make_weeks(self, *days: str) -> None:
-		"""A camp week from each of *days* that no family sees."""
-		for day in days:
-			make_session(start_date=day, end_date=add_days(day, 5)).insert()
+	def make_weeks(self, *weeks: str | tuple[str, str]) -> None:
+		"""Camp weeks that no family sees. Each is its first day, or (its first day, its session type)."""
+		for week in weeks:
+			day, session_type = (week, "Resident Week") if isinstance(week, str) else week
+			make_session(start_date=day, end_date=add_days(day, 5), session_type=session_type).insert()
 
 	def make_week(self, day: str, session_type: str = "Resident Week", days: int = 5, **values):
 		"""A camp week from *day* that takes campers and staff."""
@@ -73,10 +74,10 @@ class SeasonTestCase(RegistrationTestCase):
 class TestSeasons(SeasonTestCase):
 	def assert_coming(self, cases: tuple) -> None:
 		"""Each case is (the camp weeks, today, the coming season)."""
-		for days, today, season in cases:
-			with self.subTest(days=days, today=today):
+		for weeks, today, season in cases:
+			with self.subTest(weeks=weeks, today=today):
 				self.clear()
-				self.make_weeks(*days)
+				self.make_weeks(*weeks)
 				with at(f"{today} 12:00:00"):
 					self.assertEqual(get_coming_season(), getdate(season))
 
@@ -93,14 +94,39 @@ class TestSeasons(SeasonTestCase):
 				(("2027-07-18", "2028-07-16", "2029-07-15"), "2027-07-24", "2027-09-01"),
 				# A retreat in March and a week in July.
 				(("2027-03-05", "2027-07-18"), "2027-03-11", "2026-09-01"),
-				(("2027-07-18", "2027-10-08", "2028-07-16"), "2027-10-14", "2027-09-01"),
-				(("2027-07-18", "2027-10-08"), "2027-10-14", "2028-09-01"),
 				# A summer without camp.
 				(("2026-07-05",), "2027-10-14", "2027-09-01"),
 				(("2026-07-05",), "2028-01-14", "2027-09-01"),
 				(("2026-07-05", "2028-07-02"), "2026-08-14", "2027-09-01"),
 			)
 		)
+
+	def test_a_retreat_does_not_end_the_season_of_the_summer_camp(self):
+		summer, retreat = "2027-07-18", ("2027-10-08", "Retreat")
+		family_camp = ("2027-09-03", "Family Camp")
+		self.assert_coming(
+			(
+				# Before anybody made a camp week for the next summer, and after.
+				((summer, retreat), "2027-10-14", "2027-09-01"),
+				((summer, retreat, "2028-07-16"), "2027-10-14", "2027-09-01"),
+				((summer, family_camp), "2027-09-09", "2027-09-01"),
+				((summer, ("2027-08-06", "Family Camp")), "2027-08-12", "2027-09-01"),
+				# The summer camp ends it.
+				((summer, retreat, "2028-07-16"), "2028-07-22", "2028-09-01"),
+				# Where there is no camp of this kind, the last one of any kind ends it.
+				((("2027-03-05", "Weekend"), retreat), "2027-10-14", "2028-09-01"),
+				((family_camp, retreat), "2027-10-14", "2028-09-01"),
+			)
+		)
+
+	def test_a_camp_week_counts_without_campers_and_unpublished(self):
+		week = self.make_week("2027-07-18")
+		self.register(make_person("Anna", 10), week, "Cancelled")
+		for publish in (1, 0):
+			week.db_set("publish", publish)
+			for today, season in (("2027-07-17", "2026-09-01"), ("2027-07-24", "2027-09-01")):
+				with self.subTest(publish=publish, today=today), at(f"{today} 12:00:00"):
+					self.assertEqual(get_coming_season(), getdate(season))
 
 	def test_a_camp_week_belongs_to_the_season_of_its_first_day(self):
 		self.assert_coming(
@@ -159,6 +185,11 @@ class TestSeasons(SeasonTestCase):
 			later = self.make_week("2027-08-15")
 			self.assertEqual(get_last_season(), getdate("2024-09-01"))
 			later.delete()
+			self.assertEqual(get_last_season(), getdate("2026-09-01"))
+
+		# And it stays the last one after a retreat in October.
+		self.register(anna, self.make_week("2027-10-08", "Retreat"))
+		with at("2027-10-14 12:00:00"):
 			self.assertEqual(get_last_season(), getdate("2026-09-01"))
 
 	def test_the_next_season_is_one_with_a_camp_week(self):

@@ -40,15 +40,21 @@ def get_kind(session_type: str) -> str:
 
 
 def get_coming_season() -> date:
-	"""The season of the next camp week that has not begun. Without one, it is the season after the last camp week that
-	began, or the one of today when that is later. A camp week has begun on its first day.
+	"""The season of the next camp week that has not begun. Without one, it is the season after the last week of the kind
+	Camp, or the one of today when that is later. A camp week has begun on its first day.
+
+	A retreat in October does not end its season: the summer camp of that season is still to be made. Only where there
+	has never been a week of the kind Camp does the last one of any kind count.
 	"""
 	today = getdate()
 	if upcoming := get_nearest_start((">", today), "start_date asc"):
 		return get_season(upcoming)[0]
 
 	current = get_season(today)[0]
-	latest = get_nearest_start(("<=", today), "start_date desc")
+	others = [session_type for session_type, kind in KINDS.items() if kind != CAMP]
+	latest = get_nearest_start(
+		("<=", today), "start_date desc", session_type=("not in", others)
+	) or get_nearest_start(("<=", today), "start_date desc")
 	return max(get_season(latest)[1] + timedelta(days=1), current) if latest else current
 
 
@@ -72,9 +78,10 @@ def get_next_season(season: date | None) -> date | None:
 	return get_season(start)[0] if start else None
 
 
-def get_nearest_start(days: tuple, order_by: str) -> date | None:
+def get_nearest_start(days: tuple, order_by: str, **filters: tuple) -> date | None:
 	"""The day on which a camp week begins, of those that the filter *days* finds the first one in this order."""
-	return frappe.db.get_value("Cmp Session", {"start_date": days}, "start_date", order_by=order_by)
+	filters["start_date"] = days
+	return frappe.db.get_value("Cmp Session", filters, "start_date", order_by=order_by)
 
 
 def get_name(season: date | None) -> str | None:
