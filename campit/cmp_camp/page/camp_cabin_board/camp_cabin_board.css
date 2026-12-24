@@ -125,6 +125,11 @@
 	gap: 2px;
 }
 
+/* Its own color has too little contrast for small text. */
+.cabin-board .es-badge[data-theme="amber"] {
+	--c-fg: var(--ink-amber-9);
+}
+
 .cabin-count {
 	display: inline-flex;
 	align-items: center;

@@ -346,7 +346,6 @@ class CabinBoard {
 		const about = [cabin.area, cabin.who].filter(Boolean).map(escape_html).join(" · ");
 		const name = escape_html(cabin.name);
 		const link = frappe.utils.get_form_link("Cmp Cabin", cabin.name);
-		const label = escape_html(__("Put the chosen people into {0}", [cabin.name]));
 		return `
 			<section class="cabin-card" data-cabin="${name}">
 				<header>
@@ -358,7 +357,7 @@ class CabinBoard {
 					${frappe.ui.button.html({
 						label: __("Put Here"),
 						css_class: "cabin-put",
-						attrs: { "aria-label": label },
+						attrs: { "aria-label": `${__("Put Here")}: ${cabin.name}` },
 					})}
 				</div>
 				${staff.length ? this.get_list(__("Staff"), staff) : ""}

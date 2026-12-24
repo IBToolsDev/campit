@@ -310,8 +310,8 @@ def get_schedule(session: str, day: str) -> list[dict]:
 
 
 def get_lines(session: str, day: date, cabin: str | None) -> list[frappe._dict]:
-	"""The lines of *day* in the schedule of *session* for the staff of *cabin*, the first one first: {start, end,
-	description, place, notes, audience, is_header}.
+	"""The lines of *day* in the schedule of *session* for the staff of *cabin*, the first one first: {name, start,
+	end, description, place, notes, audience, is_header, cabin}.
 
 	They are the lines for everyone and for the staff, those for girls or for boys that are for this cabin, and its own.
 	Someone without a cabin gets the lines for girls and for boys, and none of a cabin. The caller checks the user.
@@ -326,7 +326,7 @@ def get_lines(session: str, day: date, cabin: str | None) -> list[frappe._dict]:
 			["start", ">=", day],
 			["start", "<", add_days(day, 1)],
 		],
-		fields=["start", "end", "description", "place", "notes", "audience", "is_header", "cabin"],
+		fields=["name", "start", "end", "description", "place", "notes", "audience", "is_header", "cabin"],
 		order_by="start, idx",
 	)
 	return [

@@ -46,8 +46,16 @@ export function formatTime(time: string): string {
 }
 
 /** Today here, as "2027-07-05". */
-export function getToday(): string {
-	const now = new Date();
+export const getToday = (): string => toText(new Date());
+
+/** The day *count* days after *day*, or before it with a negative count. */
+export function addDays(day: string, count: number): string {
+	const date = toDate(day);
+	date.setDate(date.getDate() + count);
+	return toText(date);
+}
+
+function toText(date: Date): string {
 	const pad = (part: number) => String(part).padStart(2, "0");
-	return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
