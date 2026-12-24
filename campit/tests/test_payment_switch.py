@@ -63,6 +63,39 @@ class TestFree(SwitchTestCase):
 		self.assertEqual(self.get_money(registration), ("Cancelled", 0, "Refund Due"))
 		self.assertEqual(self.get_totals(), (0, 300))
 
+	def test_who_gets_a_place_while_camp_is_free_owes_nothing_for_it_later(self):
+		week = self.make_week(300, capacity=1, items=[{"item": "Before Care", "price": 20}])
+		first = self.register(week)
+		waits_for_place = self.register(week, self.ben, items=[{"item": "Before Care", "my_quantity": 1}])
+		asks = self.register(self.make_week(300, 50, sign_up_requires_approval=1))
+		asks.save_by_code(sponsor=make_organization().name, aid_requested=1)
+		cancelled = self.register(self.make_week(300, 60))
+		cancelled.cancel("Sick")
+		self.pay(300)
+
+		change_settings(payment_mode="Free")
+		first.reload().cancel("Sick")
+		asks.reload().approve()
+		cancelled.reload().reinstate()
+		change_settings(payment_mode="Pay at Camp")
+		for registration in (waits_for_place, asks, cancelled):
+			registration.reload().notes = "Called on Monday"
+			registration.save()
+			with self.subTest(registration.title):
+				money = self.get_money(registration, "status", "price", "sponsor_amount", "amount_due")
+				self.assertEqual(money, ("Confirmed", 0, 0, 0))
+		# Only what the first one paid is there.
+		self.assertEqual(self.get_totals(), (0, 300))
+		self.assertTrue(asks.aid_answered_on)
+
+	def test_who_has_paid_still_has_paid_after_a_move_while_camp_is_free(self):
+		registration = self.register(self.make_week(300))
+		self.pay(300)
+		change_settings(payment_mode="Free")
+		registration.reload().move(self.make_week(300, 60).name)
+		change_settings(payment_mode="Pay at Camp")
+		self.assertEqual(self.get_money(registration), ("Confirmed", 300, "Paid"))
+
 
 class TestOnline(SwitchTestCase):
 	mode = "Online"

@@ -232,6 +232,8 @@ class TestHelpWithTheCost(OfficeMoneyTestCase):
 		with self.set_user(self.manager):
 			frappe.get_doc("Cmp Session", week).offer_it_freely()
 		self.assertEqual(self.get_money(first, "status", "amount_due"), ("Confirmed", 0))
+		# Else the daily job would go on to spare the household its reminders.
+		self.assertTrue(get_stored(first).aid_answered_on)
 
 	def test_no_more_help_than_the_lines_cost(self):
 		first = self.ask(100)[0]

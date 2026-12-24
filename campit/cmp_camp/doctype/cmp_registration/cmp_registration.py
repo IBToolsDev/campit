@@ -58,6 +58,7 @@ from campit.cmp_camp.sending import get_subject, send_again
 from campit.cmp_money.account import HOUSEHOLD, is_held, settle
 from campit.cmp_money.amounts import (
 	PRICED_FIELDS,
+	clear_amounts,
 	get_cancellation_fee,
 	get_code_refusal,
 	get_deposit,
@@ -298,7 +299,13 @@ class CmpRegistration(PrivateHistory, SharedDocument):
 			# What is due decides whether the place waits for a payment.
 			self.load_doc_before_save()
 			self.set_money(session)
-		self.save_by_code(**self.get_standing(session, taken))
+		self.take_place(self.get_standing(session, taken))
+
+	def take_place(self, standing: dict):
+		"""Save *standing*. Whom a free camp confirms owes nothing, also when it takes payments again later."""
+		if standing["status"] == CONFIRMED and self.status != CONFIRMED and not is_paid():
+			clear_amounts(self)
+		self.save_by_code(**standing)
 
 	def get_standing(self, session: Document, taken: Counter) -> dict:
 		"""What `get_status` says, until when the place waits for a payment, and since when its family owes money.
@@ -543,7 +550,7 @@ class CmpRegistration(PrivateHistory, SharedDocument):
 		standing = self.find_place(session, taken)
 		if not standing:
 			return False
-		self.save_by_code(**standing)
+		self.take_place(standing)
 		queue_change(self.name, "Promoted")
 		return True
 

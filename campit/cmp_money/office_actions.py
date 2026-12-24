@@ -27,6 +27,7 @@ from campit.cmp_money.account import (
 )
 from campit.cmp_money.amounts import (
 	FREELY_GIVEN,
+	end_request_for_help,
 	format_money,
 	get_earlier,
 	get_total,
@@ -71,8 +72,9 @@ def reprice(registration: Document, week: Document) -> bool:
 	is_freed = was_owed and not get_total(registration)
 
 	registration.flags.is_settled = True
-	# A family that asked for help has nothing to wait for any more.
 	waits_for_help = before.aid_requested and not before.aid_answered_on
+	if is_freed:
+		end_request_for_help(registration)
 	if is_freed and waits_for_help and registration.is_waiting_for_office:
 		registration.save_standing(week, registration.get_taken(week))
 		if not registration.is_waiting_for_office:

@@ -15,7 +15,7 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 from frappe.model.meta import get_field_precision
-from frappe.utils import cint, cstr, flt, fmt_money, formatdate, getdate, nowdate
+from frappe.utils import cint, cstr, flt, fmt_money, formatdate, getdate, now_datetime, nowdate
 
 from campit.cmp_camp.derived import get_year_start
 from campit.cmp_camp.seats import CANCELLED, CONFIRMED, is_staff_selection
@@ -84,6 +84,23 @@ def set_amounts(
 
 	_kind, registration.discount = get_discount(registration, session, earlier)
 	set_due(registration, before)
+
+
+def clear_amounts(registration: Document) -> None:
+	"""Make *registration* cost nothing, also when the camp takes payments again. Free does it for a place that it
+	gives to someone who registered while there was a price.
+	"""
+	for row in (registration, *registration.items):
+		row.price = 0
+	for fieldname in ("discount", "adjustment", "aid_amount", "sponsor_amount", "amount_due"):
+		registration.set(fieldname, 0)
+	end_request_for_help(registration)
+
+
+def end_request_for_help(registration: Document) -> None:
+	"""Nobody waits for an answer about the cost of something free."""
+	if registration.aid_requested and not registration.aid_answered_on:
+		registration.aid_answered_on = now_datetime()
 
 
 def set_due(registration: Document, before: Document | None = None) -> None:

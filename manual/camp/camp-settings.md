@@ -58,7 +58,7 @@ This section shows only when **Payments** is not **Free**.
 | Balance Is Due (Days Before) | How many days before a camp week a family pays the rest. |
 | Account Number for Camp Fees | Your bookkeeper's number for income from registrations. |
 
-You can go back to **Free** once no family or group still has something to pay or gets something back. Until then, Campit names these accounts with a link to each one.
+You can go back to **Free** once no family or group still has something to pay or gets something back. Until then, Campit names these accounts with a link to each one. Whoever gets a place while camp is free owes nothing for it, also when you turn payments on again.
 
 When you change **Online** to **Pay at Camp**, everyone who still had time to pay by card gets their place, and pays at camp.
 
