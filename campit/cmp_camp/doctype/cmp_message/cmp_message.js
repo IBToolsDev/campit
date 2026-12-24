@@ -11,6 +11,9 @@ const OWN_TEMPLATES = [
 	"Camp Group Join Link",
 	"Camp Inquiry Received",
 	"Camp Health Follow-Up",
+	"Camp Check Expiring",
+	"Camp Reference Request",
+	"Camp Staff Welcome",
 ];
 const AUDIENCES = {
 	event: "Session",
