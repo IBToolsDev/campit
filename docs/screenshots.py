@@ -51,6 +51,7 @@ PUBLIC_PAGES = ("/camp/sign-in", "/camp/inquire", "/camp_offline")
 # The sample logins (campit/setup/sample_data.py), and the records that a fresh sample camp numbers first.
 DIRECTOR = "rebecca.hale@campit.example.com"
 NURSE = "joanna.price@campit.example.com"
+COUNSELOR = "micah.turner@campit.example.com"
 PARENT = "sarah.miller@campit.example.com"
 MILLER_HOUSEHOLD = "/desk/cmp-household/CHH-0001"
 OWEN = "/desk/cmp-person/CPER-0028"  # a child in two households
@@ -131,6 +132,36 @@ def choose_staff(page) -> None:
 	for week in ("Middle School Week", "Day Camp 1"):
 		dialog.get_by_role("checkbox", name=week).check()
 	dialog.get_by_text("Take Hannah anyway").wait_for()
+
+
+def tap_faces(page, missing: int) -> None:
+	"""Tap each camper of the headcount but the last *missing* ones."""
+	page.get_by_text("Tap each camper you see.").wait_for()
+	for box in page.get_by_role("checkbox").all()[:-missing]:
+		box.tap()
+
+
+def count_campers(page) -> None:
+	tap_faces(page, 2)
+
+
+def report_missing(page) -> None:
+	"""Open Report Missing for the last camper, without telling anyone."""
+	tap_faces(page, 1)
+	page.get_by_role("button", name="Report Missing").tap()
+	page.get_by_text("Who is missing?").wait_for()
+
+
+def write_report(page) -> None:
+	"""Report a scraped knee, without sending it."""
+	page.get_by_role("radio", name="Injury").tap()
+	page.get_by_role("radio", name="Minor").tap()
+	page.get_by_role("button", name="Add Someone").tap()
+	page.get_by_role("dialog").locator("li button").first.tap()
+	happened = page.get_by_label("What happened?")
+	happened.fill("He slipped on the wet steps of the dining hall and scraped his knee.")
+	happened.blur()
+	page.locator("main h1").scroll_into_view_if_needed()
 
 
 def choose_weeks(page) -> None:
@@ -261,6 +292,34 @@ MANUAL_SHOTS = [
 		user=DIRECTOR,
 		width=1024,
 		height=680,
+	),
+	ManualShot("staff/cabin", "/camp/staff/cabin", ("body",), user=COUNSELOR, width=PHONE, height=1180),
+	ManualShot(
+		"staff/headcount",
+		"/camp/staff/headcount",
+		("body",),
+		prepare=count_campers,
+		user=COUNSELOR,
+		width=PHONE,
+		height=844,
+	),
+	ManualShot(
+		"staff/report-missing",
+		"/camp/staff/headcount",
+		("body",),
+		prepare=report_missing,
+		user=COUNSELOR,
+		width=PHONE,
+		height=844,
+	),
+	ManualShot(
+		"staff/report",
+		"/camp/staff/report",
+		("body",),
+		prepare=write_report,
+		user=COUNSELOR,
+		width=PHONE,
+		height=1180,
 	),
 ]
 

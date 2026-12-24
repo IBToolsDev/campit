@@ -12,3 +12,5 @@ The Staff part is about the people who serve at camp, such as counselors and vol
 | [Staff in camp weeks](staff-in-camp-weeks.md) | Placing staff in camp weeks |
 | [Staff checks](staff-checks.md) | Who is cleared to serve in a camp week |
 | [The staff app](staff-app.md) | What counselors, the gate, the nurse and the director use on their phone |
+| [Your cabin](your-cabin.md) | The campers of a counselor, the headcount, a missing camper and the swim levels |
+| [Incidents](incidents.md) | Reporting what the camp must know, and who reads it |

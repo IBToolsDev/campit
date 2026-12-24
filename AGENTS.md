@@ -37,6 +37,9 @@ field, a hook, an endpoint or a page.
 | `campit/staff_app.py`, `frontend/src/pages/staff/` | The staff app at `/camp/staff`: the jobs of a user, their tabs, and the photo of a camper. |
 | `campit/cmp_staff/duty.py`, `gate.py` | Who may do which job in the staff app now, and whom they may see. How the office gives someone the gate. |
 | `campit/cmp_camp/on_site.py`, `campit/cmp_health/counts.py` | Who is at camp now. Numbers about medicines and visits, for screens that may not name one. |
+| `campit/cabin_life.py` | The Cabin tab: the campers of a counselor, the headcount, Report Missing and the swim levels. |
+| `campit/incidents.py`, `campit/cmp_camp/alarms.py` | Reporting an incident from the staff app. Telling every Camp Manager or Camp Safeguarding at once. |
+| `campit/decisions.py` | The decisions for Christ that a counselor writes down. |
 | `campit/staff_applications.py`, `references.py` | Applying to serve at camp and the Staff screen of the web app. The referees, who answer by a key without an account. |
 | `campit/cmp_camp/hiring.py` | The stages of an application, what a move does, and what the office is told before it hires someone. |
 | `campit/uploads.py` | The photos and PDFs that a family adds to a form. `save_upload` checks them and makes photos small. |
@@ -288,6 +291,22 @@ API are refused, or a child could be released without the look at who takes them
 
 Whoever is at camp cannot be cancelled or moved: `refuse_while_on_site`. When it is not known whether a child may
 leave, the child stays and the director comes.
+
+## Incidents and decisions
+
+- `incidents.save_report` stores a report of the staff app and tells who must know. It gives nothing back: whoever reported
+  an incident can't read it.
+- An incident stays as it was reported: the reporter, the time and the first text never change. After the review, only
+  the status and the tick Confidential do.
+- Nothing may tell that a confidential incident exists: not a list, a count, a number card, a notice, a file or a realtime
+  message. `get_permission_query_conditions` and `has_permission` in its controller share one rule, and `frappe.get_all` knows
+  neither. So other code reads incidents with `frappe.get_list`, or filters `is_confidential: 0`.
+- `alarms.py` names nobody and nothing: a job gets the reader and one word of `NEWS`. The incident is stored before
+  anyone is told, and each message is a job of its own, so that a text that fails stops no email.
+- `decisions.require_decisions` comes after the guard in each method and report. A counselor reads what they wrote
+  themselves, and no family, email or export hears of a decision.
+- `orders.insert_once` stores a record once for each `send_key`, also when two taps come at the same moment.
+- `navigation.SWITCHED_LINKS` takes the links of a tool out of the sidebars while its switch is off.
 
 ## The payment switch
 
