@@ -1,0 +1,86 @@
+{
+ "actions": [],
+ "autoname": "CSO-.####",
+ "creation": "2026-12-23 20:51:49.188192",
+ "description": "A medicine without a prescription that the nurse may give. The camp's own physician decides what is on this list.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "medication_name",
+  "dose",
+  "route",
+  "column_break_top",
+  "reason",
+  "max_doses_per_day",
+  "is_active"
+ ],
+ "fields": [
+  {
+   "fieldname": "medication_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Medicine",
+   "reqd": 1
+  },
+  {
+   "description": "Such as 1 tablet for a child under 12.",
+   "fieldname": "dose",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Dose"
+  },
+  {
+   "fieldname": "route",
+   "fieldtype": "Select",
+   "label": "How It Is Given",
+   "options": "\nBy Mouth\nInhaled\nOn the Skin\nEye Drops\nEar Drops\nNose Spray\nInjection\nOther"
+  },
+  {
+   "fieldname": "column_break_top",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Such as headache or fever.",
+   "fieldname": "reason",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "What It Is For"
+  },
+  {
+   "fieldname": "max_doses_per_day",
+   "fieldtype": "Int",
+   "label": "Most Doses in a Day",
+   "non_negative": 1
+  },
+  {
+   "default": "1",
+   "fieldname": "is_active",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "In Use"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-23 20:53:28.181866",
+ "modified_by": "Administrator",
+ "module": "Cmp Health",
+ "name": "Cmp Standing Order",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "read": 1,
+   "role": "Camp Health",
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "show_title_field_in_link": 1,
+ "sort_field": "medication_name",
+ "sort_order": "ASC",
+ "states": [],
+ "title_field": "medication_name"
+}

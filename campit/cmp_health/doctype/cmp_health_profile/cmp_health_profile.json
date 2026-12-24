@@ -1,0 +1,406 @@
+{
+ "actions": [],
+ "allow_copy": 1,
+ "autoname": "CHPR-.####",
+ "creation": "2026-12-23 20:51:49.186271",
+ "description": "The health form of one person: what the family tells the nurse. Only Camp Health opens it.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "person",
+  "person_name",
+  "confirmed_by_family_on",
+  "column_break_top",
+  "review_status",
+  "reviewed_by",
+  "reviewed_on",
+  "review_question",
+  "reviewed_facts",
+  "staff_section",
+  "staff_note",
+  "column_break_staff",
+  "staff_activity_limits",
+  "allergy_section",
+  "has_allergies",
+  "allergies",
+  "food_allergies",
+  "column_break_allergy",
+  "allergy_severity",
+  "needs_epinephrine",
+  "diet_section",
+  "has_special_diet",
+  "column_break_diet",
+  "diet",
+  "condition_section",
+  "has_conditions",
+  "conditions",
+  "medical_notes",
+  "column_break_condition",
+  "has_activity_limits",
+  "activity_limits",
+  "medication_section",
+  "takes_medications",
+  "column_break_medication",
+  "otc_permission",
+  "contact_section",
+  "emergency_contact_name",
+  "emergency_contact_phone",
+  "column_break_contact",
+  "emergency_contact_2_name",
+  "emergency_contact_2_phone",
+  "record_section",
+  "immunizations_up_to_date",
+  "column_break_record",
+  "immunization_record",
+  "insurance_section",
+  "insurance_company",
+  "insurance_policy_number",
+  "insurance_card",
+  "column_break_insurance",
+  "physician_name",
+  "physician_phone"
+ ],
+ "fields": [
+  {
+   "description": "Each person has one health form for all camp weeks.",
+   "fieldname": "person",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Person",
+   "options": "Cmp Person",
+   "read_only_depends_on": "eval:!doc.__islocal",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fetch_from": "person.full_name",
+   "fieldname": "person_name",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Name",
+   "read_only": 1
+  },
+  {
+   "description": "The day on which the family finished the form. For a form on paper, type the day on which you got it.",
+   "fieldname": "confirmed_by_family_on",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Finished On"
+  },
+  {
+   "fieldname": "column_break_top",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Not Reviewed",
+   "fieldname": "review_status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Review",
+   "no_copy": 1,
+   "options": "Not Reviewed\nReviewed\nNeeds Follow-Up",
+   "read_only": 1
+  },
+  {
+   "depends_on": "reviewed_by",
+   "fieldname": "reviewed_by",
+   "fieldtype": "Link",
+   "label": "Reviewed By",
+   "no_copy": 1,
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "depends_on": "reviewed_by",
+   "fieldname": "reviewed_on",
+   "fieldtype": "Datetime",
+   "label": "Reviewed On",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "depends_on": "review_question",
+   "description": "Only the nurse sees it. The email says only that the nurse has a question.",
+   "fieldname": "review_question",
+   "fieldtype": "Small Text",
+   "label": "Question for the Family",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "description": "What the warnings for staff were at the last review.",
+   "fieldname": "reviewed_facts",
+   "fieldtype": "JSON",
+   "hidden": 1,
+   "label": "Reviewed Facts",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "description": "The Review button changes these two. Staff also see the allergies and the diet, as the family gave them.",
+   "fieldname": "staff_section",
+   "fieldtype": "Section Break",
+   "label": "What Staff See"
+  },
+  {
+   "fieldname": "staff_note",
+   "fieldtype": "Small Text",
+   "label": "Note for Staff",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_staff",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "staff_activity_limits",
+   "fieldtype": "Small Text",
+   "label": "Activity Limits for Staff",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "allergy_section",
+   "fieldtype": "Section Break",
+   "label": "Allergies"
+  },
+  {
+   "description": "Empty means that nobody answered yet.",
+   "fieldname": "has_allergies",
+   "fieldtype": "Select",
+   "label": "Any Allergies?",
+   "options": "\nYes\nNo"
+  },
+  {
+   "depends_on": "eval:doc.has_allergies === \"Yes\"",
+   "description": "Not to food, such as bee stings or a medicine.",
+   "fieldname": "allergies",
+   "fieldtype": "Small Text",
+   "label": "Allergies"
+  },
+  {
+   "depends_on": "eval:doc.has_allergies === \"Yes\"",
+   "fieldname": "food_allergies",
+   "fieldtype": "Small Text",
+   "label": "Food Allergies"
+  },
+  {
+   "fieldname": "column_break_allergy",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "eval:doc.has_allergies === \"Yes\"",
+   "fieldname": "allergy_severity",
+   "fieldtype": "Select",
+   "label": "Severity",
+   "options": "\nMild\nModerate\nSevere"
+  },
+  {
+   "depends_on": "eval:doc.has_allergies === \"Yes\"",
+   "description": "An injection against a severe reaction, such as an EpiPen.",
+   "fieldname": "needs_epinephrine",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Needs Epinephrine?",
+   "options": "\nYes\nNo"
+  },
+  {
+   "fieldname": "diet_section",
+   "fieldtype": "Section Break",
+   "label": "Diet"
+  },
+  {
+   "fieldname": "has_special_diet",
+   "fieldtype": "Select",
+   "label": "A Special Diet?",
+   "options": "\nYes\nNo"
+  },
+  {
+   "fieldname": "column_break_diet",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "eval:doc.has_special_diet === \"Yes\"",
+   "fieldname": "diet",
+   "fieldtype": "Small Text",
+   "label": "Diet"
+  },
+  {
+   "fieldname": "condition_section",
+   "fieldtype": "Section Break",
+   "label": "Conditions and Activities"
+  },
+  {
+   "fieldname": "has_conditions",
+   "fieldtype": "Select",
+   "label": "Any Conditions?",
+   "options": "\nYes\nNo"
+  },
+  {
+   "depends_on": "eval:doc.has_conditions === \"Yes\"",
+   "description": "Such as asthma, diabetes or seizures.",
+   "fieldname": "conditions",
+   "fieldtype": "Small Text",
+   "label": "Conditions"
+  },
+  {
+   "fieldname": "medical_notes",
+   "fieldtype": "Small Text",
+   "label": "Other Notes from the Family"
+  },
+  {
+   "fieldname": "column_break_condition",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "has_activity_limits",
+   "fieldtype": "Select",
+   "label": "Any Activity Limits?",
+   "options": "\nYes\nNo"
+  },
+  {
+   "depends_on": "eval:doc.has_activity_limits === \"Yes\"",
+   "description": "In the words of the family. Staff do not see these words.",
+   "fieldname": "activity_limits",
+   "fieldtype": "Small Text",
+   "label": "Activity Limits"
+  },
+  {
+   "fieldname": "medication_section",
+   "fieldtype": "Section Break",
+   "label": "Medicines"
+  },
+  {
+   "description": "Each medicine is on its own page. See Medications at the top.",
+   "fieldname": "takes_medications",
+   "fieldtype": "Select",
+   "label": "Any Medicines at Camp?",
+   "options": "\nYes\nNo"
+  },
+  {
+   "fieldname": "column_break_medication",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Those on the list Standing Orders.",
+   "fieldname": "otc_permission",
+   "fieldtype": "Select",
+   "label": "May the Nurse Give Medicines Without a Prescription?",
+   "options": "\nYes\nNo\nCall Me First"
+  },
+  {
+   "fieldname": "contact_section",
+   "fieldtype": "Section Break",
+   "label": "Emergency Contacts"
+  },
+  {
+   "fieldname": "emergency_contact_name",
+   "fieldtype": "Data",
+   "label": "First Contact"
+  },
+  {
+   "fieldname": "emergency_contact_phone",
+   "fieldtype": "Data",
+   "label": "Phone",
+   "options": "Phone"
+  },
+  {
+   "fieldname": "column_break_contact",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "emergency_contact_2_name",
+   "fieldtype": "Data",
+   "label": "Second Contact"
+  },
+  {
+   "fieldname": "emergency_contact_2_phone",
+   "fieldtype": "Data",
+   "label": "Phone",
+   "options": "Phone"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "record_section",
+   "fieldtype": "Section Break",
+   "label": "Immunizations"
+  },
+  {
+   "fieldname": "immunizations_up_to_date",
+   "fieldtype": "Select",
+   "label": "Up to Date?",
+   "options": "\nYes\nNo\nNot Sure"
+  },
+  {
+   "fieldname": "column_break_record",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "immunization_record",
+   "fieldtype": "Attach",
+   "label": "Immunization Record"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "insurance_section",
+   "fieldtype": "Section Break",
+   "label": "Insurance and Physician"
+  },
+  {
+   "fieldname": "insurance_company",
+   "fieldtype": "Data",
+   "label": "Insurance Company"
+  },
+  {
+   "fieldname": "insurance_policy_number",
+   "fieldtype": "Data",
+   "label": "Policy Number"
+  },
+  {
+   "fieldname": "insurance_card",
+   "fieldtype": "Attach",
+   "label": "Insurance Card"
+  },
+  {
+   "fieldname": "column_break_insurance",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "physician_name",
+   "fieldtype": "Data",
+   "label": "Physician"
+  },
+  {
+   "fieldname": "physician_phone",
+   "fieldtype": "Data",
+   "label": "Phone of the Physician",
+   "options": "Phone"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-23 20:53:28.180241",
+ "modified_by": "Administrator",
+ "module": "Cmp Health",
+ "name": "Cmp Health Profile",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Camp Health",
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "show_title_field_in_link": 1,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "person_name",
+ "track_views": 1
+}

@@ -1,0 +1,231 @@
+{
+ "actions": [],
+ "autoname": "CMED-.#####",
+ "creation": "2026-12-23 20:51:49.187687",
+ "description": "A medicine that someone takes at camp. Only Camp Health opens it.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "person",
+  "person_name",
+  "medication_name",
+  "dose",
+  "route",
+  "reason",
+  "column_break_top",
+  "status",
+  "event",
+  "registration",
+  "count_received",
+  "time_section",
+  "at_breakfast",
+  "at_lunch",
+  "at_dinner",
+  "at_bedtime",
+  "other_time",
+  "column_break_time",
+  "is_prn",
+  "prn_instructions",
+  "instruction_section",
+  "instructions",
+  "column_break_instruction",
+  "self_carry"
+ ],
+ "fields": [
+  {
+   "fieldname": "person",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Person",
+   "options": "Cmp Person",
+   "read_only_depends_on": "eval:!doc.__islocal",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fetch_from": "person.full_name",
+   "fieldname": "person_name",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "medication_name",
+   "fieldtype": "Autocomplete",
+   "in_list_view": 1,
+   "label": "Medicine",
+   "reqd": 1
+  },
+  {
+   "description": "Such as 1 tablet or 5 ml.",
+   "fieldname": "dose",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Dose",
+   "reqd": 1
+  },
+  {
+   "fieldname": "route",
+   "fieldtype": "Select",
+   "label": "How It Is Given",
+   "options": "\nBy Mouth\nInhaled\nOn the Skin\nEye Drops\nEar Drops\nNose Spray\nInjection\nOther"
+  },
+  {
+   "fieldname": "reason",
+   "fieldtype": "Data",
+   "label": "What It Is For"
+  },
+  {
+   "fieldname": "column_break_top",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Pending",
+   "description": "Pending until the nurse has the medicine in hand.",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "no_copy": 1,
+   "options": "Pending\nAccepted\nRefused\nStopped\nReturned"
+  },
+  {
+   "fieldname": "event",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Session",
+   "no_copy": 1,
+   "options": "Cmp Session"
+  },
+  {
+   "fieldname": "registration",
+   "fieldtype": "Link",
+   "label": "Registration",
+   "no_copy": 1,
+   "options": "Cmp Registration"
+  },
+  {
+   "description": "Such as the number of tablets.",
+   "fieldname": "count_received",
+   "fieldtype": "Int",
+   "label": "Count Received",
+   "no_copy": 1,
+   "non_negative": 1
+  },
+  {
+   "fieldname": "time_section",
+   "fieldtype": "Section Break",
+   "label": "When"
+  },
+  {
+   "fieldname": "at_breakfast",
+   "fieldtype": "Check",
+   "label": "At Breakfast"
+  },
+  {
+   "fieldname": "at_lunch",
+   "fieldtype": "Check",
+   "label": "At Lunch"
+  },
+  {
+   "fieldname": "at_dinner",
+   "fieldtype": "Check",
+   "label": "At Dinner"
+  },
+  {
+   "fieldname": "at_bedtime",
+   "fieldtype": "Check",
+   "label": "At Bedtime"
+  },
+  {
+   "fieldname": "other_time",
+   "fieldtype": "Time",
+   "label": "At Another Time"
+  },
+  {
+   "fieldname": "column_break_time",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "is_prn",
+   "fieldtype": "Check",
+   "label": "Only When Needed"
+  },
+  {
+   "depends_on": "is_prn",
+   "fieldname": "prn_instructions",
+   "fieldtype": "Small Text",
+   "label": "When Is It Needed?",
+   "mandatory_depends_on": "is_prn"
+  },
+  {
+   "fieldname": "instruction_section",
+   "fieldtype": "Section Break",
+   "label": "Instructions"
+  },
+  {
+   "description": "Such as: with food.",
+   "fieldname": "instructions",
+   "fieldtype": "Small Text",
+   "label": "Instructions"
+  },
+  {
+   "fieldname": "column_break_instruction",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Such as an inhaler.",
+   "fieldname": "self_carry",
+   "fieldtype": "Check",
+   "label": "Carries It Themselves"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-23 20:53:28.181193",
+ "modified_by": "Administrator",
+ "module": "Cmp Health",
+ "name": "Cmp Medication",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Camp Health",
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "search_fields": "medication_name",
+ "show_title_field_in_link": 1,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [
+  {
+   "color": "Orange",
+   "title": "Pending"
+  },
+  {
+   "color": "Green",
+   "title": "Accepted"
+  },
+  {
+   "color": "Red",
+   "title": "Refused"
+  },
+  {
+   "color": "Gray",
+   "title": "Stopped"
+  },
+  {
+   "color": "Blue",
+   "title": "Returned"
+  }
+ ],
+ "title_field": "person_name",
+ "track_views": 1
+}
