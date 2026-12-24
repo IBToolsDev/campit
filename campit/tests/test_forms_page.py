@@ -4,7 +4,7 @@
 """The Forms screen: whose items a user sees, and what they can open."""
 
 import frappe
-from frappe.utils import add_days, nowdate
+from frappe.utils import add_days, getdate, nowdate
 
 from campit.cmp_camp.derived import ADULT, CHILD, get_renewal_day
 from campit.cmp_camp.doctype.cmp_question_set.test_cmp_question_set import make_waiver
@@ -86,9 +86,9 @@ class TestGetForms(FormsPageTestCase):
 			self.assertNotIn("is_confidential", item)
 
 	def test_what_covers_two_camp_weeks_stands_there_once(self):
-		"""With the last camp week for which it is not done, because that covers the earlier one too. It is due before
-		the earlier one all the same."""
-		due_on = {item["form"]: item["due_on"] for item in self.read()[self.ben]["items"]}
+		"""It opens for the last camp week for which it is not done, because that covers the earlier one too. The family
+		reads the title and the due date of the earlier one all the same."""
+		before = {item["form"]: self.get_week(item) for item in self.read()[self.ben]["items"]}
 		travel = make_form(title="Travel", needed_for="Every Camper", valid_for="Per Session")
 		later = self.register(self.ben, self.make_week(60))
 		found = {}
@@ -104,7 +104,24 @@ class TestGetForms(FormsPageTestCase):
 		)
 		for item in self.read()[self.ben]["items"]:
 			if item["form"] != travel.name:
-				self.assertEqual(item["due_on"], due_on[item["form"]])
+				self.assertEqual(self.get_week(item), before[item["form"]])
+
+	def test_the_first_camp_week_that_is_open_gives_the_title_and_the_due_date(self):
+		"""A signature that is over before the later camp week."""
+		add_response(self.waiver, self.registration)
+		week = self.make_week(60, title="Teen Week")
+		self.register(self.ben, week)
+		last = self.make_week(90, title="Canoe Trip")
+		self.register(self.ben, last)
+		response = frappe.get_last_doc("Cmp Form Response", {"question_set": self.waiver.name})
+		response.db_set("valid_until", add_days(week.start_date, -1))
+		[item] = [item for item in self.read()[self.ben]["items"] if item["form"] == self.waiver.name]
+		self.assertEqual(item["state"], "Expired")
+		self.assertEqual(item["session_title"], "Teen Week")
+		self.assertLess(getdate(item["due_on"]), getdate(week.start_date))
+
+	def get_week(self, item: dict) -> tuple:
+		return item["session_title"], item["due_on"]
 
 	def test_a_health_form_of_a_later_season_waits_for_its_season(self):
 		"""With its consent. The family reads from which day on they can do it, and is not ready before."""

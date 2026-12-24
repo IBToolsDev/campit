@@ -62,7 +62,8 @@ def get_unready_people(registrations: list[frappe._dict]) -> set[str]:
 def list_items(registrations: list[frappe._dict]) -> list[dict]:
 	"""What the signed-in user reads of all that *registrations* need, of which the next camp week comes first.
 
-	What covers several camp weeks of someone stands there once, due before the first of them.
+	What covers several camp weeks of someone stands there once, with the title and the due date of the first one for
+	which it is not done.
 	"""
 	items = get_family_items(registrations)
 	entries = [
@@ -70,8 +71,11 @@ def list_items(registrations: list[frappe._dict]) -> list[dict]:
 		for row in registrations
 		for item in items[row.name]
 	]
-	due_on = {}
+	first = {}
 	for key, state, item in entries:
 		if state != DONE:
-			due_on.setdefault(key, item["due_on"])
-	return [{**item, "due_on": due_on.get((item["person"], item["key"]))} for item in list_once(entries)]
+			first.setdefault(key, {"session_title": item["session_title"], "due_on": item["due_on"]})
+	return [
+		{**item, "due_on": None, **first.get((item["person"], item["key"]), {})}
+		for item in list_once(entries)
+	]
