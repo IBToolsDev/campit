@@ -26,6 +26,14 @@ frappe.ui.form.on("Cmp Session", {
 				);
 			}
 		}
+		if (!frm.is_new() && frappe.user_roles.includes("Camp Manager")) {
+			frm.add_custom_button(__("Cabin Board"), () =>
+				frappe.set_route("camp-cabin-board", frm.doc.name)
+			);
+			frm.fields_dict.schedule.grid.add_custom_button(__("Fill Rotation"), () =>
+				campit.open_rotation_dialog(frm)
+			);
+		}
 	},
 	session_type(frm) {
 		if (frm.is_new() && frm.doc.session_type) add_preset_rows(frm);

@@ -18,21 +18,21 @@
  ],
  "fields": [
   {
-   "columns": 2,
+   "columns": 3,
    "fieldname": "start",
    "fieldtype": "Datetime",
    "in_list_view": 1,
    "label": "Start"
   },
   {
-   "columns": 2,
+   "columns": 3,
    "fieldname": "end",
    "fieldtype": "Datetime",
    "in_list_view": 1,
    "label": "End"
   },
   {
-   "columns": 3,
+   "columns": 2,
    "fieldname": "description",
    "fieldtype": "Small Text",
    "in_list_view": 1,
@@ -48,7 +48,7 @@
    "options": "Everyone\nGirls\nBoys\nStaff\nCabin"
   },
   {
-   "columns": 2,
+   "columns": 1,
    "depends_on": "eval:doc.audience===\"Cabin\"",
    "fieldname": "cabin",
    "fieldtype": "Link",
@@ -85,7 +85,7 @@
  "index_web_pages_for_search": 0,
  "istable": 1,
  "links": [],
- "modified": "2026-12-24 03:57:29.113798",
+ "modified": "2026-12-24 05:39:16.976630",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Session Schedule",

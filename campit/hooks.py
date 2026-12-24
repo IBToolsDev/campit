@@ -43,7 +43,9 @@ add_to_apps_screen = [
 
 # The dialogs of the office, in the forms that open them.
 doctype_js = {
-	name: "public/js/office_dialogs.js" for name in ("Cmp Household", "Cmp Registration", "Cmp Session")
+	"Cmp Household": "public/js/office_dialogs.js",
+	"Cmp Registration": ["public/js/office_dialogs.js", "public/js/cabin_dialogs.js"],
+	"Cmp Session": ["public/js/office_dialogs.js", "public/js/cabin_dialogs.js"],
 }
 
 extend_bootinfo = ["campit.navigation.extend_bootinfo"]

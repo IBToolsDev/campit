@@ -47,6 +47,15 @@ function add_office_buttons(frm) {
 		frm.add_custom_button(__("Reinstate"), () => call("reinstate"));
 		return;
 	}
+	if (status !== "Waitlisted" && frappe.user_roles.includes("Camp Manager")) {
+		frm.add_custom_button(__("Choose a Cabin"), () =>
+			campit.open_cabin_dialog({
+				session: frm.doc.event,
+				registrations: [frm.doc.name],
+				on_done: () => frm.reload_doc(),
+			})
+		);
+	}
 	frm.add_custom_button(__("Move to Another Camp Week"), () => campit.open_move_dialog(frm));
 	frm.add_custom_button(__("Cancel Registration"), () =>
 		frappe.prompt(

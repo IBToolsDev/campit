@@ -1,0 +1,195 @@
+/* The filters share the width. On a tablet Frappe gives each of them a sixth, too little to read. */
+#page-camp-cabin-board .page-form .frappe-control {
+	flex: 1 1 150px;
+	max-width: 260px;
+}
+
+.cabin-board {
+	padding: var(--padding-md) var(--padding-md) 0;
+}
+
+.cabin-board-content {
+	display: grid;
+	grid-template-columns: clamp(220px, 27%, 300px) minmax(0, 1fr);
+	align-items: start;
+	gap: var(--padding-md);
+	padding-bottom: var(--padding-2xl);
+}
+
+.cabin-board-cabins {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+	align-items: start;
+	gap: var(--padding-md);
+}
+
+/* The people without a cabin stay in view, whichever cabin they are dragged to. */
+.cabin-board-waiting {
+	position: sticky;
+	top: calc(var(--page-head-height, 48px) + var(--padding-md));
+	max-height: calc(100vh - 170px);
+	overflow-y: auto;
+}
+
+.cabin-board-waiting,
+.cabin-card {
+	padding: var(--padding-md);
+	border: 1px solid var(--outline-gray-2);
+	border-radius: var(--radius-lg);
+	background-color: var(--surface-base);
+}
+
+.cabin-board [data-cabin].is-over {
+	border-color: var(--outline-blue-3);
+	background-color: var(--surface-blue-1);
+}
+
+.cabin-board [aria-busy="true"] {
+	opacity: 0.6;
+}
+
+.cabin-board header {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: var(--padding-sm);
+}
+
+.cabin-board h2,
+.cabin-board h3,
+.cabin-card p {
+	margin: 0;
+}
+
+.cabin-board h3 {
+	margin-top: var(--padding-md);
+	color: var(--ink-gray-6);
+	font-size: var(--text-sm);
+	font-weight: 500;
+}
+
+.cabin-board ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.cabin-board li {
+	padding: 2px var(--padding-sm);
+	border-radius: var(--radius-md);
+}
+
+.cabin-group {
+	margin: var(--padding-xs) 0;
+	padding: 0 var(--padding-xs) var(--padding-xs);
+	border: 1px solid var(--outline-gray-1);
+	border-radius: var(--radius-md);
+}
+
+.cabin-board li + li,
+.cabin-board .cabin-group + ul,
+.cabin-board ul + ul,
+.cabin-board ul + .cabin-group {
+	margin-top: 2px;
+}
+
+.cabin-board li:hover {
+	background-color: var(--surface-gray-1);
+}
+
+.cabin-board li.is-chosen {
+	background-color: var(--surface-gray-3);
+}
+
+.cabin-board [draggable] {
+	cursor: grab;
+}
+
+/* The whole line chooses, so that a finger hits it. */
+.cabin-board label {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--padding-sm);
+	margin: 0;
+	padding: 4px 0;
+	cursor: inherit;
+}
+
+.cabin-board label input {
+	flex: none;
+	margin: 3px 0 0;
+}
+
+.cabin-person {
+	display: grid;
+	gap: 2px;
+}
+
+.cabin-count {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--padding-xs);
+	white-space: nowrap;
+}
+
+.cabin-about {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: var(--padding-sm);
+	min-height: 32px;
+}
+
+/* It keeps its place while nobody is chosen, so that the board does not jump. */
+.cabin-put {
+	flex: none;
+	visibility: hidden;
+}
+
+.has-chosen .cabin-put {
+	visibility: visible;
+}
+
+.cabin-board-bar {
+	position: sticky;
+	bottom: 0;
+	z-index: 2;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--padding-sm);
+	margin: 0 calc(-1 * var(--padding-md));
+	padding: var(--padding-sm) var(--padding-md);
+	border-top: 1px solid var(--outline-gray-2);
+	background-color: var(--surface-base);
+}
+
+.cabin-board-bar[hidden] {
+	display: none;
+}
+
+.cabin-board-drag {
+	position: absolute;
+	top: -100px;
+	padding: 4px 12px;
+	border-radius: var(--radius-md);
+	background-color: var(--surface-gray-10);
+	color: var(--ink-base);
+}
+
+@media (hover: none) {
+	.cabin-board-keys {
+		display: none;
+	}
+}
+
+@media (max-width: 767px) {
+	.cabin-board-content {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.cabin-board-waiting {
+		position: static;
+		max-height: 60vh;
+	}
+}

@@ -30,6 +30,7 @@ from campit.cmp_camp.seats import CONFIRMED, GENDERS, PENDING, get_genders, lock
 from campit.cmp_staff.clearance import get_cleared
 from campit.cmp_staff.duty import COUNSELOR, check_duty
 from campit.orders import retry_when_busy
+from campit.public_sessions import get_who
 from campit.sealed import sealed_request
 
 CABIN, REGISTRATION = "Cmp Cabin", "Cmp Registration"
@@ -50,8 +51,8 @@ def get_board(session: str) -> dict:
 	"""The camp week *session* for the cabin board: {session, cabin_label, people, cabins}.
 
 	Each of `people` has a place in the camp week, with or without a cabin, and `warning` says what `place` would refuse
-	about them today. Each of `cabins` has `taken`, its beds that are not free, and `elsewhere`, how many of its people
-	came with another camp week on the same days.
+	about them today. Each of `cabins` has `who` it is for, `taken`, its beds that are not free, and `elsewhere`, how many
+	of its people came with another camp week on the same days.
 	"""
 	frappe.only_for("Camp Manager")
 	week = frappe.get_doc("Cmp Session", session)
@@ -70,6 +71,7 @@ def get_board(session: str) -> dict:
 		"people": people,
 		"cabins": [
 			cabin.update(
+				who=get_who(cabin),
 				taken=count_beds(cabin, inside[cabin.name]),
 				elsewhere=sum(row.event != week.name for row in inside[cabin.name]),
 			)
