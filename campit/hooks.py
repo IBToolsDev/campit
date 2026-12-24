@@ -94,7 +94,8 @@ scheduler_events = {
 		"*/5 * * * *": [
 			"campit.cmp_camp.seats.refresh_waitlists",
 			"campit.cmp_camp.delivery.send_due_messages",
-		]
+		],
+		"0 9 * * 1": ["campit.cmp_camp.forms_reminder.send_forms_reminder"],
 	},
 }
 
@@ -121,7 +122,9 @@ doc_events = {
 		"on_update": "campit.cmp_camp.readiness.queue_refresh",
 		"after_delete": "campit.cmp_camp.readiness.queue_refresh",
 	},
-	"Personal Data Deletion Request": {"on_change": "campit.inquiries.forget_phone"},
+	"Personal Data Deletion Request": {
+		"on_change": ["campit.inquiries.forget_phone", "campit.cmp_camp.required_forms.forget_names"]
+	},
 	# Each doctype outside Camp Money that has money fields.
 	("Cmp Group Reservation", "Cmp Registration", "Cmp Session"): {
 		"before_print": "campit.navigation.hide_money_in_print"
@@ -184,8 +187,10 @@ user_data_fields = [
 		],
 	},
 	{
+		# A signature stays whole, because the camp may have to show it for years. The names on other forms go in
+		# required_forms.forget_names. Without any field here Frappe would replace the name in every text.
 		"doctype": "Cmp Form Response",
 		"filter_by": "person.user",
-		"redact_fields": ["full_name", "signer_name", "signed_ip", "correction_note"],
+		"redact_fields": ["correction_note"],
 	},
 ]

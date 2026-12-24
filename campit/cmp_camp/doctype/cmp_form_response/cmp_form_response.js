@@ -11,6 +11,7 @@ frappe.ui.form.on("Cmp Form Response", {
 		show_referees(frm);
 		if (frm.doc.kind === "Reference" && frm.doc.status === "Requested")
 			frm.add_custom_button(__("Ask Again"), () => ask_again(frm, frm.doc));
+		frm.add_custom_button(__("Delete for Good"), () => delete_response(frm), __("Actions"));
 	},
 });
 
@@ -203,5 +204,26 @@ function add_reservation_button(frm) {
 			__("Make Reservation"),
 			__("Make")
 		)
+	);
+}
+
+// For an old form that the camp need not show any more. Nobody has Delete in the menu, which would keep a copy.
+function delete_response(frm) {
+	frappe.warn(
+		__("Delete this form of {0}?", [
+			frappe.utils.escape_html(frm.doc.full_name || frm.doc.name),
+		]),
+		__(
+			"The answers, the signature and the files are deleted for good. When the camp week is still to come, Campit asks the family for the form again."
+		),
+		() =>
+			frappe
+				.call({
+					method: "campit.cmp_camp.required_forms.delete_response",
+					args: { response: frm.doc.name },
+					freeze: true,
+				})
+				.then(() => frappe.set_route("List", "Cmp Form Response")),
+		__("Delete")
 	);
 }

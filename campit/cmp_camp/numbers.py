@@ -10,6 +10,7 @@ import frappe
 from frappe.utils import nowdate
 
 from campit.cmp_camp.reports import get_sessions
+from campit.cmp_camp.required_forms import MISSING
 from campit.cmp_camp.seats import CONFIRMED, PENDING, WAITLISTED, get_spots
 
 
@@ -30,7 +31,13 @@ def get_waiting_card(filters: str | list | dict | None = None) -> dict:
 	return count_registrations(PENDING, hold_expires_on=("is", "not set"))
 
 
-def count_registrations(status: str, **more: tuple | int) -> dict:
+@frappe.whitelist(methods=["POST"])
+def get_missing_card(filters: str | list | dict | None = None) -> dict:
+	"""Campers who still need something before camp."""
+	return count_registrations(CONFIRMED, forms_status=MISSING, is_staff=0)
+
+
+def count_registrations(status: str, **more: tuple | str | int) -> dict:
 	frappe.has_permission("Cmp Registration", "read", throw=True)
 	filters = {"event": ("in", list(get_sessions()) or [""]), "status": status, **more}
 	return {

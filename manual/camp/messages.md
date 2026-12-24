@@ -26,6 +26,9 @@ To send it at another time, fill in **Send At** before you choose Send. Until th
 | Group Reservation | The confirmed campers of that group, and its leader |
 | One Household | The guardians of that household |
 | Everyone This Season | Everyone with a confirmed place in a camp week of this season, the staff too |
+| Missing Forms | Those in one camp week who still have a form to fill in, the staff too. Leave **Session** empty for everyone whose first form is due in the next four weeks, except those who got an email about that camp week today |
+
+Campit writes to the last ones by itself every Monday. See [The weekly reminder](missing-forms.md#the-weekly-reminder).
 
 For a child, the guardians get the message. Campit never writes to a child. Tick **Include Their Households** to send a copy to the other adults in the household too. For an adult on the staff, nobody else gets a copy.
 

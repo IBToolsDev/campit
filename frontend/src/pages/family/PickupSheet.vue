@@ -194,7 +194,7 @@ async function send(work: () => Promise<unknown>) {
 
 function explain(error: unknown) {
 	if (error instanceof FrappeResponseError && error.type === "InvalidPhoneNumberError") {
-		errors.phone = __("Enter a phone number, such as +1 555 010 0199.");
+		errors.phone = __("Enter a phone number with at least 7 digits, such as +1 555 010 0199.");
 		goToError();
 	} else problem.value = getErrorText(error);
 }

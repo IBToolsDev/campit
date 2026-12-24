@@ -28,7 +28,7 @@ from campit.cmp_camp.derived import ADULT, get_renewal_day
 from campit.cmp_camp.seats import CANCELLED
 
 RESTRICTION, PICKUP = "Cmp Pickup Restriction", "Cmp Authorized Pickup"
-# A shorter number says too little about whose it is.
+# A shorter number reaches nobody, and says too little about whose it is.
 SHORTEST_PHONE = 7
 
 
@@ -126,11 +126,12 @@ def is_confirmed(household: str, start_date) -> bool:
 def receive_on_paper(household: str, received_on: str) -> None:
 	"""Note that a guardian confirmed the pickup list of *household* on paper. An older paper changes nothing."""
 	frappe.only_for("Camp Manager")
-	if getdate(received_on) > getdate():
+	day = getdate(received_on)
+	if day > getdate():
 		frappe.throw(_("Received On is in the future."))
 	doc = frappe.get_doc("Cmp Household", household, for_update=True)
-	if not doc.pickup_confirmed_on or doc.pickup_confirmed_on < getdate(received_on):
-		doc.pickup_confirmed_on = received_on
+	if not doc.pickup_confirmed_on or doc.pickup_confirmed_on < day:
+		doc.pickup_confirmed_on = day
 		doc.save()
 
 
@@ -396,6 +397,17 @@ def is_same_name(one: str | None, other: str | None) -> bool:
 
 def is_same_phone(one: str | None, other: str | None) -> bool:
 	"""True for one number, also when only one of the two has the code of the country or the area."""
-	keys = ["".join(sign for sign in phone or "" if sign.isdecimal()).lstrip("0") for phone in (one, other)]
+	keys = [get_digits(phone).lstrip("0") for phone in (one, other)]
 	short, long = sorted(keys, key=len)
 	return len(short) >= SHORTEST_PHONE and long.endswith(short)
+
+
+def check_phone(phone: str | None) -> None:
+	"""Refuse a *phone* number about a child that nobody can call."""
+	if phone and len(get_digits(phone)) < SHORTEST_PHONE:
+		sentence = _("{0} is too short. A phone number has at least {1} digits, such as +1 555 010 0199.")
+		frappe.throw(sentence.format(escape_html(phone), SHORTEST_PHONE), frappe.InvalidPhoneNumberError)
+
+
+def get_digits(phone: str | None) -> str:
+	return "".join(sign for sign in phone or "" if sign.isdecimal())

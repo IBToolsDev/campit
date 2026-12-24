@@ -11,8 +11,9 @@ Camp management · part of the [IBTools](https://github.com/IBToolsDev) suite of
 </div>
 
 > [!NOTE]
-> **Campit is in development and is not ready to use yet.** A camp can add camp weeks, and families can
-> register for them in the web app at `/camp`, but cabins, check-in and payments are not there yet.
+> **Campit is in development and is not ready to use yet.** A camp can add camp weeks. In the web app at `/camp`,
+> families can register for them, sign waivers and other forms, fill in the health form and keep the list of who
+> may pick up their children. Cabins, check-in and payments are not there yet.
 > To help build it, or to tell us what your camp needs, please
 > [open an issue](https://github.com/IBToolsDev/campit/issues/new).
 
@@ -74,7 +75,8 @@ allow it only over HTTPS and at a `localhost` address.
 
 The flow tests in `flow_tests/` open a running site in a phone-sized browser, sign in as each Camp role and check
 the pages, also for WCAG 2.2 AA. The site is a test site that is only for them: its setup wizard is done,
-`allow_tests` is on and two-factor sign-in is off. Build `/camp` first, then run in your bench:
+`allow_tests` is on, `throttle_user_limit` is a large number and two-factor sign-in is off. Build `/camp` first, then
+run in your bench:
 
 ```bash
 uvx --from playwright==1.63.0 playwright install chromium    # once

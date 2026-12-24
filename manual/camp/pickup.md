@@ -38,7 +38,7 @@ Only a parent or guardian sees and changes the list. It belongs to one household
 
 **Pickup People** in the menu at the left has the lists of all families. A family without the camp app calls you: choose **Add Authorized Pickup**, then the household and the name. **Notes** are for the staff at the gate.
 
-**Pickup List Confirmed On** on the **Household** is the day on which a guardian last said that the list is right.
+**Pickup List Confirmed On** on the **Household** is the day on which a guardian last said that the list is right. When they say so on paper, choose [Received on Paper](missing-forms.md#when-it-comes-on-paper) on the registration.
 
 ## For the office: someone who must not collect a child
 

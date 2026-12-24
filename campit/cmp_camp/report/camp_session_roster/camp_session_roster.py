@@ -1,8 +1,8 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""Who comes to one camp week, with the parent or guardian to call: the campers, and then the staff with their
-position.
+"""Who comes to one camp week, with the parent or guardian to call and what is still missing: the campers, and then the
+staff with their position.
 """
 
 import frappe
@@ -10,6 +10,7 @@ from frappe import _
 from frappe.utils import getdate
 
 from campit.cmp_camp.derived import get_age
+from campit.cmp_camp.readiness import get_missing_names
 from campit.cmp_camp.reports import (
 	get_camp_grade,
 	get_people,
@@ -26,7 +27,15 @@ def execute(filters: dict | None = None):
 	sessions = dict(list(get_sessions(filters.get("session")).items())[:1])
 	registrations = get_registrations(
 		sessions,
-		["registrant_name", "phone", "email", "roommate_request", "organization", "is_staff"],
+		[
+			"registrant_name",
+			"phone",
+			"email",
+			"roommate_request",
+			"organization",
+			"is_staff",
+			"missing_items",
+		],
 		filters.get("status") or CONFIRMED,
 	)
 	data = get_rows(sessions, sorted(registrations, key=lambda row: row.is_staff))
@@ -46,6 +55,7 @@ def get_columns() -> list[dict]:
 		("guardian", _("Parent or Guardian"), "Data", None, 160),
 		("phone", _("Phone"), "Data", "Phone", 130),
 		("email", _("Email"), "Data", "Email", 200),
+		("missing_items", _("Still Missing"), "Data", None, 200),
 		("extras", _("Extras"), "Data", None, 150),
 		("roommate_request", _("Would Like to Stay With"), "Data", None, 180),
 		("organization", _("Church or Group"), "Link", "Cmp Organization", 150),
@@ -71,6 +81,7 @@ def get_rows(sessions: dict, registrations: list) -> list[dict]:
 				"guardian": row.registrant_name,
 				"phone": row.phone,
 				"email": row.email,
+				"missing_items": ", ".join(get_missing_names(row.missing_items)),
 				"extras": extras.get(row.name),
 				"roommate_request": row.roommate_request,
 				"organization": row.organization,

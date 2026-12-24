@@ -27,6 +27,8 @@ field, a hook, an endpoint or a page.
 | `campit/register.py`, `home.py` | What Register and Home of the web app show, and how a family cancels. |
 | `campit/family.py`, `photos.py` | What a family changes in the web app, and the photos of people. |
 | `campit/cmp_camp/required_forms.py` | Which forms and waivers someone needs for a camp week, and whether they are done. |
+| `campit/cmp_camp/readiness.py`, `forms_reminder.py` | All that someone still needs before camp, and its summary on the registration. The weekly email about it. |
+| `campit/forms_page.py` | The Forms screen of the web app: what each one of a family still needs. |
 | `campit/form_page.py` | A form in the web app, and the only code that makes a signature. |
 | `campit/health_form.py` | The health form in the web app, step by step, and the medicines on it. |
 | `campit/cmp_health/flags.py`, `review.py` | What staff may know about someone's health. The nurse's review. |
@@ -95,6 +97,9 @@ The office saves these records with Frappe's own methods: for them `sealed.empty
 A sealed doctype has `exclude_from_linked_with = True` in its controller, or Frappe tells everyone who can open
 the person how many hidden records link to them. Its files go into `sealed.SEALED_MARKS`, by which
 `empty_error_log` knows an error from them.
+
+`campit/tests/test_who_reads_sealed_data.py` has a table of who reads a health fact or a restriction. A new method
+or report needs a line in it, and it tries each one as every role.
 
 ## Health forms
 
@@ -178,9 +183,19 @@ What a family signed may matter in court, so nothing changes a stored Cmp Form R
 Only Once, except the few that the office uses. The response keeps the text itself, because the form can change.
 Only `form_page.send_form`, `required_forms.receive_on_paper`, `staff_applications.send_application` and
 `references.request_reference` make a response that counts, and they set `flags.set_by_code`: a response from the desk,
-an import or the API is emptied of every proof.
+an import or the API is emptied of every proof. No role may delete one, and a data request of the site leaves a
+signature whole. `required_forms.delete_response` deletes one for good.
+
+`form_page.can_read_answers` says who sees the answers of a form that the office sends back. Everyone else starts
+empty. Forms shows the registrations that Home shows, both from `home.get_own_registrations`.
 
 The newest response decides, and it counts for the season of its camp week, never of today.
+
+`readiness.get_items` says what a registration still needs, and it is always right. A new kind of item is one more
+function in `readiness.KINDS`: the web app, the registration, the reports and the weekly email then have it. Lists
+and group pages read the summary, `forms_status` and `missing_items`, which only `readiness` sets. What changes an
+item also needs its refresh in `doc_events`. `missing_items` never names a confidential form, because group leaders
+read it.
 
 ## Applications and references
 

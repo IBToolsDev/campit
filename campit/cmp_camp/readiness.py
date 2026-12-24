@@ -80,7 +80,17 @@ RULE_FIELDS = {
 	),
 	"Cmp Session": ("start_date", "end_date", "session_type", "health_form_needed"),
 }
-FIELDS = ("name", "attendee", "household", "event", "selection", "status", "forms_status", "missing_items")
+FIELDS = (
+	"name",
+	"attendee",
+	"household",
+	"event",
+	"selection",
+	"is_staff",
+	"status",
+	"forms_status",
+	"missing_items",
+)
 
 
 def get_items(registration: str) -> list[dict]:

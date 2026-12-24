@@ -65,7 +65,7 @@ The leader signs in to the camp app with the same address, and finds one more ta
 
 - how many places you hold, and how many are free
 - the link and the group code
-- who comes: the name, the selection, whether each one has a place, and which forms are missing. No address, birth date or health note, and nothing about money
+- who comes: the name, the selection, whether each one has a place, and which [items are missing](missing-forms.md). No address, birth date or health note, and nothing about money
 
 <picture>
   <source srcset="../../campit/public/manual/camp/group-dark.webp" media="(prefers-color-scheme: dark)">

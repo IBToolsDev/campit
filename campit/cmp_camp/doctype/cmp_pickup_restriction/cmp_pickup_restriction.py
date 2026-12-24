@@ -24,7 +24,7 @@ from campit.cmp_camp.pickup import (
 	report_meetings,
 	report_pickup,
 )
-from campit.cmp_camp.recipients import Subject, get_readers
+from campit.cmp_camp.recipients import get_readers, get_subject
 from campit.cmp_camp.seats import CANCELLED
 from campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile import check_contacts
 from campit.orders import retry_when_busy
@@ -154,6 +154,6 @@ def move_registrations(child: str) -> None:
 		elif not is_restricted(child, registration.person, None, None):
 			continue
 		if registration.person != child:
-			[readers] = get_readers([Subject(child, registration.household)]).values()
+			[readers] = get_readers([get_subject(registration)]).values()
 			registration.person = next(iter(readers), child)
 		registration.save(ignore_permissions=True)

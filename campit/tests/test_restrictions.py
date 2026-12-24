@@ -22,6 +22,7 @@ from campit.cmp_camp.recipients import Subject, get_email_problems, get_reach, g
 from campit.cmp_camp.test_pickup import restrict
 from campit.family import add_person, get_family, save_household, save_person
 from campit.groups import get_groups
+from campit.health_form import get_health_form, save_health_form
 from campit.home import CANCEL_REASONS, cancel_registration, get_home, get_pass
 from campit.office import register_camper
 from campit.orders import place_order
@@ -331,3 +332,49 @@ class TestOffice(RestrictionTestCase):
 		self.registration.reload().person = self.dan
 		self.registration.save()
 		self.assertEqual(self.registration.person, self.anna)
+
+
+CONTACT_NOTICE = "The health form names this person as an emergency contact. Ask the nurse to change it."
+DAN_AS_CONTACT = {"emergency_contact_name": "Dan Testfamily", "emergency_contact_phone": "555-0172"}
+
+
+class TestEmergencyContacts(RestrictionTestCase):
+	"""The health form can name someone who must not collect the child. Only the nurse can open it."""
+
+	def save_contacts(self, **contacts) -> None:
+		"""Anna fills in the contacts of Ben in the camp app."""
+		modified = self.call(self.parent, get_health_form, self.ben)["modified"]
+		self.call(self.parent, save_health_form, self.ben, contacts, modified)
+
+	def test_the_office_hears_of_it_when_the_family_saves_the_contacts(self):
+		restrict(self.ben, self.dan, reason="The court said so")
+		self.save_contacts(emergency_contact_name="Aunt Carol", emergency_contact_phone="555-0173")
+		self.assertEqual(self.get_notices(), [])
+		self.save_contacts(**DAN_AS_CONTACT)
+		self.assertEqual(self.get_notices(), [CONTACT_NOTICE])
+		# The family reads nothing about it.
+		self.assertEqual(frappe.get_all("Notification Log", {"for_user": self.parent}), [])
+
+	def test_the_second_contact_and_the_phone_alone_count_too(self):
+		frappe.db.set_value("Cmp Person", self.dan, "primary_phone", "+1 555 234 0199")
+		restrict(self.ben, self.dan)
+		self.save_contacts(
+			emergency_contact_name="Aunt Carol",
+			emergency_contact_phone="555-0173",
+			emergency_contact_2_name="Grandpa",
+			emergency_contact_2_phone="(555) 234-0199",
+		)
+		self.assertEqual(self.get_notices(), [CONTACT_NOTICE])
+
+	def test_the_office_hears_of_it_when_it_saves_the_restriction(self):
+		self.save_contacts(**DAN_AS_CONTACT)
+		self.assertEqual(self.get_notices(), [])
+		with self.set_user(self.manager):
+			restrict(self.ben, self.dan)
+		self.assertIn(CONTACT_NOTICE, self.get_notices())
+
+	def test_the_contacts_of_a_brother_or_sister_mean_nothing(self):
+		restrict(self.ben, self.dan)
+		modified = self.call(self.parent, get_health_form, self.lily)["modified"]
+		self.call(self.parent, save_health_form, self.lily, DAN_AS_CONTACT, modified)
+		self.assertEqual(self.get_notices(), [])

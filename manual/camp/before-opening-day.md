@@ -34,8 +34,9 @@ Skip this part when you start with no list.
 3. **The confirmation email says what to bring and where to arrive.** Fill in **Note in the Confirmation Email**. See [Registrations](registrations.md#change-the-words).
 4. **Someone reads the list each day** when **Registrations Need Approval** is ticked. See [Registrations](registrations.md#what-each-status-means).
 5. **Churches have their places.** Hold them before families come, and set each group to **Open**. See [Church groups](groups.md#hold-places-for-a-group).
-6. **Health forms, cabins and arrival are ready on paper.** Campit does not do these yet.
-7. **Publish** is ticked. See [Camp weeks](camp-weeks.md#publish-it).
+6. **Families get the forms that you need.** Tick **Active** on each waiver that a lawyer or your insurance company has read, and choose who fills in the health form. See [What is still missing](missing-forms.md).
+7. **Cabins and arrival are ready on paper.** Campit does not do these yet.
+8. **Publish** is ticked. See [Camp weeks](camp-weeks.md#publish-it).
 
 :::note[Only you know the address yet]
 Leave **Registration Opens** empty until your test is done, because the camp app registers nobody before that time. Do not share the link yet.
@@ -56,7 +57,7 @@ Leave **Registration Opens** empty until your test is done, because the camp app
 
 Your site lets only about 60 new users an hour make an account. This counts every new user on the site, not only families. When more try, they read that many families are making an account and to try again in an hour.
 
-If you expect more than that in one hour, for example when you announce camp at a church service, ask the person who looks after your website or server to raise **throttle_user_limit** in the site configuration. For 200 families in one evening, ask for 300.
+If you expect more than that in one hour, for example when you announce camp at a church service, ask the person who looks after your website or server to raise **throttle_user_limit** in the site configuration. For 200 families in one evening, ask for 300, as a number without quotation marks.
 
 There is a second limit that cannot be raised: one internet connection, such as the Wi-Fi of a church, can ask for 30 accounts in an hour. At a sign-up evening, ask families to use their own mobile data, or to make their account at home.
 

@@ -3,10 +3,13 @@
 
 """Made-up people, households and users for the tests."""
 
+from unittest.mock import patch
+
 import frappe
 from frappe.model.document import Document
 from frappe.utils import add_years, nowdate
 
+from campit.accounts import get_address
 from campit.roles import grant_camp_access
 
 
@@ -32,6 +35,14 @@ def make_household(family_name: str, roles: dict[str, str | None], **values) -> 
 	rows = [{"member": person, "household_role": role} for person, role in roles.items()]
 	household = {"doctype": "Cmp Household", "family_name": family_name, "members": rows, **values}
 	return frappe.get_doc(household).insert()
+
+
+def forget_user(user: str):
+	"""What Frappe does after *user* asked it to delete their data."""
+	request = frappe.get_doc({"doctype": "Personal Data Deletion Request", "email": get_address(user)})
+	with patch.object(type(request), "send_verification_mail"):
+		request.insert()
+	request._anonymize_data()
 
 
 def fill_system_settings():

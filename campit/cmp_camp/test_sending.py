@@ -68,9 +68,9 @@ class SendingTestCase(RegistrationTestCase):
 		days = {"start_date": add_days(nowdate(), first), "end_date": add_days(nowdate(), first + 5)}
 		return make_open_session(title=title, **days, **values)
 
-	def add_adult(self, first_name: str = "Peter", **values) -> object:
+	def add_adult(self, first_name: str = "Peter", age: int = 41, **values) -> object:
 		role = values.pop("household_role", "Adult")
-		adult = make_person(first_name, 41, **values)
+		adult = make_person(first_name, age, **values)
 		self.household.append("members", {"member": adult.name, "household_role": role})
 		self.household.save()
 		return adult

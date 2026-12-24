@@ -17,10 +17,15 @@ from frappe.website.doctype.personal_data_download_request.personal_data_downloa
 
 from campit.cmp_camp.doctype.cmp_form_response.cmp_form_response import FIELDS_OF_A_REQUEST, PROOF_FIELDS
 from campit.cmp_camp.doctype.cmp_question_set.test_cmp_question_set import make_waiver
-from campit.cmp_camp.required_forms import add_response, get_form_state, receive_on_paper
+from campit.cmp_camp.required_forms import (
+	add_response,
+	delete_response,
+	get_form_state,
+	receive_on_paper,
+)
 from campit.cmp_camp.test_questions import make_form
 from campit.cmp_camp.test_required_forms import FormTestCase
-from campit.tests.people import make_user
+from campit.tests.people import forget_user, make_user
 from campit.tests.test_photos import get_picture
 
 SIGNATURE = {
@@ -194,8 +199,39 @@ class TestSignedResponse(ResponseTestCase):
 		self.signed.signer_name = "Somebody Else"
 		self.assert_unchanged(before, self.signed.save)
 
-	def test_nobody_in_the_office_deletes_it(self):
+	def test_nobody_in_the_office_deletes_it_from_the_menu(self):
+		"""Frappe would keep a copy with everything in it."""
 		self.assertFalse(frappe.has_permission("Cmp Form Response", "delete", user=self.office))
+
+
+class TestDeleteResponse(ResponseTestCase):
+	def test_a_camp_manager_deletes_an_old_waiver_for_good(self):
+		file = {"doctype": "File", "file_name": "slip.jpg", "content": get_picture(), "is_private": 1}
+		attached = {"attached_to_doctype": "Cmp Form Response", "attached_to_name": self.signed.name}
+		file = frappe.get_doc({**file, **attached}).insert()
+
+		self.call(self.office, delete_response, self.signed.name)
+		for doctype, filters in {
+			"Cmp Form Response": {"name": self.signed.name},
+			"Cmp Answer": {"parent": self.signed.name},
+			"File": {"name": file.name},
+			"Deleted Document": {"deleted_name": ("in", (self.signed.name, file.name))},
+		}.items():
+			with self.subTest(doctype):
+				self.assertFalse(frappe.db.exists(doctype, filters))
+		self.assertEqual(self.get_state(), "Missing")
+
+		log = frappe.get_last_doc("Access Log")
+		self.assertEqual((log.user, log.method), (self.office, "Delete Form"))
+		self.assertEqual(log.reference_document, self.signed.name)
+		self.assertIn(self.ben, log.filters)
+		self.assertNotIn("Smith", frappe.as_json(log.as_dict()))
+
+	def test_only_a_camp_manager_deletes_one(self):
+		for profile in ("Camp Family", "Camp Nurse", "Camp Counselor", "Camp Treasurer"):
+			with self.subTest(profile), self.assertRaises(frappe.PermissionError):
+				self.call(make_user(profile), delete_response, self.signed.name)
+		self.assertTrue(frappe.db.exists("Cmp Form Response", self.signed.name))
 
 
 class TestResponseOfTheOffice(ResponseTestCase):
@@ -304,3 +340,16 @@ class TestDataRequest(ResponseTestCase):
 		for row in frappe.get_hooks("user_data_fields"):
 			if row["doctype"] == "Cmp Form Response":
 				self.assertLessEqual(set(row["redact_fields"]), fields)
+
+	def test_a_signature_stays_when_the_parent_is_forgotten(self):
+		"""A camp may have to show it for years. A form without one loses the name."""
+		form = make_form([{"label": "Shirt"}], kind="Form", needed_for="Every Camper")
+		answers = [{"question": "shirt", "answer": "Small"}]
+		plain = add_response(form, self.registration, person=self.anna, answers=answers)
+		before = self.get_stored()
+
+		forget_user(self.parent)
+		self.assertEqual(frappe.db.get_value("Cmp Person", self.anna, "last_name"), "[REDACTED]")
+		self.assertEqual(self.get_stored(), before)
+		self.assertEqual(before["signer_name"], "Anna Smith")
+		self.assertIsNone(frappe.db.get_value("Cmp Form Response", plain, "full_name"))

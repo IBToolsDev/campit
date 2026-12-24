@@ -43,12 +43,12 @@
 				v-if="step === 'sign' && isShort"
 				class="rounded-5 bg-surface-gray-2 px-4 py-3 text-p-lg text-ink-gray-8"
 			>
-				{{ __("The emergency contacts, the insurance and the doctor are filled in.") }}
+				{{ __("The emergency contacts are filled in already.") }}
 				<RouterLink
 					:to="getRoute('doctor')"
 					class="inline-flex min-h-11 items-center text-lg-medium text-ink-gray-9 underline underline-offset-4"
 				>
-					{{ __("Look at them") }}
+					{{ __("Look at them, the doctor and the insurance") }}
 				</RouterLink>
 			</p>
 			<div
@@ -207,6 +207,7 @@ const isSaving = ref(false);
 watch(step, () => {
 	errors.value = {};
 	elsewhere.value = [];
+	news.value = [];
 	problem.value = "";
 });
 
@@ -292,7 +293,7 @@ function markPhones(sentence: string) {
 			values[fieldname] &&
 			sentence.includes(values[fieldname]!.trim())
 	);
-	const message = __("Enter a phone number, such as +1 555 010 0199.");
+	const message = __("Enter a phone number with at least 7 digits, such as +1 555 010 0199.");
 	errors.value = Object.fromEntries(wrong.map(({ fieldname }) => [fieldname, message]));
 }
 </script>
