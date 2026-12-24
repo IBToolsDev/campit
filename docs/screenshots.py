@@ -154,6 +154,7 @@ MANUAL_SHOTS = [
 		height=700,
 	),
 	ManualShot("camp/pass", "/camp", ("body",), prepare=show_pass, user=PARENT, width=PHONE, height=700),
+	ManualShot("camp/pickup-list", "/camp/family", ("#pickup",), user=PARENT, width=PHONE, height=1600),
 	ManualShot(
 		"camp/group",
 		"/camp/group",

@@ -31,6 +31,8 @@ A **guardian** may look after the children's details and the address. Untick **G
 
 Add the child on the page of the second household too, with the role **Child**. The guardians of both may then look after the child. Do not change **Household** on the child's own page: that moves them.
 
+Must someone not collect a child? Add a [pickup restriction](pickup.md#for-the-office-someone-who-must-not-collect-a-child).
+
 An adult can be in one household only. To move an adult, choose the other **Household** on their own page.
 
 ## Age and grade fill themselves
@@ -46,7 +48,7 @@ To add a photo, choose **Attach** under **Photo** and take or pick a picture. Ke
   <img src="../../campit/public/manual/camp/school-and-photos-light.webp" alt="The School and Camp parts of a person, with Grade and Photos of This Person">
 </picture>
 
-**Photos of This Person** records what the family said: **Allowed** or **Not Allowed**. Empty means that nobody asked yet. CampIT does not hide a picture because of it, so look before you take or share one.
+**Photos of This Person** records what the family said on the [Family screen](family-screen.md#photos-from-camp) or on the phone: **Allowed** or **Not Allowed**. Empty means that nobody answered yet. CampIT does not hide a picture because of it, so look before you take or share one.
 
 ## When someone is in CampIT twice
 
