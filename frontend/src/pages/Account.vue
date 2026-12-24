@@ -1,7 +1,7 @@
 <!-- This source code is freely given for the sake of the gospel (Matthew 10:8)
      and is licensed under MIT No Attribution (MIT-0). -->
 <template>
-	<!-- What the household still has to pay, what it paid, and paying by card. For its Adults, and only when
+	<!-- What the household still has to pay, what it paid, and paying by card. For who sees it, and only when
 	     families pay for camp. -->
 	<LoadState :resource="read">
 		<PageBody :title="__('Your account')">

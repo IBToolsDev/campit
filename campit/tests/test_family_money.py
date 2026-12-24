@@ -17,13 +17,18 @@ from campit.account_page import (
 	save_payment_plan,
 )
 from campit.checkout import cancel_checkout, confirm_payment
+from campit.cmp_camp.audiences import get_owing
 from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation import (
 	make_group,
 	make_organization,
 )
 from campit.cmp_camp.doctype.cmp_registration.cmp_registration import DESK
+from campit.cmp_camp.household import get_account_readers
+from campit.cmp_money.reminders import get_adults
+from campit.cmp_money.statements import get_camp_statement
 from campit.groups import get_groups
 from campit.home import CANCEL_REASONS, cancel_registration, get_home, get_pass
+from campit.orders import get_quote
 from campit.tests.money import MoneyTestCase
 from campit.tests.people import make_household, make_person, make_user
 from campit.tests.test_checkout import log_charge
@@ -146,6 +151,45 @@ class TestAccount(FamilyMoneyTestCase):
 			self.call(camp_app.get_context, context, user=user)
 			self.assertFalse(context.boot["campit"]["has_account"])
 		self.assertIsNone(self.call(get_home, user=self.lodger)["account"])
+
+	def test_who_is_no_guardian_of_the_children_sees_none_of_it(self):
+		"""An Adult from whom the office took the guardianship. The account names each child and their camp week."""
+		user = make_user("Camp Family")
+		dave = make_person("Dave", 40, user=user, primary_email="dave@example.com")
+		self.household.reload().append("members", {"member": dave.name, "is_guardian": 0})
+		self.household.members[-1].household_role = "Adult"
+		self.household.save()
+		order = self.order(make_line(self.anna, self.make_week(300)))
+		self.pay(400)
+		own = self.order(make_line(dave, self.make_week(100, 60)), user=user)
+		later = self.make_week(50, 80)
+
+		self.assertNotIn(dave.name, get_account_readers(self.household.name))
+		self.assertRaises(frappe.PermissionError, self.call, get_account, user=user)
+		self.assertRaises(frappe.PermissionError, self.call, get_statement, user=user)
+		self.assertRaises(frappe.PermissionError, self.call, get_placed_order, order["order_key"], user=user)
+		with self.set_user(user):
+			self.assertRaises(
+				frappe.PermissionError, get_camp_statement, "Cmp Household", self.household.name
+			)
+			self.assertEqual(get_quote({"lines": [make_line(dave, later)]})["credit"], 0)
+		self.assertFalse(self.call(get_placed_order, own["order_key"], user=user)["has_account"])
+		context = frappe._dict()
+		self.call(camp_app.get_context, context, user=user)
+		self.assertFalse(context.boot["campit"]["has_account"])
+		self.assertIsNone(self.call(get_home, user=user)["account"])
+
+		self.register(self.make_week(500, 90))
+		self.assertEqual(get_owing(self.household.name), [(self.household.name, self.mother.name, 500)])
+		self.assertEqual([row.person for row in get_adults(self.household.name)], [self.mother.name])
+
+	def test_a_household_without_children_has_no_guardians(self):
+		user = make_user("Camp Family")
+		dave = make_person("Dave", 40, user=user)
+		household = make_household("Couple", {dave.name: "Adult"})
+		household.members[0].is_guardian = 0
+		household.save()
+		self.assertEqual(self.call(get_account, user=user)["balance"], 0)
 
 	def test_a_family_spreads_the_balance_over_the_months(self):
 		# 100 days before the start, 14 of them without a payment: 3 months.

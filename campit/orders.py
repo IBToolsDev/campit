@@ -24,14 +24,18 @@ from frappe.utils import cstr, escape_html, now_datetime, strip_html
 
 from campit.accounts import open_household
 from campit.checkout import make_payment
-from campit.cmp_camp.derived import ADULT
 from campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation import (
 	NO_OPEN_GROUP,
 	find_open_group,
 )
 from campit.cmp_camp.doctype.cmp_registration.cmp_registration import CAMP_APP, refuse
 from campit.cmp_camp.eligibility import get_camper, is_open_for_sign_up
-from campit.cmp_camp.household import get_family_children, get_person, role_of, speaks_for_themselves
+from campit.cmp_camp.household import (
+	get_account_household,
+	get_family_children,
+	get_person,
+	speaks_for_themselves,
+)
 from campit.cmp_camp.seats import (
 	CANCELLED,
 	CONFIRMED,
@@ -136,8 +140,8 @@ def get_quote(cart: str | dict) -> dict:
 		"discount_code_error": get_code_refusal(cart.discount_code, list(sessions.values())),
 		"due": round_money(sum(line["due"] for line in lines)),
 		"due_today": due_today,
-		# The account is for the parents. Another adult is charged less without a word.
-		"credit": get_balance(HOUSEHOLD, household).credit if role_of(person) == ADULT else 0,
+		# Who does not see the account is charged less without a word.
+		"credit": get_balance(HOUSEHOLD, get_account_household(person)).credit,
 		"currency": frappe.db.get_default("currency"),
 		"can_pay_deposit": can_pay_online() and due_today < round_money(sum(line["due"] for line in today)),
 		"mode": ONLINE if can_pay_online() else PAY_AT_CAMP,

@@ -29,7 +29,7 @@ export interface Card {
 	cancelling?: { kept: number; back: number } | null;
 }
 
-/** What the household of an Adult still has to pay. */
+/** What the household still has to pay, for who sees its account. */
 export interface AccountLine extends Due {
 	balance: number;
 	credit: number;

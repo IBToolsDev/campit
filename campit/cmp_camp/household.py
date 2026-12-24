@@ -3,8 +3,8 @@
 
 """Who is in a household, what part they play in it, and who may change whom.
 
-An Adult is responsible for the household, and a guardian too unless the office takes that away. An Other
-Adult lives there and has no say over the children. An adult is in one household. A Child can be in two, and
+An Adult is responsible for the household and its account, and a guardian too unless the office takes that away.
+An Other Adult lives there and has no say over the children. An adult is in one household. A Child can be in two, and
 then the guardians of both may change the child.
 
 The role decides, and not a birthday: a guardian registers a Child of 18 years who is still in school. But from
@@ -73,6 +73,25 @@ def get_guardians(household: str) -> list[str]:
 	"""The people who may change the children and the address of *household*."""
 	filters = {"parenttype": "Cmp Household", "parent": household, "is_guardian": 1}
 	return frappe.get_all("Cmp Household Member", filters=filters, order_by="idx", pluck="member")
+
+
+def get_account_readers(household: str) -> list[str]:
+	"""Who sees and pays the account of *household*, the primary contact first. This is the only place that knows.
+
+	They are its Adults. Where children belong to it, whom the office took the guardianship from is left out: the
+	account names each child and their camp weeks.
+	"""
+	adults = members(household, [ADULT])
+	if not members(household, [CHILD]):
+		return adults
+	guardians = get_guardians(household)
+	return [person for person in adults if person in guardians]
+
+
+def get_account_household(person: str | None) -> str | None:
+	"""The household whose account *person* sees and pays, or None."""
+	household = person and frappe.db.get_value("Cmp Person", person, "family")
+	return household if household and person in get_account_readers(household) else None
 
 
 def can_edit(user: str, person: str) -> bool:

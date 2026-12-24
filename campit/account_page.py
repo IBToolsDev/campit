@@ -3,7 +3,7 @@
 
 """The Account screen of the web app, how an order stands, and paying: all of it only when families pay.
 
-The account of a household is for its Adults. The server takes the household from the signed-in user, and works
+Who sees the account of a household is up to `household.get_account_readers`. The server takes the household from the signed-in user, and works
 each amount out itself: the browser only says whether to pay what is due now or everything.
 """
 
@@ -13,8 +13,7 @@ import frappe
 from frappe import _
 
 from campit.checkout import is_on_its_way, make_payment
-from campit.cmp_camp.derived import ADULT
-from campit.cmp_camp.household import get_own_person, role_of
+from campit.cmp_camp.household import get_account_household, get_own_person
 from campit.cmp_camp.seats import CONFIRMED, PENDING, lock_orders, retry_when_busy
 from campit.cmp_money.account import (
 	HOUSEHOLD,
@@ -145,12 +144,11 @@ def get_placed_order(order_key: str) -> dict:
 	"""
 	require_paid()
 	person = get_own_person()
-	is_adult = role_of(person) == ADULT
-	household = frappe.db.get_value("Cmp Person", person, "family")
+	household = get_account_household(person)
 	rows = frappe.get_all(
 		"Cmp Registration",
 		filters={"order_key": order_key},
-		or_filters={"person": person, **({"household": household} if is_adult and household else {})},
+		or_filters={"person": person, **({"household": household} if household else {})},
 		fields=[
 			"name",
 			"attendee",
@@ -185,7 +183,7 @@ def get_placed_order(order_key: str) -> dict:
 		"payment": frappe.db.get_value("Cmp Payment", waiting, ["name", "amount"], as_dict=True),
 		"is_on_its_way": is_on_its_way(order_key=order_key),
 		"is_refund_due": any(row.payment_status == REFUND_DUE for row in rows),
-		"has_account": is_adult,
+		"has_account": bool(household),
 		"can_pay_online": can_pay_online(),
 		"give_url": frappe.get_cached_doc("Cmp Settings").give_url or None,
 	}
@@ -214,11 +212,11 @@ def describe_registration(row: frappe._dict) -> dict:
 
 
 def get_own_account() -> tuple[str, str]:
-	"""(person, household) of the signed-in user, or a refusal for anyone but an Adult of the household."""
+	"""(person, household) of the signed-in user, or a refusal for anyone who does not see its account."""
 	require_paid()
 	person = get_own_person()
-	household = frappe.db.get_value("Cmp Person", person, "family")
-	if not household or role_of(person) != ADULT:
+	household = get_account_household(person)
+	if not household:
 		frappe.throw(
 			_("Only the parents of a family see its account. If you should see it, please call the camp."),
 			frappe.PermissionError,

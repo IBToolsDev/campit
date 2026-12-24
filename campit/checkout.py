@@ -25,14 +25,13 @@ from frappe.model.document import Document
 from frappe.utils import add_days, add_to_date, escape_html, flt, get_datetime, getdate, now_datetime
 
 from campit.accounts import get_address
-from campit.cmp_camp.derived import ADULT
 from campit.cmp_camp.doctype.cmp_registration.cmp_registration import (
 	GAVE_UP,
 	HOLD_HOURS,
 	HOLD_OVER,
 	queue_change,
 )
-from campit.cmp_camp.household import get_person, role_of
+from campit.cmp_camp.household import get_account_household, get_person
 from campit.cmp_camp.seats import (
 	CANCELLED,
 	CONFIRMED,
@@ -152,7 +151,7 @@ def cancel_checkout(payment: str) -> None:
 
 
 def get_own_payment(name: str) -> Document:
-	"""The payment *name*, for whoever ordered, an Adult of its household, or the leader of its group.
+	"""The payment *name*, for whoever ordered, who sees the account of its household, or the leader of its group.
 
 	All others read that it does not exist, because names of payments can be guessed.
 	"""
@@ -167,8 +166,7 @@ def may_pay(person: str, payment: Document) -> bool:
 	if person == payment.person:
 		return True
 	if payment.household:
-		household = frappe.db.get_value("Cmp Person", person, "family")
-		return household == payment.household and role_of(person) == ADULT
+		return payment.household == get_account_household(person)
 	group = payment.group_reservation
 	return bool(group) and person == frappe.db.get_value("Cmp Group Reservation", group, "leader")
 

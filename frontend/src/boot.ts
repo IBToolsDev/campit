@@ -37,7 +37,7 @@ export interface Boot {
 	user: { first_name: string; full_name: string; image: string | null; has_desk_access: boolean };
 	/** Whether the app opens, or what comes first (campit/accounts.py). */
 	account: { state: "ready" } | AboutYou | Invitation | OfficeLinks;
-	/** Whether the user is an Adult whose household has an account. Only when families pay for camp. */
+	/** Whether the user sees the account of their household. Only when families pay for camp. */
 	has_account?: boolean;
 	/** Whether the camp named the user the leader of a church group. */
 	leads_group: boolean;

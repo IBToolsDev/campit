@@ -23,6 +23,7 @@ from markupsafe import Markup
 
 from campit.cmp_camp import email_templates
 from campit.cmp_camp.consent import is_globally_unsubscribed
+from campit.cmp_camp.household import get_account_household
 from campit.cmp_camp.placeholders import get_person_values, render
 from campit.cmp_camp.recipients import (
 	Recipient,
@@ -215,7 +216,7 @@ def render_registrations(rows: list[frappe._dict], reader: str) -> str:
 
 
 def get_money_notes(rows: list[frappe._dict], reader: str) -> list[Markup]:
-	"""What the emails about *rows* say about money. Amounts are for the Adults of the household."""
+	"""What the emails about *rows* say about money. Amounts are for who sees the account."""
 	if not is_paid():
 		return []
 	rows = [row for row in rows if row.status != CANCELLED]
@@ -225,9 +226,8 @@ def get_money_notes(rows: list[frappe._dict], reader: str) -> list[Markup]:
 		sentence = Markup(_("Your place is held until {0}. Please pay before then."))
 		notes.append(sentence.format(format_datetime(min(held))))
 
-	filters = {"parenttype": "Cmp Household", "member": reader, "household_role": "Adult"}
-	own = set(frappe.get_all("Cmp Household Member", filters=filters, pluck="parent"))
-	rows = [row for row in rows if row.household in own]
+	household = get_account_household(reader)
+	rows = [row for row in rows if household and row.household == household]
 	paid = round_money(sum(flt(row.amount_paid) for row in rows))
 	still = round_money(sum(max(get_share(row, HOUSEHOLD) - flt(row.amount_paid), 0) for row in rows))
 	if paid:

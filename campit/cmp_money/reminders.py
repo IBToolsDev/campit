@@ -3,7 +3,7 @@
 
 """Emails about money: receipts, answers about help with the cost, and reminders.
 
-They go to the Adults of a household, or to who paid, and their amounts stay out of the copy that the camp
+They go to who sees the account of a household, or to who paid, and their amounts stay out of the copy that the camp
 keeps (`sending.hide_amounts`). A reminder is one Cmp Message for each household and day of its plan.
 """
 
@@ -17,9 +17,8 @@ from markupsafe import Markup
 from campit.cmp_camp import delivery, email_templates
 from campit.cmp_camp.audiences import LEAST_OWED, UNPAID
 from campit.cmp_camp.consent import is_globally_unsubscribed
-from campit.cmp_camp.derived import ADULT
 from campit.cmp_camp.doctype.cmp_communication_purpose.cmp_communication_purpose import CAMP_UPDATES
-from campit.cmp_camp.household import members
+from campit.cmp_camp.household import get_account_readers
 from campit.cmp_camp.placeholders import get_person_values, get_values, render
 from campit.cmp_camp.recipients import Recipient, get_details
 from campit.cmp_camp.seats import CANCELLED, CONFIRMED
@@ -132,10 +131,10 @@ def get_aid_sentence(aid: float) -> str | Markup:
 
 
 def get_adults(household: str | None) -> list[Recipient]:
-	"""The Adults of *household* whom an email reaches, one for each address."""
+	"""Who sees the account of *household* and gets emails, one for each address."""
 	if not household:
 		return []
-	people = members(household, [ADULT])
+	people = get_account_readers(household)
 	details = get_details(people)
 	found = {}
 	for person in people:

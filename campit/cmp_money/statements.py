@@ -9,8 +9,7 @@ import frappe
 from frappe import _
 from frappe.utils import formatdate
 
-from campit.cmp_camp.derived import ADULT
-from campit.cmp_camp.household import get_person, members
+from campit.cmp_camp.household import get_account_household, get_person
 from campit.cmp_money.account import HOUSEHOLD, ORGANIZATION, get_balance, get_entries, share_out
 from campit.cmp_money.amounts import format_money, round_money
 from campit.payment_mode import require_paid
@@ -61,11 +60,12 @@ def get_camp_statement(doctype: str, name: str) -> dict:
 
 
 def check_reader(doctype: str, name: str) -> None:
-	"""The office that reads payments, an Adult of the household, or the leader of a group of the organization."""
+	"""The office that reads payments, who sees the account in the web app, or the leader of a group of the
+	organization."""
 	if frappe.has_permission("Cmp Payment", "read"):
 		return
 	person = get_person(frappe.session.user)
-	if person and doctype == HOUSEHOLD and person in members(name, [ADULT]):
+	if doctype == HOUSEHOLD and name == get_account_household(person):
 		return
 	leads = {"organization": name, "leader": person}
 	if person and doctype == ORGANIZATION and frappe.db.exists("Cmp Group Reservation", leads):

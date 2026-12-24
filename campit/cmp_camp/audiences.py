@@ -7,8 +7,8 @@ import frappe
 from dateutil.relativedelta import relativedelta
 from frappe.utils import flt, getdate
 
-from campit.cmp_camp.derived import ADULT, get_year_start
-from campit.cmp_camp.household import members
+from campit.cmp_camp.derived import get_year_start
+from campit.cmp_camp.household import get_account_readers
 from campit.cmp_camp.recipients import Subject
 from campit.cmp_camp.seats import CONFIRMED
 from campit.cmp_money.account import HOUSEHOLD as HOUSEHOLD_DOCTYPE
@@ -17,7 +17,7 @@ from campit.payment_mode import is_paid
 
 SESSION, GROUP = "Session", "Group Reservation"
 HOUSEHOLD, SEASON = "One Household", "Everyone This Season"
-# The Adults of each household that has something to pay, or of one of them.
+# Who sees the account of each household that has something to pay, or of one of them.
 UNPAID = "Unpaid Balance"
 # Less than this is not worth an email.
 LEAST_OWED = 1
@@ -59,7 +59,7 @@ def get_owing(household: str | None) -> list[tuple[str, str, float]]:
 		(name, adult, flt(balance.balance))
 		for name, balance in balances.items()
 		if balance.balance >= LEAST_OWED
-		for adult in members(name, [ADULT])
+		for adult in get_account_readers(name)
 	]
 
 

@@ -46,7 +46,7 @@ A family that closed the page finds the same on **Home** in the camp app.
 
 ## The account of a family
 
-On **Home**, a line says what is still to pay and when the next part is due. A deposit is due on the day when the family registers. **Your account** is there too, and in the menu at the top. Only the adults of the household see it. An **Other Adult** sees none of it.
+On **Home**, a line says what is still to pay and when the next part is due. A deposit is due on the day when the family registers. **Your account** is there too, and in the menu at the top. Only the adults of the household see it, and when it has children, only their [guardians](../camp/people-and-households.md#household-roles-and-guardians). An **Other Adult** sees none of it.
 
 <picture>
   <source srcset="../../campit/public/manual/money/account-dark.webp" media="(prefers-color-scheme: dark)">

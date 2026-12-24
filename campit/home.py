@@ -5,8 +5,8 @@
 
 A user sees the registrations that their own household made, for themselves and for the children whose guardian
 they are, also after a birthday that makes one of these an adult. A child of two households has a card in the one
-that registered them. When families pay for camp, an Adult also sees what is still to pay and what cancelling
-costs.
+that registered them. When families pay for camp, who sees the account of the household also reads what is still
+to pay and what cancelling costs.
 """
 
 import frappe
@@ -14,10 +14,9 @@ from frappe import N_, _
 from frappe.utils import date_diff, now_datetime, nowdate
 from frappe.utils.print_format_generator import get_qr_code
 
-from campit.cmp_camp.derived import ADULT
 from campit.cmp_camp.doctype.cmp_registration.cmp_registration import DECLINED
 from campit.cmp_camp.eligibility import get_times
-from campit.cmp_camp.household import get_family_children, get_person, role_of
+from campit.cmp_camp.household import get_account_household, get_family_children, get_person
 from campit.cmp_camp.seats import CANCELLED, CONFIRMED, PENDING, lock_orders
 from campit.cmp_money.account import HOUSEHOLD, describe_due, get_balance, get_due
 from campit.cmp_money.amounts import get_cancellation_fee, round_money
@@ -160,21 +159,21 @@ def get_card(row: frappe._dict) -> dict:
 
 def get_money(row: frappe._dict) -> dict:
 	"""{hold_expires_on, pay_at} of a place that waits for its payment, and in `cancelling` what the camp keeps of
-	the money and what goes back to the account when an Adult cancels now.
+	the money and what goes back to the account when someone who sees it cancels now.
 
 	`pay_at` is only for someone who does not see the account, which has the button of everyone else.
 	"""
-	is_adult = role_of(get_person(frappe.session.user)) == ADULT
+	has_account = row.household == get_account_household(get_person(frappe.session.user))
 	is_held = row.status == PENDING and bool(row.hold_expires_on)
 	money = {
 		"hold_expires_on": str(row.hold_expires_on) if is_held else None,
 		"pay_at": None,
 		"cancelling": None,
 	}
-	if is_held and not is_adult and row.order_key:
+	if is_held and not has_account and row.order_key:
 		if frappe.db.exists("Cmp Payment", {"order_key": row.order_key, "status": PENDING}):
 			money["pay_at"] = f"/register/done?order={row.order_key}"
-	if row.status == CONFIRMED and row.amount_paid and is_adult:
+	if row.status == CONFIRMED and row.amount_paid and has_account:
 		fee = get_cancellation_fee(row, frappe.get_cached_doc("Cmp Session", row.session))
 		back = max(round_money(row.amount_paid - fee), 0)
 		money["cancelling"] = {"kept": round_money(row.amount_paid - back), "back": back}
@@ -182,11 +181,10 @@ def get_money(row: frappe._dict) -> dict:
 
 
 def get_account_line() -> dict | None:
-	"""{balance, credit, asks_to_pay} and what `describe_due` gives, for an Adult whose household has a balance or a
-	credit."""
-	own = get_person(frappe.session.user)
-	household = own and frappe.db.get_value("Cmp Person", own, "family")
-	if not household or role_of(own) != ADULT:
+	"""{balance, credit, asks_to_pay} and what `describe_due` gives, for someone who sees the account of their
+	household, when it has a balance or a credit."""
+	household = get_account_household(get_person(frappe.session.user))
+	if not household:
 		return None
 	balance, due = get_balance(HOUSEHOLD, household), get_due(HOUSEHOLD, household)
 	if not (balance.balance or balance.credit):
