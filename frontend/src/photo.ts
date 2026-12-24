@@ -5,7 +5,7 @@
 const LONGEST_SIDE = 800;
 
 /** *file* as a small JPEG, which a phone sends fast on a slow connection. Fails when it is no picture. */
-export async function shrink(file: File): Promise<Blob> {
+export async function shrink(file: File, longestSide = LONGEST_SIDE): Promise<Blob> {
 	const image = new Image();
 	image.src = URL.createObjectURL(file);
 	try {
@@ -13,7 +13,7 @@ export async function shrink(file: File): Promise<Blob> {
 	} finally {
 		URL.revokeObjectURL(image.src);
 	}
-	const scale = Math.min(1, LONGEST_SIDE / Math.max(image.naturalWidth, image.naturalHeight));
+	const scale = Math.min(1, longestSide / Math.max(image.naturalWidth, image.naturalHeight));
 	const canvas = document.createElement("canvas");
 	canvas.width = Math.round(image.naturalWidth * scale);
 	canvas.height = Math.round(image.naturalHeight * scale);
