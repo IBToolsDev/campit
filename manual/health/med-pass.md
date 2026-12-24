@@ -1,7 +1,7 @@
 ---
 title: Give medicines at camp
 emoji: ⏰
-sidebar_position: 4
+sidebar_position: 5
 ---
 A med pass is a time of the day at which you give medicines: **Breakfast**, **Lunch**, **Dinner**, **Bedtime**, and each other time that a family wrote down. The tab **Med Pass** in [the staff app](../staff/staff-app.md) shows who gets what now. The office sets the four times in [Settings](../camp/camp-settings.md#medicine-times).
 

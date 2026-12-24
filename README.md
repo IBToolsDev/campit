@@ -13,7 +13,8 @@ Camp management · part of the [IBTools](https://github.com/IBToolsDev) suite of
 > [!NOTE]
 > **Campit is in development and is not ready to use yet.** A camp can add camp weeks. In the web app at `/camp`,
 > families can register for them, sign waivers and other forms, fill in the health form and keep the list of who
-> may pick up their children. Cabins, check-in and payments are not there yet.
+> may pick up their children. The office places campers in cabins, and at `/camp/staff` the staff run the camp day on
+> their phones: arrival, headcounts, medicines, incidents and going home. Payments are not there yet.
 > To help build it, or to tell us what your camp needs, please
 > [open an issue](https://github.com/IBToolsDev/campit/issues/new).
 

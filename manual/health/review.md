@@ -1,7 +1,7 @@
 ---
 title: Review the health forms
 emoji: ✅
-sidebar_position: 2
+sidebar_position: 3
 ---
 Read each form before the camp week. **Not Reviewed** in the sidebar lists the campers and staff whose form waits for you, the next camp week first. A form without a day in **Finished On** is one that the family is still filling in.
 

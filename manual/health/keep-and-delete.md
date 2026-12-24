@@ -1,7 +1,7 @@
 ---
 title: Join, download and delete
 emoji: 🗂️
-sidebar_position: 4
+sidebar_position: 7
 ---
 Only someone with the Camp Health role can do this. Each time, Campit keeps the name of who did it, and nothing of the content.
 

@@ -1,7 +1,7 @@
 ---
 title: Visits to the health center
 emoji: 🩹
-sidebar_position: 5
+sidebar_position: 6
 ---
 Write down each visit, also a small one. It shows the next nurse what you saw, and it shows the parents and the insurance company later that the camp took care of the child. Open the tab **Visits** in [the staff app](../staff/staff-app.md).
 

@@ -1,7 +1,7 @@
 ---
 title: Medicines
 emoji: 💊
-sidebar_position: 3
+sidebar_position: 4
 ---
 Families write down each medicine that their child brings to camp. It stays on the health form from year to year. When the child comes to camp, you decide about it, and your answer is for that camp week only.
 
