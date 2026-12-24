@@ -93,7 +93,7 @@ class TestExpiryReminders(RegistrationTestCase):
 		registration, check = self.place(self.person), self.make()
 		yesterday = add_days(nowdate(), -1)
 		for doctype, name, field, value in (
-			("Cmp Registration", registration.name, "selection", "Camper"),
+			("Cmp Registration", registration.name, "is_staff", 0),
 			("Cmp Registration", registration.name, "status", "Pending"),
 			("Cmp Registration", registration.name, "status", "Cancelled"),
 			("Cmp Session", self.week.name, "end_date", yesterday),
