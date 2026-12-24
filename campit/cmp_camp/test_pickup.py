@@ -10,6 +10,7 @@ from frappe.utils import add_days, add_years, nowdate
 from campit.cmp_camp.derived import ADULT, CHILD, get_renewal_day
 from campit.cmp_camp.household import OTHER_ADULT
 from campit.cmp_camp.pickup import (
+	find_alike,
 	get_allowed_adults,
 	get_restricted_children,
 	get_restrictions,
@@ -97,6 +98,28 @@ class TestWhoIsMeant(PickupTestCase):
 		self.assertEqual(get_restricted_children(self.dan), {self.ben})
 		self.assertEqual(get_restricted_children(self.lea), set())
 		self.assertTrue(is_restricted(self.ben, None, "Dan Testfamily", None))
+
+	def test_a_restriction_with_only_a_name_means_their_phone_too(self):
+		restriction = restrict(self.ben, restricted_name="Dan Testfamily")
+		self.assertTrue(is_restricted(self.ben, None, "Grandpa", "(555) 234-0199"))
+		self.assertFalse(is_restricted(self.ben, None, "Lea", "555 234 0101"))
+		self.assertFalse(is_restricted(self.mia, None, "Grandpa", "(555) 234-0199"))
+		restriction.namesake = self.dan
+		restriction.save()
+		self.assertFalse(is_restricted(self.ben, None, "Grandpa", "(555) 234-0199"))
+
+	def test_a_name_that_is_written_much_like_it_means_nobody_but_is_found(self):
+		restriction = restrict(self.ben, self.dan)
+		alike = ("Dan M. Testfamily", "Daniel Testfamily", "Mr. Dan Testfamily", "Testfamily-Diaz, Dan")
+		for name in (*alike, "Dan Testfamily Jr."):
+			with self.subTest(name):
+				self.assertFalse(is_restricted(self.ben, None, name, None))
+				self.assertEqual([row.name for row in find_alike(self.ben, None, name)], [restriction.name])
+		for name in ("Lea M. Testfamily", "Dan", "Dan Miller", "Testfamily", None):
+			with self.subTest(name):
+				self.assertEqual(find_alike(self.ben, None, name), [])
+		self.assertEqual(find_alike(self.ben, None, "Dan Testfamily"), [], "The restriction means this one")
+		self.assertEqual(find_alike(self.mia, None, "Daniel Testfamily"), [])
 
 	def test_a_name_in_another_script_is_compared_as_it_is(self):
 		restrict(self.ben, restricted_name="सीता शर्मा")

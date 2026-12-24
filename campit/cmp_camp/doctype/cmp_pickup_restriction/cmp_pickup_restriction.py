@@ -21,6 +21,7 @@ from campit.cmp_camp.pickup import (
 	get_active_restrictions,
 	get_homes,
 	is_restricted,
+	report_alike_adults,
 	report_pickup,
 	report_second_records,
 	tell_managers,
@@ -81,6 +82,7 @@ class CmpPickupRestriction(Document):
 		)
 		for pickup in pickups:
 			report_pickup(pickup, [self.child])
+		report_alike_adults(self.child)
 		check_contacts(self.child)
 		report_second_records(self.child)
 

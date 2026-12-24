@@ -16,7 +16,7 @@ from frappe.utils import add_days, nowdate
 from campit.accounts import get_address
 from campit.cmp_camp.derived import ADULT, CHILD
 from campit.cmp_camp.household import can_edit, get_guardians, members
-from campit.cmp_camp.pickup import get_restricted_children, is_confirmed
+from campit.cmp_camp.pickup import get_allowed_adults, get_restricted_children, is_confirmed
 from campit.cmp_camp.test_pickup import add_pickup, restrict
 from campit.family import add_person, get_family, save_person
 from campit.home import get_pass
@@ -190,6 +190,30 @@ class TestThePickupList(OfficeTestCase):
 		for number, name in enumerate(("Nina Newwife", "Olive Hale", "Dan Testfamily")):
 			self.assertIn(name, notices[number])
 		self.assertIn("is on the pickup list", notices[2])
+
+	def test_the_managers_look_at_a_name_that_is_much_like_his(self):
+		"""Daniel Testfamily can be Dan, and he can be a cousin."""
+		self.call(self.parent, add_to_list, "Daniel Testfamily")
+		restrict(self.ben, self.dan)
+		self.call(self.parent, add_to_list, "Mr. Dan M. Testfamily", camper=self.ben)
+		self.call(self.parent, add_to_list, "Dana Testfamily", camper=self.lily)
+		alike = [notice for notice in self.get_notices() if "Look whether this is" in notice]
+		self.assertEqual(len(alike), 2)
+		for name, notice in zip(("Daniel Testfamily", "Mr. Dan M. Testfamily"), alike, strict=True):
+			self.assertIn(f"<strong>{name}</strong> is on the pickup list", notice)
+		allowed = [row.person_name for row in get_allowed_adults(self.ben)]
+		self.assertIn("Daniel Testfamily", allowed)
+		self.assertNotIn("Dan Testfamily", allowed)
+		self.assertEqual(frappe.get_all("Notification Log", {"for_user": self.parent}), [])
+
+	def test_the_managers_choose_an_adult_at_home_whose_name_the_office_typed_otherwise(self):
+		restriction = restrict(self.ben, restricted_name="Daniel Testfamily")
+		self.assertEqual(get_restricted_children(self.dan), set())
+		[notice] = self.get_notices()
+		self.assertIn("<strong>Dan Testfamily</strong> is an adult in a household of", notice)
+		restriction.update({"restricted_person": self.dan}).save()
+		self.assertEqual(get_restricted_children(self.dan), {self.ben})
+		self.assertFalse([text for text in self.get_notices()[1:] if "is an adult in" in text])
 
 	def test_a_list_that_he_had_nothing_to_do_with_stays(self):
 		reed = make_household("Reed", {make_person("Eve", 39).name: ADULT, self.ben: CHILD}).name

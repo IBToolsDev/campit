@@ -207,6 +207,15 @@ class TestMessages(RestrictionTestCase):
 		shared = get_address(self.father)
 		frappe.db.set_value("Cmp Person", self.anna, "primary_email", shared.upper())
 		restrict(self.ben, self.dan)
+		self.assert_shared(shared)
+
+	def test_nor_when_the_office_typed_only_his_name(self):
+		shared = get_address(self.father)
+		frappe.db.set_value("Cmp Person", self.anna, "primary_email", shared)
+		restrict(self.ben, restricted_name="Dan Testfamily")
+		self.assert_shared(shared)
+
+	def assert_shared(self, shared: str):
 		for subject in (Subject(self.ben, self.home), Subject(None, self.home)):
 			with self.subTest(subject):
 				reach = get_reach([subject], "Email", "Camp Updates")

@@ -45,7 +45,7 @@ Only a parent or guardian sees and changes the list. It belongs to one household
 Only the director and the office can open **Pickup Restrictions**. Nobody else sees that there is one: not the family, the nurse or the counselors.
 
 1. Open **Pickup Restrictions**, choose **Add Pickup Restriction**, and choose the child.
-2. Choose the **Restricted Person** if they are in Campit. If not, type their full name in **Restricted Name**.
+2. Choose the **Restricted Person** if they are in Campit. Then the restriction knows their phone number, their email address and their nickname too. If they are not in Campit, type their full name in **Restricted Name**.
 3. In **What the Gate Reads**, write how to know them and what to do, such as "Tall, with a gray beard. Call the director." Add a photo if you have one. Leave out why.
 4. Write why in **Reason**, and attach the **Court Order** if there is one. Only the director and the office can read these.
 5. If the restriction ends, give the last day in **Valid Until**. Save.
@@ -54,6 +54,8 @@ Do they use another name too, such as a maiden name? Add a second restriction wi
 
 :::caution[A name means everyone with that name]
 A restriction means the person whom you chose, and everyone else with the same name. If someone else has that name and may collect the child, call the family and add that person to the pickup list with their middle name.
+
+A name that is only much like it, such as Daniel for Dan, or one with a middle name, stops nobody. You get a notice, so look whether it is the same person.
 :::
 
 ### What it changes
