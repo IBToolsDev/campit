@@ -14,7 +14,7 @@ a camp week in June counts in June.
 and *responses* once and hand them in.
 """
 
-from collections.abc import Iterable
+from collections.abc import Hashable, Iterable
 
 import frappe
 from frappe import _
@@ -59,13 +59,22 @@ def get_session(registration: frappe._dict | Document) -> Document:
 	return frappe.get_cached_doc("Cmp Session", registration.get("event") or registration.get("session"))
 
 
+def is_asked(registration: frappe._dict | Document) -> bool:
+	"""The camp asks for something once a registration is confirmed, and until the camp week is over."""
+	return registration.status == CONFIRMED and not is_over(registration)
+
+
+def is_over(registration: frappe._dict | Document) -> bool:
+	return getdate(get_session(registration).end_date) < getdate()
+
+
 def get_needed_forms(
 	registration: frappe._dict | Document, forms: list[frappe._dict] | None = None
 ) -> list[frappe._dict]:
 	"""The forms that *registration* needs: none before it is confirmed and none after the camp week."""
-	session = get_session(registration)
-	if registration.status != CONFIRMED or getdate(session.end_date) < getdate():
+	if not is_asked(registration):
 		return []
+	session = get_session(registration)
 	is_staff = is_staff_selection(session, registration.selection)
 	return [
 		form
@@ -134,17 +143,30 @@ def get_listed(
 ) -> list[tuple[frappe._dict | Document, frappe._dict]]:
 	"""Those of *registrations* with which *form* stands in a list of a family, each with its state.
 
-	All of them need the form, and the next camp week comes first. A form for one camp week stands there for each.
-	Any other stands there once for each person, with the last camp week for which it is not done: that signature
-	covers the earlier ones too.
+	All of them need the form, and the next camp week comes first.
+	"""
+	found = [(registration, get_form_state(form, registration, responses)) for registration in registrations]
+	return list_once(
+		((get_list_key(form, row), row.attendee), state.state, (row, state)) for row, state in found
+	)
+
+
+def get_list_key(form: frappe._dict | Document, registration: frappe._dict | Document) -> str:
+	"""The same text for two camp weeks of one person when one response to *form* covers both."""
+	return f"{form.name} {registration.name}" if form.valid_for == PER_SESSION else form.name
+
+
+def list_once[T](entries: Iterable[tuple[Hashable, str, T]]) -> list[T]:
+	"""What a family sees of *entries*, (key, state, entry), with one entry for each key.
+
+	The next camp week comes first. What covers several of them stands there with the last one for which it is not
+	done: that covers the earlier ones too.
 	"""
 	listed = {}
-	for registration in registrations:
-		state = get_form_state(form, registration, responses)
-		key = registration.name if form.valid_for == PER_SESSION else registration.attendee
-		if key not in listed or state.state != DONE or listed[key][1].state == DONE:
-			listed[key] = (registration, state)
-	return list(listed.values())
+	for key, state, entry in entries:
+		if key not in listed or state != DONE or listed[key][0] == DONE:
+			listed[key] = (state, entry)
+	return [entry for _state, entry in listed.values()]
 
 
 def add_response(form: frappe._dict | Document, registration: frappe._dict | Document, **values) -> str:
