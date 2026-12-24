@@ -121,15 +121,17 @@ class TestAnIncident(IncidentTestCase):
 	def test_a_row_of_a_person_is_never_saved_alone(self):
 		incident = self.report(self.manager)
 		row = incident.persons[0].name
-		path = f"/resource/Cmp Incident Person/{row}"
 		with self.set_user(self.manager):
-			# Frappe's own form of this goes through the incident.
+			# Frappe's own form of this goes through the incident, and in Frappe 17 the API does so too.
 			client.set_value("Cmp Incident Person", row, "role", "Witness")
 			with self.assertRaisesRegex(frappe.ValidationError, "together with"):
-				request("PUT", path, person_name="Someone else")
+				frappe.get_doc("Cmp Incident Person", row).save()
 		self.change(self.manager, incident, status="Reviewed")
-		with self.set_user(self.manager), self.assertRaisesRegex(frappe.ValidationError, REVIEWED):
-			client.set_value("Cmp Incident Person", row, "person_name", "Someone else")
+		with self.set_user(self.manager):
+			with self.assertRaisesRegex(frappe.ValidationError, REVIEWED):
+				client.set_value("Cmp Incident Person", row, "person_name", "Someone else")
+			with self.assertRaisesRegex(frappe.ValidationError, f"together with|{REVIEWED}"):
+				request("PUT", f"/resource/Cmp Incident Person/{row}", person_name="Someone else")
 
 	def test_a_nurse_changes_only_her_own_and_reviews_none(self):
 		own, other = self.report(self.nurse), self.report(self.manager)
