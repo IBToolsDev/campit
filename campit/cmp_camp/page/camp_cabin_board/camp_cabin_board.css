@@ -101,6 +101,10 @@
 	background-color: var(--surface-gray-3);
 }
 
+.cabin-board li.is-chosen .cabin-person {
+	color: var(--ink-gray-8);
+}
+
 .cabin-board [draggable] {
 	cursor: grab;
 }
@@ -125,9 +129,13 @@
 	gap: 2px;
 }
 
-/* Its own color has too little contrast for small text. */
+/* Their own colors have too little contrast for small text. */
 .cabin-board .es-badge[data-theme="amber"] {
 	--c-fg: var(--ink-amber-9);
+}
+
+.cabin-board .es-badge[data-theme="blue"] {
+	--c-fg: var(--ink-blue-9);
 }
 
 .cabin-count {
