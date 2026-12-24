@@ -6,7 +6,7 @@
 from io import BytesIO
 
 import frappe
-from frappe.utils import set_request
+from frappe.utils import nowdate, set_request
 
 from campit.cmp_camp.derived import ADULT
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
@@ -194,7 +194,7 @@ class TestAnswers(HealthFormTestCase):
 			"Cmp Health Profile",
 			{"person": self.ben},
 			"confirmed_by_family_on",
-			"2026-01-05",
+			nowdate(),
 			update_modified=False,
 		)
 		modified = self.save({"emergency_contact_name": "Aunt Carol Lee"}, modified)

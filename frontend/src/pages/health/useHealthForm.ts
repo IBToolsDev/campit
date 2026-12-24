@@ -6,11 +6,14 @@ import { reactive, ref, watch } from "vue";
 import { post, Refusal, useRead } from "@/api";
 import { sendFile } from "@/photo";
 
-import type { HealthForm, Paper } from "./types";
+import type { HealthForm, Medicine, Paper } from "./types";
 
 /** What another parent or the camp changed while this user had the form open: field names, "medications", or the
  * name of a paper. */
 export type News = string[];
+
+/** The state of the form after a change, as the camp answers. */
+type State = string | { modified: string };
 
 /** The health form of *person*: what the camp has, what is on the screen, and each change, which says what the user
  * has seen. Nothing of it is kept in the browser. */
@@ -23,6 +26,10 @@ export function useHealthForm(person: string) {
 	/** What is on the screen. */
 	const values = reactive<Record<string, string | null>>({});
 	const news = ref<News>([]);
+	/** In a new season: the medicines about which the family said now that they are still taken. */
+	const taken = reactive(new Set<string>());
+	/** Whether the user changed anything since the page opened. */
+	const hasChanged = ref(false);
 
 	watch(
 		() => read.data,
@@ -41,8 +48,13 @@ export function useHealthForm(person: string) {
 		const unseen = changed.filter((name) => fresh.values[name] !== (values[name] || null));
 		for (const name of changed) values[name] = fresh.values[name];
 		if (!before) return [];
-		if (JSON.stringify(fresh.medications) !== JSON.stringify(before.medications))
+		const known = before.medications.map((medicine) => JSON.stringify(medicine));
+		const isKnown = (medicine: Medicine) => known.includes(JSON.stringify(medicine));
+		if (!fresh.medications.every(isKnown) || known.length !== fresh.medications.length)
 			unseen.push("medications");
+		// An answer was about the medicine as it stood there.
+		for (const name of taken)
+			if (!fresh.medications.some((one) => one.medication === name && isKnown(one))) taken.delete(name);
 		const papers = Object.keys(fresh.documents) as Paper[];
 		return [...unseen, ...papers.filter((name) => fresh.documents[name] !== before.documents[name])];
 	}
@@ -55,14 +67,16 @@ export function useHealthForm(person: string) {
 
 	/** Make one *change*, and give the state after it. When someone else was faster, the camp refuses the change:
 	 * then the screen shows what is new. */
-	async function write(
-		change: (seen: Record<string, string>) => Promise<string | { modified: string }>
-	): Promise<void> {
+	async function write<T extends State = string>(
+		change: (seen: Record<string, string>) => Promise<T>,
+	): Promise<T> {
 		const seen = form.value!.modified;
 		news.value = [];
 		try {
 			const state = await change(seen ? { modified: seen } : {});
 			form.value!.modified = typeof state === "string" ? state : state.modified;
+			hasChanged.value = true;
+			return state;
 		} catch (error) {
 			if (!(error instanceof Refusal)) throw error;
 			const unseen = await look();
@@ -74,14 +88,18 @@ export function useHealthForm(person: string) {
 		}
 	}
 
-	const send = (method: string, change: Record<string, unknown>) =>
-		write((seen) => post(`campit.health_form.${method}`, { person, ...change, ...seen }));
+	const send = <T extends State = string>(
+		method: string,
+		change: Record<string, unknown>,
+	) => write<T>((seen) => post<T>(`campit.health_form.${method}`, { person, ...change, ...seen }));
 
 	return {
 		read,
 		form,
 		values,
 		news,
+		taken,
+		hasChanged,
 
 		/** Keep the answers of one step. */
 		async save(answers: Record<string, string | null>) {
@@ -95,8 +113,11 @@ export function useHealthForm(person: string) {
 			await look();
 		},
 		async saveMedicine(medication: string | null, medicine: Record<string, unknown>) {
-			await send("save_medication", { medication, values: medicine });
+			const change = { medication, values: medicine };
+			const saved = await send<{ medication: string; modified: string }>("save_medication", change);
 			await look();
+			// Whoever has just written it down has answered.
+			taken.add(saved.medication);
 		},
 		async removeMedicine(medication: string) {
 			await send("remove_medication", { medication });
@@ -105,7 +126,7 @@ export function useHealthForm(person: string) {
 		async addPaper(field: Paper, file: File) {
 			const record = { person, field };
 			await write((seen) =>
-				sendFile("campit.health_form.upload_document", file, {
+				sendFile<string>("campit.health_form.upload_document", file, {
 					...record,
 					...seen,
 				})
@@ -117,6 +138,6 @@ export function useHealthForm(person: string) {
 			await look();
 		},
 		finish: (send_key: string, consents: Record<string, unknown>[]) =>
-			send("confirm_health_form", { send_key, consents }),
+			send("confirm_health_form", { send_key, consents, still_taken: [...taken] }),
 	};
 }

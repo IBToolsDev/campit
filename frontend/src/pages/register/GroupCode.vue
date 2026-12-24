@@ -31,7 +31,7 @@
 		<Button
 			size="lg"
 			variant="ghost"
-			class="-ms-3 min-h-11"
+			class="-ms-3 min-h-11 max-w-full"
 			icon-left="lucide-users-round"
 			:label="__('I have a group code')"
 			@click="isOpen = true"

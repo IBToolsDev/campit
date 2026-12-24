@@ -32,6 +32,8 @@
 						aria-hidden="true"
 					/>
 				</component>
+				<!-- What the family answers about this medicine. -->
+				<slot :medicine="medicine" />
 			</li>
 		</ul>
 		<Button

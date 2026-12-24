@@ -10,6 +10,19 @@
 		:problem="hasProblem ? __('Please check the camp weeks above.') : ''"
 		@next="goOn"
 	>
+		<div v-if="cart.again && (register.group || groups.length)" class="space-y-2">
+			<template v-if="!register.group">
+				<p v-for="[name, group] in groups" :key="name" class="text-p-lg text-ink-gray-7">
+					{{
+						__(
+							"Last year {0} came with {1}. Ask your leader for the new code, or register without the group.",
+							[name, group]
+						)
+					}}
+				</p>
+			</template>
+			<GroupCode :register="register" :reload="reload" />
+		</div>
 		<fieldset
 			v-for="one in people"
 			:key="one.name"
@@ -90,7 +103,22 @@
 					/>
 				</template>
 			</div>
+			<button
+				v-if="cart.again && people.length > 1"
+				type="button"
+				class="mt-1 min-h-11 text-start text-base-medium text-ink-gray-7 underline underline-offset-4"
+				@click="setPerson(register, one.name, false)"
+			>
+				{{ __("{0} is not coming", [one.first_name]) }}
+			</button>
 		</fieldset>
+		<RouterLink
+			v-if="cart.again"
+			to="/register"
+			class="inline-flex min-h-11 items-center text-lg-medium text-ink-gray-9 underline underline-offset-4"
+		>
+			{{ __("Is someone else coming too?") }}
+		</RouterLink>
 	</StepPage>
 </template>
 
@@ -106,7 +134,17 @@ import { formatDays, formatShortDays } from "@/dates";
 import { formatMoney, formatPrices, isPaid } from "@/money";
 import { __ } from "@/translate";
 
-import { cart, getLine, getLines, isAboutQuestions, refusals, setSession } from "./cart";
+import {
+	cart,
+	getAgain,
+	getLine,
+	getLines,
+	isAboutQuestions,
+	refusals,
+	setPerson,
+	setSession,
+} from "./cart";
+import GroupCode from "./GroupCode.vue";
 import { canJoin, getAbout, isPaidByGroup, type Session, type State, type Step } from "./types";
 
 const props = defineProps<Step>();
@@ -122,6 +160,13 @@ const people = computed(() =>
 	[...props.register.children, ...props.register.people].filter((one) =>
 		cart.people.includes(one.name)
 	)
+);
+/** Who came with a group last season: [first name, group]. */
+const groups = computed(() =>
+	people.value.flatMap((one) => {
+		const group = getAgain(props.register, one.name)?.came_with;
+		return group ? [[one.first_name, group]] : [];
+	})
 );
 const getChoice = (person: string, session: string) => props.register.choices[person]?.[session];
 const getState = (person: string, session: Session) => getChoice(person, session.name).state;

@@ -33,7 +33,7 @@
 				class="min-h-11 w-full justify-center"
 				:label="question.label"
 				:required="!!question.is_required"
-				:description="question.help_text || undefined"
+				:description="getHelp(question)"
 				:error="getError(question)"
 				:model-value="getValues(question, answers[question.fieldname])[0] === 'Yes'"
 				@update:model-value="set(question, !!$event)"
@@ -61,10 +61,10 @@
 				/>
 				<p
 					:id="`${getId(question)}-note`"
-					class="text-p-sm"
+					class="whitespace-pre-line text-p-sm"
 					:class="getError(question) ? 'is-error' : 'text-ink-gray-6'"
 				>
-					{{ getError(question) || question.help_text }}
+					{{ getError(question) || getHelp(question) }}
 				</p>
 			</fieldset>
 
@@ -73,7 +73,7 @@
 				:id="getId(question)"
 				:label="question.label"
 				:required="!!question.is_required"
-				:description="question.help_text || undefined"
+				:description="getHelp(question)"
 				:error="getError(question)"
 				:model-value="getText(question)"
 				@update:model-value="set(question, $event)"
@@ -84,7 +84,7 @@
 				v-else-if="question.question_type === 'Choice'"
 				:id="getId(question)"
 				:label="question.label"
-				:description="question.help_text || undefined"
+				:description="getHelp(question)"
 				:choices="question.choices!"
 				:required="!!question.is_required"
 				:error="getError(question)"
@@ -101,7 +101,7 @@
 				class="w-full"
 				:label="question.label"
 				:required="!!question.is_required"
-				:description="question.help_text || undefined"
+				:description="getHelp(question)"
 				:error="getError(question)"
 				:model-value="getModel(question)"
 				v-bind="getExtra(question)"
@@ -120,7 +120,8 @@ import { computed, nextTick, reactive, useId, useTemplateRef, watch, type Compon
 import AttachQuestion from "./AttachQuestion.vue";
 import RequiredIndicator from "./RequiredIndicator.vue";
 import ChoiceField from "@/components/ChoiceField.vue";
-import { getShown, getValues, type Answer, type Answers, type Question } from "./rule";
+import { isFromLastTime, type LastAnswers } from "./lastTime";
+import { getShown, getValues, isBlank, type Answer, type Answers, type Question } from "./rule";
 import { __ } from "@/translate";
 
 const props = withDefaults(
@@ -129,8 +130,10 @@ const props = withDefaults(
 		/** By answer name, such as {"shirt": "Small"}. */
 		answers: Answers;
 		errors?: Record<string, string>;
+		/** What the answers started from, for a form that is due again. */
+		last?: LastAnswers;
 	}>(),
-	{ errors: () => ({}) }
+	{ errors: () => ({}), last: undefined }
 );
 const emit = defineEmits<{
 	"update:answers": [answers: Answers];
@@ -170,6 +173,16 @@ const getId = (question: Question) => `${prefix}-${question.fieldname}`;
 
 const getError = ({ fieldname }: Question) =>
 	answered.has(fieldname) ? undefined : props.errors[fieldname];
+
+/** What helps to answer *question*, and what became of the answer of last time. */
+function getHelp(question: Question): string | undefined {
+	const { fieldname, help_text } = question;
+	const lines = [help_text];
+	if (isFromLastTime(question, props.answers, props.last)) lines.push(__("From last time"));
+	else if (props.last?.open.includes(fieldname) && isBlank(question, props.answers[fieldname]))
+		lines.push(__("You answered this last time. Please answer it again."));
+	return lines.filter(Boolean).join("\n") || undefined;
+}
 
 const getText = (question: Question) => String(props.answers[question.fieldname] ?? "");
 
@@ -231,6 +244,10 @@ function goTo(question: Question): void {
 	display: block;
 	font-size: 0.9375rem;
 	color: var(--ink-gray-8);
+}
+/* "From last time" has a line of its own. */
+.form-questions [data-slot="description"] {
+	white-space: pre-line;
 }
 .form-questions
 	:is(input:not([type="checkbox"], [type="radio"], [type="file"]), textarea, [role="combobox"]) {

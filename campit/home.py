@@ -64,7 +64,12 @@ MONEY_FIELDS = (
 @frappe.whitelist(methods=["GET"])
 @sealed_request
 def get_home() -> dict:
-	"""The cards of the camp weeks that are not over, the next one first and the cancelled ones last."""
+	"""The cards of the camp weeks that are not over, the next one first and the cancelled ones last. `again` is whom the
+	family can register again after last season.
+	"""
+	# Imported late, because campit/register_again.py needs this module.
+	from campit.register_again import get_invited
+
 	rows = get_own_registrations({"event.end_date": (">=", nowdate())})
 	items, ways = get_family_items(rows), get_ways_home(rows)
 	cards = {}
@@ -73,9 +78,11 @@ def get_home() -> dict:
 		# A cancelled one matters until its camp week starts, and only if nobody registered again.
 		if row.status != CANCELLED or not (place in cards or has_started(row)):
 			cards[place] = get_card(row, items[row.name], ways[row.name])
+	sessions = get_open_sessions()
 	return {
 		"cards": list(cards.values()),
-		"can_register": bool(get_open_sessions()),
+		"can_register": bool(sessions),
+		"again": get_invited(sessions),
 		"cancel_reasons": get_cancel_reasons(),
 		**({"account": get_account_line()} if is_paid() else {}),
 	}
@@ -159,6 +166,7 @@ def get_own_registrations(filters: dict) -> list[frappe._dict]:
 			"attendee.photo as photo",
 			"event as session",
 			"event.title as session_title",
+			"event.session_type as session_type",
 			"event.start_date as start_date",
 			"event.end_date as end_date",
 			"event.start_time as start_time",

@@ -15,15 +15,11 @@ from frappe.utils import cstr, now_datetime, nowdate
 
 from campit.accounts import get_tidy_name
 from campit.cmp_camp.doctype.cmp_question_set.cmp_question_set import WAIVER
-from campit.cmp_camp.household import (
-	get_guardians_for,
-	get_own_person,
-	get_person,
-	signs_for,
-	speaks_for_themselves,
-)
-from campit.cmp_camp.questions import get_questions, is_own_private_file
+from campit.cmp_camp.household import get_own_person, get_person, signs_for
+from campit.cmp_camp.last_answers import can_read, get_fitting
+from campit.cmp_camp.questions import get_questions
 from campit.cmp_camp.required_forms import (
+	DONE,
 	NEEDS_CORRECTION,
 	add_response,
 	get_form_state,
@@ -41,7 +37,7 @@ from campit.sealed import sealed_request
 def get_form(form: str, registration: str) -> dict:
 	"""*form* as someone needs it for *registration*, and everyone else for whom the user can send it.
 
-	`note` and `answers` are there when the office asked for a correction.
+	`note` is there when the office asked for a correction. For the other keys see `get_last_answers`.
 	"""
 	[asked] = check_registrations(form, [registration])
 	doc = frappe.get_cached_doc("Cmp Question Set", form)
@@ -53,7 +49,7 @@ def get_form(form: str, registration: str) -> dict:
 		"version": doc.version if is_waiver else None,
 		"requires_signature": bool(doc.requires_signature),
 		"note": state.note,
-		"answers": get_last_answers(doc, state.response, asked) if state.state == NEEDS_CORRECTION else {},
+		**get_last_answers(doc, state, asked),
 		"people": get_people(doc),
 	}
 
@@ -81,33 +77,32 @@ def get_people(form: Document) -> list[dict]:
 	]
 
 
-def get_last_answers(form: Document, response: str, registration: frappe._dict) -> dict[str, str]:
-	"""What was answered last, to start a correction of *registration* from. Nothing for someone who may not read it,
-	and a file only for the one who added it.
+def get_last_answers(form: Document, state: frappe._dict, registration: frappe._dict) -> dict:
+	"""What was answered before, to start from: {is_again, answers, open}. For the last two see
+	`last_answers.get_fitting`.
+
+	A correction starts from what the office sent back. A form that is due again starts from the newest answers that the
+	user may read, and only then `is_again` is true.
 	"""
-	doc = frappe.get_doc("Cmp Form Response", response)
-	if not can_read_answers(form, doc, registration):
-		return {}
-	files = {question.fieldname for question in form.questions if question.question_type == "Attach"}
-	return {
-		row.question: row.answer
-		for row in doc.answers
-		if row.question not in files or is_own_private_file(row.answer)
-	}
-
-
-def can_read_answers(form: Document, response: Document, registration: frappe._dict) -> bool:
-	"""True for the one who gave the answers, and for the other guardians of a child in the same household.
-
-	The answers to a confidential form are for the one who gave them. So are those about someone of adult age, who
-	reads none that a parent gave before the birthday.
-	"""
-	own = get_person(frappe.session.user)
-	if response.person == own:
-		return True
-	if form.is_confidential or speaks_for_themselves(registration.attendee):
-		return False
-	return {own, response.person} <= set(get_guardians_for(registration.attendee, registration.household))
+	nothing = {"is_again": False, "answers": {}, "open": []}
+	if state.state == DONE or not form.questions:
+		return nothing
+	is_correction = state.state == NEEDS_CORRECTION
+	filters = {"question_set": form.name, "subject": registration.attendee}
+	if is_correction:
+		filters["name"] = state.response
+	reader = get_person(frappe.session.user)
+	for name in frappe.get_all(
+		"Cmp Form Response", filters, order_by="creation desc, name desc", pluck="name"
+	):
+		doc = frappe.get_doc("Cmp Form Response", name)
+		home = frappe.db.get_value("Cmp Registration", doc.registration, "household")
+		confidential = bool(form.is_confidential)
+		if doc.answers and can_read(
+			reader, doc.person, registration.attendee, home, registration.household, confidential
+		):
+			return {"is_again": not is_correction, **get_fitting(form.name, doc.answers, is_correction)}
+	return nothing
 
 
 @frappe.whitelist(methods=["POST"])
