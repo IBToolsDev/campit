@@ -116,6 +116,11 @@ def get_money() -> dict[str, int]:
 def remove() -> None:
 	delete_documents("Cmp Message", {"event.title": OWN_WEEKS})
 	flow_groups.remove()
+	remove_emails()
+
+
+def remove_emails() -> None:
+	"""Remove what waits for the flow users, and the account that would send it."""
 	emails = frappe.get_all("Email Queue Recipient", filters={"recipient": FLOW_ADDRESS}, pluck="parent")
 	delete_documents("Email Queue", {"name": ("in", emails)})
 	delete_documents("Communication", {"recipients": FLOW_ADDRESS})
