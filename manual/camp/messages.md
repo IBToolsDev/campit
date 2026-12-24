@@ -21,12 +21,13 @@ To send it at another time, fill in **Send At** before you choose Send. Until th
 
 | Send To | Who that is |
 | --- | --- |
-| Session | Everyone with a confirmed place in that camp week, counselors and volunteers too |
+| Session | The campers with a confirmed place in that camp week, without the staff |
+| Staff of a Session | The [staff](../staff/staff-in-camp-weeks.md) with a confirmed place in that camp week, such as counselors and volunteers |
 | Group Reservation | The confirmed campers of that group, and its leader |
 | One Household | The guardians of that household |
-| Everyone This Season | Everyone with a confirmed place in a camp week of this season |
+| Everyone This Season | Everyone with a confirmed place in a camp week of this season, the staff too |
 
-For a child, the guardians get the message. Campit never writes to a child. Tick **Include Their Households** to send a copy to the other adults in the household too.
+For a child, the guardians get the message. Campit never writes to a child. Tick **Include Their Households** to send a copy to the other adults in the household too. For an adult on the staff, nobody else gets a copy.
 
 The season starts in the month that **Camp Settings** gives in **Season Starts In**.
 
