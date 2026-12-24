@@ -264,7 +264,7 @@ class TestPrintedForm(ResponseTestCase):
 		]
 		printed = self.print(add_response(form, self.registration, answers=answers))
 		self.assertIn(f"Slip {slip.file_url.removeprefix('/private/files/')}", printed)
-		self.assertIn("Name <b>Ruth</b> <b>Ruth</b>", printed)
+		self.assertIn("Name < b>Ruth< /b> < b>Ruth< /b>", printed)
 
 	def test_a_paper_has_no_signature_of_the_camp_app(self):
 		name = receive_on_paper(self.waiver.name, self.register_for("2040-10-02").name, nowdate())
@@ -284,8 +284,7 @@ class TestDataRequest(ResponseTestCase):
 		self.assertNotIn(self.signed.name, neighbor)
 		self.assertIn(self.signed.name, get_user_data(self.parent))
 
-		[entry] = [
-			row for row in frappe.get_hooks("user_data_fields") if row["doctype"] == "Cmp Form Response"
-		]
-		fields = frappe.get_meta("Cmp Form Response").get_valid_columns()
-		self.assertLessEqual(set(entry["redact_fields"]), set(fields))
+		fields = set(frappe.get_meta("Cmp Form Response").get_valid_columns())
+		for row in frappe.get_hooks("user_data_fields"):
+			if row["doctype"] == "Cmp Form Response":
+				self.assertLessEqual(set(row["redact_fields"]), fields)

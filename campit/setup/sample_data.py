@@ -249,14 +249,14 @@ def has_sample_data() -> bool:
 def has_online_payment() -> bool:
 	"""True once a family has paid online, and then nothing is deleted.
 
-	CampIT takes no payments yet. The payment phase looks for one here.
+	Campit takes no payments yet. The payment phase looks for one here.
 	"""
 	return False
 
 
 def refuse_after_online_payment() -> None:
 	if has_online_payment():
-		frappe.throw(_("A family has paid online, so CampIT deletes nothing."))
+		frappe.throw(_("A family has paid online, so Campit deletes nothing."))
 
 
 def create_sample_data() -> None:
@@ -716,7 +716,7 @@ def get_own_counts() -> list[dict]:
 			["creation", "<", frappe.db.get_global(STARTED)],
 			["creation", ">", frappe.db.get_global(ENDED)],
 		]
-	# A starter form whose text is still CampIT's comes back by itself.
+	# A starter form whose text is still Campit's comes back by itself.
 	unchanged = frappe.get_all("Cmp Question Set", filters={"is_sample": 1, "version": 1}, pluck="name")
 	counts = []
 	for doctype in reversed(RECORD_TYPES):
@@ -733,7 +733,7 @@ def show_progress(percent: int, title: str) -> None:
 def start_job(method: str) -> None:
 	"""Run *method* in the background, unless a create or delete runs already."""
 	if is_job_enqueued(JOB_ID):
-		frappe.throw(_("CampIT is busy with the sample data. Please wait until it is done."))
+		frappe.throw(_("Campit is busy with the sample data. Please wait until it is done."))
 	frappe.enqueue(method, queue="long", job_id=JOB_ID, deduplicate=True, enqueue_after_commit=True)
 
 

@@ -74,7 +74,7 @@
   },
   {
    "default": "0",
-   "description": "A text that CampIT brought and that the camp does not use yet.",
+   "description": "A text that Campit brought and that the camp does not use yet.",
    "fieldname": "is_sample",
    "fieldtype": "Check",
    "hidden": 1,
@@ -112,7 +112,7 @@
    "fieldtype": "Section Break"
   },
   {
-   "description": "Asked in this order. Do not ask about health here: the health form is for that.",
+   "description": "Asked in this order. Do not ask about health here: the health form does that, and fewer people can read it.",
    "fieldname": "questions",
    "fieldtype": "Table",
    "label": "Questions",
@@ -207,7 +207,7 @@
    "link_fieldname": "question_set"
   }
  ],
- "modified": "2026-12-23 23:59:05.114728",
+ "modified": "2026-12-24 01:19:19.000000",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Question Set",

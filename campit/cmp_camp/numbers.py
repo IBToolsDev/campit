@@ -10,7 +10,7 @@ import frappe
 from frappe.utils import nowdate
 
 from campit.cmp_camp.reports import get_sessions
-from campit.cmp_camp.seats import CONFIRMED, WAITLISTED, get_spots
+from campit.cmp_camp.seats import CONFIRMED, PENDING, WAITLISTED, get_spots
 
 
 @frappe.whitelist(methods=["POST"])
@@ -23,14 +23,20 @@ def get_waitlist_card(filters: str | list | dict | None = None) -> dict:
 	return count_registrations(WAITLISTED)
 
 
-def count_registrations(status: str) -> dict:
+@frappe.whitelist(methods=["POST"])
+def get_waiting_card(filters: str | list | dict | None = None) -> dict:
+	"""Those whom the office has to approve. A registration that waits for a payment is not one."""
+	return count_registrations(PENDING, hold_expires_on=("is", "not set"))
+
+
+def count_registrations(status: str, **more: tuple) -> dict:
 	frappe.has_permission("Cmp Registration", "read", throw=True)
-	filters = {"event": ("in", list(get_sessions()) or [""]), "status": status}
+	filters = {"event": ("in", list(get_sessions()) or [""]), "status": status, **more}
 	return {
 		"value": len(frappe.get_list("Cmp Registration", filters=filters, limit=0, pluck="name")),
 		"fieldtype": "Int",
 		"route": ["List", "Cmp Registration"],
-		"route_options": {"event": ["in", filters["event"][1]], "status": status},
+		"route_options": {**filters, "event": ["in", filters["event"][1]]},
 	}
 
 

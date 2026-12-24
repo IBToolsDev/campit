@@ -17,7 +17,7 @@ from frappe import _
 from frappe.model.document import Document
 from PIL import Image, ImageOps
 
-from campit.cmp_camp.household import check_can_edit
+from campit.cmp_camp.household import check_can_edit, check_can_see
 
 # Their files are never public.
 PRIVATE_DOCTYPES = (
@@ -73,8 +73,8 @@ def get_address(method: str, photo: str | None, **parameters: str) -> str | None
 
 @frappe.whitelist(methods=["GET"])
 def get_photo(person: str) -> None:
-	"""The photo of *person*, for someone who may change this person."""
-	check_can_edit(person)
+	"""The photo of *person*, for themselves and for the guardians who may register them."""
+	check_can_see(person)
 	send_photo(frappe.db.get_value("Cmp Person", person, "photo"))
 
 

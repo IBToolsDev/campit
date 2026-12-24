@@ -2,13 +2,13 @@
 # and is licensed under MIT No Attribution (MIT-0).
 
 app_name = "campit"
-app_title = "CampIT"
+app_title = "Campit"
 app_publisher = "IBTools"
 app_description = "Camp management for Christian camps: registration, cabins, staff, health and check-in."
 app_email = "church@meichthys.com"
 app_license = "MIT-0"
 
-# Payments is the one app that CampIT needs. Never add churchit or another IBTools app here.
+# Payments is the one app that Campit needs. Never add churchit or another IBTools app here.
 required_apps = ["frappe/payments"]
 
 app_include_css = ["/assets/campit/css/desk.css"]
@@ -28,7 +28,7 @@ after_migrate = [
 	"campit.navigation.apply_payment_mode",
 ]
 
-# The CampIT tile on the Apps screen. It opens the first entry of the dock that the user can open.
+# The Campit tile on the Apps screen. It opens the first entry of the dock that the user can open.
 add_to_apps_screen = [
 	{
 		"name": "campit",
@@ -67,7 +67,7 @@ website_route_rules = [
 ]
 get_website_user_home_page = "campit.roles.get_home_page"
 
-# The roles whose logins belong to CampIT, for another IBTools app that adds people when they sign in.
+# The roles whose logins belong to Campit, for another IBTools app that adds people when they sign in.
 ibt_login_roles = ["Camp User", "Camp Staff", "Camp Gate"]
 
 # Payments replaces Frappe's save of a Web Form with an older copy that inserts any doctype that the browser
@@ -94,6 +94,7 @@ scheduler_events = {
 }
 
 doc_events = {
+	"*": {"validate": "campit.plain_text.keep_plain"},
 	# on_change, not on_update: Frappe drops the cached settings between the two.
 	"Cmp Settings": {"on_change": "campit.navigation.apply_payment_mode"},
 	"Email Template": {"validate": "campit.cmp_camp.email_templates.check_template"},
@@ -101,6 +102,11 @@ doc_events = {
 	"Email Queue": {"before_insert": "campit.setup.demo.hold_back_email"},
 	"Error Log": {"before_insert": "campit.sealed.empty_error_log"},
 	"File": {"before_insert": "campit.photos.refuse_public_upload"},
+	"Personal Data Deletion Request": {"on_change": "campit.inquiries.forget_phone"},
+	# Each doctype outside Camp Money that has money fields.
+	("Cmp Group Reservation", "Cmp Registration", "Cmp Session"): {
+		"before_print": "campit.navigation.hide_money_in_print"
+	},
 }
 
 # What Frappe gives a user who asks for their data, and blanks when they ask to be forgotten. Never by owner:
@@ -138,6 +144,12 @@ user_data_fields = [
 		"doctype": "Cmp Communication Consent",
 		"filter_by": "person.user",
 		"redact_fields": ["person_name", "phone", "notes"],
+	},
+	{
+		# A guest has no account. When one with this address gets one later, these are theirs.
+		"doctype": "Cmp Form Response",
+		"filter_by": "email",
+		"redact_fields": ["first_name", "last_name", "full_name", "email"],
 	},
 	{
 		"doctype": "Cmp Registration",

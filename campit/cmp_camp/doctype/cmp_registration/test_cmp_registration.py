@@ -72,7 +72,7 @@ class TestSaving(RegistrationTestCase):
 		self.assertEqual(
 			(registration.registrant_name, registration.email), ("Ruth Testfamily", "ruth@example.com")
 		)
-		self.assertEqual((registration.status, registration.source), ("Confirmed", "Desk"))
+		self.assertEqual((registration.status, registration.source), ("Confirmed", "Office"))
 		self.assertTrue(registration.pass_key)
 
 	def test_an_adult_without_a_household_registers_themselves(self):
@@ -150,6 +150,18 @@ class TestSaving(RegistrationTestCase):
 			for method in ("approve", "decline", "reinstate"):
 				self.assertRaises(frappe.PermissionError, getattr(registration, method))
 			self.assertRaises(frappe.PermissionError, registration.cancel, "No reason")
+
+	def test_only_the_office_reads_the_key_of_the_pass(self):
+		registration = make_registration(make_open_session(), make_person("Anna", 10))
+		for profile, is_shown in (("Camp Office", True), ("Camp Treasurer", False), ("Camp Nurse", False)):
+			fields = ["name", "pass_key", "order_key"]
+			with self.subTest(profile), self.set_user(make_user(profile)):
+				[row] = frappe.get_list("Cmp Registration", {"name": registration.name}, fields)
+				self.assertEqual("pass_key" in row and bool(row.pass_key), is_shown)
+				self.assertEqual("order_key" in row, is_shown)
+				guess = {"pass_key": ("like", f"{registration.pass_key[0]}%"), "name": registration.name}
+				if not is_shown:
+					self.assertRaises(frappe.PermissionError, frappe.get_list, "Cmp Registration", guess)
 
 	def test_a_new_name_reaches_the_title(self):
 		child, session = make_person("Ana", 10), make_open_session(title="Junior Week")

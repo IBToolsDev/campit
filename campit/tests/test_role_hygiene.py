@@ -9,7 +9,7 @@ from campit.roles import APP_ROLES, ROLE_PROFILES
 from campit.tests.shipped import get_doctypes, get_records
 
 DESK_ROLES = ("Camp Manager", "Camp Finance", "Camp Health", "Camp Safeguarding")
-# Camp Gate, Camp Staff and Camp User read and write only through CampIT methods, which check the caller.
+# Camp Gate, Camp Staff and Camp User read and write only through Campit methods, which check the caller.
 ROW_ROLES = (*DESK_ROLES, "System Manager")
 
 
@@ -22,7 +22,7 @@ def get_refused_roles(record: dict) -> list[str]:
 
 
 def get_unpickable_links(doctypes: dict[str, dict]) -> list[str]:
-	"""Links that a role may fill in on a form, to a CampIT doctype that it may neither read nor select."""
+	"""Links that a role may fill in on a form, to a Campit doctype that it may neither read nor select."""
 	found = []
 	for name, data in doctypes.items():
 		if data.get("istable"):

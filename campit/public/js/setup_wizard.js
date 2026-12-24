@@ -47,7 +47,7 @@ campit.setup.get_questions = function (payment_gateways = []) {
 			],
 			default: "Resident Camp",
 			reqd: 1,
-			description: __("CampIT starts with the words and tools that fit."),
+			description: __("Campit starts with the words and tools that fit."),
 		},
 		{
 			fieldname: "payment_mode",
@@ -84,7 +84,7 @@ campit.setup.get_questions = function (payment_gateways = []) {
 	if (frappe.user_roles.includes("System Manager")) {
 		questions.push({
 			fieldname: "add_sample_camp",
-			label: __("Add a sample camp so I can try CampIT"),
+			label: __("Add a sample camp so I can try Campit"),
 			fieldtype: "Check",
 			default: 0,
 			description: __("Made-up families and staff. You can delete them all later."),

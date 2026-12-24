@@ -13,9 +13,14 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cint, cstr, get_time, getdate, nowdate
 
-from campit.cmp_camp.household import check_can_edit, get_editable_children, get_own_person, get_person
+from campit.cmp_camp.household import (
+	check_can_edit,
+	get_editable_children,
+	get_own_person,
+	get_person,
+	speaks_for_themselves,
+)
 from campit.cmp_camp.questions import TIME
-from campit.cmp_camp.recipients import get_children
 from campit.cmp_camp.required_forms import DONE, get_listed, get_needed_forms, get_required_forms
 from campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile import (
 	CONTACTS,
@@ -272,7 +277,7 @@ def get_waiting_consents(person: str) -> list[tuple[frappe._dict, frappe._dict]]
 def check_can_fill_in(person: str, for_update: bool = False) -> None:
 	"""Refuse someone whom the signed-in user may not change, and a child with a login, whose guardian does it."""
 	check_can_edit(person, for_update)
-	if person == get_person(frappe.session.user) and get_children([person]):
+	if person == get_person(frappe.session.user) and not speaks_for_themselves(person):
 		frappe.throw(_("Please ask a parent or guardian to fill in this form."), frappe.PermissionError)
 
 
@@ -329,7 +334,7 @@ def get_missing(profile: CmpHealthProfile) -> dict[str, str]:
 
 
 def get_tidy_values(doctype: str, allowed: tuple[str, ...], values: dict) -> dict:
-	"""*values* as CampIT keeps them, for fields of *doctype* that are among *allowed*. Others are refused."""
+	"""*values* as Campit keeps them, for fields of *doctype* that are among *allowed*. Others are refused."""
 	tidy = {}
 	for name, value in values.items():
 		field = frappe.get_meta(doctype).get_field(name) if name in allowed else None

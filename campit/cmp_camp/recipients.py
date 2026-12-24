@@ -19,7 +19,7 @@ from campit.cmp_camp.consent import (
 	get_globally_unsubscribed,
 	is_globally_unsubscribed,
 )
-from campit.cmp_camp.derived import CHILD, get_age, get_life_stage
+from campit.cmp_camp.derived import ADULT, CHILD, get_age, get_life_stage
 from campit.cmp_camp.doctype.cmp_communication_consent.cmp_communication_consent import EMAIL
 from campit.cmp_camp.pickup import (
 	get_active_restrictions,
@@ -66,14 +66,17 @@ class Reach(NamedTuple):
 def get_readers(subjects: Iterable[Subject], roles: list[str] | None = None) -> dict[Subject, list[str]]:
 	"""{subject: who reads the messages about them}, the primary contact first.
 
-	An adult reads their own. For a child the guardians do, and nobody writes to the child. With *roles*, everyone
-	in the household who has one of these household roles reads along.
+	An adult reads their own. For a child the guardians do, and nobody writes to the child before the adult age.
+	From then on someone whose role is Child reads along at an address of their own. With *roles*, everyone in the
+	household who has one of these household roles reads along.
 
 	Nobody whom a pickup restriction keeps from a child reads about the child, or about a household with the child
 	in it. When that leaves a child without a reader, the guardians of the child's other households read.
 	"""
 	subjects = list(dict.fromkeys(subjects))
-	children = get_children([subject.person for subject in subjects if subject.person])
+	people = [subject.person for subject in subjects if subject.person]
+	children = get_children(people)
+	grown = get_grown_children(children)
 	families = get_families({subject.household for subject in subjects if subject.household})
 	kept = get_all_restricted_children({row.member for family in families.values() for row in family})
 	readers = {}
@@ -84,8 +87,12 @@ def get_readers(subjects: Iterable[Subject], roles: list[str] | None = None) -> 
 		own = [row.member for row in family if row.is_guardian]
 		if subject.person and subject.person not in children:
 			own = [subject.person]
-		elif subject.person and not own and (not everyone or any(row.is_guardian for row in everyone)):
-			own = get_unrestricted_guardians(subject.person)
+		else:
+			if subject.person and not own and (not everyone or any(row.is_guardian for row in everyone)):
+				own = get_unrestricted_guardians(subject.person)
+			# Without a guardian the office reads that this person has no address.
+			if subject.person in grown and (grown[subject.person] or not own):
+				own.append(subject.person)
 		also = [row.member for row in family if row.household_role in (roles or ())]
 		readers[subject] = list(dict.fromkeys([*own, *also]))
 	return readers
@@ -147,11 +154,17 @@ def get_families(households: Iterable[str]) -> dict[str, list[frappe._dict]]:
 
 
 def get_children(people: list[str]) -> set[str]:
-	"""Those of *people* who are no adults, by their age or else by their part in the household."""
-	fields = ["name", "birth_date", "life_stage"]
-	rows = frappe.get_all("Cmp Person", filters={"name": ("in", people)}, fields=fields)
+	"""Those of *people* who are children by their part in a household, or else by their age."""
+	filters = {"name": ("in", people), "life_stage": CHILD}
+	return set(frappe.get_all("Cmp Person", filters=filters, pluck="name"))
+
+
+def get_grown_children(children: Iterable[str]) -> dict[str, str | None]:
+	"""{person: their email address} of those of *children* who are of adult age."""
+	filters = {"name": ("in", list(children))}
+	rows = frappe.get_all("Cmp Person", filters=filters, fields=["name", "birth_date", "primary_email"])
 	return {
-		row.name for row in rows if (get_life_stage(None, get_age(row.birth_date)) or row.life_stage) == CHILD
+		row.name: row.primary_email for row in rows if get_life_stage(None, get_age(row.birth_date)) == ADULT
 	}
 
 

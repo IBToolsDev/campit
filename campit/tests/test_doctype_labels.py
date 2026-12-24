@@ -1,7 +1,7 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""Each CampIT DocType and module has a "Cmp " name and an English label in translations/en.csv."""
+"""Each Campit DocType and module has a "Cmp " name and an English label in translations/en.csv."""
 
 import csv
 import json

@@ -1,10 +1,10 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""What Frappe's Data Import needs of CampIT for a file of households and a file of people.
+"""What Frappe's Data Import needs of Campit for a file of households and a file of people.
 
 Households come first. A row of a person then names its household, because the office knows that name and not
-the ID. The files also give a grade, which CampIT stores as a graduation year, and a second
+the ID. The files also give a grade, which Campit stores as a graduation year, and a second
 import of one file must not add everyone again.
 """
 
@@ -36,7 +36,7 @@ def refuse_second_copy(person: Document) -> None:
 	if frappe.get_all("Cmp Person", filters={"full_name": name}, or_filters=same, limit=1):
 		frappe.throw(
 			_(
-				"{0} is in CampIT already, with the same email or birth date. Take this row out of the file, or change the person on their own page."
+				"{0} is in Campit already, with the same email or birth date. Take this row out of the file, or change the person on their own page."
 			).format(frappe.bold(escape_html(name)))
 		)
 
@@ -97,7 +97,7 @@ def refuse_second_household(household: Document) -> None:
 		name = frappe.bold(escape_html(household.family_name))
 		frappe.throw(
 			_(
-				"A household called {0} is in CampIT already. If this is another family, give it its own name, such as {0} (Oak Street)."
+				"A household called {0} is in Campit already. If this is another family, give it its own name, such as {0} (Oak Street)."
 			).format(name)
 		)
 

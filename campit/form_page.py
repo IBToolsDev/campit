@@ -15,9 +15,8 @@ from frappe.utils import cstr, now_datetime, nowdate
 
 from campit.accounts import get_tidy_name
 from campit.cmp_camp.doctype.cmp_question_set.cmp_question_set import WAIVER
-from campit.cmp_camp.household import get_own_person, get_person
+from campit.cmp_camp.household import get_own_person, get_person, signs_for
 from campit.cmp_camp.questions import get_questions, is_own_private_file
-from campit.cmp_camp.recipients import get_children
 from campit.cmp_camp.required_forms import (
 	NEEDS_CORRECTION,
 	add_response,
@@ -56,7 +55,7 @@ def get_people(form: Document) -> list[dict]:
 	rows = [
 		row
 		for row in get_own_registrations({"event.end_date": (">=", nowdate())})
-		if signs_for(row) and is_needed(form.name, row)
+		if signs_for(row.attendee) and is_needed(form.name, row)
 	]
 	listed = get_listed(form, rows)
 	people = {"name": ("in", [row.attendee for row, _state in listed])}
@@ -165,16 +164,11 @@ def check_registrations(form: str, names: list[str]) -> list[frappe._dict]:
 	if rows.keys() != set(names):
 		frappe.throw(_("This registration is not in your family."), frappe.PermissionError)
 	for row in rows.values():
-		if not signs_for(row):
+		if not signs_for(row.attendee):
 			frappe.throw(_("Please ask a parent or guardian to fill in this form."), frappe.PermissionError)
 		if not is_needed(form, row):
 			frappe.throw(_("The camp does not ask for this form any more. Please look at your forms again."))
 	return [rows[name] for name in names]
-
-
-def signs_for(row: frappe._dict) -> bool:
-	"""False for a child with a login. The user's children in *row* are none of adult age already."""
-	return row.attendee != get_person(frappe.session.user) or not get_children([row.attendee])
 
 
 def is_needed(form: str, row: frappe._dict) -> bool:

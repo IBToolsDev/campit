@@ -20,6 +20,7 @@ from campit.cmp_camp.derived import CHILD
 from campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation import REQUESTED
 from campit.cmp_camp.placeholders import get_values, render
 from campit.cmp_camp.sending import queue_email
+from campit.office_notices import tell_of_new_inquiry
 from campit.public_pages import HOUR, can_send_email, limit_calls_for
 from campit.public_sessions import get_public_sessions
 
@@ -49,7 +50,7 @@ QUESTIONS = (
 def get_form() -> Document | None:
 	"""The form that the page asks, or None when the camp put its own out of use.
 
-	The first inquiry stores CampIT's own form. As a starter record it would make a new camp look like one that is
+	The first inquiry stores Campit's own form. As a starter record it would make a new camp look like one that is
 	in use (setup/sample_data.py).
 	"""
 	filters = {"kind": INQUIRY}
@@ -79,6 +80,7 @@ def send_inquiry(full_name: str, email: str, answers: dict, session: str | None 
 		frappe.throw(_("Please write less. You can tell us the rest when we call you."))
 
 	response = add_response(form, full_name, email, answers, session)
+	tell_of_new_inquiry()
 	replied = frappe.cache.make_key(f"campit_inquiry_reply:{email}")
 	# nosemgrep: frappe-cache-breaks-multitenancy (make_key puts the site in the key)
 	if frappe.cache.set(replied, 1, nx=True, ex=DAY):
@@ -155,3 +157,20 @@ def get_leader(response: Document, phone: str | None) -> str:
 	person = {field: response.get(field) for field in ("first_name", "last_name")}
 	person.update(doctype="Cmp Person", primary_email=response.email, primary_phone=phone)
 	return frappe.get_doc(person).insert().name
+
+
+def forget_phone(request: Document, method: str | None = None) -> None:
+	"""on_change of Frappe's request to delete personal data: blank the phone number that this person gave. It is an
+	answer, and `user_data_fields` reaches no table inside a form.
+	"""
+	if request.status != "Deleted":
+		return
+	# Frappe has put the name of the request in place of the address.
+	responses = frappe.get_all("Cmp Form Response", filters={"email": request.name}, pluck="name")
+	frappe.db.set_value(
+		"Cmp Answer",
+		{"parenttype": "Cmp Form Response", "parent": ("in", responses), "question": "phone"},
+		"answer",
+		None,
+		update_modified=False,
+	)

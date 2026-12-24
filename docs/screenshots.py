@@ -84,7 +84,7 @@ class ManualShot:
 		if route[0] != "desk" or len(route) < 2:
 			return []
 		if route[1] == "user":
-			# Frappe's form, which the picture takes for CampIT's role profiles.
+			# Frappe's form, which the picture takes for Campit's role profiles.
 			return [os.path.join("campit", "roles.py")]
 		kinds, name = (
 			(("report",), route[2])

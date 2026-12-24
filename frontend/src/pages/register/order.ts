@@ -35,7 +35,7 @@ export async function placeOrder(register: Register): Promise<true | string> {
 		body: JSON.stringify({ cart: { lines, join_code: cart.join_code }, order_key: cart.order.key }),
 		signal: AbortSignal.timeout(LONGEST),
 	}).catch(() => null);
-	// 502 to 504 come from the server in front of CampIT, which may have done its work.
+	// 502 to 504 come from the server in front of Campit, which may have done its work.
 	if (!answer || answer.status > 500) return LOST;
 	const body = await answer.json().catch(() => null);
 	if (!body) return LOST;

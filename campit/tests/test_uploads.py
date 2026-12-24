@@ -1,7 +1,7 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""The files that a family adds to a form: which ones CampIT takes, what it keeps, and who opens them."""
+"""The files that a family adds to a form: which ones Campit takes, what it keeps, and who opens them."""
 
 from io import BytesIO
 from unittest.mock import patch

@@ -18,7 +18,7 @@ frappe.pages["camp-setup"].on_page_load = function (wrapper) {
 			<section class="camp-setup-security">
 				<h2 class="text-xl-semibold text-ink-gray-9">${__("Security")}</h2>
 				<p class="text-p-sm text-ink-gray-6">${__(
-					"Work from the top down. CampIT changes none of these settings for you."
+					"Work from the top down. Campit changes none of these settings for you."
 				)}
 				<a href="/desk/camp-manual">${__("See Security and AI apps in the manual")}</a></p>
 				<ul></ul>
@@ -146,11 +146,11 @@ async function show_sample_data($section, asked) {
 		? __(
 				"The sample camp is here. To try a role, set a password on the User of a sample login and sign in with it in a private window."
 		  )
-		: __("A made-up camp with families, staff and five sample logins, to try CampIT with.");
+		: __("A made-up camp with families, staff and five sample logins, to try Campit with.");
 	$section.html(`
 		<h2 class="text-xl-semibold text-ink-gray-9">${__("Sample Data")}</h2>
 		<p class="text-p-sm text-ink-gray-6"></p>`);
-	$section.find("p").text(data.is_running ? __("CampIT is working on it.") : text);
+	$section.find("p").text(data.is_running ? __("Campit is working on it.") : text);
 	if (data.is_running) {
 		setTimeout(() => show_sample_data($section, asked), 2000);
 		return;

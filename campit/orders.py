@@ -21,13 +21,12 @@ import frappe
 from frappe import _
 from frappe.utils import cstr, escape_html, strip_html
 
-from campit.cmp_camp.derived import CHILD
 from campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation import (
 	NO_OPEN_GROUP,
 	find_open_group,
 )
 from campit.cmp_camp.doctype.cmp_registration.cmp_registration import CAMP_APP, refuse
-from campit.cmp_camp.household import get_editable_children, get_person
+from campit.cmp_camp.household import get_family_children, get_person, speaks_for_themselves
 from campit.cmp_camp.pickup import get_restricted_children
 from campit.cmp_camp.seats import lock_orders, lock_sessions
 
@@ -77,11 +76,11 @@ def place_order(cart: str | dict, order_key: str) -> dict:
 	if not person:
 		refuse(_("The camp has not linked your account to a person yet. Please call the camp."))
 
-	household, life_stage = frappe.db.get_value("Cmp Person", person, ["family", "life_stage"])
-	if life_stage == CHILD:
+	if not speaks_for_themselves(person):
 		refuse(_("Please ask a parent or guardian to register you."))
+	household = frappe.db.get_value("Cmp Person", person, "family")
 	return make_order(
-		cart, order_key, CAMP_APP, person, household, people={person, *get_editable_children(user)}
+		cart, order_key, CAMP_APP, person, household, people={person, *get_family_children(user)}
 	)
 
 
@@ -106,7 +105,7 @@ def make_order(
 	if not ORDER_KEY.fullmatch(order_key):
 		refuse_unreadable()
 
-	sessions = lock_sessions(line.session for line in lines)
+	sessions = lock_sessions(line.session for line in lines if line.session)
 	group = find_open_group(join_code, for_update=True) if join_code else None
 	if household:
 		frappe.db.get_value("Cmp Household", household, "name", for_update=True)

@@ -296,7 +296,7 @@ class TestTraces(PrivacyTestCase):
 				frappe.local.form_dict = frappe._dict(form)
 				self.log(caught.exception)
 				rows = frappe.get_all("Error Log", fields=["*"])
-				# CampIT's own method leaves nothing, and what Frappe writes is emptied.
+				# Campit's own method leaves nothing, and what Frappe writes is emptied.
 				self.assertEqual(len(rows), 0 if way == "review" else 1)
 				self.assertNotIn(FACT, frappe.as_json(rows))
 				self.assertNotIn(self.child.full_name, frappe.as_json(rows))

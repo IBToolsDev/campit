@@ -3,11 +3,11 @@ title: Forms and waivers
 emoji: ✍️
 sidebar_position: 8
 ---
-A waiver is a text that a parent signs, such as a release or a consent to medical care. A form is a list of questions that you ask before camp. CampIT asks each family for the ones that their campers need, and keeps what they sent.
+A waiver is a text that a parent signs, such as a release or a consent to medical care. A form is a list of questions that you ask before camp. Campit asks each family for the ones that their campers need, and keeps what they sent.
 
 ## Start with the sample waivers
 
-When you set up your camp, CampIT adds waivers that fit your type of camp. Open **Forms** in the sidebar to see them.
+When you set up your camp, Campit adds waivers that fit your type of camp. Open **Forms** in the sidebar to see them.
 
 | Waiver | Which camps get it |
 | --- | --- |
@@ -16,13 +16,13 @@ When you set up your camp, CampIT adds waivers that fit your type of camp. Open 
 | Retreat Waiver | Weekend retreats |
 
 :::caution[They are samples]
-CampIT gives no legal advice, and laws differ from place to place. Let your camp's own lawyer or insurance company read each text, and ask them whether a name typed on a phone is enough. Families don't get a waiver before you tick **Active**.
+Campit gives no legal advice, and laws differ from place to place. Let your camp's own lawyer or insurance company read each text, and ask them whether a name typed on a phone is enough. Families don't get a waiver before you tick **Active**.
 :::
 
 1. Open the waiver and change what does not fit.
 2. Tick **Active** and save.
 
-If you don't need one, choose **Not Required** under **Needed For**. When you publish a camp week, CampIT names the samples that still wait. It publishes the camp week all the same.
+If you don't need one, choose **Not Required** under **Needed For**. When you publish a camp week, Campit names the samples that still wait. It publishes the camp week all the same.
 
 ## Write your own
 
@@ -43,7 +43,7 @@ Ask health questions only in the health form. More people can read the answers t
 | Sign with the Health Form | Families sign it at the end of the health form |
 | Confidential | Group leaders and reports show nothing about it |
 
-CampIT asks only for campers whose registration is **Confirmed**. Nobody on the waitlist signs anything.
+Campit asks only for campers whose registration is **Confirmed**. Nobody on the waitlist signs anything.
 
 ## How long it counts
 

@@ -106,6 +106,19 @@ class TestTheRestrictedGuardian(RestrictionTestCase):
 				self.assertEqual(words, self.assert_refused(self.neighbor, method, *args))
 		self.assertEqual(self.get_status(self.registration), "Confirmed")
 
+	def test_the_eighteenth_birthday_of_the_child_opens_nothing(self):
+		"""From then on a guardian still sees the registrations of a child of the household, and may register them."""
+		frappe.get_doc("Cmp Person", self.ben).update({"birth_date": add_years(nowdate(), -18)}).save()
+		self.assertEqual(len(self.get_cards(self.father)), 1)
+		restrict(self.ben, self.dan)
+		self.assertEqual(self.get_cards(self.father), [])
+		self.assertEqual(len(self.get_cards(self.parent)), 1)
+		self.assertNotIn(self.ben, json.dumps(self.call(self.father, get_register), default=str))
+		self.assert_refused(self.father, get_pass, self.registration.name)
+		self.assert_refused(self.father, get_photo, self.ben)
+		cart = self.make_cart(self.make_later_week(), self.ben)
+		self.assert_refused(self.father, place_order, cart, make_key())
+
 	def test_the_other_children_stay_his_but_not_the_household(self):
 		restrict(self.ben, self.dan)
 		self.call(self.father, save_person, self.lily, nickname="Lil")

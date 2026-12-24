@@ -16,7 +16,7 @@ class CmpOrganization(Document):
 			"Cmp Organization", {"organization_name": self.organization_name}
 		):
 			frappe.throw(
-				_("{0} is in CampIT already. Take this row out of the file.").format(
+				_("{0} is in Campit already. Take this row out of the file.").format(
 					frappe.bold(escape_html(self.organization_name))
 				)
 			)

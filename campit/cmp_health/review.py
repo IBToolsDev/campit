@@ -4,7 +4,7 @@
 """The nurse's review of a health form: what staff may know, and a question to the family.
 
 Reviewed keeps what the warnings were (`reviewed_facts`), so that a later change by the family stands out. A
-question stays in CampIT: the email says only that the nurse has one.
+question stays in Campit: the email says only that the nurse has one.
 """
 
 import frappe

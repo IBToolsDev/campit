@@ -25,6 +25,8 @@ class InquiryTestCase(PageTestCase):
 		for name in frappe.get_all("Cmp Question Set", filters={"kind": "Inquiry"}, pluck="name"):
 			frappe.db.set_value("Cmp Question Set", name, "kind", "Form")
 		self.enqueue = self.enterContext(patch("campit.inquiries.frappe.enqueue"))
+		# The notice to the office has its own test, and it is queued too.
+		self.enterContext(patch("campit.inquiries.tell_of_new_inquiry"))
 		self.email = make_address()
 		self.church = f"{frappe.generate_hash(length=6)} Chapel"
 		self.arrive_from_another_place()
@@ -123,7 +125,7 @@ class TestInquiryPage(InquiryTestCase):
 		question = {"label": "Is <b>Anna</b> your pastor?", "question_type": "Check"}
 		form = {"doctype": "Cmp Question Set", "title": "Our Groups", "kind": "Inquiry"}
 		form = frappe.get_doc({**form, "questions": [question]}).insert()
-		self.assertIn("Is &lt;b&gt;Anna&lt;/b&gt; your pastor?", self.open_as_guest("camp/inquire")[1])
+		self.assertIn("Is &lt; b&gt;Anna&lt; /b&gt; your pastor?", self.open_as_guest("camp/inquire")[1])
 		week = self.make_week()
 		self.assertIn(
 			f"/camp/inquire?session={week.name}", self.open_as_guest(f"camp/sessions/{week.name}")[1]

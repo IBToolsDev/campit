@@ -3,7 +3,7 @@ title: Security and AI apps
 emoji: 🛡️
 sidebar_position: 11
 ---
-CampIT holds facts about children. An AI app or another program that a person connects to your site acts with that person's own permissions: it can read what they can read, and change what they can change. CampIT adds no extra guard against it, so look after who may connect.
+Campit holds facts about children. An AI app or another program that a person connects to your site acts with that person's own permissions: it can read what they can read, and change what they can change. Campit adds no extra guard against it, so look after who may connect.
 
 :::danger[Health data]
 An AI app that a nurse, or anyone else with the Camp Health role, connects can see children's health data. Treat it like handing the health forms to the company that runs the app.

@@ -7,6 +7,9 @@ An Adult is responsible for the household, and a guardian too unless the office 
 Adult lives there and has no say over the children. An adult is in one household. A Child can be in two, and
 then the guardians of both may change the child.
 
+The role decides, and not a birthday: a guardian registers a Child of 18 years who is still in school. But from
+the adult age on such a child speaks for themselves too, and only they and the office change their details.
+
 A pickup restriction (campit/cmp_camp/pickup.py) takes the child from a guardian, and with the child the say over
 the household in which both are.
 """
@@ -16,6 +19,7 @@ from collections.abc import Iterable
 import frappe
 from frappe import _
 from frappe.model.document import Document
+from frappe.utils import nowdate
 
 from campit.cmp_camp.derived import (
 	ADULT,
@@ -27,7 +31,7 @@ from campit.cmp_camp.derived import (
 	get_life_stage,
 	save_changes,
 )
-from campit.cmp_camp.pickup import get_restricted_children
+from campit.cmp_camp.pickup import get_restricted_children, is_restricted
 
 OTHER_ADULT = "Other Adult"
 
@@ -75,6 +79,12 @@ def get_guardians(household: str) -> list[str]:
 	return frappe.get_all("Cmp Household Member", filters=filters, order_by="idx", pluck="member")
 
 
+def get_guardians_for(child: str, household: str | None) -> list[str]:
+	"""The guardians of *household* whom no pickup restriction keeps from *child*."""
+	guardians = get_guardians(household) if household else []
+	return [guardian for guardian in guardians if not is_restricted(child, guardian, None, None)]
+
+
 def can_change_household(person: str, household: str) -> bool:
 	"""True for a guardian of *household* whom no pickup restriction keeps from a child in it."""
 	return person in get_guardians(household) and get_restricted_children(person).isdisjoint(
@@ -118,15 +128,27 @@ def check_can_edit(person: str, for_update: bool = False) -> None:
 	if for_update:
 		frappe.db.get_value("Cmp Person", person, "name", for_update=True)
 	if not can_edit(frappe.session.user, person):
-		frappe.throw(
-			_("This person is not in your family. If they should be, please call the camp."),
-			frappe.PermissionError,
-		)
+		refuse_stranger()
 
 
-def get_editable_children(user: str) -> list[str]:
-	"""The children of the households in which *user* is a guardian, without those known to be of adult age and
-	those from whom a pickup restriction keeps the user.
+def check_can_see(person: str) -> None:
+	"""Refuse a *person* who is neither the signed-in user nor one of `get_family_children`."""
+	user = frappe.session.user
+	if person not in (get_person(user), *get_family_children(user)):
+		refuse_stranger()
+
+
+def refuse_stranger() -> None:
+	frappe.throw(
+		_("This person is not in your family. If they should be, please call the camp."),
+		frappe.PermissionError,
+	)
+
+
+def get_family_children(user: str) -> list[str]:
+	"""Whom *user* may register, and whose registrations they see: each Child of the households in which they are a
+	guardian, of whatever age, without those from whom a pickup restriction keeps them. For who may change a child
+	see `get_editable_children`.
 	"""
 	own = get_person(user)
 	if not own:
@@ -143,9 +165,28 @@ def get_editable_children(user: str) -> list[str]:
 		.where((Guardian.parenttype == "Cmp Household") & (Guardian.member == own))
 		.where((Guardian.is_guardian == 1) & (Child.household_role == CHILD))
 	)
-	children = set(rows.run(pluck=True)) - get_restricted_children(own)
+	kept = get_restricted_children(own)
+	return [child for child in rows.run(pluck=True) if child not in kept]
+
+
+def get_editable_children(user: str) -> list[str]:
+	"""The children whom *user* may change: those of `get_family_children` who are not known to be of adult age."""
+	children = get_family_children(user)
 	born = frappe.get_all("Cmp Person", filters={"name": ("in", children)}, fields=["name", "birth_date"])
 	return [child.name for child in born if get_life_stage(None, get_age(child.birth_date)) != ADULT]
+
+
+def speaks_for_themselves(person: str) -> bool:
+	"""True for everyone but a child: an adult by their role, and a Child of adult age."""
+	life_stage, birth_date = frappe.db.get_value("Cmp Person", person, ["life_stage", "birth_date"])
+	return life_stage != CHILD or get_life_stage(None, get_age(birth_date)) == ADULT
+
+
+def signs_for(person: str) -> bool:
+	"""True when the signed-in user fills in and signs the forms of *person*: an adult their own, and a guardian
+	those of a younger child. The user must be one who sees the registrations of *person*.
+	"""
+	return speaks_for_themselves(person) == (person == get_person(frappe.session.user))
 
 
 def get_default_role(person: str) -> str:
@@ -157,8 +198,8 @@ def get_default_role(person: str) -> str:
 	return CHILD if stage == CHILD else OTHER_ADULT
 
 
-def sync_people(people: Iterable[str]) -> None:
-	"""Bring *people* in step with the households that they are in.
+def sync_people(people: Iterable[str], is_moved: bool = True) -> None:
+	"""Bring *people* in step with the households that they are in, and when someone *is_moved* their registrations.
 
 	`family` stays one of them, and the oldest of them when it is not.
 	"""
@@ -175,3 +216,35 @@ def sync_people(people: Iterable[str]) -> None:
 		family = person.family if person.family in households else next(iter(households), None)
 		role = rows[0].household_role if rows else None
 		save_changes(person, {"family": family, **get_derived_values(person, role)})
+		if is_moved:
+			move_registrations(name, role, households, family)
+
+
+def move_registrations(person: str, role: str | None, households: list[str], family: str | None) -> None:
+	"""Let the registrations of *person* that are not over follow them out of a household into *family*, so that the
+	guardians who have a child now see them and get the emails.
+
+	In one of *households* a registration stays with the one that made it.
+	"""
+	if role == CHILD:
+		family = next(
+			(home for home in [family, *households] if home and get_guardians_for(person, home)), family
+		)
+	for row in frappe.get_all(
+		"Cmp Registration",
+		filters={"attendee": person, "event.end_date": (">=", nowdate())},
+		fields=["name", "household", "person"],
+		order_by="name",
+	):
+		household = row.household if row.household in households else family
+		registered_by = row.person
+		if role == CHILD:
+			guardians = get_guardians_for(person, household)
+			if guardians and registered_by not in (person, *guardians):
+				registered_by = min(guardians, key=members(household).index)
+		elif role and household != row.household:
+			registered_by = person
+		if (household, registered_by) != (row.household, row.person):
+			# The right to change the household is the one that counts.
+			registration = frappe.get_doc("Cmp Registration", row.name, for_update=True)
+			registration.save_by_code(household=household, person=registered_by)

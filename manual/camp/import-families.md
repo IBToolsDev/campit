@@ -8,7 +8,7 @@ You can bring in families that you already have in a spreadsheet. Use two files,
 The person who imports needs two roles: **System Manager**, because only a System Manager can open **Data Import**, and **Camp Manager**. If that is not you, prepare the files and ask the person who looks after your site to import them.
 
 :::tip[Try a small file first]
-Import two or three rows, look at them in CampIT, and then import the rest.
+Import two or three rows, look at them in Campit, and then import the rest.
 :::
 
 ## Get the two templates
@@ -40,12 +40,12 @@ One row is one person. Do the same, and choose **Person** as the **Document Type
 | First Name | Needed. |
 | Gender | Female, Male or Unverified, or nothing. |
 | Birth Date | Year, month and day, such as 2016-04-09. |
-| Grade | Kindergarten, or a number from 1 to 12. CampIT moves it up each school year. |
+| Grade | Kindergarten, or a number from 1 to 12. Campit moves it up each school year. |
 | Household Name | The name in your households file, written the same way. |
 | Household Role | Adult for a parent or guardian, Child, or Other Adult for someone who lives there and has no say over the children. Always write Adult for a parent: an empty cell gives them no say. |
 | Second Household Name | For a child who lives in two households: the other one. |
 
-When everyone is in CampIT, delete both imports in the list **Data Import**. That deletes the uploaded files too, which hold the details of your families.
+When everyone is in Campit, delete both imports in the list **Data Import**. That deletes the uploaded files too, which hold the details of your families.
 
 The first adult of a household becomes its primary contact, and each adult becomes a guardian. You can change both on the household's page.
 
@@ -55,7 +55,7 @@ The import says why next to the row. The other rows come in, so correct only the
 
 | What it says | What to do |
 | --- | --- |
-| Is in CampIT already | A person with the same full name and the same email or birth date exists. Take the row out. |
+| Is in Campit already | A person with the same full name and the same email or birth date exists. Take the row out. |
 | There is no household called | Import the households first, or correct the spelling. |
 | Is not a grade | Write Kindergarten or a number from 1 to 12. For someone who has finished school, add a **Graduation Year** column. |
 

@@ -14,6 +14,7 @@ from frappe.utils import add_days, nowdate, set_request
 from frappe.website.doctype.personal_data_download_request.personal_data_download_request import get_user_data
 
 from campit.accounts import get_address
+from campit.cmp_camp.test_questions import make_form
 from campit.tests.people import make_household, make_person, make_user
 
 
@@ -165,6 +166,35 @@ class TestPrivacy(IntegrationTestCase):
 		# Who typed the family in is not the family.
 		self.assertNotIn("Cmp Person", json.loads(get_user_data(frappe.session.user)))
 
+	def make_inquiry(self, user: str):
+		"""The form that a guest filled in who now is *user*."""
+		form = make_form([{"label": "Phone", "question_type": "Phone"}, {"label": "Dates"}])
+		response = {"doctype": "Cmp Form Response", "question_set": form.name, "first_name": "Isaac"}
+		answers = {"phone": "+1 555 010 0002", "dates": "In July"}
+		response["answers"] = [{"question": name, "answer": answer} for name, answer in answers.items()]
+		return frappe.get_doc({**response, "last_name": "Hale", "email": get_address(user)}).insert()
+
+	def test_the_form_of_a_guest_is_theirs_too(self):
+		user, other = make_user("Camp Family"), make_user("Camp Family")
+		response, others = self.make_inquiry(user), self.make_inquiry(other)
+		data = json.loads(get_user_data(user))
+		self.assertEqual([form["name"] for form in data["Cmp Form Response"]], [response.name])
+
+		self.forget(user)
+		kept = str(response.reload().as_dict())
+		for value in ("Isaac", "Hale", "555 010 0002", get_address(other)):
+			with self.subTest(value):
+				self.assertNotIn(value, kept)
+		self.assertIn("In July", kept)
+		self.assertIn("555 010 0002", str(others.reload().as_dict()))
+
+	def forget(self, user: str):
+		request = {"doctype": "Personal Data Deletion Request", "email": get_address(user)}
+		request = frappe.get_doc(request)
+		with patch.object(type(request), "send_verification_mail"):
+			request.insert()
+		request._anonymize_data()
+
 	def test_a_user_who_asks_is_forgotten(self):
 		user = make_user("Camp Family")
 		father, son = (
@@ -178,10 +208,7 @@ class TestPrivacy(IntegrationTestCase):
 			address_line1="2 Well Road",
 		)
 		address = get_address(user)
-		request = frappe.get_doc({"doctype": "Personal Data Deletion Request", "email": address})
-		with patch.object(type(request), "send_verification_mail"):
-			request.insert()
-		request._anonymize_data()
+		self.forget(user)
 
 		kept = str([father.reload().as_dict(), household.reload().as_dict()])
 		for value in ("Isaac", "555 010 0001", "Beersheba", "2 Well Road", address):

@@ -28,7 +28,7 @@ def make_person(first_name: str, age: int | None = None, **values) -> Document:
 
 
 def make_household(family_name: str, roles: dict[str, str | None], **values) -> Document:
-	"""A new household from *roles*, {person: household role}. A role of None is left for CampIT to fill in."""
+	"""A new household from *roles*, {person: household role}. A role of None is left for Campit to fill in."""
 	rows = [{"member": person, "household_role": role} for person, role in roles.items()]
 	household = {"doctype": "Cmp Household", "family_name": family_name, "members": rows, **values}
 	return frappe.get_doc(household).insert()

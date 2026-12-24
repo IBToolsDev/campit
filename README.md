@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="./docs/campit-logo.svg" alt="CampIT logo" width="128" height="128" />
+<img src="./docs/campit-logo.svg" alt="Campit logo" width="128" height="128" />
 
-# CampIT
+# Campit
 
 **Run camp from registration to the closing service.**
 
@@ -11,14 +11,14 @@ Camp management · part of the [IBTools](https://github.com/IBToolsDev) suite of
 </div>
 
 > [!NOTE]
-> **CampIT is in development and is not ready to use yet.** A camp can add camp weeks, and families can
+> **Campit is in development and is not ready to use yet.** A camp can add camp weeks, and families can
 > register for them in the web app at `/camp`, but cabins, check-in and payments are not there yet.
 > To help build it, or to tell us what your camp needs, please
 > [open an issue](https://github.com/IBToolsDev/campit/issues/new).
 
 ## What it is for
 
-CampIT will help a camp through its whole season: families sign up before camp, cabins and counselors are ready
+Campit will help a camp through its whole season: families sign up before camp, cabins and counselors are ready
 when campers arrive, and the camp knows who collected each child at the end.
 
 **Who it's for:** Christian camps, retreat centers and church camp weeks.
@@ -31,11 +31,11 @@ when campers arrive, and the camp knows who collected each child at the end.
 - **Schedules**: The daily schedule, services and activities for each group.
 - **Check-in, health forms and pickup**: Arrival check-in, health forms and allergies, and authorized pickup.
 
-CampIT works on its own. A camp needs no other IBTools app.
+Campit works on its own. A camp needs no other IBTools app.
 
 ## Install
 
-CampIT is a [Frappe Framework](https://frappe.io/framework) app. It needs Frappe 16.50 or later and Frappe's
+Campit is a [Frappe Framework](https://frappe.io/framework) app. It needs Frappe 16.50 or later and Frappe's
 [Payments](https://github.com/frappe/payments) app. On a live site, use Frappe 16.55 or later: before that, a page
 can show a server error when many people sign in at the same moment.
 
@@ -49,7 +49,7 @@ bench --site <site> install-app campit
 
 Read [AGENTS.md](AGENTS.md) first: it holds the rules that a diff doesn't show.
 
-Code in CampIT never imports another IBTools app or names one of its functions, because a camp may not have that
+Code in Campit never imports another IBTools app or names one of its functions, because a camp may not have that
 app. `campit/tests/test_standalone.py` checks this. Run the same checks as GitHub does:
 
 ```bash
@@ -91,8 +91,8 @@ The user manual is Markdown in `manual/`, and the Camp Manual workspaces in the 
 
 ## The IBTools suite
 
-Churchit (church management) · EvangelizeIT (personal evangelism) · CampIT (camp management) · MissionsIT
-(missionary tools) · AgencyIT (missionary agencies) · SchoolIT (school management) · BibleIT (Bible study tools)
+Churchit (church management) · Evangelizeit (personal evangelism) · Campit (camp management) · Missionsit
+(missionary tools) · AgencyIT (missionary agencies) · Schoolit (school management) · Bibleit (Bible study tools)
 
 ## License
 

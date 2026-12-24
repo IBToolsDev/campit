@@ -11,9 +11,9 @@ from collections.abc import Iterable
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import formatdate, now_datetime, nowdate
+from frappe.utils import now_datetime, nowdate
 
-from campit.cmp_camp.derived import CHILD, get_grade_choices
+from campit.cmp_camp.derived import ADULT, CHILD, get_grade_choices
 from campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation import (
 	NO_OPEN_GROUP,
 	find_open_group,
@@ -25,10 +25,16 @@ from campit.cmp_camp.eligibility import (
 	get_times,
 	is_open_for_sign_up,
 )
-from campit.cmp_camp.household import can_change_household, get_editable_children, get_person
+from campit.cmp_camp.household import (
+	can_change_household,
+	get_family_children,
+	get_person,
+	speaks_for_themselves,
+)
 from campit.cmp_camp.questions import get_questions
 from campit.cmp_camp.seats import CANCELLED, FEW_LEFT, GENDERS, counts_genders, get_least, get_spots
 from campit.family import get_people
+from campit.public_sessions import get_day_and_hour
 
 OPEN, FEW, WAITLIST, REGISTERED, NOT_ELIGIBLE = (
 	"Open",
@@ -49,11 +55,11 @@ def get_register(session: str | None = None, join_code: str | None = None) -> di
 	"""
 	user = frappe.session.user
 	own = get_person(user)
-	fields = ["last_name", "family", "life_stage"]
+	fields = ["last_name", "family"]
 	me = frappe.db.get_value("Cmp Person", own, fields, as_dict=True) if own else frappe._dict()
 	# A child with a login asks a parent, also in campit.orders.place_order.
-	adults = [own] if own and me.life_stage != CHILD else []
-	children = get_people(get_editable_children(user))
+	adults = [own] if own and speaks_for_themselves(own) else []
+	children = get_people(get_family_children(user))
 	sessions = get_open_sessions()
 	group = find_open_group(join_code) if join_code else None
 	spots = get_spots([open_session.name for open_session in sessions], group.name if group else None)
@@ -113,19 +119,22 @@ def get_selections(session: Document) -> list[str | None]:
 
 def get_choices(people: Iterable[str], sessions: list[Document], spots: dict) -> dict[str, dict[str, dict]]:
 	"""{person: {session: what this person can do about it}}."""
-	registered = set(
-		frappe.get_all(
-			"Cmp Registration",
-			filters={"attendee": ("in", list(people)), "status": ("!=", CANCELLED)},
-			fields=["attendee", "event"],
-			as_list=True,
-		)
+	rows = frappe.get_all(
+		"Cmp Registration",
+		filters={"attendee": ("in", list(people)), "status": ("!=", CANCELLED)},
+		fields=["attendee", "event", "status"],
 	)
+	registered = {(row.attendee, row.event): row.status for row in rows}
 	choices = {}
 	for person in people:
 		camper = get_camper(person)
 		choices[person] = {
-			session.name: {"state": REGISTERED, "reason": None, **NO_SELECTIONS}
+			session.name: {
+				"state": REGISTERED,
+				"status": registered[person, session.name],
+				"reason": None,
+				**NO_SELECTIONS,
+			}
 			if (person, session.name) in registered
 			else get_choice(person, camper, session, spots[session.name])
 			for session in sessions
@@ -137,9 +146,12 @@ def get_choice(person: str, camper: frappe._dict, session: Document, spots: frap
 	"""What *person* can do about *session*, of which *spots* are left."""
 	misfits = {selection: get_misfit(camper, session, selection) for selection in get_selections(session)}
 	fitting = [selection for selection, misfit in misfits.items() if not misfit]
-	reason = get_double_booking(person, session) or (None if fitting else next(iter(misfits.values())))
+	clash = get_double_booking(person, session)
+	reason = clash or (None if fitting else next(iter(misfits.values())))
 	if reason:
-		return {"state": NOT_ELIGIBLE, "reason": reason, **NO_SELECTIONS}
+		# A week that only the days rule out stays on the screen, so that the family reads why.
+		shown = {"is_clash": True} if clash and fitting else {}
+		return {"state": NOT_ELIGIBLE, "reason": reason, **shown, **NO_SELECTIONS}
 
 	gender = spots.genders.get(camper.gender) or spots
 	left = {
@@ -149,6 +161,7 @@ def get_choice(person: str, camper: frappe._dict, session: Document, spots: frap
 	most = None if None in left.values() else max(left.values())
 	state = OPEN if most is None or most > FEW_LEFT else FEW if most else WAITLIST
 	return {
+		**get_preselection(camper, session, fitting),
 		"state": state,
 		"reason": None,
 		"selections": [selection for selection in fitting if selection],
@@ -157,6 +170,16 @@ def get_choice(person: str, camper: frappe._dict, session: Document, spots: frap
 			session.sign_up_requires_approval or (counts_genders(session) and camper.gender not in GENDERS)
 		),
 	}
+
+
+def get_preselection(camper: frappe._dict, session: Document, fitting: list[str | None]) -> dict:
+	"""In a family camp, Adult or Child by age, so that a wrong choice takes a tap of its own."""
+	if session.session_type != "Family Camp":
+		return {}
+	name = "Adult" if camper.life_stage == ADULT else "Child"
+	# The preset names are in the language of whoever made the camp week.
+	selection = next((selection for selection in fitting if selection in (name, _(name))), None)
+	return {"preselect": selection} if selection else {}
 
 
 def describe_session(session: Document, spots: frappe._dict) -> dict:
@@ -202,5 +225,5 @@ def get_notice(own: str | None, wanted: str | None, open_sessions: list[Document
 		return _("This camp week is not open for registration.")
 	opens_on = session.sign_ups_open_on
 	if opens_on and opens_on > now_datetime():
-		return _("Registration for {0} opens on {1}.").format(session.title, formatdate(opens_on))
+		return _("Registration for {0} opens on {1}.").format(session.title, get_day_and_hour(opens_on))
 	return _("Registration for {0} is closed.").format(session.title)
