@@ -123,7 +123,11 @@ doc_events = {
 		"after_delete": "campit.cmp_camp.readiness.queue_refresh",
 	},
 	"Personal Data Deletion Request": {
-		"on_change": ["campit.inquiries.forget_phone", "campit.cmp_camp.required_forms.forget_names"]
+		"on_change": [
+			"campit.inquiries.forget_phone",
+			"campit.cmp_camp.required_forms.forget_names",
+			"campit.cmp_camp.hiring.forget_answers",
+		]
 	},
 	# Each doctype outside Camp Money that has money fields.
 	("Cmp Group Reservation", "Cmp Registration", "Cmp Session"): {

@@ -234,14 +234,15 @@ def mark_for_correction(response: str, note: str) -> None:
 
 @frappe.whitelist(methods=["POST"])
 def delete_response(response: str) -> None:
-	"""Delete *response* with its files for good, such as an old waiver that the camp need not show any more.
+	"""Delete *response* with its files for good, such as an old waiver that the camp need not show any more, or an
+	application with its references.
 
 	No role may delete one, because Frappe would keep a copy in Deleted Document.
 	"""
 	frappe.only_for("Camp Manager")
 	doc = frappe.get_doc("Cmp Form Response", response)
 	frappe.delete_doc(doc.doctype, doc.name, ignore_permissions=True, delete_permanently=True)
-	filters = {"question_set": doc.question_set, "subject": doc.subject}
+	filters = {"question_set": doc.question_set, "subject": doc.subject or doc.person}
 	make_access_log(doctype=doc.doctype, document=doc.name, method="Delete Form", filters=filters)
 
 

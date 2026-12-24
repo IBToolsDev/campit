@@ -144,6 +144,14 @@ class CmpFormResponse(Document):
 			frappe.db.rollback(save_point=SAVEPOINT)
 			raise
 
+	def on_trash(self):
+		"""What the referees wrote goes with the application. Nobody may keep a copy in Deleted Document."""
+		for reference in frappe.get_all(self.doctype, filters={"application": self.name}, pluck="name"):
+			frappe.delete_doc(self.doctype, reference, ignore_permissions=True, delete_permanently=True)
+
+	def after_delete(self):
+		hiring.follow_deletion(self)
+
 	def save_by_code(self, **values) -> None:
 		"""Change what only code changes. The caller has locked this response and checked the right.
 

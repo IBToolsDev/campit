@@ -88,12 +88,47 @@ def follow_stage(application: Document, before: str) -> None:
 		end_access(application, user)
 
 
-def get_newest(person: str) -> frappe._dict:
+def follow_deletion(application: Document) -> None:
+	"""Take the access of the staff from whoever was Hired with *application*, which is deleted now."""
+	if application.stage != HIRED:
+		return
+	newest = get_newest(application.person)
+	if not newest or newest.stage != HIRED:
+		end_access(application, frappe.db.get_value("Cmp Person", application.person, "user"))
+
+
+def forget_answers(request: Document, method: str | None = None) -> None:
+	"""on_change of Frappe's request to delete personal data: blank what this person wrote in an application, and what
+	the referees wrote about them. An open application counts as withdrawn, which ends the emails to the referees too.
+
+	Of whoever is Hired the camp keeps all of it, because it may have to show why it let them serve.
+	"""
+	if request.status != "Deleted":
+		return
+	# Frappe has put the name of the request in place of the user's.
+	filters = {"person.user": request.name, "kind": APPLICATION, "stage": ("!=", HIRED)}
+	applications = frappe.get_all(RESPONSE, filters=filters, pluck="name")
+	if not applications:
+		return
+	references = frappe.get_all(RESPONSE, filters={"application": ("in", applications)}, pluck="name")
+	names = [*applications, *references]
+	for doctype, about, values in (
+		(RESPONSE, {"name": ("in", applications), "stage": ("in", OPEN_STAGES)}, {"stage": WITHDRAWN}),
+		(RESPONSE, {"name": ("in", references)}, {"relationship": None}),
+		("Cmp Answer", {"parenttype": RESPONSE, "parent": ("in", names)}, {"answer": None}),
+	):
+		frappe.db.set_value(doctype, about, values, update_modified=False)
+	files = {"attached_to_doctype": RESPONSE, "attached_to_name": ("in", names)}
+	for file in frappe.get_all("File", filters=files, pluck="name"):
+		frappe.delete_doc("File", file, ignore_permissions=True, delete_permanently=True)
+
+
+def get_newest(person: str) -> frappe._dict | None:
 	"""The newest application of *person*, of whatever season: its name and stage. It counts also when it is Withdrawn.
 
 	A locking read, because a plain one answers from before the wait for the person.
 	"""
-	[newest] = frappe.db.get_values(
+	newest = frappe.db.get_values(
 		RESPONSE,
 		{"person": person, "kind": APPLICATION},
 		["name", "stage"],
@@ -102,7 +137,7 @@ def get_newest(person: str) -> frappe._dict:
 		for_update=True,
 		as_dict=True,
 	)
-	return newest
+	return newest[0] if newest else None
 
 
 def end_access(application: Document, user: str | None) -> None:

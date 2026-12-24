@@ -18,11 +18,18 @@ from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
 	make_registration,
 )
 from campit.cmp_camp.hiring import follow_stage, get_warnings
-from campit.cmp_camp.test_sending import get_queued
+from campit.cmp_camp.required_forms import delete_response
+from campit.cmp_camp.test_sending import get_queued, make_address
+from campit.references import answer_reference
 from campit.roles import STAFF_PROFILE, grant_camp_access
 from campit.staff_applications import withdraw_application
-from campit.tests.people import make_person, make_user
+from campit.tests.people import forget_user, make_person, make_user
 from campit.tests.test_staff_applications import RESPONSE, ApplicationTestCase
+
+
+def get_answers(*responses) -> list[str | None]:
+	names = [response.name for response in responses]
+	return frappe.get_all("Cmp Answer", {"parent": ("in", names)}, pluck="answer")
 
 
 class HiringTestCase(ApplicationTestCase):
@@ -343,3 +350,75 @@ class TestWarnings(HiringTestCase):
 		self.assertEqual(
 			[row.full_name for row in self.load(self.office)["referees"]], ["John Miller", "Mary Hill"]
 		)
+
+
+class TestForgetting(HiringTestCase):
+	"""The first referee has answered, and the second has not."""
+
+	def setUp(self):
+		super().setUp()
+		answers = {"how_long": "Since he was ten", "any_reason": "No"}
+		with self.set_user("Guest"):
+			answer_reference(self.get_keys(self.addresses[0])[0], answers)
+		self.references = self.get_references(self.application)
+		self.other = self.apply(
+			self.make_applicant("Tim"), self.get_referees((make_address(), make_address()))
+		)
+		self.file = self.attach(self.application)
+
+	def attach(self, response) -> str:
+		place = {"attached_to_doctype": RESPONSE, "attached_to_name": response.name, "is_private": 1}
+		file = {"doctype": "File", "file_name": "certificate.txt", "content": "CPR", **place}
+		return frappe.get_doc(file).insert().name
+
+	def test_the_answers_go_with_a_request_to_be_forgotten(self):
+		self.assertEqual(sum(bool(answer) for answer in get_answers(*self.references)), 2)
+		forget_user(self.micah)
+		self.application.reload()
+		self.assertFalse(any(get_answers(self.application, *self.references)))
+		self.assertEqual((self.application.stage, self.application.full_name), ("Withdrawn", None))
+		self.assertFalse(frappe.db.exists("File", self.file))
+		for reference in self.references:
+			reference.reload()
+			self.assertFalse(reference.relationship)
+			self.assertTrue(reference.full_name)
+		self.assertIn("Two summers", get_answers(self.other))
+		self.assertEqual(self.other.reload().stage, "Applied")
+
+	def test_someone_who_never_applied_changes_nobody(self):
+		before = sorted(map(str, get_answers(self.application, *self.references, self.other)))
+		forget_user(make_user("Camp Family"))
+		self.assertEqual(
+			sorted(map(str, get_answers(self.application, *self.references, self.other))), before
+		)
+
+	def test_the_camp_keeps_the_answers_of_whoever_it_hired(self):
+		self.move(self.application, "Hired")
+		forget_user(self.micah)
+		self.assertIn("Two summers", get_answers(self.application))
+		self.assertIn("Since he was ten", get_answers(*self.references))
+		self.assertTrue(frappe.db.exists("File", self.file))
+		self.assertEqual(self.application.reload().stage, "Hired")
+
+	def test_the_office_deletes_an_application_with_its_references(self):
+		self.application.add_comment("Comment", "He would like to lead songs.")
+		names = [self.application.name, *(reference.name for reference in self.references)]
+		self.assertRaises(frappe.PermissionError, self.call, self.micah, delete_response, names[0])
+		self.call(self.office, delete_response, names[0])
+		for doctype, field in ((RESPONSE, "name"), ("Cmp Answer", "parent"), ("Comment", "reference_name")):
+			with self.subTest(doctype):
+				self.assertFalse(frappe.db.exists(doctype, {field: ("in", names)}))
+		self.assertFalse(frappe.db.exists("File", self.file))
+		self.assertFalse(frappe.db.exists("Deleted Document", {"deleted_name": ("in", names)}))
+		self.assertTrue(frappe.db.exists(RESPONSE, self.other.name))
+
+	def test_deleting_the_application_of_someone_hired_takes_the_access_away(self):
+		self.move(self.application, "Hired")
+		self.assertTrue(self.is_staff())
+		self.backdate(self.application, 400)
+		newer = self.apply()
+		self.move(newer, "Hired")
+		self.call(self.office, delete_response, self.application.name)
+		self.assertTrue(self.is_staff(), "The newer one still says Hired")
+		self.call(self.office, delete_response, newer.name)
+		self.assertFalse(self.is_staff())
