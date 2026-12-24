@@ -50,6 +50,8 @@ GUARDIAN, NURSE, OFFICE = "the guardian", "Camp Health", "Camp Manager"
 # The whitelisted methods whose answer has one of the words, and for whom.
 FACTS = {
 	"cmp_camp.doctype.cmp_pickup_restriction.cmp_pickup_restriction.CmpPickupRestriction.settle": {OFFICE},
+	# The red stop at the gate has the description, and test_depart.py looks that it has no more.
+	"depart.find_departures": {OFFICE, "Camp Gate"},
 	"cmp_health.records.compare_profiles": {NURSE},
 	"health_form.get_health_form": {GUARDIAN},
 }
@@ -96,6 +98,9 @@ NO_FACTS = {
 	"cmp_staff.gate.let_work_at_gate",
 	"cmp_staff.gate.take_gate_away",
 	"connections.get_open_count",
+	"depart.end_stays",
+	"depart.get_collector_photo",
+	"depart.release",
 	"family.add_person",
 	"family.get_family",
 	"family.save_household",
@@ -169,6 +174,7 @@ ALWAYS_REFUSED = {
 	"cmp_camp.doctype.cmp_registration.cmp_registration.CmpRegistration.decline",
 	"cmp_camp.doctype.cmp_registration.cmp_registration.CmpRegistration.reinstate",
 	"cmp_camp.doctype.cmp_registration.cmp_registration.CmpRegistration.send_confirmation",
+	"depart.get_collector_photo",
 	"groups.invite_families",
 	"health_form.confirm_health_form",
 	"photos.get_photo",
@@ -411,13 +417,14 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 		}
 
 	def prepare_gate(self) -> dict:
-		"""A camp week that runs now, with Ben, Lily who is here, and Anna whom the office has not confirmed. The gate
+		"""A camp week that runs now, with Ben who is here, Lily, and Anna whom the office has not confirmed. The gate
 		volunteer is somebody whom the camp knows. Returns the parameters of the methods of the gate.
 		"""
 		frappe.db.set_value("Cmp Background Check Type", {"is_active": 1}, "is_active", 0)
 		make_person("Joel", 30, user=self.users["Camp Gate"])
 		days = {"start_date": add_days(nowdate(), -1), "end_date": add_days(nowdate(), 1)}
-		week = make_open_session(title="Family Camp", health_form_needed="Not Needed", **days)
+		days["session_type"] = "Day Camp Week"
+		week = make_open_session(title="Day Camp", health_form_needed="Not Needed", **days)
 		bens, lilys, annas = (
 			make_registration(
 				week, frappe.get_doc("Cmp Person", person), household=self.home, override_reason="Late"
@@ -425,12 +432,18 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 			for person in (self.ben, self.lily, self.anna)
 		)
 		annas.db_set("status", "Pending")
+		grown = make_registration(week, make_person("Phoebe", 30), override_reason="Late")
+		stay, left_open = make_check_in(bens).name, make_check_in(grown, arrived_on=days["start_date"]).name
 		return {
-			"check_in": {"registrations": [bens.name], "client_key": make_key(), "override_reason": None},
+			"check_in": {"registrations": [lilys.name], "client_key": make_key(), "override_reason": None},
 			"confirm_place": {"registration": annas.name},
 			"find_arrivals": {"search": "Ben"},
 			"get_not_here_yet": {"session": week.name},
-			"undo": {"check_in": make_check_in(lilys).name, "status": "On Site"},
+			"undo": {"check_in": stay, "status": "On Site"},
+			"find_departures": {"search": "Ben"},
+			"release": {"check_ins": [stay], "adult": {"key": self.anna}, "override_reason": None},
+			"end_stays": {"check_ins": [left_open]},
+			"get_collector_photo": {"check_in": stay, "key": self.anna},
 		}
 
 	def test_each_record(self):

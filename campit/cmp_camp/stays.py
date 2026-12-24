@@ -30,6 +30,7 @@ from campit.cmp_camp.seats import lock_orders
 NEXT_WEEK = N_("Stayed for the next camp week")
 NOT_RECORDED = N_("The release was not recorded")
 MERGED = N_("This person was in Campit twice")
+WITHOUT_ADULT = (NEXT_WEEK, NOT_RECORDED, MERGED)
 # How long someone at the gate can undo their own tap.
 UNDO_MINUTES = 15
 STAY_FIELDS = (

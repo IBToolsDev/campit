@@ -250,7 +250,6 @@ def make_cards(
 			"people": [make_person(row) for row in rows],
 		}
 		for (kind, name), rows in cards.items()
-		if rows
 	]
 
 
@@ -284,3 +283,7 @@ def count_words(number: int, one: str, many: str) -> str | None:
 	if not number:
 		return None
 	return one if number == 1 else many.format(number)
+
+
+def get_changed_words() -> str:
+	return _("This changed in the meantime. Please search again.")

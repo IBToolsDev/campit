@@ -21,6 +21,7 @@ from campit.cmp_camp.gate_search import (
 	describe,
 	find_cards,
 	find_pass,
+	get_changed_words,
 	get_checked_rows,
 	get_gate_weeks,
 	get_groups,
@@ -182,10 +183,6 @@ def undo(check_in: str, reason: str, status: str | None = None) -> None:
 		frappe.throw(get_changed_words())
 	if stay.status != UNDONE:
 		stays.undo(stay, reason, is_camp_manager())
-
-
-def get_changed_words() -> str:
-	return _("This changed in the meantime. Please search again.")
 
 
 def get_arrival_weeks() -> list[frappe._dict]:
