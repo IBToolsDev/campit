@@ -11,7 +11,7 @@ from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation im
 	make_organization,
 )
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import make_registration
-from campit.cmp_money.amounts import get_discount, is_freely_given
+from campit.cmp_money.amounts import get_discount, get_earlier, is_freely_given, set_amounts
 from campit.tests.money import NEXT_SEASON, MoneyTestCase
 from campit.tests.people import make_person, make_user
 from campit.tests.test_navigation import set_payment_mode
@@ -189,6 +189,18 @@ class TestDiscounts(MoneyTestCase):
 		self.assertEqual(self.register(first, self.anna).discount, 0)
 		self.assertEqual(self.register(second, self.ben).discount, 0)
 		self.assertEqual(self.register(second, self.anna).discount, 20)
+
+	def test_a_discount_that_the_camp_adds_later_reaches_who_is_registered(self):
+		week = self.make_week(300)
+		registration = self.register(week)
+		self.pay(100)
+		week.reload().append("discounts", {"kind": "Freely Given", "percent": 100})
+		week.save()
+		registration.reload()
+		set_amounts(registration, week, get_earlier(registration, week), before=registration.get_latest())
+		registration.save_by_code()
+		self.assertEqual(self.get_money(registration, "price", "discount", "amount_due"), (300, 300, 0))
+		self.assertEqual(self.get_totals(), (0, 100))
 
 	def test_freely_given_means_everything_for_everyone_today(self):
 		for row, is_free in (
