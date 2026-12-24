@@ -6,7 +6,7 @@ const YOUNGEST_STAFF = 13;
 
 frappe.ui.form.on("Cmp Person", {
 	refresh(frm) {
-		const is_too_young = frm.doc.age && frm.doc.age < YOUNGEST_STAFF;
+		const is_too_young = frm.doc.birth_date && frm.doc.age < YOUNGEST_STAFF;
 		if (!frm.is_new() && !is_too_young && frappe.model.can_create("Cmp Background Check")) {
 			frm.add_custom_button(__("Add Staff Check"), () =>
 				frappe.new_doc("Cmp Background Check", { person: frm.doc.name })
