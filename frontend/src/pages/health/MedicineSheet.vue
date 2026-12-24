@@ -21,10 +21,12 @@
 			</datalist>
 			<TextInput
 				v-model="values.dose"
+				required
 				maxlength="140"
 				autocomplete="off"
 				:label="__('How much?')"
 				:description="__('Such as 1 tablet or 5 ml.')"
+				:error="errors.dose"
 			/>
 			<TextInput
 				v-model="values.reason"
@@ -198,7 +200,7 @@ const EMPTY = {
 
 const id = useId();
 const values = reactive({ ...EMPTY });
-const errors = reactive({ medication_name: "", when: "" });
+const errors = reactive({ medication_name: "", dose: "", when: "" });
 const problem = ref("");
 const isSaving = ref(false);
 /** The rare fields show after a tap, or when one of them has something in it. */
@@ -222,7 +224,7 @@ watch(isOpen, () => {
 	values.has_other_time = !!values.other_time;
 	isMore.value = !!(values.route || values.instructions || values.self_carry);
 	isSure.value = false;
-	problem.value = errors.medication_name = errors.when = "";
+	problem.value = errors.medication_name = errors.dose = errors.when = "";
 });
 
 async function keep() {
@@ -230,11 +232,12 @@ async function keep() {
 	if (!has_other_time) medicine.other_time = "";
 	const isTimed = TIMES.some(([field]) => field in medicine && values[field]);
 	errors.medication_name = medicine.medication_name.trim() ? "" : __("Enter the name.");
+	errors.dose = medicine.dose.trim() ? "" : __("Enter how much of it.");
 	errors.when =
 		isTimed || medicine.other_time || medicine.is_prn
 			? ""
 			: __("Choose when this medicine is given.");
-	if (errors.medication_name || errors.when) {
+	if (errors.medication_name || errors.dose || errors.when) {
 		await nextTick();
 		return document.querySelector<HTMLElement>("[role=dialog] [aria-invalid=true]")?.focus();
 	}
