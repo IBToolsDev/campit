@@ -34,7 +34,7 @@
 				variant="solid"
 				size="lg"
 				class="main-action min-h-12 w-full"
-				:loading="isSaving"
+				:loading="isSending"
 				:label="__('Save')"
 			/>
 			<Button
@@ -74,14 +74,13 @@ const props = defineProps<{
 const isOpen = defineModel<boolean>("open", { required: true });
 const emit = defineEmits<{ saved: [answer: Answer] }>();
 
-const { asked, send } = useAsk();
+const { asked, isSending, send } = useAsk();
 const form = useTemplateRef<HTMLElement>("form");
 const status = ref("");
 const givenOn = ref("");
 const reason = ref("");
 const errors = reactive({ status: "", reason: "" });
 const problem = ref("");
-const isSaving = ref(false);
 
 /** Campit writes Missed by itself, and then the nurse still says what happened. */
 const isCorrection = computed(() => !!props.recorded?.by || status.value === "Missed");
@@ -109,7 +108,6 @@ async function save() {
 	errors.reason = needsReason && !reason.value.trim() ? __("Write down why.") : "";
 	if (errors.status || errors.reason) return showError(form.value);
 
-	isSaving.value = true;
 	problem.value = "";
 	try {
 		const answer = await sendStatus(status.value as Status);
@@ -120,7 +118,6 @@ async function save() {
 		if (error instanceof Refusal && error.answer.recorded)
 			emit("saved", { recorded: error.answer.recorded });
 	}
-	isSaving.value = false;
 }
 
 function sendStatus(status: Status): Promise<Answer | false> {

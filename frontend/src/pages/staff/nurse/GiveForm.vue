@@ -122,7 +122,7 @@
 					variant="solid"
 					size="lg"
 					class="main-action min-h-12 w-full"
-					:loading="isSaving"
+					:loading="isSending"
 					:label="__('Given')"
 				/>
 			</template>
@@ -213,7 +213,6 @@ const values = reactive({
 });
 const errors = reactive({ chosen: "", reason: "", notes: "" });
 const problem = ref("");
-const isSaving = ref(false);
 /** What is rarely needed shows after a tap. */
 const isMore = ref(false);
 
@@ -261,7 +260,7 @@ const needsCall = computed(
 	() => camper.data!.permission === "Call Me First" && chosen.value.startsWith("camp ")
 );
 
-const { asked, send } = useAsk();
+const { asked, isSending, send } = useAsk();
 const getKey = useKey();
 
 async function give() {
@@ -284,7 +283,6 @@ async function give() {
 		parent_called: needsCall.value && values.parent_called,
 		given_on: values.given_on.replace("T", " ") || null,
 	};
-	isSaving.value = true;
 	problem.value = "";
 	try {
 		const answer = await send<Answer>("campit.cmp_health.as_needed.record_as_needed", {
@@ -298,7 +296,6 @@ async function give() {
 	} catch (error) {
 		problem.value = getErrorText(error);
 	}
-	isSaving.value = false;
 }
 
 const isCorrecting = ref(false);

@@ -42,7 +42,7 @@
 				variant="solid"
 				size="lg"
 				class="main-action min-h-12"
-				:loading="isSaving"
+				:loading="isSending"
 				:label="__('Given')"
 				@click="give"
 			/>
@@ -100,9 +100,8 @@ const LOOKS: Record<Status, { label: string; icon: string; ink: string }> = {
 	"Not Needed": { label: __("Not Needed"), icon: "lucide-circle-minus", ink: "text-ink-gray-7" },
 };
 
-const { asked, send } = useAsk();
+const { asked, isSending, send } = useAsk();
 const isOpen = ref(false);
-const isSaving = ref(false);
 const problem = ref("");
 
 const recorded = computed(() => props.answer?.recorded ?? props.dose.recorded);
@@ -128,8 +127,7 @@ function keep(answer: Answer) {
 }
 
 async function give() {
-	if (isSaving.value) return;
-	isSaving.value = true;
+	if (isSending.value) return;
 	problem.value = "";
 	try {
 		const answer = await send<Answer>("campit.cmp_health.med_pass.record_dose", slotOf.value);
@@ -140,6 +138,5 @@ async function give() {
 			keep({ recorded: error.answer.recorded });
 		problem.value = getErrorText(error);
 	}
-	isSaving.value = false;
 }
 </script>

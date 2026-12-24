@@ -9,7 +9,7 @@
 			class="size-11 shrink-0"
 			icon="lucide-ellipsis-vertical"
 			:label="__('More for {0}', [name])"
-			:loading="isSaving"
+			:loading="isSending"
 		/>
 	</Dropdown>
 	<AskSheet :asked="asked" />
@@ -17,7 +17,7 @@
 
 <script setup lang="ts">
 import { Button, Dropdown, toast } from "frappe-ui";
-import { computed, ref } from "vue";
+import { computed } from "vue";
 
 import { getErrorText } from "@/api";
 import { __ } from "@/translate";
@@ -35,8 +35,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ changed: [] }>();
 
-const { asked, ask, send } = useAsk();
-const isSaving = ref(false);
+const { asked, isSending, ask, send } = useAsk();
 
 const options = computed(() => [
 	...(props.isStopped
@@ -51,7 +50,6 @@ const options = computed(() => [
 
 /** Send what the nurse decided. A step that she left empty by going back changes nothing. */
 async function change(method: string, values: Record<string, unknown>) {
-	isSaving.value = true;
 	try {
 		const done = await send(`campit.cmp_health.medicines.${method}`, {
 			medication: props.medication,
@@ -61,7 +59,6 @@ async function change(method: string, values: Record<string, unknown>) {
 	} catch (error) {
 		toast.error(getErrorText(error));
 	}
-	isSaving.value = false;
 }
 
 async function stop() {

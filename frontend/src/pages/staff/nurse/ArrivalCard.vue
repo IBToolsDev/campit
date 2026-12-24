@@ -129,6 +129,7 @@
 				:times="getTimes(medicine!)"
 				:first-doses="medicine!.first_doses"
 				:accept="accept"
+				:is-sending="isSending"
 				@back="isAccepting = false"
 			/>
 		</AppSheet>
@@ -180,7 +181,7 @@ const LOOKS: Record<Copy["status"], { label: string; icon: string; ink: string }
 	Returned: { label: __("Returned"), icon: "lucide-package-check", ink: "text-ink-gray-7" },
 };
 
-const { asked, ask, send } = useAsk();
+const { asked, isSending, ask, send } = useAsk();
 const isSaving = ref(false);
 const problem = ref("");
 /** Whether the first dose is still to come, which nobody can see in Med Pass today when it is one of tomorrow. */

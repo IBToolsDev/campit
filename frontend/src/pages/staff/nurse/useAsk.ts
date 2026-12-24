@@ -1,7 +1,7 @@
 // This source code is freely given for the sake of the gospel (Matthew 10:8)
 // and is licensed under MIT No Attribution (MIT-0).
 
-import { shallowRef } from "vue";
+import { ref, shallowRef } from "vue";
 
 import { post, Refusal } from "@/api";
 import { __ } from "@/translate";
@@ -56,6 +56,8 @@ export const getFirstDoses = (doses: FirstDose[]): { value: string; label: strin
  * An answer that never comes leaves everything as it was. */
 export function useAsk() {
 	const asked = shallowRef<Asked>();
+	/** Whether a change is on its way. Not while the nurse thinks about a question. */
+	const isSending = ref(false);
 
 	const ask = (question: Question): Promise<string | undefined> =>
 		new Promise((resolve) => {
@@ -71,9 +73,11 @@ export function useAsk() {
 	/** Send *change*, and once more with each answer that the camp asks for. False when the nurse went back. */
 	async function send<T>(method: string, change: Record<string, unknown>): Promise<T | false> {
 		for (;;) {
+			isSending.value = true;
 			try {
 				return await post<T>(method, change);
 			} catch (error) {
+				isSending.value = false;
 				const known = error instanceof Refusal && QUESTIONS[error.answer.asks];
 				if (!known) throw error;
 				const [field, question] = known;
@@ -86,9 +90,11 @@ export function useAsk() {
 				});
 				if (value === undefined) return false;
 				change = { ...change, [field]: question.kind === "yes" || value };
+			} finally {
+				isSending.value = false;
 			}
 		}
 	}
 
-	return { asked, ask, send };
+	return { asked, isSending, ask, send };
 }

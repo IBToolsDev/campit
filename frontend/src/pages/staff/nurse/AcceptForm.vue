@@ -35,7 +35,7 @@
 			variant="solid"
 			size="lg"
 			class="main-action min-h-12 w-full"
-			:loading="isSaving"
+			:loading="isSending"
 			:label="__('Accept')"
 		/>
 		<Button
@@ -66,6 +66,7 @@ const props = defineProps<{
 	times: string;
 	firstDoses: FirstDose[];
 	accept: (answers: Record<string, unknown>) => Promise<unknown>;
+	isSending: boolean;
 }>();
 const emit = defineEmits<{ back: [] }>();
 
@@ -73,10 +74,8 @@ const count = ref("");
 const perDose = ref("1");
 const first = ref(props.firstDoses.find((dose) => dose.is_next)?.first_dose_on ?? "");
 const problem = ref("");
-const isSaving = ref(false);
 
 async function submit() {
-	isSaving.value = true;
 	problem.value = "";
 	try {
 		await props.accept({
@@ -87,6 +86,5 @@ async function submit() {
 	} catch (error) {
 		problem.value = getErrorText(error);
 	}
-	isSaving.value = false;
 }
 </script>
