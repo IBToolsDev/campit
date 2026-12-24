@@ -423,13 +423,13 @@
    "label": "More"
   },
   {
-   "default": "Desk",
-   "description": "Camp App: a family registered in the web app. Desk: the office did.",
+   "default": "Office",
+   "description": "Camp App: a family registered in the web app. Office: the camp office did.",
    "fieldname": "source",
    "fieldtype": "Select",
    "label": "Came From",
    "no_copy": 1,
-   "options": "Camp App\nDesk",
+   "options": "Camp App\nOffice",
    "read_only": 1
   },
   {
@@ -511,7 +511,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-23 23:56:59.251411",
+ "modified": "2026-12-24 00:09:17.733651",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Registration",
