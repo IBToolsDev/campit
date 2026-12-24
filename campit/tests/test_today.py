@@ -380,15 +380,17 @@ class TestHealth(TodayTestCase):
 			with self.set_user(user):
 				frappe.local.request_cache.clear()
 				page = get_desktop_page(frappe.as_json({"name": "Camp", "title": "Camp", "public": 1}))
-				listed = frappe.get_list("Number Card", {"name": ("in", HEALTH_CARDS)}, pluck="name")
+				# Frappe 17 shows no card at all to some of them.
+				may_list = frappe.has_permission("Number Card")
+				names = {"name": ("in", (*HEALTH_CARDS, "Camp Campers at Camp"))}
+				listed = frappe.get_list("Number Card", names, pluck="name") if may_list else []
 			shown = {card.number_card_name for card in page["number_cards"]["items"]}
-			self.assertIn("Camp Campers at Camp", shown)
-			self.assertEqual(shown & set(HEALTH_CARDS), set(listed))
+			self.assertEqual(shown & {*HEALTH_CARDS, "Camp Campers at Camp"}, set(listed))
 			return set(listed)
 
-		self.assertEqual(get_cards(self.director), set(HEALTH_CARDS))
+		self.assertEqual(get_cards(self.director), {*HEALTH_CARDS, "Camp Campers at Camp"})
 		frappe.get_doc("User", self.users[GATE]).add_roles("Camp Safeguarding")
-		self.assertEqual(get_cards(self.users[GATE]), set())
+		self.assertTrue(get_cards(self.users[GATE]).isdisjoint(HEALTH_CARDS))
 		self.set_switch("enable_health_center", 0)
 		self.assertTrue(self.get_numbers().keys().isdisjoint(HEALTH))
-		self.assertEqual(get_cards(self.director), set())
+		self.assertEqual(get_cards(self.director), {"Camp Campers at Camp"})
