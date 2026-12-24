@@ -6,15 +6,26 @@ comes back.
 """
 
 import random
+from collections.abc import Callable
+from functools import partial
 
 import frappe
 from frappe.tests import UnitTestCase
+from frappe.utils import add_days, nowdate
 
+from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation import make_organization
 from campit.cmp_camp.seats import CANCELLED, CONFIRMED, PENDING
-from campit.cmp_money.account import HOUSEHOLD, allocate, get_balance, is_own, share_out
+from campit.cmp_money.account import (
+	LINE_LINKS,
+	PAID_FIELDS,
+	allocate,
+	get_balance,
+	is_own,
+	share_out,
+)
 from campit.cmp_money.amounts import round_money
 from campit.tests.money import MoneyTestCase
-from campit.tests.people import make_person
+from campit.tests.people import make_household, make_person
 
 SEED = 2026
 ACCOUNTS = 400
@@ -89,10 +100,14 @@ class TestRandomAccounts(UnitTestCase):
 
 
 class TestRandomChanges(MoneyTestCase):
-	"""One family and what an office does with it, in a random sequence."""
+	"""One family, the household to which its campers can move, a church that helps, and what an office does with
+	them in a random sequence.
+	"""
 
 	def test_the_stored_amounts_fit_the_money_after_each_change(self):
 		pick = random.Random(SEED)
+		self.other = make_household("Otherfamily", {make_person("Peter", 41).name: "Adult"})
+		self.church = make_organization()
 		weeks = [
 			self.make_week(price, first, deposit_amount=deposit, cancellation_fee=fee)
 			for price, first, deposit, fee in ((300, 30, 100, 50), (199.99, 40, 0, 0), (450, 50, 60.5, 500))
@@ -108,6 +123,10 @@ class TestRandomChanges(MoneyTestCase):
 					self.cancel,
 					self.reinstate,
 					self.adjust,
+					self.award,
+					self.set_sponsor,
+					self.church_pays,
+					self.move,
 				]
 			)
 			change(pick, weeks)
@@ -115,11 +134,17 @@ class TestRandomChanges(MoneyTestCase):
 				self.check()
 
 	def add(self, pick: random.Random, weeks: list):
-		camper = make_person("Dora", 10)
-		self.registrations.append(self.register(pick.choice(weeks), camper).name)
+		camper = make_person("Dora", 10).name
+		self.household.reload().append("members", {"member": camper, "household_role": "Child"})
+		self.household.save()
+		self.registrations.append(self.register(pick.choice(weeks), frappe._dict(name=camper)).name)
 
 	def pay_some(self, pick: random.Random, weeks: list):
-		self.payments.append(self.pay(pick.randint(1, 50000) / 100).name)
+		account = pick.choice([self.household, self.household, self.other])
+		self.payments.append(self.pay(pick.randint(1, 50000) / 100, account).name)
+
+	def church_pays(self, pick: random.Random, weeks: list):
+		self.payments.append(self.pay(pick.randint(1, 30000) / 100, self.church).name)
 
 	def refund(self, pick: random.Random, weeks: list):
 		if self.payments:
@@ -134,7 +159,7 @@ class TestRandomChanges(MoneyTestCase):
 
 	def cancel(self, pick: random.Random, weeks: list):
 		if registration := self.choose(pick, is_cancelled=False):
-			had = registration.amount_paid
+			had = round_money(registration.amount_paid + registration.sponsor_paid)
 			registration.cancel("Sick")
 			self.assertLessEqual(registration.cancellation_fee, had)
 
@@ -146,23 +171,109 @@ class TestRandomChanges(MoneyTestCase):
 		if registration := self.choose(pick, is_cancelled=False):
 			registration.save_by_code(adjustment=pick.randint(-40000, 10000) / 100)
 
+	def award(self, pick: random.Random, weeks: list):
+		if registration := self.choose(pick, is_cancelled=False):
+			registration.award_aid(pick.randint(0, round(100 * registration.amount_due)) / 100)
+
+	def set_sponsor(self, pick: random.Random, weeks: list):
+		if registration := self.choose(pick, is_cancelled=False):
+			total = round(100 * (registration.amount_due + registration.sponsor_amount))
+			registration.set_sponsor(self.church.name if total else None, pick.randint(0, total) / 100)
+
+	def move(self, pick: random.Random, weeks: list):
+		if registration := self.choose(pick, is_cancelled=False):
+			camper = frappe.get_doc("Cmp Person", registration.attendee)
+			camper.family = (self.other if camper.family == self.household.name else self.household).name
+			camper.save()
+
 	def get_stored(self) -> list[frappe._dict]:
-		fields = ["name", "status", "amount_due", "amount_paid", "cancellation_fee", "payment_status"]
-		return frappe.get_all("Cmp Registration", {"household": self.household.name}, fields, order_by="name")
+		fields = [
+			"name",
+			"household",
+			"status",
+			"amount_due",
+			"amount_paid",
+			"sponsor",
+			"sponsor_amount",
+			"sponsor_paid",
+			"cancellation_fee",
+			"payment_status",
+		]
+		filters = {"name": ("in", self.registrations)}
+		return frappe.get_all("Cmp Registration", filters, fields, order_by="name")
 
 	def check(self):
-		rows, balance = self.get_stored(), get_balance(HOUSEHOLD, self.household.name)
-		paid = round_money(sum(row.amount_paid for row in rows))
-		self.assertEqual(paid, min(balance.paid, balance.owed))
-		self.assertEqual(round_money(balance.paid - balance.owed), balance.credit - balance.balance)
+		rows = self.get_stored()
 		for row in rows:
 			self.assertNotEqual(row.status, PENDING)
-			owed = row.amount_due
+			family, sponsor = row.amount_due, row.sponsor_amount
 			if row.status == CANCELLED:
-				owed = min(row.cancellation_fee, row.amount_due)
-			self.assertTrue(0 <= row.amount_paid <= owed, row)
+				family = min(row.cancellation_fee, family)
+				sponsor = min(round_money(row.cancellation_fee - family), sponsor)
+			self.assertTrue(0 <= row.amount_paid <= family, row)
+			self.assertTrue(0 <= row.sponsor_paid <= sponsor, row)
 			if row.status == CONFIRMED:
-				status = "Unpaid" if row.amount_paid < owed else "Paid" if owed else ""
+				is_open = row.amount_paid < family or row.sponsor_paid < sponsor
+				status = "Unpaid" if is_open else "Paid" if family or sponsor else ""
 				self.assertEqual(row.payment_status or "", status, row)
-		allocate(HOUSEHOLD, self.household.name)
+
+		for account in (self.household, self.other, self.church):
+			link, field = LINE_LINKS[account.doctype], PAID_FIELDS[account.doctype]
+			balance = get_balance(account.doctype, account.name)
+			paid = round_money(sum(row[field] for row in rows if row[link] == account.name))
+			# What came in is a share of a registration or a credit, and a credit only when nothing is open.
+			self.assertEqual(paid, min(balance.paid, balance.owed))
+			self.assertEqual(balance.paid, round_money(paid + balance.credit))
+			self.assertEqual(balance.owed, round_money(paid + balance.balance))
+			allocate(account.doctype, account.name)
 		self.assertEqual(self.get_stored(), rows)
+
+
+class TestSameFacts(MoneyTestCase):
+	def test_it_does_not_matter_what_the_office_types_first(self):
+		"""The day of a payment and the start of a camp week count. Only a cancellation looks at what is paid then."""
+		pick = random.Random(SEED)
+		weeks = [
+			self.make_week(price, first, deposit_amount=deposit)
+			for price, first, deposit in ((300, 30, 100), (199.99, 40, 0), (450, 50, 60.5))
+		]
+		first = self.type_in(weeks, lambda steps: steps[0])
+		self.assertEqual(first[-1], [(409.49, 0), (0, 0)])
+		for _number in range(8):
+			self.assertEqual(self.type_in(weeks, pick.choice), first)
+
+	def type_in(self, weeks: list, choose: Callable[[list], tuple]) -> list:
+		"""What is stored of a new family after the same facts. *choose* picks the next one."""
+		family = make_household("Testfamily", {make_person("Ruth", 40).name: "Adult"})
+		church, camper, made = make_organization(), make_person("Anna", 10), {}
+
+		def register(number: int):
+			made[number] = self.register(weeks[number], camper, household=family.name).name
+
+		def pay(name: str, amount: float, days: int, account=family):
+			made[name] = self.pay(amount, account, received_on=add_days(nowdate(), days)).name
+
+		def change(doctype: str, name, method: str, *arguments):
+			getattr(frappe.get_doc(doctype, made[name]), method)(*arguments)
+
+		change_registration = partial(change, "Cmp Registration")
+		steps = [
+			*((None, partial(register, number)) for number in range(3)),
+			(None, partial(pay, "check", 120, -3)),
+			(None, partial(pay, "cash", 280, -1)),
+			(None, partial(pay, "church", 150, -2, church)),
+			(0, partial(change_registration, 0, "award_aid", 50)),
+			(1, partial(change_registration, 1, "set_sponsor", church.name, 150)),
+			(2, partial(change_registration, 2, "adjust", -30.5, "Works in the kitchen")),
+			("cash", partial(change, "Cmp Payment", "cash", "record_refund", 90, "Too much")),
+		]
+		while steps:
+			step = choose([step for step in steps if step[0] is None or step[0] in made])
+			steps.remove(step)
+			step[1]()
+
+		fields = ("status", "amount_due", "amount_paid", "sponsor_paid", "payment_status")
+		return [
+			*(self.get_money(made[number], *fields) for number in range(3)),
+			[self.get_totals(family), self.get_totals(church)],
+		]
