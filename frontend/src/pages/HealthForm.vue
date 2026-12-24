@@ -79,7 +79,7 @@
 						v-if="values.takes_medications === 'Yes' || form.medications.length"
 						:medicines="form.medications"
 						:names="form.medication_names"
-						:save="health.saveMedicine"
+						:save="saveMedicine"
 						:remove="health.removeMedicine"
 					/>
 				</template>
@@ -108,7 +108,7 @@
 
 <script setup lang="ts">
 import { toast } from "frappe-ui";
-import { computed, reactive, ref, useTemplateRef, watch } from "vue";
+import { computed, nextTick, reactive, ref, useTemplateRef, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { getErrorText, Refusal, useKey } from "@/api";
@@ -184,6 +184,11 @@ const action = computed(() => {
 	return isSigned ? __("Sign and finish") : __("Finish");
 });
 
+async function saveMedicine(...medicine: Parameters<typeof health.saveMedicine>) {
+	await health.saveMedicine(...medicine);
+	delete errors.value.takes_medications;
+}
+
 const getAdded = (paper: Paper) => {
 	const day = form.value!.documents[paper];
 	return day ? __("Added: {0}", [formatDay(day)]) : undefined;
@@ -210,7 +215,12 @@ async function goOn() {
 	elsewhere.value = [];
 	errors.value = getProblems(questions.value, values, form.value!.medications);
 	const isSigned = consents.value?.check() ?? true;
-	if (Object.keys(errors.value).length || !isSigned) return;
+	if (Object.keys(errors.value).length || !isSigned) {
+		await nextTick();
+		return document
+			.querySelector<HTMLElement>("main .problems, main [aria-invalid=true]")
+			?.focus();
+	}
 
 	const here = step.value as StepName;
 	isSaving.value = true;

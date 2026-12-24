@@ -29,10 +29,10 @@
 			v-if="consent.requires_signature"
 			padded
 			size="md"
-			class="min-h-11 w-full justify-center"
+			class="min-h-11 w-full justify-center !px-0"
 			required
 			:label="__('I agree')"
-			:error="agreeErrors[getId(consent)]"
+			:error="agreed.has(getId(consent)) ? '' : agreeErrors[getId(consent)]"
 			:model-value="agreed.has(getId(consent))"
 			@update:model-value="agree(consent, !!$event)"
 		/>
@@ -45,7 +45,7 @@
 		autocomplete="off"
 		:label="__('Your full name')"
 		:description="__('Your typed name is your signature.')"
-		:error="nameError"
+		:error="signerName.trim() ? '' : nameError"
 	/>
 </template>
 

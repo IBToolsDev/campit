@@ -85,7 +85,7 @@ const describe = (medicine: Medicine) =>
 		medicine.is_prn && __("Only when needed"),
 	]
 		.filter(Boolean)
-		.join(", ");
+		.join(" · ");
 </script>
 
 <style>

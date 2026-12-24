@@ -55,7 +55,7 @@
 							/>
 						</template>
 						<span class="block">{{ one.session_title }}</span>
-						<StateText :state="one.state" />
+						<StateText v-if="one.state !== 'Missing'" :state="one.state" />
 					</PickRow>
 				</div>
 				<p v-if="errors.people" role="alert" class="mt-2 text-base text-ink-red-7">
@@ -71,16 +71,16 @@
 					autocomplete="off"
 					:label="__('Your full name')"
 					:description="__('Your typed name is your signature.')"
-					:error="errors.name"
+					:error="signerName.trim() ? '' : errors.name"
 				/>
 				<Checkbox
 					v-model="hasAgreed"
 					required
 					padded
 					size="md"
-					class="min-h-11 w-full justify-center"
+					class="min-h-11 w-full justify-center !px-0"
 					:label="__('I agree')"
-					:error="errors.agreed"
+					:error="hasAgreed ? '' : errors.agreed"
 				/>
 			</template>
 		</StepPage>
@@ -157,20 +157,16 @@ function check(): boolean {
 	const isMissing = needsSignature.value && !signerName.value.trim();
 	errors.name = isMissing ? __("Please type your full name.") : "";
 	errors.agreed = needsSignature.value && !hasAgreed.value ? __("Please tick I agree.") : "";
-	// The questions take the focus themselves.
-	if (Object.keys(answerErrors.value).length) return false;
-	if (Object.values(errors).some(Boolean)) {
-		goToError();
-		return false;
-	}
-	return true;
+	const isRight = ![answerErrors.value, errors].some((one) => Object.values(one).some(Boolean));
+	if (!isRight) goToProblem();
+	return isRight;
 }
 
-async function goToError() {
+async function goToProblem() {
 	await nextTick();
 	document
 		.querySelector<HTMLElement>(
-			"main [aria-invalid=true], main fieldset:has([role=alert]) input"
+			"main .problems, main [aria-invalid=true], main fieldset:has([role=alert]) input"
 		)
 		?.focus();
 }

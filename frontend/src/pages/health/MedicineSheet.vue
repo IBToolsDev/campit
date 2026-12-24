@@ -43,7 +43,7 @@
 					v-model="values[field]"
 					padded
 					size="md"
-					class="min-h-11 w-full justify-center"
+					class="min-h-11 w-full justify-center !px-0"
 					:label="label"
 					:aria-invalid="errors.when ? 'true' : undefined"
 				/>
@@ -58,7 +58,7 @@
 					v-model="values.is_prn"
 					padded
 					size="md"
-					class="min-h-11 w-full justify-center"
+					class="min-h-11 w-full justify-center !px-0"
 					:label="__('Only when needed')"
 				/>
 				<Textarea
@@ -107,7 +107,7 @@
 					v-model="values.self_carry"
 					padded
 					size="md"
-					class="min-h-11 w-full justify-center"
+					class="min-h-11 w-full justify-center !px-0"
 					:label="__('They carry it themselves')"
 					:description="__('Such as an inhaler.')"
 				/>
