@@ -53,6 +53,10 @@ NO_FACTS = {
 	"accounts.answer_invitation",
 	"accounts.create_account",
 	"accounts.save_about_you",
+	"cabin_life.get_cabin",
+	"cabin_life.get_swim_list",
+	"cabin_life.report_missing",
+	"cabin_life.save_swim_level",
 	"cmp_camp.doctype.cmp_form_response.cmp_form_response.CmpFormResponse.make_reservation",
 	"cmp_camp.doctype.cmp_message.cmp_message.CmpMessage.back_to_draft",
 	"cmp_camp.doctype.cmp_message.cmp_message.CmpMessage.send",
@@ -85,6 +89,8 @@ NO_FACTS = {
 	"cmp_staff.gate.let_work_at_gate",
 	"cmp_staff.gate.take_gate_away",
 	"connections.get_open_count",
+	"decisions.get_decisions",
+	"decisions.record_decision",
 	"family.add_person",
 	"family.get_family",
 	"family.save_household",
@@ -107,6 +113,7 @@ NO_FACTS = {
 	"home.cancel_registration",
 	"home.get_home",
 	"home.get_pass",
+	"incidents.report_incident",
 	"inquiries.send_inquiry",
 	"office.approve_registrations",
 	"office.get_exceptions",
@@ -146,10 +153,15 @@ NO_FACTS = {
 }
 # They commit, and answer nothing about a person.
 NOT_RUN = {"setup.sample_data.add_sample_data", "setup.sample_data.delete_data"}
-# Here they refuse everyone, for want of an email account, a demo site, a picture, an application or another state of
-# the record. test_staff_applications.py and test_references.py say who reads an application.
+# Here they refuse everyone, for want of an email account, a demo site, a picture, an application, a place on the staff
+# or another state of the record. test_staff_applications.py and test_references.py say who reads an application, and
+# test_cabin_life.py, test_incidents.py and test_decisions.py who gets what in the staff app.
 ALWAYS_REFUSED = {
 	"accounts.create_account",
+	"cabin_life.get_cabin",
+	"cabin_life.get_swim_list",
+	"cabin_life.report_missing",
+	"cabin_life.save_swim_level",
 	"cmp_camp.doctype.cmp_form_response.cmp_form_response.CmpFormResponse.make_reservation",
 	"cmp_camp.doctype.cmp_message.cmp_message.CmpMessage.back_to_draft",
 	"cmp_camp.doctype.cmp_message.cmp_message.CmpMessage.send",
@@ -158,8 +170,11 @@ ALWAYS_REFUSED = {
 	"cmp_camp.doctype.cmp_registration.cmp_registration.CmpRegistration.decline",
 	"cmp_camp.doctype.cmp_registration.cmp_registration.CmpRegistration.reinstate",
 	"cmp_camp.doctype.cmp_registration.cmp_registration.CmpRegistration.send_confirmation",
+	"decisions.get_decisions",
+	"decisions.record_decision",
 	"groups.invite_families",
 	"health_form.confirm_health_form",
+	"incidents.report_incident",
 	"photos.get_photo",
 	"pickup_list.get_pickup_photo",
 	"public_sessions.get_picture",
@@ -175,12 +190,15 @@ ALWAYS_REFUSED = {
 
 # Each report, and who opens it. Only the one of the nurse is about health.
 REPORTS = {
+	"Camp Attendance": {OFFICE},
 	"Camp Birthdays at Camp": {OFFICE},
+	"Camp Decisions": {OFFICE},
 	"Camp Enrollment": {OFFICE},
 	"Camp Forms Status": {OFFICE},
 	"Camp Health Profiles Not Reviewed": {NURSE},
 	"Camp Missing Items": {OFFICE},
 	"Camp Session Roster": {OFFICE},
+	"Camp Swim Levels": {OFFICE},
 }
 # The page of a child names its restriction to the office. No other record leads to a sealed one.
 RECORDS = {**SEALED_DOCTYPES, "Cmp Person": (OFFICE,)}

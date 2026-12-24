@@ -336,7 +336,8 @@ class TestWhoIsTold(IncidentTestCase):
 		with patch("campit.cmp_camp.alarms.frappe.enqueue") as enqueue:
 			self.report(self.manager, **values)
 		for call in enqueue.call_args_list:
-			with self.set_user(self.manager):
+			# Frappe commits each step of an email.
+			with self.set_user(self.manager), patch.object(frappe.db, "commit"):
 				call.args[0](call.kwargs["reader"], call.kwargs["news"])
 		self.jobs = str(enqueue.call_args_list)
 		return frappe.get_all("Email Queue", fields=["message", "recipients.recipient as address"])

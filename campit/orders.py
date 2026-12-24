@@ -19,6 +19,7 @@ from html import unescape
 
 import frappe
 from frappe import _
+from frappe.model.document import Document
 from frappe.utils import cstr, escape_html, strip_html
 
 from campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation import (
@@ -59,6 +60,21 @@ def retry_when_busy(function: Callable) -> Callable:
 				time.sleep(random.uniform(0, 0.1 * attempt))
 
 	return run
+
+
+def insert_once(doc: Document, send_key: str) -> bool:
+	"""Insert *doc*, whose field `send_key` the browser makes once for each send. False when an earlier send with this key
+	has stored it, also one of the same moment. The caller has checked the right.
+	"""
+	if not ORDER_KEY.fullmatch(send_key):
+		frappe.throw(_("Please load the page again."))
+	doc.send_key = send_key
+	try:
+		doc.insert(ignore_permissions=True)
+	except frappe.UniqueValidationError:
+		frappe.clear_last_message()
+		return False
+	return True
 
 
 @frappe.whitelist(methods=["POST"])
