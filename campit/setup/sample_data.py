@@ -14,6 +14,7 @@ from frappe.model.naming import NamingSeries
 from frappe.utils import add_days, add_years, getdate, now
 from frappe.utils.background_jobs import is_job_enqueued
 
+from campit.cmp_camp.audiences import SESSION
 from campit.cmp_camp.consent import allow_texts, record
 from campit.cmp_camp.derived import ADULT, CHILD, FINAL_GRADE, get_school_year_end
 from campit.cmp_camp.doctype.cmp_communication_consent.cmp_communication_consent import (
@@ -36,6 +37,7 @@ STARTED, ENDED = "campit_sample_start", "campit_sample_end"
 
 # What Delete All Data empties, in the order in which it deletes.
 RECORD_TYPES = (
+	"Cmp Message",
 	"Cmp Communication Consent",
 	"Cmp Form Response",
 	"Cmp Registration",
@@ -210,6 +212,7 @@ def create_sample_data() -> None:
 	sessions = add_sessions()
 	group = add_group(sessions[GROUP[0]])
 	add_registrations(sessions, children, staff[-1], group)
+	add_message(sessions[0])
 	frappe.db.set_global(STARTED, started)
 	frappe.db.set_global(ENDED, now())
 	show_progress(100, _("Adding the sample camp"))
@@ -360,6 +363,20 @@ def add_registration(session: str, attendee: str, group: str | None = None) -> N
 	registration = frappe.get_doc(registration)
 	registration.flags.set_by_code = True
 	registration.insert(ignore_permissions=True)
+
+
+def add_message(session: str) -> None:
+	"""A draft for the families of the first camp week."""
+	message = {
+		"doctype": "Cmp Message",
+		"send_to": SESSION,
+		"event": session,
+		"subject": _("What to bring to camp"),
+		"message": _(
+			"<p>Hello {{ first_name }},</p><p>Camp starts soon. Please bring a sleeping bag, a towel, a Bible and a water bottle, with your name on each.</p>"
+		),
+	}
+	frappe.get_doc(message).insert(ignore_permissions=True)
 
 
 def add_person(

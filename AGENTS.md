@@ -22,6 +22,7 @@ field, a hook, an endpoint or a page.
 | `campit/family.py`, `photos.py` | What a family changes in the web app, and the photos of people. |
 | `campit/cmp_camp/consent.py` | Who may get which message, by email and by text. |
 | `campit/cmp_camp/recipients.py`, `sending.py` | Who reads what is about a child. Emails in the look of the camp. |
+| `campit/cmp_camp/audiences.py`, `delivery.py` | Whom Send To of a message means. Sending it, part by part, once to each person. |
 | `campit/web_app.py`, `campit/www/`, `frontend/` | The web app at `/camp` (Vue and frappe-ui). |
 | `manual/`, `docs/build_manuals.py` | The user manual. The build writes the manual workspaces from it. |
 | `campit/tests/` | Tests that cover more than one doctype. The hygiene tests hold the rules below. |
@@ -84,6 +85,10 @@ owner of a record: that is the office user who typed it in. No health detail and
 
 The office writes texts with placeholders. Render them with `placeholders.render`, never with Frappe's Jinja,
 which would hand their author the whole database, and check them on save with `check_placeholders`.
+
+A job that writes to families makes one Cmp Message with `delivery.send_once` and a `send_key` that names what
+it is about and for when, so a second run sends nothing. A new audience is a value of Send To and its people in
+`audiences.get_subjects`.
 
 ## Desk navigation
 
