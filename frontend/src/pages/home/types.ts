@@ -1,6 +1,8 @@
 // This source code is freely given for the sake of the gospel (Matthew 10:8)
 // and is licensed under MIT No Attribution (MIT-0).
 
+import type { Due } from "@/money";
+
 import type { Status } from "../register/types";
 
 /** One person in one session, as campit.home.get_home() sends it. */
@@ -21,6 +23,20 @@ export interface Card {
 	position: string | null;
 	/** Until the session starts, and only for a guardian or the person. Never for staff. */
 	can_cancel: boolean;
+	/** The end of the time to pay. This and the next two are there only when families pay for camp. */
+	hold_expires_on?: string | null;
+	/** Where someone pays who does not see the account. */
+	pay_at?: string | null;
+	/** What becomes of the money that is paid, when the family cancels now. */
+	cancelling?: { kept: number; back: number } | null;
+}
+
+/** What the household still has to pay, for who sees its account. */
+export interface AccountLine extends Due {
+	balance: number;
+	credit: number;
+	/** It is due soon, and the camp takes cards. */
+	asks_to_pay: boolean;
 }
 
 export interface Home {
@@ -28,6 +44,7 @@ export interface Home {
 	cards: Card[];
 	/** Whether a camp week takes registrations now. */
 	can_register: boolean;
+	account?: AccountLine | null;
 	cancel_reasons: { value: string; label: string }[];
 }
 

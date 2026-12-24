@@ -132,9 +132,15 @@ def sign_in(browser, site_url, password):
 
 
 @pytest.fixture
-def open_phone(browser, site_url, sign_in):
+def may_show_money() -> bool:
+	"""False in a free camp. test_money.py says when its camp takes money."""
+	return False
+
+
+@pytest.fixture
+def open_phone(browser, site_url, sign_in, may_show_money):
 	"""A phone on which a flow user is signed in, or a guest with None. The test fails if a page asks another host
-	for anything, or shows money.
+	for anything, or if a free camp shows money.
 	"""
 	contexts, elsewhere, money = [], [], []
 
@@ -156,7 +162,8 @@ def open_phone(browser, site_url, sign_in):
 		)
 		contexts.append(context)
 		context.route("**/*", block_other_hosts)
-		watch_money(context, money)
+		if not may_show_money:
+			watch_money(context, money)
 		return context.new_page()
 
 	yield open_phone

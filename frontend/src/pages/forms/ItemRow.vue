@@ -11,7 +11,7 @@
 		<span class="min-w-0 flex-1 space-y-0.5">
 			<span class="block break-words text-lg-medium text-ink-gray-9">{{ item.label }}</span>
 			<span
-				v-if="hasWeeks && (item.kind === 'Form' || item.opens_on)"
+				v-if="hasWeeks && (item.kind === 'Form' || isPayment || item.opens_on)"
 				class="block break-words"
 			>
 				{{ item.session_title }}
@@ -20,9 +20,9 @@
 				{{ __("Opens on {0}", [formatDay(item.opens_on)]) }}
 			</span>
 			<span v-else class="flex flex-wrap items-center gap-x-3">
-				<StateText :state="item.state" :is-check="item.kind === 'Check'" />
+				<StateText :state="item.state" :kind="item.kind" />
 				<span v-if="item.due_on && item.state !== 'Done'">
-					{{ __("Due {0}", [formatDay(item.due_on)]) }}
+					{{ isPayment ? __("Due now") : __("Due {0}", [formatDay(item.due_on)]) }}
 				</span>
 			</span>
 			<span v-if="item.note" class="block whitespace-pre-line break-words text-ink-gray-9">
@@ -48,10 +48,12 @@ import type { Item } from "./types";
 
 const props = defineProps<{ item: Item; hasWeeks: boolean }>();
 
+const isPayment = computed(() => props.item.kind === "Deposit");
 const route = computed(() => {
 	const { opens, form, registration, person } = props.item;
 	if (opens === "form") return `/forms/${form}/${registration}`;
 	if (opens === "health") return `/health-form/${person}`;
+	if (opens === "account") return "/account";
 	return opens === "pickup" ? "/family#pickup" : undefined;
 });
 </script>

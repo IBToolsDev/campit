@@ -23,6 +23,9 @@ CHECK_EXPIRING = "Camp Check Expiring"
 REFERENCE_REQUEST = "Camp Reference Request"
 STAFF_WELCOME = "Camp Staff Welcome"
 FORMS_REMINDER = "Camp Forms Reminder"
+BALANCE_DUE = "Camp Balance Due"
+RECEIPT = "Camp Payment Receipt"
+AID = "Camp Aid Awarded"
 
 # What the emails about registrations fill in besides the names of the reader.
 REGISTRATION_PLACEHOLDERS = ("campers", "camp_weeks", "registrations")
@@ -137,6 +140,33 @@ TEMPLATES = {
 		+ '<p><a href="{{ staff_link }}">Open the Staff screen</a></p>'
 		+ CLOSING,
 		("staff_link",),
+	),
+	BALANCE_DUE: (
+		"{{ camp_name }}: still to pay for camp",
+		GREETING
+		+ "<p>Camp is coming, and we look forward to it. Please pay {{ amount }} by {{ due_on }}.</p>"
+		+ "<p>Still to pay in all: {{ still_to_pay }}</p>"
+		+ "<p>{{ how_to_pay }}</p>"
+		+ "<p>If that is hard right now, please talk to us. Answer this email{{ or_call }}.</p>",
+		("amount", "due_on", "still_to_pay", "how_to_pay", "or_call"),
+	),
+	RECEIPT: (
+		"Your receipt from {{ camp_name }}",
+		GREETING
+		+ "<p>We received your payment. Thank you. Keep this email as your receipt.</p>"
+		+ "<p><b>{{ camp_name }}</b><br>Date: {{ payment_date }}<br>Amount: {{ amount }}<br>Paid by: {{ payment_method }}</p>"
+		+ "{{ payment_for }}"
+		+ "<p>{{ still_to_pay }}</p>",
+		("payment_date", "amount", "payment_method", "payment_for", "still_to_pay"),
+	),
+	AID: (
+		"Help with the cost of camp for {{ campers }}",
+		GREETING
+		+ "<p>You asked for help with the cost for {{ campers }} in {{ camp_weeks }}.</p>"
+		+ "<p>{{ answer }}</p>"
+		+ "{{ registrations }}"
+		+ CLOSING,
+		(*REGISTRATION_PLACEHOLDERS, "answer"),
 	),
 }
 

@@ -11,7 +11,7 @@ import frappe
 from frappe.utils import nowdate
 
 from campit.cmp_camp.household import get_person, signs_for
-from campit.cmp_camp.readiness import get_all_items, get_family_items
+from campit.cmp_camp.readiness import get_all_items, get_family_items, is_to_fill_in
 from campit.cmp_camp.required_forms import DONE, list_once
 from campit.home import get_own_registrations
 from campit.photos import get_photo_address
@@ -43,7 +43,7 @@ def get_forms() -> dict:
 				"first_name": details[person].first_name,
 				"photo": get_photo_address(person, details[person].photo),
 				"items": found,
-				"ready": person not in unready,
+				"ready": person not in unready and all(item["state"] == DONE for item in found),
 				"signs_alone": person != own and not signs_for(person),
 			}
 			for person, found in people.items()
@@ -53,10 +53,10 @@ def get_forms() -> dict:
 
 def get_unready_people(registrations: list[frappe._dict]) -> set[str]:
 	"""Those of whom the camp still needs something for *registrations*. That can also be what the signed-in user does not
-	read, such as the pickup list for a child with a login.
+	read, such as the pickup list for a child with a login. A deposit does not count: nobody else hears of money.
 	"""
 	items = get_all_items(registrations).values()
-	return {item["person"] for found in items for item in found if item["state"] != DONE}
+	return {item["person"] for found in items for item in found if is_to_fill_in(item)}
 
 
 def list_items(registrations: list[frappe._dict]) -> list[dict]:

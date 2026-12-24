@@ -15,6 +15,7 @@ from pypdf.errors import PyPdfError
 
 from campit.cmp_camp.household import get_own_person
 from campit.photos import get_small_photo
+from campit.sealed import sealed_request
 
 # The longest side of a photo of a paper, in pixels, so that the small print stays readable.
 LONGEST_SIDE = 1600
@@ -24,6 +25,7 @@ MEGABYTE = 1024 * 1024
 
 
 @frappe.whitelist(methods=["POST"])
+@sealed_request
 def add_file() -> dict[str, str]:
 	"""Keep the uploaded file as a coming answer of the signed-in user. Its address is the answer.
 

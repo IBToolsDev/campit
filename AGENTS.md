@@ -15,8 +15,13 @@ field, a hook, an endpoint or a page.
 | `campit/orders.py` | Registering several campers for several camp weeks at once. |
 | `campit/office.py`, `connections.py` | Registering a camper for a family that calls, and approving several at once. What Connections counts on a person. |
 | `campit/cmp_camp/staff.py` | Placing one person of the staff in several camp weeks at once, and who is placed. |
+| `campit/charts.py` | The numbers of a dashboard chart. A chart of camp records is never kept for the next reader, and has no Heatmap. |
 | `campit/office_notices.py` | The notices in the app when registrations or inquiries wait for the office. |
 | `campit/cmp_camp/reports.py`, `numbers.py` | What the reports share. The number cards of the office. |
+| `campit/cmp_money/amounts.py`, `account.py` | What a registration costs and who pays it. What an account owes, what its payments cover, and what is due when. |
+| `campit/checkout.py` | Paying by card. |
+| `campit/cmp_money/office_actions.py` | What the office does with money on a form: freely given, amounts, help, sponsors, refunds. |
+| `campit/account_page.py`, `frontend/src/money.ts` | What the web app shows a family about its account and an order, and paying from there. An amount is written only with `format_money` and `formatMoney`, and a free camp sends the browser none. |
 | `campit/groups.py`, `inquiries.py` | What the leader of a church group sees and does in the web app. How a group asks for places. |
 | `campit/plain_text.py` | Keeps what people type as text, so that no page reads HTML in it. |
 | `campit/roles.py`, `payment_mode.py`, `sealed.py` | Roles, the payment switch, the sealed doctypes. |
@@ -91,9 +96,11 @@ skips permissions, so a method names the fields that it returns. Delete sealed r
 `delete_permanently=True`, or Frappe keeps a full copy in Deleted Document.
 
 Frappe copies the whole request into its Error Log when a server error happens. So a method that takes or
-returns such data, or the answers to a form, has `@sealed.sealed_request`, under `@orders.retry_when_busy`, and
-never calls `frappe.log_error`.
+returns such data, or what a family or the office wrote (answers, notes, reasons, cabin notes), has
+`@sealed.sealed_request` as its last decorator, under `@orders.retry_when_busy`, and never calls
+`frappe.log_error`. A button of a form sends the whole document, so each method of such a doctype has it.
 The office saves these records with Frappe's own methods: for them `sealed.empty_error_log` empties the row.
+`campit/tests/test_sealed_request.py` finds the methods and doctypes, and says why some need no seal.
 
 A sealed doctype has `exclude_from_linked_with = True` in its controller, or Frappe tells everyone who can open
 the person how many hidden records link to them. Its files go into `sealed.SEALED_MARKS`, by which
@@ -102,8 +109,8 @@ the person how many hidden records link to them. Its files go into `sealed.SEALE
 A report leaves by scheduled email only past `sealed.CheckedReportEmail`: never one about a sealed doctype, and of the
 other data of Campit only what whoever set the email up may export.
 
-`campit/tests/test_who_reads_sealed_data.py` has a table of who reads a health fact or a restriction. A new method
-or report needs a line in it, and it tries each one as every role.
+`campit/tests/test_who_reads_sealed_data.py` has tables of who reads a health fact, a restriction, or what somebody
+wrote on a registration. A new method or report needs a line in it, and it tries each one as every role.
 
 ## Health forms
 
@@ -170,12 +177,13 @@ Only a Camp Manager reads in Add Staff that someone of the staff would meet a ch
 The household role decides, not the birthday. `household.get_family_children` says whom a guardian registers and
 whose registrations they see: each Child, of any age. `get_editable_children` says whose details they change, which
 ends at the adult age. A registration that is not over follows its camper into another household
-(`household.move_registrations`).
+(`household.move_registrations`): the new household owes it, what was paid stays with the one that paid, and a payer
+from outside goes on paying.
 
 A method takes the household from the signed-in user, never from the browser. Two parents can save at the same
 second, so a method that writes locks first (`household.get_own_person` or `check_can_edit` with
 `for_update=True`) and reads later, because a plain read answers from before the wait. It has
-`@orders.retry_when_busy` too. The browser sends only the fields that changed, and a field that it leaves out
+`@seats.retry_when_busy` too. The browser sends only the fields that changed, and a field that it leaves out
 keeps its value.
 
 Anyone can type any address for an adult in their household. So nobody becomes that person before they say
@@ -217,6 +225,10 @@ confidential form, because group leaders read it.
 The camp does a staff check, so the weekly email and Home don't count an item of the kind Check, and the reports for
 the forms leave it out. But no screen says that everything is done while a check is missing.
 
+The deposit is an item too, but it is money and no form. Only who sees the account that pays it, and a Camp Manager,
+may read it. A list, a count or an email about what is still to fill in asks `readiness.is_to_fill_in`, and a page of
+the web app takes `get_family_items`, which leaves out what the user may not know.
+
 ## Applications and references
 
 Both are a Cmp Form Response. So code that reads responses asks for the kind.
@@ -236,6 +248,8 @@ Both are a Cmp Form Response. So code that reads responses asks for the kind.
   applicant and the questions, and no error or notice says more.
 
 ## Messages
+
+A family gets one reminder a day. A new reminder counts in `audiences.get_told_today`, or asks what the others sent.
 
 Ask `consent.allowed_people` before a message to many, and `consent.allowed` before any text. Only an email
 that answers what the person just did, such as a confirmation, needs neither. An answer is a new row and never
@@ -265,15 +279,18 @@ entry of a module only when the user can open its workspace, so give a new works
 Two families can want the last place at the same second. So a change that takes or frees a place calls
 `seats.lock_sessions` before it reads anything, and counts with `for_update=True`, because a plain read
 answers from before the wait. The count has the places that a group still holds too, which only its own campers
-get. Locks go in one order: all orders, sessions by name, cabins, group reservations, the household,
-registrations.
+get. Locks go in one order: all orders, sessions by name, cabins, group reservations, the household or the
+organization that pays, registrations, payments.
 
 The web app, the office and groups register people through `orders.make_order`: every line or none, and one
-result for each order key, however often it is sent. A method that takes these locks for a family has
-`@orders.retry_when_busy`, because the database can stop a request to let another one finish.
+result for each order key, however often it is sent. A method that a browser calls and that takes these locks has
+`@seats.retry_when_busy`, because the database can stop a request to let another one finish
+(`test_lock_hygiene.py`). The save of a form cannot start over, so a doctype that an order or a payment changes
+too extends `seats.SharedDocument`, which tells the user to try again.
 
 Only `approve`, `decline`, `cancel`, `reinstate`, `move` and `promote_waitlist` change the status of a
-registration. Each of them gives a freed place to the waitlist and queues the message to the family.
+registration, and for a place that waits for a payment `account.allocate` and `follow_camper`, which confirm it,
+and `checkout.py`. Each of them gives a freed place to the waitlist and queues the message to the family.
 
 ## Staff in camp weeks
 
@@ -284,6 +301,9 @@ So code that reads registrations decides about the staff: a list or a count of c
 An adult on the staff reads what is about their place alone, also when their household calls them a child, and no
 guardian sees that they serve. `recipients.get_subject` therefore needs `is_staff` in each row, and stops without it.
 
+Staff pay nothing. `amounts.set_due` writes no amount on their registration, and `account.get_lines` leaves it out. So
+it is on no account and in no report, receipt or reminder about money, and the prices of a camp week say nothing of it.
+
 ## The payment switch
 
 Camp is free unless the camp turns payments on. Free mode shows no money at all. A money field has a
@@ -292,6 +312,35 @@ Camp is free unless the camp turns payments on. Free mode shows no money at all.
 prints a field without reading its `depends_on`, so a doctype with a money field, its own or in a table, also
 has the `before_print` hook `navigation.hide_money_in_print`. The flow tests fail when a page or an email of a
 free camp has a word of `MONEY` in `flow_tests/conftest.py`.
+
+## Money
+
+The account of a household or an organization is nothing but its registrations and its payments. After each
+change of one of them, `account.allocate` works out again from nothing which registrations the money covers. So
+never write `amount_paid`, `sponsor_paid` or `payment_status` yourself, and change a registration or a payment
+with its `save_by_code`, which allocates. Prices and discounts come only from `amounts.py`, and what is due when
+only from `account.get_due`.
+
+The browser and the callback of a card payment can say anything. Only `checkout.confirm_payment` marks one as
+Paid, for a Completed Integration Request with its amount and currency. It works in every payment mode, because a
+charge is a fact. Hold no lock while a gateway answers, and call none in a test
+(`campit/tests/payment_gateway.py`). `problem` of a payment names the charges that Camp Finance heard of, so
+nothing may clear it.
+
+A payment is never changed or deleted. A mistake is put right with a refund and a new payment.
+
+Free hides all money, so Cmp Settings refuses the switch to Free while `account.get_open_accounts` finds one. When
+the camp takes no cards any more, `account.confirm_held_places` confirms everyone who still had time to pay.
+
+What a family pays is for the office and Camp Finance. Camp Health reads registrations too, so each money field
+there has permission level 1. Frappe sends the history of a form with every field in it, so a doctype with such a
+field and `track_changes` inherits from `history.PrivateHistory`. What Camp Finance may not read either has level 2
+and is in no history: which forms are missing, why someone cancelled or is an exception, the answers, the notes and
+the friends to stay with. What nobody reads, such as `key_hash`, has level 3. Each field of a table with a level needs
+that level too. Camp Finance and Camp Health read the comments, so a reason or an answer goes into the notes with
+`add_note`. Of the family itself, only `household.get_account_readers` see the money: not an Other Adult, a child, an
+adult who is no longer the guardian of the children, or one whom a pickup restriction keeps from a child on the
+account. A total also tells who is there: ask `pickup.is_kept_from` before you show what an order or a group costs.
 
 ## Sample data
 

@@ -9,9 +9,11 @@ frappe.ui.form.on("Cmp Registration", {
 		// A session shares this table and shows there how many of an extra it has. Here one takes some.
 		const grid = frm.fields_dict.items.grid;
 		grid.update_docfield_property("my_quantity", "in_list_view", 1);
-		["price", "quantity_needed", "is_limited", "description"].forEach((field) =>
+		["quantity_needed", "is_limited", "description"].forEach((field) =>
 			grid.update_docfield_property(field, "hidden", 1)
 		);
+		grid.update_docfield_property("price", "hidden", frappe.boot.campit_paid ? 0 : 1);
+		grid.update_docfield_property("price", "read_only", 1);
 		grid.reset_grid();
 		offer_selections(frm);
 		if (frm.is_new()) return;
@@ -73,7 +75,8 @@ function show_family_mail(frm) {
 }
 
 function offer_selections(frm) {
-	if (!frm.doc.event) return;
+	// Camp Finance reads registrations, but no camp weeks.
+	if (!frm.doc.event || !frappe.model.can_read("Cmp Session")) return;
 	frappe.db.get_doc("Cmp Session", frm.doc.event).then((session) => {
 		// An Autocomplete field reads its options only once, when the form is made.
 		const offered = session.selections.filter((row) => !row.is_staff === !frm.doc.is_staff);
@@ -110,7 +113,9 @@ function show_items(frm) {
 		</table></div>`
 	);
 	items.forEach((item, index) => {
-		if (item.state !== "Done") add_paper(frm, item, wrapper.find("td.paper").eq(index));
+		// Record Payment is the way for a deposit.
+		if (item.state !== "Done" && item.kind !== "Deposit")
+			add_paper(frm, item, wrapper.find("td.paper").eq(index));
 	});
 	if (needs_account) {
 		const person = get_form_link(

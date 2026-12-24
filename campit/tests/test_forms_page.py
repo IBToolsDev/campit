@@ -60,9 +60,9 @@ class TestGetForms(FormsPageTestCase):
 			self.assertEqual(self.call(self.parent, get_pass, card["registration"])["to_do"], card["to_do"])
 			return card["to_do"]
 
-		self.assertEqual(read_to_do(), [{"label": "2 to do", "route": "/forms"}])
+		self.assertEqual(read_to_do(), [{"label": "Forms to do: 2", "route": "/forms"}])
 		add_response(self.waiver, self.registration)
-		self.assertEqual(read_to_do(), [{"label": "1 to do", "route": "/forms"}])
+		self.assertEqual(read_to_do(), [{"label": "Forms to do: 1", "route": "/forms"}])
 		make_profile(self.ben, confirmed_by_family_on=nowdate())
 		self.assertEqual(read_to_do(), [])
 

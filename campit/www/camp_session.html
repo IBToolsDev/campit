@@ -9,6 +9,7 @@
 	{% for row in rows %}
 	<li>
 		<span class="card-title">{{ row.name | e }}</span>
+		{% if row.price and not session.group_pays %}<span>{{ row.price | e }}</span>{% endif %}
 		{% if row.places %}<span class="badge">{{ row.places | e }}</span>{% endif %}
 		{% if row.description %}<span class="quiet">{{ row.description | e }}</span>{% endif %}
 	</li>
@@ -29,6 +30,11 @@
 <p>{{ session.dates | e }}</p>
 {% if session.times %}<p>{{ session.times | join(" · ") | e }}</p>{% endif %}
 {% if session.who %}<p>{{ session.who | e }}</p>{% endif %}
+{% if session.group_pays %}
+<p class="card-title">{{ _("{0} pays for this.").format(group.organization_name) | e }}</p>
+{% elif session.price %}
+<p class="card-title">{{ session.price | e }}</p>
+{% endif %}
 {% if session.state %}<p><span class="badge">{{ session.state | e }}</span></p>{% endif %}
 {% for line in session.genders %}<p>{{ line | e }}</p>{% endfor %}
 {% if session.description %}<p class="about">{{ session.description | e }}</p>{% endif %}

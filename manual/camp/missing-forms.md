@@ -13,8 +13,11 @@ Campit knows what each camper still needs before camp. The family sees it [in th
 | Forms and waivers | Those whom you chose on each form. See [Forms and waivers](forms-and-waivers.md) | The family sent it, or you received it on paper |
 | Pickup list | Each camper who is a child, at a day camp | A parent said who may collect the child this season |
 | Staff checks | Everyone on the staff whose position needs them | You have a result that counts. See [Staff checks](../staff/staff-checks.md) |
+| Deposit | Only when families pay: every camper of a camp week with a **Deposit** and a price. Never the staff | It is paid. It is due when the place is confirmed |
 
 To change who fills in the health form, open the camp week and choose **Health Form** under **Before Camp**: every camper, only the children, or nobody. **Every Camper** means the staff too, and **Children Only** means a junior counselor who is under age too.
+
+The deposit is money and no form. So the number **Forms Missing**, the leader of a church group and the weekly reminder leave it out. You record it with [Record Payment](../money/take-a-payment.md).
 
 Campit asks only for a registration that is **Confirmed**, and only until the camp week is over.
 
@@ -55,7 +58,7 @@ Open the registration, and choose **Received on Paper** next to the item. Give t
 
 ## The weekly reminder
 
-Every Monday morning Campit sends one email to the parents and guardians of campers who still miss something, and to staff who do. It starts four weeks before the first item is due, and ends when the camp week starts. Whoever is done gets no email. Staff checks don't count here, because the camp orders them. A family whose registration was confirmed or changed on that day gets the reminder a week later, and so does one that you asked for **Missing Forms** on that day. Other messages from you change nothing.
+Every Monday morning Campit sends one email to the parents and guardians of campers who still miss something, and to staff who do. It starts four weeks before the first item is due, and ends when the camp week starts. Whoever is done gets no email. Staff checks don't count here, because the camp orders them. A family whose registration was confirmed or changed on that day gets the reminder a week later, and so does one that you asked for **Missing Forms** on that day, or that got a [reminder about money](../money/reminders.md) on it. So a family never gets two reminders on one day. Other messages from you change nothing.
 
 The email has a link to the forms in the camp app, where the reader signs in first. It names no child and no form, because others may see a phone.
 

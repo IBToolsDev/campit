@@ -15,7 +15,8 @@ export type State =
 /** One thing that someone has to do before a camp week, as campit.forms_page.get_forms() sends it. */
 export interface Item {
 	key: string;
-	kind: "Form" | "Health Form" | "Pickup" | "Check";
+	/** The deposit is there only for who sees the account that pays it. */
+	kind: "Form" | "Health Form" | "Pickup" | "Check" | "Deposit";
 	label: string;
 	state: State;
 	form: string | null;
@@ -28,7 +29,7 @@ export interface Item {
 	due_on: string | null;
 	blocks_check_in: boolean;
 	/** The page behind it, or nothing for a user who may not do it, and for one that is too early. */
-	opens: "form" | "health" | "pickup" | null;
+	opens: "form" | "health" | "pickup" | "account" | null;
 	/** The first day for something that a family does once in each season, while that day is not there yet. */
 	opens_on: string | null;
 }

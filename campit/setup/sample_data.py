@@ -12,7 +12,7 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 from frappe.model.naming import NamingSeries
-from frappe.utils import add_days, add_years, getdate, now
+from frappe.utils import add_days, add_years, get_datetime, getdate, now
 from frappe.utils.background_jobs import is_job_enqueued
 
 from campit.cmp_camp.audiences import SESSION
@@ -30,7 +30,11 @@ from campit.cmp_camp.readiness import save_summaries
 from campit.cmp_camp.required_forms import NEEDS_CORRECTION, add_response
 from campit.cmp_camp.seats import CONFIRMED
 from campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile import DETAILS, NO, REVIEWED
+from campit.cmp_money.account import HOUSEHOLD, PAID, RECEIVED, get_balance
+from campit.cmp_money.amounts import SIBLING, get_earlier, set_amounts
+from campit.cmp_money.doctype.cmp_payment.cmp_payment import ONLINE
 from campit.cmp_staff.doctype.cmp_background_check.cmp_background_check import CLEARED, REQUESTED
+from campit.payment_mode import is_online, is_paid
 from campit.roles import grant_camp_access
 from campit.setup.starter_forms import (
 	MEDICAL_CONSENT,
@@ -52,6 +56,7 @@ STARTED, ENDED = "campit_sample_start", "campit_sample_end"
 
 # What Delete All Data empties, in the order in which it deletes.
 RECORD_TYPES = (
+	"Cmp Payment",
 	"Cmp Message",
 	"Cmp Communication Consent",
 	"Cmp Form Response",
@@ -228,12 +233,13 @@ PICKUPS = (("Miller", "Helen Brooks", "Grandmother", None), ("Carter", "Victor L
 # The child, and who must not collect them.
 RESTRICTION = (("Noah", "Nguyen"), "Leo Nguyen", "Tall, with a gray beard. Call the director.")
 
-# Camp weeks: title, type, days from today, nights, the first and the last grade, places.
+# Camp weeks: title, type, days from today, nights, the first and the last grade, places, price, deposit. A free
+# camp shows no price. They show once it turns payments on, and so do the payments.
 SESSIONS = (
-	("Junior Week", "Resident Week", 30, 5, "Grade 3", "Grade 5", 60),
-	("Middle School Week", "Resident Week", 37, 5, "Grade 6", "Grade 8", 60),
-	("Teen Week", "Resident Week", 44, 5, "Grade 9", "Grade 12", 40),
-	("Canoe Trip", "Weekend", 51, 2, "Grade 4", "Grade 12", 4),
+	("Junior Week", "Resident Week", 30, 5, "Grade 3", "Grade 5", 60, 320, 100),
+	("Middle School Week", "Resident Week", 37, 5, "Grade 6", "Grade 8", 60, 340, 100),
+	("Teen Week", "Resident Week", 44, 5, "Grade 9", "Grade 12", 40, 360, 100),
+	("Canoe Trip", "Weekend", 51, 2, "Grade 4", "Grade 12", 4, 90, 0),
 )
 # The office approves everyone who comes to this one, and has not looked at the last child yet.
 NEEDS_APPROVAL = "Canoe Trip"
@@ -241,9 +247,15 @@ NEEDS_APPROVAL = "Canoe Trip"
 GROUP = (1, 12, 2)
 # Nobody comes to these yet, so whoever tries the camp app can sign a child up.
 OPEN_SESSIONS = (
-	("Day Camp 1", "Day Camp Week", 58, 4, "Kindergarten", "Grade 5", 30),
-	("Day Camp 2", "Day Camp Week", 65, 4, "Kindergarten", "Grade 5", 30),
+	("Day Camp 1", "Day Camp Week", 58, 4, "Kindergarten", "Grade 5", 30, 150, 0),
+	("Day Camp 2", "Day Camp Week", 65, 4, "Kindergarten", "Grade 5", 30, 150, 0),
 )
+EXTRA_PRICE = 15
+SIBLING_DISCOUNT = 30
+CANCELLATION_FEE = 50
+# Each family has paid for everything, but the family of the sample parent still owes, and one paid too much.
+OWES, PAID_TOO_MUCH = "Miller", "Kim"
+FIRST_CHECK = 1041
 # As many more children than the Canoe Trip has places want to come. They are on its waitlist.
 MOST_WAITING = 2
 # Health forms: the child, what the family typed, a medicine, and what the nurse wrote for staff. Without that the
@@ -319,11 +331,8 @@ def has_sample_data() -> bool:
 
 
 def has_online_payment() -> bool:
-	"""True once a family has paid online, and then nothing is deleted.
-
-	Campit takes no payments yet. The payment phase looks for one here.
-	"""
-	return False
+	"""True once a family has paid online, and then nothing is deleted."""
+	return bool(frappe.db.exists("Cmp Payment", {"payment_method": ONLINE, "status": ("in", RECEIVED)}))
 
 
 def refuse_after_online_payment() -> None:
@@ -338,6 +347,17 @@ def create_sample_data() -> None:
 
 	started = now()
 	show_progress(10, _("Adding the sample camp"))
+	frappe.flags.campit_sample = True
+	try:
+		add_records()
+	finally:
+		frappe.flags.campit_sample = False
+	frappe.db.set_global(STARTED, started)
+	frappe.db.set_global(ENDED, now())
+	show_progress(100, _("Adding the sample camp"))
+
+
+def add_records() -> None:
 	add_logins()
 	show_progress(40, _("Adding the sample camp"))
 	children = add_households()
@@ -350,15 +370,13 @@ def create_sample_data() -> None:
 	group = add_group(sessions[GROUP[0]])
 	add_registrations(sessions, children, group)
 	places = add_places(sessions)
+	add_payments(children)
 	add_health_forms()
 	add_signatures(children)
 	add_staff_agreement(places[0])
 	# The sample forms came into use after the registrations.
 	save_summaries({"event": ("in", sessions)})
 	add_message(sessions[0])
-	frappe.db.set_global(STARTED, started)
-	frappe.db.set_global(ENDED, now())
-	show_progress(100, _("Adding the sample camp"))
 
 
 def add_logins() -> None:
@@ -480,7 +498,8 @@ def add_sessions() -> list[str]:
 	sessions = []
 	form = {"doctype": "Cmp Question Set", "title": "Camper Questions", "questions": QUESTIONS}
 	form = frappe.get_doc(form).insert(ignore_permissions=True)
-	for title, session_type, in_days, nights, min_grade, max_grade, capacity in (*SESSIONS, *OPEN_SESSIONS):
+	for values in (*SESSIONS, *OPEN_SESSIONS):
+		title, session_type, in_days, nights, min_grade, max_grade, capacity, price, deposit = values
 		start = add_days(getdate(), in_days)
 		session = {
 			"doctype": "Cmp Session",
@@ -495,14 +514,19 @@ def add_sessions() -> list[str]:
 			"question_set": form.name,
 			"sign_up_requires_approval": title == NEEDS_APPROVAL,
 			"publish": 1,
+			"deposit_amount": deposit,
+			"cancellation_fee": CANCELLATION_FEE,
+			"discounts": [{"kind": SIBLING, "amount": SIBLING_DISCOUNT}],
 		}
 		session = frappe.get_doc(session)
 		session.add_preset_rows()
-		frappe.flags.campit_sample = True
-		try:
-			sessions.append(session.insert(ignore_permissions=True).name)
-		finally:
-			frappe.flags.campit_sample = False
+		if not get_offered(session):
+			session.append("selections", {"selection": _("Camper")})
+		for row in session.selections:
+			row.price = 0 if row.is_staff else price
+		for row in session.items:
+			row.price = EXTRA_PRICE
+		sessions.append(session.insert(ignore_permissions=True).name)
 	return sessions[: len(SESSIONS)]
 
 
@@ -531,14 +555,16 @@ def add_registrations(sessions: list[str], children: list[str], group: str) -> N
 		in_group = GROUP[2] if number == GROUP[0] else 0
 		coming = [child for child in children if not get_refusal(child, name)]
 		for place, child in enumerate(coming[: session.capacity + MOST_WAITING]):
-			is_approved = session.sign_up_requires_approval and place < session.capacity - 1
+			needs_approval = session.sign_up_requires_approval
+			is_approved = not needs_approval or place < session.capacity - 1
 			add_registration(
 				name,
 				child,
 				selection=next(iter(get_fitting_selections(child, name)), None),
-				source=CAMP_APP,
+				# Nobody pays by card for a made-up place, and it would be held for an hour only.
+				source=DESK if is_approved and is_online() else CAMP_APP,
 				group_reservation=group if place < in_group else None,
-				approved_by=frappe.session.user if is_approved else None,
+				approved_by=frappe.session.user if needs_approval and is_approved else None,
 				answers=[{"question": "shirt_size", "answer": "Adult Small"}],
 			)
 
@@ -562,7 +588,34 @@ def add_registration(session: str, attendee: str, **values) -> Document:
 	registration = {"doctype": "Cmp Registration", "event": session, "attendee": attendee, **values}
 	registration = frappe.get_doc(registration)
 	registration.flags.set_by_code = True
-	return registration.insert(ignore_permissions=True)
+	registration.insert(ignore_permissions=True)
+	if not is_paid():
+		week = frappe.get_cached_doc("Cmp Session", session)
+		set_amounts(registration, week, get_earlier(registration, week))
+		registration.save_by_code()
+	return registration
+
+
+def add_payments(children: list[str]) -> None:
+	"""A check of each family that owes something for one of the *children*."""
+	filters = {"attendee": ("in", children)}
+	names = frappe.get_all("Cmp Registration", filters=filters, pluck="household", distinct=True)
+	households = frappe.get_all(
+		"Cmp Household", filters={"name": ("in", names)}, fields=["name", "family_name"], order_by="name"
+	)
+	for number, household in enumerate(households):
+		owed = get_balance(HOUSEHOLD, household.name).balance
+		if not owed:
+			continue
+		# The deposit of one camp week, and a check of 50 too much.
+		amount = {OWES: SESSIONS[0][-1], PAID_TOO_MUCH: owed + 50}.get(household.family_name, owed)
+		frappe.new_doc("Cmp Payment").save_by_code(
+			household=household.name,
+			amount=amount,
+			payment_method="Check",
+			transaction_reference=str(FIRST_CHECK + number),
+			status=PAID,
+		)
 
 
 def add_applications() -> None:
@@ -886,6 +939,14 @@ def reset_series(doctype: str) -> None:
 	autoname = frappe.get_meta(doctype).autoname or ""
 	if ".#" in autoname:
 		frappe.db.delete("Series", {"name": NamingSeries(autoname).get_prefix()})
+
+
+def is_sample(doctype: str, name: str) -> bool:
+	"""True for a record that came with the sample camp."""
+	if not has_sample_data():
+		return False
+	started, ended = (get_datetime(frappe.db.get_global(key)) for key in (STARTED, ENDED))
+	return started <= frappe.db.get_value(doctype, name, "creation") <= ended
 
 
 def get_own_counts() -> list[dict]:

@@ -27,10 +27,10 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
 
+import StepPage from "@/components/StepPage.vue";
 import { getErrors } from "@/forms/errors";
 import FormQuestions from "@/forms/FormQuestions.vue";
 
-import StepPage from "../register/StepPage.vue";
 import { draft } from "./draft";
 import type { ApplicationForm } from "./types";
 

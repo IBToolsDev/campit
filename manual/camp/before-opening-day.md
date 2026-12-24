@@ -3,7 +3,7 @@ title: Before opening day
 emoji: ✅
 sidebar_position: 9
 ---
-This is the whole list for a camp that is free, in the order in which you do it. Tick each step before you tell families where to register. It ends with a test on your own phone.
+This is the whole list, in the order in which you do it. Tick each step before you tell families where to register. It ends with a test on your own phone. When families pay for camp, part 5 is for you too. A free camp skips it.
 
 ## 1. Make the site safe
 
@@ -16,7 +16,7 @@ The person who looks after your website or server does this part. It needs the S
 
 ## 2. Set up your camp and your team
 
-1. **Families see the right camp.** Check **Camp Name**, **Phone**, **Logo** and **Color**, and that **Payments** is on **Free**. See [Camp Settings](camp-settings.md).
+1. **Families see the right camp.** Check **Camp Name**, **Phone**, **Logo** and **Color**, and that **Payments** is on **Free**, unless families pay for camp. See [Camp Settings](camp-settings.md).
 2. **Each worker has their own login and their job.** See [Who can do what](who-can-do-what.md#add-someone-who-works-at-the-camp).
 3. **You chose who makes accounts.** Families do it themselves, or only the office adds them. See [Family accounts](family-accounts.md#when-only-the-office-adds-families).
 
@@ -42,13 +42,23 @@ Skip this part when you start with no list.
 Leave **Registration Opens** empty until your test is done, because the camp app registers nobody before that time. Do not share the link yet.
 :::
 
-## 5. Get ready to tell families
+## 5. When families pay for camp
+
+1. **Payments is on.** Choose **Pay at Camp** or **Online** in [Camp Settings](camp-settings.md#money), and set how many days before camp the rest is due.
+2. **Each camp week has its price**, and a **Deposit** and a **Cancellation Fee** when you ask for them. See [Camp weeks](camp-weeks.md#prices-when-families-pay).
+3. **You read the price as a family does**, on the page of the camp week and in the last step. See [What families see and pay](../money/what-families-see.md).
+4. **Someone has the Camp Finance role**, records cash and checks, and answers who asks for [help with the cost](../money/help-with-the-cost.md).
+5. **The card works**, when you take cards: with a test card first, and then with live keys. See [Families pay online](../money/pay-online.md#take-real-payments).
+
+The deposit stands with the forms in the camp app, so that a family finds all that is open in one place. An open deposit keeps nobody out of camp by itself: Campit shows it, and you decide.
+
+## 6. Get ready to tell families
 
 1. **Your website has the link.** Prepare it, and put it online after the test. See [Camp weeks on your website](your-website.md#add-a-link-or-a-button).
 2. **You can write to everyone in a camp week.** Write a message now and choose **Send Test to Me**. See [Messages to families](messages.md#write-to-the-families-of-a-camp-week).
 3. **The office can help on the phone.** Keep [How families register](family-registration.md#when-a-parent-calls) and [Registrations](registrations.md#register-someone-who-calls) at hand. They say what to do when a parent calls.
 
-## 6. When many families sign up at once
+## 7. When many families sign up at once
 
 <picture>
   <source srcset="../../campit/public/manual/camp/sign-in-dark.webp" media="(prefers-color-scheme: dark)">
@@ -61,7 +71,7 @@ If you expect more than that in one hour, for example when you announce camp at 
 
 There is a second limit that cannot be raised: one internet connection, such as the Wi-Fi of a church, can ask for 30 accounts in an hour. At a sign-up evening, ask families to use their own mobile data, or to make their account at home.
 
-## 7. Register a test family on a phone
+## 8. Register a test family on a phone
 
 <picture>
   <source srcset="../../campit/public/manual/camp/register-dark.webp" media="(prefers-color-scheme: dark)">
@@ -75,8 +85,9 @@ Do what a parent will do. Register your own children, or those of a friend who a
 3. Add two children, pick two camp weeks, answer the questions, and tap **Register now**. See [How families register](family-registration.md#the-steps).
 4. Read the email that arrives: the names, the camp weeks, your note, and how to reach you.
 5. Put the camp app [on the home screen](phone-app.md), open it there, and tap **Show pass**.
-6. On your computer, open **Registrations** in the sidebar. All four are there, with the status that you expect.
-7. On the phone, cancel what you do not need. The places are free again.
+6. In the camp app, open **Forms**. It lists what each child still needs. When families pay, **Home** also says what is still to pay.
+7. On your computer, open **Registrations** in the sidebar. All four are there, with the status that you expect.
+8. On the phone, cancel what you do not need. The places are free again.
 
 :::tip[No email, though the test email came?]
 Then the site does not do its work in the background. Ask the person who looks after your server to check the workers and the scheduler.

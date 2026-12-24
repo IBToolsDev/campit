@@ -114,6 +114,7 @@ import { useRoute, useRouter } from "vue-router";
 import { getErrorText, Refusal, useKey } from "@/api";
 import LoadState from "@/components/LoadState.vue";
 import StatusText from "@/components/StatusText.vue";
+import StepPage from "@/components/StepPage.vue";
 import { formatDay } from "@/dates";
 import FileField from "@/forms/FileField.vue";
 import FormQuestions from "@/forms/FormQuestions.vue";
@@ -139,7 +140,6 @@ import {
 } from "./health/steps";
 import type { Paper } from "./health/types";
 import { useHealthForm } from "./health/useHealthForm";
-import StepPage from "./register/StepPage.vue";
 
 const route = useRoute();
 const router = useRouter();

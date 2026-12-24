@@ -32,6 +32,13 @@ def make_open_session(**values):
 		return make_session(**values).insert()
 
 
+def get_comments(registration) -> str:
+	filters = {"reference_doctype": registration.doctype, "reference_name": registration.name}
+	return " ".join(
+		frappe.get_all("Comment", filters={**filters, "comment_type": "Comment"}, pluck="content")
+	)
+
+
 def make_registration(session, attendee, by_code: bool = True, **values):
 	"""A registration of the web app, or with *by_code* False one that the office types in. For a staff selection one
 	of Add Staff.
@@ -231,17 +238,16 @@ class TestStatus(RegistrationTestCase):
 		)
 
 	def test_decline_cancels_with_its_own_reason_and_a_note_for_the_office(self):
+		self.registration.db_set("notes", "Called on Monday")
 		with self.set_user(self.office):
 			self.registration.decline("The family asked for another camp")
 
 		self.registration.reload()
 		self.assertEqual((self.registration.status, self.registration.cancel_reason), ("Cancelled", DECLINED))
-		notes = frappe.get_all(
-			"Comment",
-			filters={"reference_name": self.registration.name, "comment_type": "Comment"},
-			pluck="content",
-		)
-		self.assertIn("The family asked for another camp", notes[0])
+		note = "Called on Monday\nDeclined: The family asked for another camp"
+		self.assertEqual(self.registration.notes, note)
+		# Camp Finance reads the comments.
+		self.assertNotIn("another camp", get_comments(self.registration))
 
 	def test_cancel_needs_a_reason_and_happens_once(self):
 		with self.set_user(self.office):

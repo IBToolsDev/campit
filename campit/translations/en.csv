@@ -15,6 +15,8 @@ Cmp Medication,Medication
 Cmp Message,Message
 Cmp Money,Money
 Cmp Organization,Organization
+Cmp Payment Refund,Payment Refund
+Cmp Payment,Payment
 Cmp Person,Person
 Cmp Pickup Restriction,Pickup Restriction
 Cmp Question Set,Form

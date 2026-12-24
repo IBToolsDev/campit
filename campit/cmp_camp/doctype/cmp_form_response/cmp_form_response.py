@@ -10,8 +10,11 @@ from campit import inquiries
 from campit.cmp_camp import hiring
 from campit.cmp_camp.doctype.cmp_question_set.cmp_question_set import ONCE, REFERENCE
 from campit.cmp_camp.hiring import REQUESTED
+from campit.cmp_camp.history import PrivateHistory
 from campit.cmp_camp.questions import attach_files, check_answers
 from campit.cmp_camp.required_forms import NEEDS_CORRECTION
+from campit.cmp_camp.seats import retry_when_busy
+from campit.sealed import sealed_request
 
 # Frappe's list of linked records would count an application for everyone who can open the person.
 exclude_from_linked_with = True
@@ -48,7 +51,7 @@ FIELDS_OF_A_REQUEST = ("email", "answers", "key_hash", "requested_on", "reminded
 SAVEPOINT = "campit_stage"
 
 
-class CmpFormResponse(Document):
+class CmpFormResponse(PrivateHistory):
 	"""One filled form. A stored one never changes, because it may be a signature: its fields are Set Only Once,
 	except the status, the note to the family, what belongs to a form on paper, the stage of an application and a
 	reference that nobody has answered yet."""
@@ -179,6 +182,8 @@ class CmpFormResponse(Document):
 			self.flags.set_by_code = False
 
 	@frappe.whitelist(methods=["POST"])
+	@retry_when_busy
+	@sealed_request
 	def make_reservation(self, event: str, spots_held: int) -> str:
 		"""Make a Requested group reservation of this inquiry, and return its name. A second tap finds the first."""
 		response = frappe.get_doc(self.doctype, self.name, for_update=True)

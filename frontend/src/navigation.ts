@@ -36,6 +36,12 @@ export const userMenu: DropdownOption[] = [
 		route: "/family",
 	},
 	{
+		label: __("Your account"),
+		icon: "lucide-wallet",
+		condition: () => boot.account.state === "ready" && !!boot.has_account,
+		route: "/account",
+	},
+	{
 		label: __("Office tools"),
 		icon: "lucide-layout-dashboard",
 		condition: () => boot.user.has_desk_access,

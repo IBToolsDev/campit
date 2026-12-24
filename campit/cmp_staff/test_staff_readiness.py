@@ -320,7 +320,7 @@ class TestStaffPage(ReadinessTestCase):
 			[(item["label"], item["state"], item["opens"]) for item in page["items"]],
 			[(waiver.title, "Missing", "form"), (self.type, "Call the Camp", None)],
 		)
-		self.assertEqual([line["label"] for line in card["to_do"]], ["1 to do"])
+		self.assertEqual([line["label"] for line in card["to_do"]], ["Forms to do: 1"])
 		self.assertEqual((person["ready"], len(person["items"])), (0, 2))
 
 	def test_the_camp_weeks_of_the_staff_member_stand_there(self):

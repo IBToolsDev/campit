@@ -30,6 +30,8 @@ A church that brings a group has [a link of its own](groups.md#give-families-the
   <img src="../../campit/public/manual/camp/register-light.webp" alt="The step Choose the camp weeks on a phone, with two camp weeks of a boy marked Registered and a third one picked">
 </picture>
 
+When families pay for camp, they also see prices, and pay or say how they will pay in the step Review. [What families see and pay](../money/what-families-see.md) shows it.
+
 A parent can go back at any step, and what they typed stays there until they close the tab. When the connection drops while they register, they tap **Register now** again. Nobody is registered twice.
 
 A parent registers everyone whose role in the household is **Child**, also a child of 18 who is still in school. A child of that age with an account of their own can do it too.
@@ -52,6 +54,7 @@ After that, each registration has a status. [Registrations](registrations.md#wha
 | --- | --- |
 | Confirmed | Confirmed |
 | Waits for the camp | Pending |
+| Not paid yet | Pending. The place waits for the payment, and only when families pay by card |
 | On the waitlist | Waitlisted |
 | Cancelled | Cancelled |
 
@@ -59,7 +62,7 @@ After that, each registration has a status. [Registrations](registrations.md#wha
 
 **Home** in the camp app has one card for each camper and camp week. **Show pass** opens a page with a code to scan on the first day. The code holds no name.
 
-A line such as **2 to do** on the card and on the pass opens [Forms](family-forms.md), where the parent finds what the camp still needs.
+A line such as **Forms to do: 2** on the card and on the pass opens [Forms](family-forms.md), where the parent finds what the camp still needs. When families pay for camp, **Home** also has one line for the [account of the family](../money/what-families-see.md#the-account-of-a-family), above the cards.
 
 <picture>
   <source srcset="../../campit/public/manual/camp/pass-dark.webp" media="(prefers-color-scheme: dark)">
@@ -70,7 +73,9 @@ Each adult who is marked **Guardian** in the household sees the cards of its chi
 
 ## Cancel a registration
 
-A guardian taps **Cancel registration** on the card, chooses a reason, and confirms. This works until the camp week starts. The place goes at once to the next camper on the [waitlist](registrations.md#the-waitlist).
+A guardian taps **Cancel registration** on the card, chooses a reason, and confirms. This works until the camp week starts. The place goes at once to the next camper on the [waitlist](registrations.md#the-waitlist). A child with an account of their own can't cancel and asks a parent or guardian, but an adult and a camper of 18 or older cancel for themselves.
+
+When the family has paid already, it reads what the camp keeps before it confirms.
 
 After the start, the family calls you, and you cancel it on the **Registration** in Campit.
 

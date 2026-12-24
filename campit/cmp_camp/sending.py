@@ -19,11 +19,12 @@ import frappe
 from frappe import _
 from frappe.core.utils import html_to_plain_text
 from frappe.email.doctype.email_account.email_account import EmailAccount
-from frappe.utils import comma_and, escape_html, get_url, now_datetime
+from frappe.utils import comma_and, escape_html, flt, format_datetime, get_url, now_datetime
 from markupsafe import Markup
 
 from campit.cmp_camp import email_templates
 from campit.cmp_camp.consent import is_globally_unsubscribed
+from campit.cmp_camp.household import get_account_household
 from campit.cmp_camp.placeholders import get_person_values, render
 from campit.cmp_camp.recipients import (
 	Recipient,
@@ -34,26 +35,35 @@ from campit.cmp_camp.recipients import (
 	leave_out_shared,
 )
 from campit.cmp_camp.seats import CANCELLED, CONFIRMED, PENDING, WAITLISTED
+from campit.cmp_money.account import HOUSEHOLD, get_balance, get_share
+from campit.cmp_money.amounts import format_money, round_money
 from campit.office_notices import tell_of_waiting_registrations
+from campit.payment_mode import is_online, is_paid
 from campit.public_pages import APP
 from campit.public_sessions import PICTURE_TYPES, get_dates, get_times
 from campit.web_app import get_camp
 
 # The kinds of `send_change` after which the family does not come. Another change in between has its own email.
-ENDS = ("Cancelled", "Declined")
+ENDS = ("Cancelled", "Declined", "Paid Too Late")
 LINK = re.compile(r'<a\b[^>]*href="([^"]+)"[^>]*>(.*?)</a>', re.DOTALL)
+# An amount of money in an email, which `hide_amounts` takes out of the copy that the camp keeps.
+AMOUNT = re.compile(r'(<span class="camp-money">)[^<]*(</span>)')
 
 
 def send_order(order_key: str) -> None:
-	"""Tell the guardians, or the staff member, what one order gave: the registrations with *order_key*."""
-	send_registrations(get_registrations(order_key=order_key))
+	"""Tell the guardians, or the staff member, what one order gave: the registrations with *order_key*.
+
+	One that waits for its payment is left out. Once the payment is there, this runs again.
+	"""
+	rows = get_registrations(order_key=order_key)
+	send_registrations([row for row in rows if not is_waiting_for_payment(row)])
 	tell_of_waiting_registrations(order_key=order_key)
 
 
 def send_change(registration: str, kind: str) -> None:
 	"""Tell the guardians, or the staff member, that *registration* changed.
 
-	*kind* is Promoted, Cancelled, Declined, Approved, Reinstated or Moved.
+	*kind* is Promoted, Cancelled, Declined, Approved, Reinstated, Moved or Paid Too Late.
 	"""
 	rows = get_registrations(name=registration)
 	if not rows or (rows[0].status == CANCELLED) != (kind in ENDS):
@@ -62,7 +72,11 @@ def send_change(registration: str, kind: str) -> None:
 		tell_of_waiting_registrations(name=registration)
 	if kind == "Approved":
 		send_registrations(rows)
-	elif kind == "Promoted" and rows[0].status == CONFIRMED and not rows[0].is_staff:
+	elif (
+		kind == "Promoted"
+		and not rows[0].is_staff
+		and (rows[0].status == CONFIRMED or is_waiting_for_payment(rows[0]))
+	):
 		send_registrations(rows, email_templates.PROMOTED)
 	else:
 		send_registrations(rows, email_templates.CHANGED, kind)
@@ -95,10 +109,16 @@ def get_registrations(**filters: str) -> list[frappe._dict]:
 		"event",
 		"attendee",
 		"attendee_name",
+		"person",
 		"household",
 		"selection",
 		"is_staff",
 		"status",
+		"hold_expires_on",
+		"sponsor_amount",
+		"amount_due",
+		"cancellation_fee",
+		"amount_paid",
 	]
 	rows = frappe.get_all("Cmp Registration", filters=filters, fields=fields, order_by="attendee_name, name")
 	fields = ["name", "title", "start_date", "end_date", "start_time", "end_time", "confirmation_text"]
@@ -112,6 +132,10 @@ def get_registrations(**filters: str) -> list[frappe._dict]:
 	for row in rows:
 		row.week = order[row.event][1]
 	return sorted(rows, key=lambda row: order[row.event][0])
+
+
+def is_waiting_for_payment(row: frappe._dict) -> bool:
+	return row.status == PENDING and bool(row.hold_expires_on)
 
 
 def send_registrations(
@@ -137,7 +161,7 @@ def send_registrations(
 			**names[recipient.person],
 			"campers": comma_and(list(dict.fromkeys(row.attendee_name for row in about)), add_quotes=False),
 			"camp_weeks": get_titles(about),
-			"registrations": Markup(render_registrations(about)),
+			"registrations": Markup(render_registrations(about, recipient.person)),
 			"change": change,
 		}
 		send_email(
@@ -150,16 +174,23 @@ def send_registrations(
 	return [recipient.address for recipient in copies]
 
 
-def get_copies(rows: list[frappe._dict]) -> dict[Recipient, list[frappe._dict]]:
-	"""{recipient: the rows that they read about}. Two people with one address get one copy, about both."""
-	readers = get_readers(get_subject(row) for row in rows)
+def get_copies(
+	rows: list[frappe._dict], readers: dict[str, list[str]] | None = None
+) -> dict[Recipient, list[frappe._dict]]:
+	"""{recipient: the rows that they read about}. Two people with one address get one copy, about both.
+
+	*readers* is {name of a row: who reads about it}, or else everyone of `get_readers` does.
+	"""
+	if readers is None:
+		found = get_readers(get_subject(row) for row in rows)
+		readers = {row.name: found[get_subject(row)] for row in rows}
 	people = get_details(person for found in readers.values() for person in found)
-	readers = leave_out_shared(readers, people, "primary_email")
+	reached = leave_out_shared({get_subject(row): list(people) for row in rows}, people, "primary_email")
 	recipients, copies = {}, {}
 	for row in rows:
-		for person in readers[get_subject(row)]:
+		for person in readers[row.name]:
 			address = people[person].primary_email
-			if not address or is_globally_unsubscribed(address):
+			if person not in reached[get_subject(row)] or not address or is_globally_unsubscribed(address):
 				continue
 			recipient = recipients.setdefault(address.lower(), Recipient(person, address))
 			about = copies.setdefault(recipient, [])
@@ -172,6 +203,9 @@ def get_change(row: frappe._dict, kind: str) -> str:
 	sentences = {
 		"Cancelled": _("The registration of {0} for {1} is cancelled."),
 		"Declined": _("We are sorry: the camp can't take {0} in {1}."),
+		"Paid Too Late": _(
+			"Your payment for {0} came, but {1} has no free place any more. The camp writes to you about your money."
+		),
 		"Moved": _("{0} is in another camp week now: {1}."),
 		# Into a camp week where the camp approves each one.
 		"Promoted": _("{0} is no longer on the waitlist for {1}. The camp looks at the registration now."),
@@ -179,7 +213,9 @@ def get_change(row: frappe._dict, kind: str) -> str:
 		("Reinstated", WAITLISTED): _("{0} is on the waitlist for {1} again."),
 		("Reinstated", PENDING): _("The camp looks at the registration of {0} for {1} again."),
 	}
-	sentence = sentences.get((kind, row.status)) or sentences[kind]
+	# Who waits for a payment has the place. The email says until when.
+	status = CONFIRMED if is_waiting_for_payment(row) else row.status
+	sentence = sentences.get((kind, status)) or sentences[kind]
 	return sentence.format(row.attendee_name, row.week.title)
 
 
@@ -206,8 +242,10 @@ def get_titles(rows: list[frappe._dict]) -> str:
 	return comma_and(list(dict.fromkeys(row.week.title for row in rows)), add_quotes=False)
 
 
-def render_registrations(rows: list[frappe._dict]) -> str:
-	"""The camp weeks of *rows* with their campers, as HTML. Never an answer, a note or a reason: those can be private."""
+def render_registrations(rows: list[frappe._dict], reader: str) -> str:
+	"""The camp weeks of *rows* with their campers, as HTML for *reader*. Never an answer, a note or a reason:
+	those can be private.
+	"""
 	weeks = {}
 	for row in rows:
 		weeks.setdefault(row.event, []).append(row)
@@ -216,6 +254,7 @@ def render_registrations(rows: list[frappe._dict]) -> str:
 		"campit/templates/emails/camp_registrations.html",
 		{
 			"weeks": [describe_week(week) for week in weeks.values()],
+			"money": get_money_notes(rows, reader),
 			"link": get_url(APP, allow_header_override=False),
 			"link_text": _("See your camp weeks")
 			if all(row.is_staff for row in rows)
@@ -224,10 +263,68 @@ def render_registrations(rows: list[frappe._dict]) -> str:
 	)
 
 
+def get_money_notes(rows: list[frappe._dict], reader: str) -> list[Markup]:
+	"""What the emails about *rows* say about money. Amounts are for who sees the account, and staff pay nothing."""
+	rows = [row for row in rows if not row.is_staff]
+	if not (rows and is_paid()):
+		return []
+	notes = []
+	held = [row.hold_expires_on for row in rows if is_waiting_for_payment(row)]
+	if held:
+		sentence = Markup(_("Your place is held until {0}. Please pay before then."))
+		notes.append(sentence.format(format_datetime(min(held))))
+
+	household = get_account_household(reader)
+	rows = [row for row in rows if household and row.household == household]
+	if any(row.status == CANCELLED for row in rows):
+		return get_notes_of_the_end(rows, household)
+	paid = round_money(sum(flt(row.amount_paid) for row in rows))
+	still = round_money(sum(max(get_share(row, HOUSEHOLD) - flt(row.amount_paid), 0) for row in rows))
+	if paid:
+		notes.append(Markup(_("Paid: {0}")).format(show_amount(paid)))
+	if still:
+		notes.append(Markup(_("Still to pay: {0}")).format(show_amount(still)))
+		notes.append(get_how_to_pay())
+	return notes
+
+
+def get_notes_of_the_end(rows: list[frappe._dict], household: str) -> list[Markup]:
+	"""What the camp keeps of the cancelled *rows*, and what is credit now, in the words of the camp app."""
+	notes = []
+	if kept := round_money(sum(flt(row.amount_paid) for row in rows)):
+		notes.append(Markup(_("The camp keeps {0} of what you paid.")).format(show_amount(kept)))
+	if credit := get_balance(HOUSEHOLD, household).credit:
+		sentence = Markup(
+			_(
+				"You have a credit of {0}. It counts when you register again. To get it back, please call the camp."
+			)
+		)
+		notes.append(sentence.format(show_amount(credit)))
+	return notes
+
+
+def get_how_to_pay() -> Markup:
+	"""One sentence about how a family pays, which names a card only where the camp takes one."""
+	if not is_online():
+		return Markup.escape(_("You can pay at camp."))
+	link = Markup('<a href="{}">{}</a>').format(get_url("/camp/account"), _("Your account"))
+	return Markup(_("You can pay here: {0}")).format(link)
+
+
+def show_amount(amount: float) -> Markup:
+	"""*amount* for an email: the reader sees it, and the copy that the camp keeps does not."""
+	return Markup('<span class="camp-money">{}</span>').format(format_money(amount))
+
+
+def hide_amounts(message: str) -> str:
+	"""*message* for the timeline, which Camp Health reads too: the money of a family is private."""
+	return AMOUNT.sub(r"\1***\2", message)
+
+
 def describe_week(rows: list[frappe._dict]) -> dict:
 	week = rows[0].week
 	# The times and the note of a camp week are for campers, and staff do not read either.
-	statuses = {row.status for row in rows if not row.is_staff}
+	statuses = {row.status for row in rows if not (row.is_staff or is_waiting_for_payment(row))}
 	return {
 		"title": week.title,
 		"dates": get_dates(week.start_date, week.end_date),
@@ -272,18 +369,22 @@ def send_email(
 	message: str,
 	about: list[tuple[str, str]],
 	template: str | None = None,
+	is_private: bool = False,
 	**options,
 ) -> str:
 	"""Queue *message*, which is HTML, for *recipient*, and keep it on their timeline and on those of *about*.
 
-	*about* holds (doctype, name) pairs, and *options* go to `frappe.sendmail`. Returns the Communication.
+	*about* holds (doctype, name) pairs, and *options* go to `frappe.sendmail`. With *is_private* only *about* keeps
+	it: more people open the page of a person. Returns the Communication.
 	"""
+	own = dict(zip(("reference_doctype", "reference_name"), about[0], strict=True)) if is_private else {}
 	copy = keep_copy(
 		recipient,
 		about,
+		**own,
 		communication_medium="Email",
 		subject=subject,
-		content=message,
+		content=hide_amounts(message),
 		recipients=recipient.address,
 		email_template=template,
 	)

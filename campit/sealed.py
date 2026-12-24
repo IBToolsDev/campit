@@ -11,8 +11,8 @@ campit/tests/test_sealed_hygiene.py checks each of these for each sealed doctype
 
 Frappe copies the whole request into its Error Log when a server error happens, and every System Manager reads
 it. So each method that takes or returns such data has `@sealed_request`, and `empty_error_log` empties the row
-when Frappe's own methods fail, such as the save of a form. The answers to a form, which only a Camp Manager
-reads, and the note that asks for a correction stay out of it in the same two ways.
+when Frappe's own methods fail, such as the save of a form. What families and the office write stays out of it in
+the same two ways: answers, notes, and why somebody asks for help, cancels, gets money back or is an exception.
 """
 
 import re
@@ -39,9 +39,9 @@ SEALED_DOCTYPES: dict[str, tuple[str, ...]] = {
 # The Health Sheet and the MAR Sheet print from these two. No other sealed doctype prints.
 PRINTABLE_DOCTYPES = ("Cmp Health Profile", "Cmp Medication")
 
-# What an error about sealed data or an answer has in its text: the doctype, its file, code that reads the data, or a
-# row that such code holds, such as an item of readiness.py. The answers to a form, of an applicant and of a referee are
-# in a Cmp Form Response, which is not sealed itself.
+# What an error about sealed data, an answer, a note or a reason has in its text: the doctype, its file, code that
+# reads the data, the name of a field, or a row that such code holds, such as an item of readiness.py. The answers to a
+# form, of an applicant and of a referee are in a Cmp Form Response, which is not sealed itself.
 SEALED_MARKS = (
 	*SEALED_DOCTYPES,
 	*(frappe.scrub(doctype) for doctype in SEALED_DOCTYPES),
@@ -61,13 +61,28 @@ SEALED_MARKS = (
 	"Cmp Form Response",
 	"cmp_form_response",
 	"restricted_person",
+	"campit/orders.py",
+	"campit/office.py",
+	"campit/inquiries.py",
+	"campit/uploads.py",
+	"campit/cmp_camp/questions.py",
+	"Cmp Registration",
+	"cmp_registration",
+	"Cmp Answer",
+	"Cmp Authorized Pickup",
+	"Cmp Payment Refund",
+	"aid_reason",
+	"cabin_notes",
+	"roommate_request",
 )
 
 # Nobody gets a scheduled email with these. A Comment can be about a sealed record.
 NEVER_EMAILED = (*SEALED_DOCTYPES, "Comment")
 
-# A line of a traceback that says where, and holds no value.
-PLACE = re.compile(r'File ".*", line \d+, in \w+')
+# What a traceback says without a value: each place, and the type of the error.
+PLACE = re.compile(r'File ".*", line \d+, in \w+|^[\w.]+(?:Error|Exception)(?=:|$)', re.MULTILINE)
+# How each title that Campit writes itself begins. It names a record and holds no value.
+OWN_TITLE = "Campit "
 
 # What a method refuses by itself, and what `orders.retry_when_busy` tries again.
 EXPECTED_ERRORS = (
@@ -86,7 +101,7 @@ class SealedError(Exception):
 
 
 def sealed_request(function: Callable) -> Callable:
-	"""Put a fixed sentence in place of an unexpected error of *function*, whose text can hold health data.
+	"""Put a fixed sentence in place of an unexpected error of *function*, whose text can hold private data.
 
 	The file log of Campit keeps where it happened. It goes under `orders.retry_when_busy`.
 	"""
@@ -108,11 +123,12 @@ def sealed_request(function: Callable) -> Callable:
 
 
 def empty_error_log(log: Document, method: str | None = None) -> None:
-	"""Take the request, the values and the title out of a new row of Error Log that is about sealed data."""
+	"""Take the request, the values and the title out of a new row of Error Log that is about private data."""
 	text = f"{log.method} {log.error} {log.metadata}"
 	if not any(mark in text for mark in SEALED_MARKS):
 		return
-	log.method = "An error with health or safety data"
+	if not (log.method or "").startswith(OWN_TITLE):
+		log.method = "An error with private data"
 	log.error = "\n".join(PLACE.findall(log.error or ""))
 	log.metadata = None
 

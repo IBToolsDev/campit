@@ -77,14 +77,20 @@ export async function post<T>(method: string, change: Record<string, unknown> | 
 	throw new Refusal(getPlainText(answer.errors?.[0]?.message || ""), answer);
 }
 
-/** Gives each thing to send a key, and the same thing the same key, so that a second try makes nothing new. The key
- * is five numbers that nobody can guess: crypto.randomUUID() is missing on a site without https. */
-export function useKey(): (change: unknown) => string {
-	let last = { text: "", key: "" };
+/** What was sent last, and its key. */
+export interface Sent {
+	text: string;
+	key: string;
+}
+
+/** Gives each thing to send a key, and the same thing the same key, so that a second try makes nothing new. *place*
+ * remembers it, and can be one that outlives a reload. The key is five numbers that nobody can guess:
+ * crypto.randomUUID() is missing on a site without https. */
+export function useKey(place: { sent: Sent | null } = { sent: null }): (change: unknown) => string {
 	return (change) => {
 		const text = JSON.stringify(change);
-		if (last.text !== text)
-			last = { text, key: crypto.getRandomValues(new Uint32Array(5)).join("-") };
-		return last.key;
+		if (place.sent?.text !== text)
+			place.sent = { text, key: crypto.getRandomValues(new Uint32Array(5)).join("-") };
+		return place.sent.key;
 	};
 }

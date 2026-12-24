@@ -8,7 +8,6 @@ from frappe.utils import get_datetime, getdate, now_datetime, nowdate
 
 from campit.cmp_camp.pickup import check_phone, find_restrictions, tell_managers
 from campit.cmp_camp.recipients import Subject, get_email_problems
-from campit.cmp_camp.staff import get_staff_registrations
 from campit.cmp_health.doctype.cmp_medication.cmp_medication import get_medications
 from campit.photos import refuse_public_files
 
@@ -149,6 +148,9 @@ class CmpHealthProfile(Document):
 	def subjects(self) -> list[Subject]:
 		"""For `recipients.get_readers`: the readers in each household of a child, or an adult themselves. Someone of adult
 		age who serves at camp is an adult, whatever their household calls them."""
+		# Imported late, because it imports orders, which imports the module of the sample data, and that this one.
+		from campit.cmp_camp.staff import get_staff_registrations
+
 		places = get_staff_registrations({"attendee": self.person, "event.end_date": (">=", nowdate())})
 		return [Subject(self.person, None, is_staff=bool(places))]
 

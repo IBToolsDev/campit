@@ -95,6 +95,7 @@ import { useRoute, useRouter } from "vue-router";
 import { getErrorText, post, Refusal, useKey, useRead } from "@/api";
 import LoadState from "@/components/LoadState.vue";
 import PickRow from "@/components/PickRow.vue";
+import StepPage from "@/components/StepPage.vue";
 import { getErrors } from "@/forms/errors";
 import FormQuestions from "@/forms/FormQuestions.vue";
 import { getSent, type Answers } from "@/forms/rule";
@@ -104,7 +105,6 @@ import { __ } from "@/translate";
 import CorrectionNote from "./forms/CorrectionNote.vue";
 import StateText from "./forms/StateText.vue";
 import type { Form } from "./forms/types";
-import StepPage from "./register/StepPage.vue";
 
 const router = useRouter();
 const { form: name, registration } = useRoute().params as Record<string, string>;

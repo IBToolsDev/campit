@@ -26,6 +26,15 @@ Counselor and Volunteer have a tick at **Staff**. Families cannot choose them: y
 
 Under **Ages and Grades**, set the youngest and oldest age, or the lowest and highest grade. The age counts on the first day. [Registrations](registrations.md) says which grade counts, and what happens when a camp week is full.
 
+## Prices, when families pay
+
+A free camp sees none of this. When **Payments** in [Camp Settings](camp-settings.md) is **Pay at Camp** or **Online**, a camp week has a few more fields:
+
+- **Price**, for each selection and each extra. Empty means free. Staff pay nothing, so they need no price. A new price counts for those who register from then on.
+- **Deposit**: what a family pays at once to hold the place. Without one, a family that pays by card pays everything at once, and the others pay by the last day to pay.
+- **Cancellation Fee**: what the camp keeps when a family cancels.
+- **Discounts**. See [Discounts and free weeks](../money/discounts-and-free-weeks.md).
+
 ## Publish it
 
 Tick **Publish** when the camp week is ready for families. If something is still missing, Campit does not publish the camp week. It names each step, with a link to where you can do it:

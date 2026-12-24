@@ -3,6 +3,7 @@
 
 import { reactive, ref, watch } from "vue";
 
+import type { Sent } from "@/api";
 import { getSent, type Answers } from "@/forms/rule";
 
 import { canJoin, type Register, type Registration, type Session } from "./types";
@@ -27,14 +28,19 @@ interface Cart {
 	/** By person and form: sessions with the same form ask its questions once. */
 	answers: Record<string, Record<string, Answers>>;
 	roommates: Record<string, string>;
-	/** What went to the server last, and its key: the same order sent twice registers nobody twice. */
-	order: { key: string; lines: string } | null;
+	/** Only when families pay for camp. */
+	discount_code: string | null;
+	pay: "Deposit" | "Full";
+	/** What the family asks the camp for, as it typed it. */
+	aid: { amount: string; reason: string } | null;
+	/** The order that went to the server last: sent twice, it registers nobody twice. */
+	sent: Sent | null;
 	/** The answer to the order, while Done shows it. */
 	registrations: Registration[] | null;
 }
 
 /** What the server refused about one line. */
-export interface Refusal {
+export interface LineRefusal {
 	attendee: string;
 	session: string;
 	message: string;
@@ -45,7 +51,7 @@ export interface Refusal {
 }
 
 /** Whether the family mends it with the questions of the person, and not with the choice of the week. */
-export const isAboutQuestions = (refusal: Refusal): boolean =>
+export const isAboutQuestions = (refusal: LineRefusal): boolean =>
 	!!(refusal.item || Object.keys(refusal.answers).length);
 
 /** Kept in the tab, so that Back, a reload or a new sign-in loses nothing. */
@@ -59,7 +65,10 @@ const getEmpty = (): Cart => ({
 	lines: [],
 	answers: {},
 	roommates: {},
-	order: null,
+	discount_code: null,
+	pay: "Deposit",
+	aid: null,
+	sent: null,
 	registrations: null,
 });
 
@@ -67,7 +76,7 @@ export const cart = reactive<Cart>({
 	...getEmpty(),
 	...JSON.parse(sessionStorage.getItem(PLACE) || "{}"),
 });
-export const refusals = ref<Refusal[]>([]);
+export const refusals = ref<LineRefusal[]>([]);
 
 watch(cart, () => sessionStorage.setItem(PLACE, JSON.stringify(cart)), { deep: true, flush: "sync" });
 
