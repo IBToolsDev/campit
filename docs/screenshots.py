@@ -224,13 +224,10 @@ def write_report(page) -> None:
 
 
 def write_invitation(page) -> None:
-	"""Fill in a message to the families of last season and save it."""
+	"""Save a message to the families of last season with the words that it starts with."""
 	form = page.locator(".form-layout:visible")
 	form.locator("[data-fieldname='send_to'] select").select_option("Returning Families")
-	form.locator("[data-fieldname='subject'] input").fill("Camp is open again")
-	form.locator("[data-fieldname='message'] .ql-editor[contenteditable=true]").fill(
-		"Come back to camp with us."
-	)
+	form.locator("[data-fieldname='message']").get_by_role("link", name="Register again").wait_for()
 	page.get_by_role("button", name="Save", exact=True).click()
 	audience = form.locator(".frappe-control[data-fieldname='who_gets_it']")
 	audience.get_by_text("Left out").wait_for()
