@@ -22,9 +22,10 @@ const OWN_TEMPLATES = [
 ];
 // The audiences that each field names one for, first the one that the + on a record means.
 const AUDIENCES = {
-	event: ["Session", "Staff of a Session"],
+	cabin: ["Cabin"],
+	event: ["Session", "Staff of a Session", "Missing Forms"],
 	group_reservation: ["Group Reservation"],
-	household: ["One Household"],
+	household: ["One Household", "Unpaid Balance"],
 };
 
 frappe.ui.form.on("Cmp Message", {
@@ -43,6 +44,7 @@ frappe.ui.form.on("Cmp Message", {
 	},
 
 	refresh(frm) {
+		frm.set_query("cabin", () => ({ filters: { is_active: 1 } }));
 		// Locking the form takes this right off it.
 		const can_send = Boolean(frm.perm[0].write);
 		show_status(frm);
@@ -77,6 +79,7 @@ frappe.ui.form.on("Cmp Message", {
 	purpose: ask_for_save,
 	send_to: ask_for_save,
 	event: ask_for_save,
+	cabin: ask_for_save,
 	group_reservation: ask_for_save,
 	household: ask_for_save,
 	include_household: ask_for_save,

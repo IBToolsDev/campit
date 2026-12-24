@@ -25,7 +25,6 @@ from campit.cmp_camp.doctype.cmp_communication_consent.cmp_communication_consent
 from campit.cmp_camp.pickup import (
 	get_active_restrictions,
 	get_all_restricted_children,
-	get_homes,
 	is_restricted,
 )
 
@@ -90,6 +89,9 @@ def get_readers(subjects: Iterable[Subject], roles: list[str] | None = None) -> 
 	children = get_children(people)
 	grown = get_grown_children(children)
 	families = get_families({subject.household for subject in subjects if subject.household})
+	everywhere = get_guardians_everywhere(
+		subject.person for subject in subjects if not subject.household and subject.person in children
+	)
 	kept = get_all_restricted_children({row.member for family in families.values() for row in family})
 	readers = {}
 	for subject in subjects:
@@ -104,7 +106,8 @@ def get_readers(subjects: Iterable[Subject], roles: list[str] | None = None) -> 
 			own = [subject.person]
 		else:
 			if subject.person and not own and (not everyone or any(row.is_guardian for row in everyone)):
-				own = get_unrestricted_guardians(subject.person)
+				found = everywhere.get(subject.person)
+				own = get_unrestricted_guardians(subject.person) if found is None else list(found)
 			# Without a guardian the office reads that this person has no address.
 			if subject.person in grown and (grown[subject.person] or not own):
 				own.append(subject.person)
@@ -115,10 +118,29 @@ def get_readers(subjects: Iterable[Subject], roles: list[str] | None = None) -> 
 
 def get_unrestricted_guardians(child: str) -> list[str]:
 	"""The guardians of each household of *child* whom no pickup restriction keeps from the child."""
-	families = get_families(get_homes(child)).values()
-	guardians = list(dict.fromkeys(row.member for family in families for row in family if row.is_guardian))
-	kept = get_all_restricted_children(guardians)
-	return [guardian for guardian in guardians if child not in kept[guardian]]
+	return get_guardians_everywhere([child])[child]
+
+
+def get_guardians_everywhere(children: Iterable[str]) -> dict[str, list[str]]:
+	"""The same for many *children*: {child: guardians}."""
+	homes = {child: [] for child in children}
+	rows = frappe.get_all(
+		"Cmp Household Member",
+		filters={"parenttype": "Cmp Household", "member": ("in", list(homes))},
+		fields=["member", "parent"],
+		order_by="creation, name",
+	)
+	for row in rows:
+		homes[row.member].append(row.parent)
+	families = get_families({row.parent for row in rows})
+	guardians = {
+		child: list(dict.fromkeys(row.member for home in found for row in families[home] if row.is_guardian))
+		for child, found in homes.items()
+	}
+	kept = get_all_restricted_children({person for found in guardians.values() for person in found})
+	return {
+		child: [person for person in found if child not in kept[person]] for child, found in guardians.items()
+	}
 
 
 def replace_restricted(person: str, camper: str, household: str | None) -> str:

@@ -1,0 +1,20 @@
+{
+ "creation": "2026-12-24 11:05:57.014642",
+ "docstatus": 0,
+ "doctype": "Number Card",
+ "document_type": "Cmp Registration",
+ "dynamic_filters_json": "[]",
+ "filters_json": "[]",
+ "idx": 0,
+ "is_public": 1,
+ "is_standard": 1,
+ "label": "Still to Come Today",
+ "method": "campit.today.get_to_come_card",
+ "modified": "2026-12-24 11:05:57.014642",
+ "modified_by": "Administrator",
+ "module": "Cmp Camp",
+ "name": "Camp Still to Come Today",
+ "owner": "Administrator",
+ "show_percentage_stats": 0,
+ "type": "Custom"
+}

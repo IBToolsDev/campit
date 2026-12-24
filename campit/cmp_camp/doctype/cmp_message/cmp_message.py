@@ -1,10 +1,12 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""An email or a text to the families of a camp week, a group, a household or a season.
+"""An email or a text to the families of a camp week, a cabin, a group, a household or a season, or of everyone at
+camp.
 
-Only code sets the status, the time and the count. Once the office has pressed Send, nobody changes the message:
-some already read it. It can still go to people who came to its audience later (campit/cmp_camp/delivery.py).
+Only code sets the status, the time and the count, and only campit/urgent.py makes an urgent message. Once the office
+has pressed Send, nobody changes the message: some already read it. It can still go to people who came to its audience
+later (campit/cmp_camp/delivery.py).
 """
 
 import re
@@ -17,7 +19,15 @@ from frappe.model.document import Document
 from frappe.utils import get_datetime, now_datetime, strip_html
 
 from campit.cmp_camp import delivery, recipients
-from campit.cmp_camp.audiences import AUDIENCE_FIELDS, MAY_BE_EVERY, UNPAID, get_owing, get_subjects
+from campit.cmp_camp.audiences import (
+	AT_CAMP,
+	AUDIENCE_FIELDS,
+	MAY_BE_EVERY,
+	UNPAID,
+	get_at_camp,
+	get_owing,
+	get_subjects,
+)
 from campit.cmp_camp.delivery import DRAFT, SCHEDULED, SENDING, SENT, TEXT_CHANNEL
 from campit.cmp_camp.derived import ADULT
 from campit.cmp_camp.doctype.cmp_communication_consent.cmp_communication_consent import EMAIL, SMS
@@ -27,7 +37,7 @@ from campit.cmp_camp.recipients import Copy, Reach, Subject
 from campit.cmp_camp.sending import show_amount
 from campit.payment_mode import require_paid
 
-PROTECTED_FIELDS = ("status", "sent_on", "recipients", "send_key")
+PROTECTED_FIELDS = ("status", "sent_on", "recipients", "send_key", "is_urgent")
 # What Household Members means. Nobody writes to a child.
 READING_ROLES = {"Adults": [ADULT], "Adults and Other Adults": [ADULT, OTHER_ADULT]}
 TITLE_LENGTH = 60
@@ -60,18 +70,21 @@ class CmpMessage(Document):
 			self.set(field, before.get(field) if before else self.meta.get_field(field).default)
 
 	def check_audience(self):
-		own_field = AUDIENCE_FIELDS.get(self.send_to)
-		for field in AUDIENCE_FIELDS.values():
-			if field != own_field:
-				self.set(field, None)
+		own_fields = AUDIENCE_FIELDS.get(self.send_to, ())
+		for field in {field for fields in AUDIENCE_FIELDS.values() for field in fields}.difference(
+			own_fields
+		):
+			self.set(field, None)
 		if self.send_to == UNPAID:
 			# Not for a job: it would stop at this message and leave the others unsent.
 			if not self.flags.set_by_code:
 				require_paid()
-			# Only an Adult of a household hears what it owes.
+		if self.send_to in (UNPAID, AT_CAMP):
+			# Only an Adult of a household hears what it owes, and On Site means no household but each home of a child.
 			self.include_household = 0
-		if own_field and not self.get(own_field) and self.send_to not in MAY_BE_EVERY:
-			frappe.throw(_("Choose the {0} to send to.").format(self.meta.get_translated_label(own_field)))
+		for field in own_fields if self.send_to not in MAY_BE_EVERY else ():
+			if not self.get(field):
+				frappe.throw(_("Choose the {0} to send to.").format(self.meta.get_translated_label(field)))
 		if not self.include_household:
 			self.household_roles = None
 
@@ -97,11 +110,18 @@ class CmpMessage(Document):
 			owed[person] = owed.get(person, 0) + balance
 		return {person: {"amount": show_amount(amount)} for person, amount in owed.items()}
 
+	def get_subjects(self) -> list[Subject]:
+		"""Whom it means now. An urgent one is about what happened, so it never means who came to camp afterwards."""
+		if self.is_urgent:
+			return get_at_camp(before=self.creation and get_datetime(self.creation))
+		return get_subjects(
+			self.send_to, *(self.get(field) for field in AUDIENCE_FIELDS.get(self.send_to, ()))
+		)
+
 	def get_reach(self) -> Reach:
 		"""Who gets it now, who has it, and who is left out."""
-		field = AUDIENCE_FIELDS.get(self.send_to)
 		return recipients.get_reach(
-			get_subjects(self.send_to, self.get(field) if field else None),
+			self.get_subjects(),
 			SMS if self.is_text else EMAIL,
 			self.purpose,
 			READING_ROLES.get(self.household_roles),
@@ -109,16 +129,28 @@ class CmpMessage(Document):
 		)
 
 	def get_copies(self) -> list[Copy]:
-		"""What each person was sent, from the Communications that link to this message."""
+		"""What each person was sent."""
+		failures = {"Error", "Expired"}
+		if self.is_text and self.status == SENT:
+			# A job died while it asked the gateway, and nobody knows whether this text arrived.
+			failures.add("Sending")
+		return [
+			Copy(row.reference_name, row.phone_no or row.recipients, row.delivery_status in failures)
+			for row in self.get_copy_rows()
+		]
+
+	def get_copy_rows(self) -> list[frappe._dict]:
+		"""The Communications that link to this message: {name, reference_name, recipients, phone_no, delivery_status}."""
 		if self.is_new():
 			return []
 		Communication = frappe.qb.DocType("Communication")
 		Link = frappe.qb.DocType("Communication Link")
-		rows = (
+		return (
 			frappe.qb.from_(Communication)
 			.join(Link)
 			.on((Link.parent == Communication.name) & (Link.parenttype == "Communication"))
 			.select(
+				Communication.name,
 				Communication.reference_name,
 				Communication.recipients,
 				Communication.phone_no,
@@ -128,14 +160,6 @@ class CmpMessage(Document):
 			.where(Communication.reference_doctype == "Cmp Person")
 			.where(Communication.sent_or_received == "Sent")
 		).run(as_dict=True)
-		failures = {"Error", "Expired"}
-		if self.is_text and self.status == SENT:
-			# A job died while it asked the gateway, and nobody knows whether this text arrived.
-			failures.add("Sending")
-		return [
-			Copy(row.reference_name, row.phone_no or row.recipients, row.delivery_status in failures)
-			for row in rows
-		]
 
 	def count_copies(self) -> int:
 		return sum(not copy.is_failed for copy in self.get_copies())
@@ -163,7 +187,7 @@ class CmpMessage(Document):
 		if not self.get_reach().waiting:
 			frappe.throw(_("Nobody gets this message. Look at Who Gets It."))
 		self.save_by_code(status=SENDING)
-		delivery.queue(self.name)
+		delivery.queue(self.name, bool(self.is_urgent))
 
 	@frappe.whitelist(methods=["POST"])
 	def back_to_draft(self) -> None:

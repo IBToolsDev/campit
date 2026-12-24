@@ -16,6 +16,9 @@ from campit.accounts import get_address
 from campit.cmp_camp import delivery, recipients
 from campit.cmp_camp.consent import record
 from campit.cmp_camp.delivery import deliver, send_due_messages, send_once
+from campit.cmp_camp.doctype.cmp_cabin.test_cmp_cabin import make_cabin
+from campit.cmp_camp.doctype.cmp_check_in.cmp_check_in import RELEASED
+from campit.cmp_camp.doctype.cmp_check_in.test_cmp_check_in import make_check_in
 from campit.cmp_camp.doctype.cmp_communication_consent.cmp_communication_consent import (
 	CAMP_APP,
 	EMAIL,
@@ -46,6 +49,7 @@ class MessageTestCase(SendingTestCase):
 	def setUp(self):
 		super().setUp()
 		self.queue = self.enterContext(patch.object(delivery, "queue"))
+		frappe.db.delete("Cmp Check In")
 		# A stored part is a savepoint here, so that the test still ends with a rollback.
 		commit, rollback = partial(frappe.db.savepoint, "stored"), frappe.db.rollback
 		commit()
@@ -132,6 +136,55 @@ class TestAudience(MessageTestCase):
 		message = self.make_message(send_to="One Household", household=self.household.name)
 		self.assertEqual(self.get_waiting(message), [self.mother.name])
 
+	def test_a_cabin_means_the_families_of_its_campers_and_not_its_staff(self):
+		self.add_family("In another cabin")
+		counselor = make_person("Micah", 25, primary_email=make_address())
+		place = make_registration(self.week, counselor)
+		place.db_set("is_staff", 1)
+		cabin = make_cabin().name
+		in_it = {"attendee": ("in", (self.anna.name, counselor.name))}
+		frappe.db.set_value("Cmp Registration", in_it, "cabin", cabin)
+		# The same cabin in another camp week.
+		other = make_registration(self.make_week("Canoe Trip", 40), make_person("Noah", 25))
+		other.db_set("cabin", cabin)
+
+		message = self.make_message(send_to="Cabin", event=self.week.name, cabin=cabin)
+		self.assertEqual(self.get_waiting(message), [self.mother.name])
+		for field in ("event", "cabin"):
+			with self.subTest(field), self.assertRaisesRegex(frappe.ValidationError, "Choose the"):
+				self.make_message(send_to="Cabin", **{"event": self.week.name, "cabin": cabin, field: None})
+		message.update({"send_to": "Session"}).save()
+		self.assertIsNone(message.cabin)
+
+	def test_on_site_means_the_guardians_in_each_home_of_who_is_here(self):
+		"""Not the adult staff, who are there, and not the family of somebody who has left or is still to come."""
+		father = make_person("Peter", 41, primary_email=self.other_address)
+		self.make_family(father, self.anna)
+		make_check_in(frappe.get_last_doc("Cmp Registration", {"attendee": self.anna.name}))
+		self.add_family("Lydia")
+		noah = make_person("Noah", 9)
+		stay = self.let_in(
+			noah, self.make_family(make_person("Joan", 38, primary_email=make_address()), noah)
+		)
+		stay.save_by_code(status=RELEASED, collected_at=now_datetime())
+		adult = make_person("Walter", 50, primary_email=make_address())
+		self.let_in(adult)
+		self.let_in(make_person("Micah", 25, primary_email=make_address()), is_staff=1)
+		helper = make_person("Eli", 16, primary_email=make_address())
+		guardian = make_person("Lois", 44, primary_email=make_address())
+		self.let_in(helper, self.make_family(guardian, helper), is_staff=1)
+
+		message = self.make_message(send_to="On Site", include_household=1)
+		self.assertFalse(message.include_household)
+		here = [self.mother.name, father.name, adult.name, guardian.name]
+		self.assertCountEqual(self.get_waiting(message), here)
+
+	def let_in(self, person, household=None, is_staff: int = 0):
+		"""*person* has a place in the camp week and is at camp now. Returns the check-in."""
+		registration = make_registration(self.week, person, household=household and household.name)
+		registration.db_set("is_staff", is_staff)
+		return make_check_in(registration)
+
 	def test_the_season_ends_when_the_next_one_starts(self):
 		frappe.db.set_single_value("Cmp Settings", "season_start_month", f"{getdate():%B}")
 		self.addCleanup(frappe.clear_document_cache, "Cmp Settings", "Cmp Settings")
@@ -207,6 +260,16 @@ class TestSend(MessageTestCase):
 		self.assertEqual((message.status, message.recipients), ("Sent", 2))
 		self.assertEqual(len(get_queued(late.primary_email)), 1)
 		self.assertEqual(len(get_queued(self.address)), 1)
+
+	def test_nobody_makes_an_urgent_message_by_hand(self):
+		"""Only the camp app does, for everyone at camp. A copy of one is a message like any other."""
+		message = self.make_message(is_urgent=1, status="Sending", send_key="k" * 32)
+		self.assertEqual((message.reload().is_urgent, message.status, message.send_key), (0, "Draft", None))
+		message.update({"is_urgent": 1}).save()
+		self.assertEqual(message.reload().is_urgent, 0)
+		message.save_by_code(is_urgent=1, status="Sent")
+		copy = frappe.copy_doc(message).insert()
+		self.assertEqual((copy.reload().is_urgent, copy.status), (0, "Draft"))
 
 	def test_nobody_changes_a_message_on_its_way(self):
 		message = self.make_message()

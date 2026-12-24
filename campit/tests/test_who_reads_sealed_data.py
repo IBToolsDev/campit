@@ -51,6 +51,7 @@ from campit.tests.test_navigation import keep_payment_mode
 from campit.tests.test_orders import make_key
 from campit.tests.test_photos import get_picture
 from campit.tests.test_restrictions import RestrictionTestCase
+from campit.urgent import make_urgent
 
 PROFILE = "Cmp Health Profile"
 # One word in each answer about health, and one in each text about the restriction.
@@ -225,8 +226,24 @@ NO_FACTS = {
 	"staff_applications.get_staff_page",
 	"staff_applications.send_application",
 	"staff_applications.withdraw_application",
+	"today.get_came_card",
+	"today.get_campers_card",
+	"today.get_health_center_card",
+	"today.get_left_card",
+	"today.get_missed_doses_card",
+	"today.get_staff_card",
+	"today.get_to_come_card",
+	"today.get_to_leave_card",
+	"today.get_today",
 	"unsubscribe.unsubscribe",
 	"uploads.add_file",
+	"urgent.get_reach",
+	"urgent.get_result",
+	"urgent.get_sent",
+	"urgent.get_staff_reach",
+	"urgent.message_staff",
+	"urgent.send_again",
+	"urgent.send_urgent",
 }
 # The methods whose answer has the word of the notes, and for whom. A button on a registration returns all of it.
 REGISTRATION = "cmp_camp.doctype.cmp_registration.cmp_registration.CmpRegistration"
@@ -241,7 +258,7 @@ NOTES = {
 NOT_RUN = {"setup.sample_data.add_sample_data", "setup.sample_data.delete_data"}
 # Here they refuse everyone, for want of an email account, a demo site, a picture, an application, a place on the staff
 # or another state of the record. test_staff_applications.py and test_references.py say who reads an application, and
-# test_cabin_life.py, test_incidents.py and test_decisions.py who gets what in the staff app.
+# test_cabin_life.py, test_incidents.py, test_decisions.py and test_urgent.py who gets what in the staff app.
 ALWAYS_REFUSED = {
 	"accounts.create_account",
 	"cmp_camp.cabins.get_schedule",
@@ -274,6 +291,9 @@ ALWAYS_REFUSED = {
 	"staff_applications.send_application",
 	"staff_applications.withdraw_application",
 	"unsubscribe.unsubscribe",
+	"urgent.message_staff",
+	"urgent.send_again",
+	"urgent.send_urgent",
 }
 
 # Each report, and who opens it. Those of the nurse are about health.
@@ -575,6 +595,21 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 			"take_gate_away": {"person": self.anna},
 			**at_camp,
 			**self.prepare_gate(),
+			**self.prepare_urgent_message(),
+		}
+
+	def prepare_urgent_message(self) -> dict:
+		"""One that has left to the parents of Ben, whose father must not hear of him."""
+		urgent = make_urgent("Email", subject="Fire", message="<p>Everyone is safe.</p>")
+		urgent.save_by_code(send_key=make_key(), status="Sent")
+		now = frappe.db.get_value("Cmp Check In", self.stay, "event")
+		words = {"subject": "Hello", "message": "At nine."}
+		return {
+			"get_result": {"message": urgent.name},
+			"get_staff_reach": {"session": now},
+			"message_staff": {"session": now, "channel": "Email", **words},
+			"send_again": {"message": urgent.name},
+			"send_urgent": words,
 		}
 
 	def prepare_gate(self) -> dict:

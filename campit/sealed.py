@@ -70,6 +70,8 @@ SEALED_MARKS = (
 	"campit/cabin_life.py",
 	"campit/incidents.py",
 	"campit/decisions.py",
+	"campit/today.py",
+	"campit/urgent.py",
 	"Cmp Check In",
 	"cmp_check_in",
 	"Cmp Decision",
