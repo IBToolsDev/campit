@@ -39,13 +39,19 @@ class TestFirstSignIn(IntegrationTestCase):
 		for person in people:
 			self.assertIsNone(frappe.db.get_value("Cmp Person", person, "user"))
 
-	def test_the_address_of_a_child_makes_nobody_that_child(self):
-		"""An office often writes the parent's address on the child's page."""
+	def test_the_address_of_a_child_waits_for_the_office(self):
+		"""Its user can be the child or a parent. As a new person, either one would be a guardian."""
 		by_age = make_person("Ben", 9, primary_email=self.user).name
 		by_role = make_person("Clara", primary_email=self.user).name
 		make_household("Testfamily", {by_role: "Child"})
-		self.assertEqual(self.open_app(), "about_you")
+		self.assertEqual(self.open_app(), "office")
+		self.tell_about_you()
 		self.assert_nobody_is_linked(by_age, by_role)
+
+		# The office often writes a parent's address on the child's page too.
+		parent = self.make_adult()
+		self.assertEqual(self.open_app(), "ready")
+		self.assertEqual(get_person(self.user), parent)
 
 	def test_a_person_with_a_login_never_gets_another_one(self):
 		first = make_user("Camp Family")
@@ -173,6 +179,17 @@ class TestFirstSignIn(IntegrationTestCase):
 				person = self.make_adult()
 				self.assertEqual(self.open_app(), "ready")
 				self.assertEqual(get_person(self.user), person)
+
+	def test_a_login_that_the_office_chose_opens_the_app(self):
+		"""Such as the login of another app's user, who has no Camp role yet."""
+		user = {"doctype": "User", "first_name": "Ruth", "send_welcome_email": 0}
+		self.user = (
+			frappe.get_doc({**user, "email": f"{frappe.generate_hash(length=10)}@example.com"}).insert().name
+		)
+		self.make_adult(user=self.user)
+		self.assertEqual(self.open_app(), "ready")
+		self.assertTrue(frappe.local.flags.pop("commit", False))
+		self.assertIn("Camp User", frappe.get_roles(self.user))
 
 	def test_a_user_from_elsewhere_becomes_a_family_user(self):
 		user = {"doctype": "User", "first_name": "Ruth", "send_welcome_email": 0}

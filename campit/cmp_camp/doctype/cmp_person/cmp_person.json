@@ -148,7 +148,7 @@
    "fieldtype": "Column Break"
   },
   {
-   "description": "The account that this person signs in with. A child has none.",
+   "description": "The account that this person signs in with. A child has none. When you clear it, it comes back as long as Email is the address of the account.",
    "fieldname": "user",
    "fieldtype": "Link",
    "label": "Login",
@@ -248,7 +248,7 @@
    "table_fieldname": "members"
   }
  ],
- "modified": "2026-12-23 14:21:50.000000",
+ "modified": "2026-12-23 19:09:23.017387",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Person",

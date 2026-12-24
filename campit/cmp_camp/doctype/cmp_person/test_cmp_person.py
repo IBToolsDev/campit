@@ -47,6 +47,16 @@ class TestCmpPerson(IntegrationTestCase):
 		self.assertRaises(frappe.UniqueValidationError, make_person, "Ben", user=user)
 		self.assertTrue(make_person("Clara", user=None) and make_person("Dan", user=""))
 
+	def test_the_office_reads_when_a_login_that_it_clears_comes_back(self):
+		user = make_user("Camp Family")
+		for email, comes_back in ((user.title(), True), ("anna@example.com", False)):
+			person = make_person("Anna", 35, user=user, primary_email=email)
+			frappe.clear_messages()
+			person.user = None
+			person.save()
+			with self.subTest(email):
+				self.assertEqual("untick Guardian" in str(frappe.get_message_log()), comes_back)
+
 
 class TestPrivacy(IntegrationTestCase):
 	@classmethod

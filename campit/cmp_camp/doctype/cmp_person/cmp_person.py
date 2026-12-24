@@ -18,6 +18,7 @@ class CmpPerson(Document):
 		if frappe.flags.in_import:
 			check_imported_person(self)
 		self.refuse_impossible_years()
+		self.warn_of_login_that_comes_back()
 		self.full_name = " ".join(filter(None, (self.first_name, self.last_name)))
 		# An empty cell of an import has no default.
 		self.gender = self.gender or "Unverified"
@@ -29,6 +30,17 @@ class CmpPerson(Document):
 			frappe.throw(_("The Birth Date is in the future."))
 		if self.graduation_year and not 1900 <= self.graduation_year <= today.year + 20:
 			frappe.throw(_("Enter the Graduation Year with four digits, such as {0}.").format(today.year))
+
+	def warn_of_login_that_comes_back(self):
+		"""The camp app links an account to the one adult who has its address (campit/accounts.py)."""
+		before = self.get_doc_before_save()
+		login = before and before.user
+		if login and not self.user and (self.primary_email or "").lower() == login.lower():
+			frappe.msgprint(
+				_(
+					"{0} is still the Email of this person, so the account links itself again when it opens the camp app. To end the access, change Email too, or ask a System Manager to turn the account off. To take away only the say over the children, untick Guardian on the page of the household."
+				).format(login)
+			)
 
 	def on_update(self):
 		self.move_household()

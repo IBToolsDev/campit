@@ -140,19 +140,28 @@ def link_or_ask() -> dict:
 	two loads at once from making two people. It can link in a read, so the page commits.
 	"""
 	user = frappe.session.user
-	if user in STANDARD_USERS or get_person(user):
+	if user in STANDARD_USERS:
+		return {"state": READY}
+
+	roles = {*DESK_ROLES, *APP_ROLES} & set(frappe.get_roles())
+	if get_person(user):
+		if not roles:
+			# The office chose the login of another app's user on the person's page.
+			let_in(user)
+			frappe.local.flags.commit = True
 		return {"state": READY}
 
 	people = get_people_with_address(user)
-	if len(people) == 1 and people[0].life_stage == ADULT:
-		person = frappe.get_doc("Cmp Person", people[0].name)
+	# An office often writes the parent's address on the child's page too.
+	others = [person for person in people if person.life_stage != CHILD]
+	if len(others) == 1 and others[0].life_stage == ADULT:
+		person = frappe.get_doc("Cmp Person", others[0].name)
 		person.user = user
 		person.save(ignore_permissions=True)
 		let_in(user)
 		frappe.local.flags.commit = True
 		return {"state": READY}
 
-	roles = {*DESK_ROLES, *APP_ROLES} & set(frappe.get_roles())
 	if roles and "Camp User" not in roles:
 		return {"state": READY}
 	if people or not frappe.get_cached_doc("Cmp Settings").allow_family_accounts:
@@ -196,7 +205,7 @@ def save_about_you(first_name: str, last_name: str, primary_phone: str) -> None:
 
 
 def get_people_with_address(email: str) -> list[frappe._dict]:
-	"""The people with the address *email* and no login, without those known to be children.
+	"""The people with the address *email* and no login.
 
 	The database finds look-alikes too: a letter with an accent equals the plain one.
 	"""
@@ -205,11 +214,7 @@ def get_people_with_address(email: str) -> list[frappe._dict]:
 		filters={"primary_email": email, "user": ("is", "not set")},
 		fields=["name", "primary_email", "life_stage"],
 	)
-	return [
-		person
-		for person in people
-		if person.primary_email.strip().lower() == email.lower() and person.life_stage != CHILD
-	]
+	return [person for person in people if person.primary_email.strip().lower() == email.lower()]
 
 
 def let_in(user: str) -> None:

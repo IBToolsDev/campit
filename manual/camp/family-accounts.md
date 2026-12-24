@@ -26,9 +26,9 @@ The first time that a parent opens the camp app, CampIT looks for their email ad
 | --- | --- |
 | One adult with this **Email** and no **Login** | The account is linked to this person. |
 | Nobody | The parent fills in **About you**: their name and mobile phone. CampIT makes a person and a household for them. |
-| Two or more people, or one who may be a child | The parent reads "The office will link your account", with your phone number and email address. |
+| Two or more adults, or only a child or someone who may be one | The parent reads "The office will link your account", with your phone number and email address. |
 
-So write each parent's own email address on their page before you invite families. A child is never linked, also when their parent's address is on their page.
+So write each parent's own email address on their page before you invite families. It may be on their child's page too. When it is only there, the parent has to wait for you, because CampIT never links a child.
 
 The phone number is the one in **Phone** in **Camp Settings**, and the email address is the one of the account in **Send Emails From** there. What is empty comes from **Contact Us Settings**.
 
@@ -37,6 +37,12 @@ To link an account by hand, open the **Person** and choose the parent's account 
 :::caution[Look twice before you link]
 A login gives a guardian the say over the children of their household. Make sure that the account belongs to this parent.
 :::
+
+## Take access away
+
+When an adult must no longer look after the children of a household, open the **Household** and untick **Guardian** in their row. They keep their account and see only themselves.
+
+To close an account, ask a System Manager to open the **User** and untick **Enabled**. It is not enough to clear **Login** on the person: the account links itself again as long as **Email** is its address.
 
 ## When someone is in CampIT twice
 
