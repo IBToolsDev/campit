@@ -14,7 +14,7 @@
 				{{ item.session_title }}
 			</span>
 			<span class="flex flex-wrap items-center gap-x-3">
-				<StateText :state="item.state" />
+				<StateText :state="item.state" :is-check="item.kind === 'Check'" />
 				<span v-if="item.due_on && item.state !== 'Done'">
 					{{ __("Due {0}", [formatDay(item.due_on)]) }}
 				</span>

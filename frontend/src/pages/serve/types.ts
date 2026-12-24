@@ -3,6 +3,8 @@
 
 import type { Question } from "@/forms/rule";
 
+import type { Item } from "../forms/types";
+
 export type Stage = "Applied" | "Interview" | "Offered" | "Hired" | "Not Hired";
 
 /** The application of this season. */
@@ -16,6 +18,15 @@ export interface Application {
 	referees: { name: string; is_answered: boolean }[];
 }
 
+/** A camp week that is not over, in which the user serves. */
+export interface Week {
+	registration: string;
+	session_title: string;
+	start_date: string;
+	end_date: string;
+	position: string;
+}
+
 interface Contact {
 	phone: string | null;
 	email: string | null;
@@ -26,12 +37,20 @@ export interface StaffPage {
 	application: Application | null;
 	can_apply: boolean;
 	contact: Contact;
+	weeks: Week[];
+	/** What is still to do before these camp weeks. Empty only when the camp has all that it needs. */
+	items: Item[];
 }
 
 /** What campit.staff_applications.get_application_form() sends. */
 export interface ApplicationForm {
 	/** Null while the camp takes no applications. */
-	form: { name: string; title: string; description: string | null; questions: Question[] } | null;
+	form: {
+		name: string;
+		title: string;
+		description: string | null;
+		questions: Question[];
+	} | null;
 	references_needed: number;
 	person: string;
 	needs_birth_date: boolean;

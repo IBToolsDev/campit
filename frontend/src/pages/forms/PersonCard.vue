@@ -51,24 +51,21 @@ import StatusText from "@/components/StatusText.vue";
 import { __ } from "@/translate";
 
 import ItemRow from "./ItemRow.vue";
+import { countOpen, needsParent } from "./items";
 import type { PersonForms } from "./types";
 
 const props = defineProps<{ person: PersonForms }>();
 const id = useId();
 
-/** What this user can do. */
-const open = computed(
-	() => props.person.items.filter((item) => item.state !== "Done" && item.opens).length
-);
+const open = computed(() => countOpen(props.person.items));
 /** Who fills in the forms, for a user who cannot. */
 const whoDoesIt = computed(() => {
-	const { signs_alone, first_name, ready } = props.person;
+	const { signs_alone, first_name, items } = props.person;
 	if (signs_alone)
 		return __("{0} is an adult and signs for themselves. The camp office can help.", [
 			first_name,
 		]);
-	const isStuck = !ready && !open.value;
-	return isStuck ? __("Please ask a parent or guardian to fill in these forms.") : "";
+	return needsParent(items) ? __("Please ask a parent or guardian to fill in these forms.") : "";
 });
 /** With more than one camp week, each form says for which one it is. */
 const hasWeeks = computed(() => new Set(props.person.items.map((item) => item.session)).size > 1);

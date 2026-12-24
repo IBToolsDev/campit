@@ -3,12 +3,19 @@
 
 import type { Question } from "@/forms/rule";
 
-export type State = "Missing" | "Expired" | "Needs Correction" | "Done";
+/** Only a staff check waits, or keeps someone from serving. */
+export type State =
+	| "Missing"
+	| "Expired"
+	| "Needs Correction"
+	| "Done"
+	| "Waiting"
+	| "Call the Camp";
 
 /** One thing that someone has to do before a camp week, as campit.forms_page.get_forms() sends it. */
 export interface Item {
 	key: string;
-	kind: "Form" | "Health Form" | "Pickup";
+	kind: "Form" | "Health Form" | "Pickup" | "Check";
 	label: string;
 	state: State;
 	form: string | null;
