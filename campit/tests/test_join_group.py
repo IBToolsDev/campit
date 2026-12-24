@@ -3,8 +3,6 @@
 
 """Joining a group by its code: in an order, on Register and on the page of the link."""
 
-from unittest.mock import patch
-
 import frappe
 from frappe.utils import set_request
 
@@ -122,8 +120,7 @@ class TestJoinPage(PageTestCase):
 
 	def test_guesses_are_limited(self):
 		set_request(path="/")
-		# A new place, because the count outlives the test.
-		with self.set_user("Guest"), patch.object(frappe.local, "request_ip", frappe.generate_hash()):
+		with self.set_user("Guest"):
 			for _number in range(CODES_IN_AN_HOUR):
 				self.assertIsNone(find_open_group("ABCDEFGH"))
 			self.assertRaises(frappe.RateLimitExceededError, find_open_group, "ABCDEFGH")
