@@ -81,7 +81,7 @@ class TestCabinRaces(RaceTestCase):
 		def check(is_strict: bool):
 			before = frappe.db.count(INCIDENT)
 			self.tell.reset_mock()
-			call = partial(report_missing, self.anna.name, make_key())
+			call = partial(report_missing, [self.anna.name], make_key())
 			self.tap(*[(self.counselors[0], call)] * 3, is_strict=is_strict)
 			self.assertEqual(frappe.db.count(INCIDENT), before + 1)
 			self.assertEqual(self.tell.call_count, 1)

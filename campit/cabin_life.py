@@ -28,7 +28,7 @@ from campit.cmp_staff.duty import (
 	is_health_center_on,
 	refuse_camper,
 )
-from campit.incidents import URGENT, save_report
+from campit.incidents import URGENT, read_people, save_report
 from campit.orders import retry_when_busy
 from campit.public_pages import get_contact
 from campit.sealed import sealed_request
@@ -109,21 +109,23 @@ def get_places(week: frappe._dict, campers: list[frappe._dict]) -> dict[str, str
 @frappe.whitelist(methods=["POST"])
 @retry_when_busy
 @sealed_request
-def report_missing(registration: str, send_key: str) -> None:
-	"""A camper of the counselor's own cabin is missing: store an urgent incident, then tell every Camp Manager."""
-	for week in check_duty(COUNSELOR):
-		if registration in get_own_campers(week):
-			save_report(
-				send_key,
-				incident_type="Safety",
-				severity=URGENT,
-				occurred_on=now_datetime(),
-				event=week.name,
-				narrative=_("Missing at the headcount of {0}.").format(week.cabin),
-				persons=[{"person": frappe.db.get_value(REGISTRATION, registration, "attendee")}],
-			)
-			return
-	refuse_camper()
+def report_missing(registrations: str | list, send_key: str) -> None:
+	"""Campers of the counselor's own cabin are missing: store one urgent incident, then tell every Camp Manager once."""
+	weeks = check_duty(COUNSELOR)
+	missing = [{"registration": registration} for registration in frappe.parse_json(registrations)]
+	persons, event = read_people(missing, weeks)
+	if not event:
+		refuse_camper()
+	[cabin] = [week.cabin for week in weeks if week.name == event]
+	save_report(
+		send_key,
+		incident_type="Safety",
+		severity=URGENT,
+		occurred_on=now_datetime(),
+		event=event,
+		narrative=_("Missing at the headcount of {0}.").format(cabin),
+		persons=persons,
+	)
 
 
 @frappe.whitelist(methods=["GET"])

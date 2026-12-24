@@ -126,7 +126,7 @@ class TestCabin(CabinTestCase):
 	def test_a_child_whom_a_restriction_keeps_from_the_counselor_is_not_there(self):
 		restrict(self.anna.attendee, self.people[COUNSELOR].name)
 		self.assertEqual(self.get_names(), [])
-		self.assert_refused(self.counselor, NOT_FOUND, report_missing, self.anna.name, make_key())
+		self.assert_refused(self.counselor, NOT_FOUND, report_missing, [self.anna.name], make_key())
 		self.assert_refused(self.counselor, NOT_FOUND, save_swim_level, self.anna.name, "Swimmer")
 		self.assertNotIn(
 			"Anna", [row.first_name for row in self.call(self.counselor, get_swim_list, self.week.name)]
@@ -203,10 +203,10 @@ class TestReportMissing(CabinTestCase):
 		self.number = f"555-{frappe.generate_hash(length=8)}"
 		frappe.db.set_value("User", self.users[DIRECTOR], "mobile_no", self.number)
 
-	def report(self, key: str | None = None) -> list:
-		"""The jobs that wait after the counselor reported Anna missing."""
+	def report(self, missing: list[str] | None = None, key: str | None = None) -> list:
+		"""The jobs that wait after the counselor reported Anna or *missing*."""
 		with patch("campit.cmp_camp.alarms.frappe.enqueue") as enqueue:
-			self.call(self.counselor, report_missing, self.anna.name, key or make_key())
+			self.call(self.counselor, report_missing, missing or [self.anna.name], key or make_key())
 		return enqueue.call_args_list
 
 	def run_jobs(self, jobs: list) -> list[Exception]:
@@ -232,9 +232,11 @@ class TestReportMissing(CabinTestCase):
 		}
 
 	def test_it_is_only_for_the_own_campers_of_a_counselor(self):
-		self.assert_only(COUNSELOR, report_missing, self.anna.name, make_key())
+		self.assert_only(COUNSELOR, report_missing, [self.anna.name], make_key())
 		for registration in (self.ben.name, self.place.name, "CREG-0"):
-			self.assert_refused(self.counselor, NOT_FOUND, report_missing, registration, make_key())
+			for missing in ([registration], [self.anna.name, registration]):
+				self.assert_refused(self.counselor, NOT_FOUND, report_missing, missing, make_key())
+		self.assert_refused(self.counselor, NOT_FOUND, report_missing, [], make_key())
 		self.assertEqual(frappe.db.count(INCIDENT), 0)
 
 	def test_the_incident_is_stored_and_says_who_and_where(self):
@@ -248,6 +250,14 @@ class TestReportMissing(CabinTestCase):
 		self.assertEqual([row.person for row in incident.persons], [self.anna.attendee])
 		self.assertEqual(incident.narrative, f"Missing at the headcount of {self.cabin}.")
 		self.assertTrue(all(job.kwargs["enqueue_after_commit"] for job in jobs), "The incident comes first")
+
+	def test_two_missing_campers_sound_one_alarm(self):
+		carl = self.make_camper("Carl")
+		carl.db_set("cabin", self.cabin)
+		jobs = self.report()
+		self.assertEqual(len(self.report([self.anna.name, carl.name])), len(jobs))
+		people = [row.person for row in frappe.get_last_doc(INCIDENT).persons]
+		self.assertEqual(people, [self.anna.attendee, carl.attendee])
 
 	def test_every_camp_manager_hears_of_it_at_once_and_reads_no_name(self):
 		jobs = self.report()
@@ -267,10 +277,10 @@ class TestReportMissing(CabinTestCase):
 
 	def test_a_second_tap_stores_one_and_tells_once(self):
 		key = make_key()
-		self.assertTrue(self.report(key))
-		self.assertEqual(self.report(key), [])
+		self.assertTrue(self.report(key=key))
+		self.assertEqual(self.report(key=key), [])
 		self.assertEqual(frappe.db.count(INCIDENT), 1)
-		self.assertRaises(frappe.ValidationError, self.report, "short")
+		self.assertRaises(frappe.ValidationError, self.report, key="short")
 		self.assertFalse(ORDER_KEY.fullmatch("short"))
 
 	def test_without_texts_the_notice_and_the_email_still_go(self):
