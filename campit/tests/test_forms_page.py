@@ -16,7 +16,7 @@ from campit.cmp_camp.test_required_forms import FormTestCase
 from campit.cmp_health.doctype.cmp_health_profile.test_cmp_health_profile import make_profile
 from campit.forms_page import get_forms
 from campit.home import get_home, get_pass
-from campit.tests.people import make_household, make_person, make_user
+from campit.tests.people import make_person, make_user
 
 
 class FormsPageTestCase(FormTestCase):
@@ -133,25 +133,21 @@ class TestAdults(FormsPageTestCase):
 		self.assertEqual([item["opens"] for item in own[emma]["items"]], ["health", "form"])
 		self.assertEqual(own[emma]["items"][1]["note"], "This is not your name.")
 
-	def test_a_guardian_reads_how_far_the_other_adults_of_the_household_are(self):
+	def test_another_adult_of_the_household_is_on_neither_screen(self):
+		"""Home and Forms have the same registrations. An adult tells their family about camp themselves."""
 		session = self.make_week(60, session_type="Family Camp")
 		dan_user = make_user("Camp Family")
 		dan = self.join_household("Dan", 41, ADULT, user=dan_user)
 		for person in (self.anna, dan, self.paul):
 			self.register(person, session, household=self.home)
-		alone = {person: row["signs_alone"] for person, row in self.read().items()}
-		self.assertEqual(alone, {self.ben: False, self.anna: False, dan: True, self.paul: True})
-		self.assertEqual({item["opens"] for item in self.read()[dan]["items"]}, {None})
-		# An Other Adult has no say in the household, and sees only what is theirs.
-		self.assertEqual(list(self.read(self.lodger)), [self.paul])
-
-	def test_a_household_does_not_learn_what_another_one_registered(self):
-		"""Dan registered himself before he came into this household."""
-		dan = make_person("Dan", 41).name
-		elsewhere = make_household("Reed", {dan: ADULT}).name
-		registration = self.register(dan, self.make_week(60), household=elsewhere)
-		self.assertEqual(registration.household, elsewhere)
-		self.assertNotIn(dan, self.read())
+		for user, people in (
+			(self.parent, {self.ben, self.anna}),
+			(dan_user, {self.ben, dan}),
+			(self.lodger, {self.paul}),
+		):
+			with self.subTest(user):
+				self.assertEqual(self.read(user).keys(), people)
+				self.assertEqual({card["attendee"] for card in self.get_cards(user)}, people)
 
 	def test_a_child_with_a_login_reads_and_opens_nothing(self):
 		user = make_user("Camp Family")
