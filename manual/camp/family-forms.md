@@ -40,6 +40,8 @@ A form with questions is for one child at a time, and the name is at the top. A 
 
 The parent opens the form with **Needs Correction**. Your note is at the top, and the last answers are filled in. The parent changes what is wrong and sends the form again.
 
+The last answers are for the parent who gave them, and for the other guardians in the same household. Everyone else reads your note and starts with an empty form: the child's other home, a camper who turned 18 since then, and the other parent when the form is **Confidential**.
+
 ## When the connection drops
 
 What the parent typed stays on the screen. They tap **Sign** or **Send** again, and nothing is sent twice. But the phone keeps nothing: when they close the page before they send it, they type it again.
@@ -49,7 +51,8 @@ What the parent typed stays on the screen. They tap **Sign** or **Send** again, 
 | Who | What they can do |
 | --- | --- |
 | A parent or guardian | Fills in and signs for the children of the household. When one parent has signed, it is done for the other one too |
-| An adult who comes to camp | Signs for themselves, with an account of their own. If a guardian registered them, the guardian sees how far they are and can open nothing |
+| An adult who comes to camp | Signs for themselves, with an account of their own |
+| A camper of 18 or older | Signs for themselves too. Their parents see how far they are and can open nothing |
 | A child with an account | Reads what is missing. A parent fills it in |
 | An Other Adult in the household | Sees only their own forms |
 

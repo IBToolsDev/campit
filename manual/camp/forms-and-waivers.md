@@ -77,4 +77,14 @@ Open the response, choose **Needs Correction** and write what is wrong, such as 
 
 Some families bring a signed paper. Open the camper's registration, and choose **Received on Paper** next to the form. You can add a photo or a scan of the paper. The form is then done for that camper.
 
+## Delete a form that you no longer need
+
+Campit keeps what families sent until you delete it, also when a parent [wants their data deleted](family-accounts.md#when-a-parent-wants-their-data-deleted). You may have to show a signed waiver for years, so first ask your camp's insurance company how long to keep it.
+
+Then open the response and choose **Actions**, then **Delete for Good**. The text, the answers, the signature and the files are gone, and nobody can bring them back. A copy stays in the backups of your site until they are deleted too. Campit keeps the name of who deleted it.
+
+When the camp week is still to come, Campit asks the family for the form again.
+
+## See who has not signed
+
 [What is still missing](missing-forms.md) says how you see who has not signed yet, and how Campit reminds them.

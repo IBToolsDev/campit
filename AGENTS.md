@@ -159,7 +159,11 @@ files and keeps the place where a photo was taken.
 What a family signed may matter in court, so nothing changes a stored Cmp Form Response. Each of its fields is Set
 Only Once, except the few that the office uses. The response keeps the text itself, because the form can change.
 Only `form_page.send_form` and `required_forms.receive_on_paper` make a response that counts, and they set
-`flags.set_by_code`: a response from the desk, an import or the API is emptied of every proof.
+`flags.set_by_code`: a response from the desk, an import or the API is emptied of every proof. No role may delete
+one, and a data request of the site leaves a signature whole. `required_forms.delete_response` deletes one for good.
+
+`form_page.can_read_answers` says who sees the answers of a form that the office sends back. Everyone else starts
+empty. Forms shows the registrations that Home shows, both from `home.get_own_registrations`.
 
 The newest response decides, and it counts for the season of its camp week, never of today.
 

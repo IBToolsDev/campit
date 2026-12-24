@@ -57,7 +57,7 @@ Leave **Registration Opens** empty until your test is done, because the camp app
 
 Your site lets only about 60 new users an hour make an account. This counts every new user on the site, not only families. When more try, they read that many families are making an account and to try again in an hour.
 
-If you expect more than that in one hour, for example when you announce camp at a church service, ask the person who looks after your website or server to raise **throttle_user_limit** in the site configuration. For 200 families in one evening, ask for 300.
+If you expect more than that in one hour, for example when you announce camp at a church service, ask the person who looks after your website or server to raise **throttle_user_limit** in the site configuration. For 200 families in one evening, ask for 300, as a number without quotation marks.
 
 There is a second limit that cannot be raised: one internet connection, such as the Wi-Fi of a church, can ask for 30 accounts in an hour. At a sign-up evening, ask families to use their own mobile data, or to make their account at home.
 
