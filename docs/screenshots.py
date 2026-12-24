@@ -270,6 +270,12 @@ def search_gate(name: str, adult: str | None = None) -> Callable:
 	return search
 
 
+def open_result(page) -> None:
+	"""Open the newest urgent message, and what became of it."""
+	page.locator("section").get_by_role("link").first.tap()
+	page.get_by_text("It reached").wait_for()
+
+
 def show_section(label: str) -> Callable:
 	"""Scroll a form so that the section called *label* is at the top of the window."""
 
@@ -356,6 +362,19 @@ MANUAL_SHOTS = [
 		height=760,
 	),
 	ManualShot("camp/schedule", "/camp/staff/schedule", ("body",), user=COUNSELOR, width=PHONE, height=760),
+	# Today with three red lines, on a camp with 60 campers, and then on the same camp when nothing is wrong.
+	ManualShot("camp/today", "/camp/staff/today", ("body",), user=DIRECTOR, width=PHONE, height=1290),
+	ManualShot("camp/today-quiet", "/camp/staff/today", ("body",), user=DIRECTOR, width=PHONE, height=700),
+	# An urgent message has left, with an email account and a text service that take everything.
+	ManualShot(
+		"camp/urgent-result",
+		"/camp/staff/message",
+		("body",),
+		prepare=open_result,
+		user=DIRECTOR,
+		width=PHONE,
+		height=900,
+	),
 	ManualShot("camp/before-camp", ETHANS_REGISTRATION, (section("Before Camp"),), user=DIRECTOR),
 	ManualShot("camp/households", "/desk/cmp-household", (".frappe-list",), user=DIRECTOR, height=600),
 	ManualShot(

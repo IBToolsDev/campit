@@ -52,6 +52,8 @@ field, a hook, an endpoint or a page.
 | `campit/arrive.py`, `depart.py`, `campit/cmp_camp/gate_search.py`, `day_codes.py` | The tabs Arrive and Depart, and the search that they share. The pickup code of the day. |
 | `campit/cabin_life.py` | The Cabin tab: the campers of a counselor, the headcount, Report Missing and the swim levels. |
 | `campit/incidents.py`, `campit/cmp_camp/alarms.py` | Reporting an incident from the staff app. Telling every Camp Manager or Camp Safeguarding at once. |
+| `campit/today.py` | Today in the staff app: what needs a Camp Manager now, and the numbers of the camp day with their lists. The same numbers as cards on the Camp page. |
+| `campit/urgent.py` | The Message tab: an urgent message to the families of everyone at camp, whom it reached and whom to call. A message to the staff. |
 | `campit/decisions.py` | The decisions for Christ that a counselor writes down. |
 | `campit/staff_applications.py`, `references.py` | Applying to serve at camp and the Staff screen of the web app. The referees, who answer by a key without an account. |
 | `campit/cmp_camp/hiring.py` | The stages of an application, what a move does, and what the office is told before it hires someone. |
@@ -299,6 +301,9 @@ A job that writes to families makes one Cmp Message with `delivery.send_once` an
 it is about and for when, so a second run sends nothing. A new audience is a value of Send To and its people in
 `audiences.get_subjects`.
 
+Only `urgent.send_urgent` makes an urgent message: an email and a text, two Cmp Messages with one `send_key`. Its jobs
+go before all others, and its emails leave with the job. Nobody changes, copies or stops one, also not in the office.
+
 A link in an email changes nothing when it is opened, because mail scanners open every link. The page shows a
 button, and the button sends a POST. Never write Frappe's Email Unsubscribe: it stops the emails of every app.
 
@@ -388,6 +393,12 @@ a test for each refusal that it touches.
   a day code only find a card. They prove nothing.
 - The card names no medicine, no confidential form and no staff check. `arrive.KINDS` holds the kinds of missing items
   that the gate may read. A new kind stays out until somebody adds it there.
+
+## Today
+
+- `get_today` answers the whole page with one request, and each number comes with its list. Count a new number there, and
+  let its card on the Camp page use the same function.
+- A Camp Manager reads who is in the health center and how many doses were missed, and never why or whose.
 
 ## Incidents and decisions
 
