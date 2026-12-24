@@ -153,31 +153,12 @@ class TestStaffAppAccess(CampDayTestCase):
 			# Without a check, a child still gets their medicine, and somebody keeps the camp safe.
 			expected = jobs | {f"{job}, ended" for job in jobs & {NURSE, DIRECTOR}}
 			answered = {
-				who for who, (user, change) in people.items() if self.asks(path, user, calls[path], change)
+				who
+				for who, (user, change) in people.items()
+				if self.has_answer(path, user, calls[path], change)
 			}
 			with self.subTest(path):
 				self.assertEqual(answered, expected)
-
-	def asks(self, path: str, user: str, values: dict, change: Callable | None) -> bool:
-		"""Whether *user* gets an answer. Nothing that the call did stays."""
-		frappe.db.savepoint("campit_access")
-		if change:
-			change(user)
-		frappe.local.response, frappe.local.form_dict = frappe._dict(docs=[]), frappe._dict()
-		try:
-			with self.set_user(user):
-				frappe.get_attr(path)(**values)
-		except frappe.PermissionError:
-			return False
-		except frappe.DoesNotExistError:
-			# Nobody of the sample camp has a photo, and only who may see it reads that.
-			self.assertTrue(path.endswith("_photo"), path)
-		finally:
-			frappe.clear_messages()
-			frappe.db.rollback(save_point="campit_access")
-			# The savepoint does not empty what Frappe keeps of the settings and of the roles.
-			frappe.local.response = frappe._dict(docs=[])
-		return True
 
 	def end_checks(self, user: str) -> None:
 		person = {"person": frappe.db.get_value("Cmp Person", {"user": user})}

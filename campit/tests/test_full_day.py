@@ -83,6 +83,8 @@ class TestFullDay(CampDayTestCase):
 			self.enterContext(patch(place, self.queue))
 		for place in ("campit.cmp_camp.delivery.send_text", "campit.cmp_camp.alarms.send_text", EMIT):
 			self.enterContext(patch(place, self.send))
+		# The jobs commit, and would keep what this test makes.
+		self.enterContext(patch.object(frappe.db, "commit"))
 		self.enterContext(patch.object(Document, "_save", keep_versions(Document._save)))
 		for log in PLACES:
 			empty_log(log)

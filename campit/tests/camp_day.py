@@ -3,6 +3,7 @@
 
 """The sample camp in the middle of its week, with somebody for each job, for the tests that go over the whole staff app."""
 
+from collections.abc import Callable
 from unittest.mock import patch
 
 import frappe
@@ -69,14 +70,44 @@ class CampDayTestCase(IntegrationTestCase):
 		return user
 
 	def setUp(self):
+		# Each test begins with the same sample camp.
+		frappe.db.savepoint("campit_camp_day")
+		self.addCleanup(frappe.db.rollback, save_point="campit_camp_day")
 		keep_payment_mode(self)
 		take_payments("Pay at Camp")
+		for switch in ("enable_health_center", "enable_decisions"):
+			self.set_switch(switch, 1)
 		self.enterContext(patch("campit.cmp_camp.delivery.get_sending_problem", return_value=None))
 		for name in ("form_dict", "response"):
 			self.addCleanup(setattr, frappe.local, name, getattr(frappe.local, name, None))
 		self.nights, self.days = (
 			frappe.db.get_value("Cmp Session", {"title": title}) for title in (NIGHTS, DAYS)
 		)
+
+	def set_switch(self, switch: str, value: int) -> None:
+		self.addCleanup(frappe.clear_document_cache, "Cmp Settings")
+		frappe.db.set_single_value("Cmp Settings", switch, value)
+		frappe.clear_document_cache("Cmp Settings")
+
+	def has_answer(self, path: str, user: str, values: dict, change: Callable | None = None) -> bool:
+		"""Whether *user*, after a *change* to them, gets an answer from the method. Nothing that the call did stays."""
+		frappe.db.savepoint("campit_access")
+		if change:
+			change(user)
+		frappe.local.response, frappe.local.form_dict = frappe._dict(docs=[]), frappe._dict()
+		try:
+			with self.set_user(user):
+				frappe.get_attr(path)(**values)
+		except frappe.PermissionError:
+			return False
+		except frappe.DoesNotExistError:
+			# Nobody of the sample camp has a photo, and only who may see it reads that.
+			self.assertTrue(path.endswith("_photo"), path)
+		finally:
+			frappe.clear_messages()
+			frappe.db.rollback(save_point="campit_access")
+			frappe.local.response = frappe._dict(docs=[])
+		return True
 
 	def find(self, name: str, doctype: str = "Cmp Registration", **filters) -> str:
 		"""The registration of *name* for a running camp week, or a record about it."""
