@@ -127,7 +127,10 @@ registration. Each of them gives a freed place to the waitlist and queues the me
 
 Camp is free unless the camp turns payments on. Free mode shows no money at all. A money field has a
 `depends_on` that reads `frappe.boot.campit_paid`, and a money method or report calls
-`payment_mode.require_paid()` first. A money number card or chart sits only on a money workspace.
+`payment_mode.require_paid()` first. A money number card or chart sits only on a money workspace. Frappe
+prints a field without reading its `depends_on`, so a doctype with a money field, its own or in a table, also
+has the `before_print` hook `navigation.hide_money_in_print`. The flow tests fail when a page or an email of a
+free camp has a word of `MONEY` in `flow_tests/conftest.py`.
 
 ## Sample data
 
