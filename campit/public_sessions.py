@@ -231,6 +231,7 @@ def get_picture_address(session: frappe._dict) -> str | None:
 	return None
 
 
+# nosemgrep: guest-whitelisted-method (the picture of a page that guests may open)
 @frappe.whitelist(allow_guest=True, methods=["GET"])
 @rate_limit(limit=PICTURES_FROM_ONE_PLACE, seconds=HOUR)
 def get_picture(session: str):

@@ -317,7 +317,7 @@ def get_messages(person: str) -> dict:
 def find_in_household(household: Document, person: Document) -> str | None:
 	"""The one in *household* whom the unsaved *person* describes too, or a refusal when the details differ."""
 	fields = ("nickname", "birth_date", "gender", "graduation_year", "primary_email", "primary_phone")
-	full_name = " ".join(filter(None, (person.first_name, person.last_name)))
+	full_name = " ".join(part for part in (person.first_name, person.last_name) if part)
 	found = frappe.db.get_value(
 		"Cmp Person",
 		{

@@ -295,7 +295,9 @@ class CmpRegistration(Document):
 			status=self.get_status(new, taken), overridden_by=frappe.session.user if reason else None
 		)
 		old_title, new_title = (frappe.db.get_value("Cmp Session", name, "title") for name in (old, session))
-		note = " ".join(filter(None, [_("Moved from {0} to {1}.").format(old_title, new_title), left_out]))
+		note = _("Moved from {0} to {1}.").format(old_title, new_title)
+		if left_out:
+			note += f" {left_out}"
 		self.add_comment("Comment", escape_html(note))
 		queue_change(self.name, "Moved")
 		promote_waitlist(old)

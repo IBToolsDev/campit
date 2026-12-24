@@ -13,7 +13,7 @@ class CmpFormResponse(Document):
 	them readable."""
 
 	def validate(self):
-		self.full_name = " ".join(filter(None, [self.first_name, self.last_name]))
+		self.full_name = " ".join(part for part in (self.first_name, self.last_name) if part)
 		if not self.is_new():
 			return
 		if not frappe.db.get_value("Cmp Question Set", self.question_set, "is_active"):

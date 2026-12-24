@@ -8,7 +8,9 @@ everything else. Each order has a key, which the browser makes once. When the co
 sends the order again, the key finds the first one, and nobody is registered twice.
 """
 
+import random
 import re
+import time
 from collections.abc import Callable
 from functools import wraps
 from html import unescape
@@ -24,27 +26,31 @@ from campit.cmp_camp.seats import lock_orders, lock_sessions
 
 MOST_LINES = 40
 MOST_OF_ONE_EXTRA = 99
+# How often a request runs before the family is asked to try again.
+ATTEMPTS = 4
 ORDER_KEY = re.compile(r"[\w-]{16,64}", re.ASCII)
 SAVEPOINT = "campit_order"
 
 
 def retry_when_busy(function: Callable) -> Callable:
-	"""Run *function* once more when the database stopped it to let another request finish.
+	"""Run *function* again when the database stopped it to let another request finish.
 
-	The second run starts from nothing, so *function* must be all that its request does.
+	Each run starts from nothing, so *function* must be all that its request does.
 	"""
 
 	@wraps(function)
 	def run(*args, **kwargs):
-		for is_last in (False, True):
+		for attempt in range(1, ATTEMPTS + 1):
 			try:
 				return function(*args, **kwargs)
 			except (frappe.QueryDeadlockError, frappe.QueryTimeoutError) as error:
 				frappe.db.rollback()
 				frappe.clear_messages()
 				# After a timeout the family has waited long enough.
-				if is_last or isinstance(error, frappe.QueryTimeoutError):
+				if attempt == ATTEMPTS or isinstance(error, frappe.QueryTimeoutError):
 					frappe.throw(_("Many families are registering right now. Please try again in a minute."))
+				# Not all at the same moment again.
+				time.sleep(random.uniform(0, 0.1 * attempt))
 
 	return run
 

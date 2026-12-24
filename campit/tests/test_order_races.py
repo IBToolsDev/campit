@@ -20,7 +20,7 @@ from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
 	make_registration,
 )
 from campit.cmp_camp.seats import promote_waitlist, refresh_waitlists
-from campit.orders import place_order
+from campit.orders import place_order, retry_when_busy
 from campit.setup.sample_data import delete_documents
 from campit.tests.people import make_household, make_person, make_user
 
@@ -98,14 +98,12 @@ class RaceTestCase(IntegrationTestCase):
 	def register_at_once(self, *registrations: tuple) -> list:
 		"""The status that each (session, person, values) gets, or its refusal, when all are made at once."""
 		frappe.db.commit()
-		return run_at_once(
-			*(
-				lambda session=session, person=person, values=values: make_registration(
-					session, person, **values
-				).status
-				for session, person, values in registrations
-			)
-		)
+
+		def register(session, person, values):
+			return make_registration(session, person, **values).status
+
+		# Like the methods that the app calls, which start over when the database stops them.
+		return run_at_once(*(partial(retry_when_busy(register), *values) for values in registrations))
 
 	def assert_one_refused(self, results: list, words: str):
 		refusals = [result for result in results if result != "Confirmed"]

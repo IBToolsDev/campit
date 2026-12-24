@@ -16,7 +16,7 @@ from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
 	make_registration,
 )
 from campit.cmp_camp.test_questions import make_form
-from campit.orders import MOST_LINES, make_order, place_order, retry_when_busy
+from campit.orders import ATTEMPTS, MOST_LINES, make_order, place_order, retry_when_busy
 from campit.tests.people import make_household, make_person, make_user
 
 CARE = {"item": "Before Care", "is_limited": 1, "quantity_needed": 1}
@@ -293,8 +293,8 @@ class TestMakeOrder(OrderTestCase):
 
 
 class TestRetry(OrderTestCase):
-	def test_a_stopped_request_runs_once_more(self):
-		for error, runs in ((frappe.QueryDeadlockError, 2), (frappe.QueryTimeoutError, 1)):
+	def test_a_stopped_request_runs_again(self):
+		for error, runs in ((frappe.QueryDeadlockError, ATTEMPTS), (frappe.QueryTimeoutError, 1)):
 			calls = []
 
 			@retry_when_busy

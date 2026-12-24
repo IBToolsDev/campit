@@ -239,6 +239,7 @@ def is_invitation(person: frappe._dict, user: str) -> bool:
 	"""True when another family put *user*'s address on an adult in their household, and not the office."""
 	if person.life_stage == CHILD:
 		return False
+	# nosemgrep: unchecked-frappe-permission-call (asks what another user may do)
 	is_from_family = person.owner != user and not frappe.has_permission(
 		"Cmp Person", "create", user=person.owner
 	)

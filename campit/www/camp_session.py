@@ -24,7 +24,9 @@ def get_context(context):
 	open_page(context, page["title"])
 	context.share = {
 		"title": page["title"],
-		"description": " · ".join(filter(None, (page["dates"], page["who"], page["description"][:150]))),
+		"description": " · ".join(
+			part for part in (page["dates"], page["who"], page["description"][:150]) if part
+		),
 		"image": get_url(page["picture"] or context.camp["logo"]),
 		"url": get_url(page["address"]),
 	}
