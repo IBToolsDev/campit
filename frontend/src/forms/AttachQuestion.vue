@@ -43,7 +43,12 @@ import { Button } from "frappe-ui";
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 
 import RequiredIndicator from "./RequiredIndicator.vue";
+import { getPlainText } from "@/api";
+import { shrink } from "@/photo";
 import { __ } from "@/translate";
+
+/** In pixels, as in campit/uploads.py. */
+const LONGEST_SIDE = 1600;
 
 const props = defineProps<{
 	id: string;
@@ -70,20 +75,34 @@ async function upload(event: Event): Promise<void> {
 	const file = input.files?.[0];
 	if (!file) return;
 
-	const body = new FormData();
-	body.append("file", file, file.name);
-	body.append("is_private", "1");
 	isUploading.value = true;
 	failure.value = "";
-	const answer = await fetch("/api/method/upload_file", {
+	const { data, errors } = await send(file);
+	isUploading.value = false;
+	input.value = "";
+	if (data) emit("update:modelValue", data.file_url);
+	else
+		failure.value = errors?.[0]
+			? getPlainText(errors[0].message)
+			: __("The file was not added. Check your internet connection, and try again.");
+}
+
+type Answer = { data?: { file_url: string }; errors?: { message: string }[] };
+
+/** Keep *file* on the server (campit/uploads.py). A photo gets small first, and what is no photo goes as it is. */
+async function send(file: File): Promise<Answer> {
+	const body = new FormData();
+	const small = file.type.startsWith("image/")
+		? await shrink(file, LONGEST_SIDE).catch(() => file)
+		: file;
+	body.append("file", small, file.name);
+	const answer = await fetch("/api/v2/method/campit.uploads.add_file", {
 		method: "POST",
 		headers: { "X-Frappe-CSRF-Token": window.csrf_token || "", Accept: "application/json" },
 		body,
 	}).catch(() => null);
-	const fileUrl = answer?.ok ? (await answer.json()).message.file_url : "";
-	isUploading.value = false;
-	input.value = "";
-	if (fileUrl) emit("update:modelValue", fileUrl);
-	else failure.value = __("The file was not added. Choose a JPG, PNG or PDF, and try again.");
+	if (answer?.status === 413)
+		return { errors: [{ message: __("This file is too large. Add a photo of the page.") }] };
+	return (await answer?.json().catch(() => null)) ?? {};
 }
 </script>

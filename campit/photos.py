@@ -111,14 +111,14 @@ def replace_photo(person: Document, photo: str | None) -> None:
 		frappe.delete_doc("File", file, ignore_permissions=True, delete_permanently=True)
 
 
-def get_small_photo(content: bytes) -> bytes:
+def get_small_photo(content: bytes, longest_side: int = LONGEST_SIDE) -> bytes:
 	"""The picture *content* as a small JPEG. It drops what a phone adds, such as the place where it was taken."""
 	try:
 		image = Image.open(BytesIO(content), formats=("JPEG", "PNG"))
 		image = ImageOps.exif_transpose(image).convert("RGB")
 	except (OSError, SyntaxError, Image.DecompressionBombError):
 		frappe.throw(_("Choose a photo that is a JPG or PNG file."))
-	image.thumbnail((LONGEST_SIDE, LONGEST_SIDE))
+	image.thumbnail((longest_side, longest_side))
 	small = BytesIO()
 	image.save(small, "JPEG", quality=85)
 	return small.getvalue()
