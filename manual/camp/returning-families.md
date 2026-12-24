@@ -10,12 +10,18 @@ The families who were at camp last season are the first to hear that registratio
 1. Publish a camp week of the new season, and open its registration.
 2. In the sidebar, open **Messages** and choose **Add Message**.
 3. In **Send To**, choose **Returning Families**. The **Purpose** is then Camp Promotions.
-4. Write the **Subject** and the **Message**, with a link to your camp weeks, and save.
+4. The **Subject** and the **Message** have words that you can use, and the link **Register again**. Make them your own, and save.
 5. Look at **Who Gets It**, and choose **Send**.
+
+The link leads each family to [Register Again](family-registration.md#a-family-that-was-here-last-season), where most of it is filled in already. It says so on their Home screen too.
 
 The message says for which season it is. When no family can register for that season yet, Campit tells you, and asks once more before it sends.
 
 Send it again after some weeks: open the same message and choose **Send to the Others**. That is for families who got no copy. To write to everyone who has not registered yet, make a new message with **Returning Families**. The list is new each time.
+
+To use the ready words in a message that you began in another way, choose **Camp Season Invitation** in **Template**. A text begins empty. For a text or your own website, type the address of your camp's site, and then `/camp/register/sessions?again=1`.
+
+To change the words with which it starts, a System Manager opens **Email Template** and then **Camp Season Invitation**.
 
 ## Who gets it
 

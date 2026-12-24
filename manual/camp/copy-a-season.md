@@ -56,4 +56,4 @@ No family sees the new camp weeks, because none of them is published. Open each 
 
 ## Copy the rest later
 
-Choose **Copy Season** again. **Copied Already** names each camp week that has a copy, and a tap opens it. The others get dates that fit with those copies. Campit never copies a camp week twice. If something in a copy is wrong, open the copy and change it.
+Choose **Copy Season** again. **Copied Already** names each camp week that has a copy, and a tap opens it. The others get dates that fit with those copies. Campit never copies a camp week twice. If something in a copy is wrong, open the copy and change it. To copy it anew instead, first [delete the copy](camp-weeks.md#delete-a-camp-week-that-was-made-by-mistake). Campit then offers the camp week again.

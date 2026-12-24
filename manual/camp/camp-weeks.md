@@ -75,6 +75,15 @@ Open a camp week, choose **Duplicate** in the menu, and set the new title and da
 
 For all the camp weeks of a season at once, [copy the season](copy-a-season.md).
 
+## Delete a camp week that was made by mistake
+
+Open the camp week and choose **Delete** in its menu. The director and the office can do this while both are true:
+
+- It was never published, so no family saw it.
+- Nothing belongs to it yet: no registration, not even a cancelled one, and no message, cabin plan, church group or copy.
+
+Otherwise it stays, because it is part of what happened at your camp. Take out the tick at **Publish**, and nobody can choose it any more.
+
 ## Churches, schools and groups
 
 In the sidebar, open **Organizations** to keep a church, school, agency, rental group or sponsor, with its contact person, phone and address. [Church groups](groups.md) says how to hold places for one.

@@ -44,7 +44,7 @@ When a camp week of the new season opens, **Home** says "Camp is open again" wit
 
 | Step | What stands ready |
 | --- | --- |
-| Camp weeks | For each camper, the copy of the camp week of last season, or else the first one of the same type. It must fit the camper's age, grade and gender, and have a free place. The parent can choose another one |
+| Camp weeks | For each camper, the [copy](copy-a-season.md) of the camp week of last season, or else the first one of the same type. It must fit the camper's age, grade and gender, and have a free place. The parent can choose another one |
 | Questions | The answers of last time, when you still ask the same question. This step comes only when a question needs an answer |
 | Review | The camp weeks, the answers with **From last time** below them, and the address and the phone that you have. Each one has **Change** next to it |
 

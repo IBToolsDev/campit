@@ -51,4 +51,4 @@ To change the words with which it starts, a System Manager opens **Email Templat
 
 **Returning Campers** under **Reports** shows how many campers of a season came back in the next one. Choose **Camp Week** or **Grade** in **By**. A camper who was in two camp weeks counts once in the total. While the next season is not over, the number can still grow, and the line above the table ends with "so far". It has no names.
 
-Next: copy your camp weeks for the next season, and then [invite the families again](returning-families.md).
+Next: [copy your camp weeks](copy-a-season.md) for the next season, and then [invite the families again](returning-families.md).
