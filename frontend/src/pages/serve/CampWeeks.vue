@@ -23,7 +23,7 @@
 		<h2 id="to-do" class="mb-3 text-xl-semibold text-ink-gray-9">
 			{{ __("Before camp") }}
 		</h2>
-		<div v-if="!page.items.length" class="flex items-center gap-4">
+		<div v-if="page.is_ready" class="flex items-center gap-4">
 			<Drawing name="done" class="shrink-0" />
 			<p class="text-p-lg text-ink-gray-7">
 				<span class="block text-lg-semibold text-ink-gray-9">{{
@@ -32,6 +32,13 @@
 				{{ __("Thank you. The camp has all that it needs from you.") }}
 			</p>
 		</div>
+		<p v-else-if="!page.items.length" class="text-p-lg text-ink-gray-7">
+			{{
+				__(
+					"There is nothing to do yet. Later the camp needs some forms, which then show here."
+				)
+			}}
+		</p>
 		<template v-else>
 			<p v-if="needsParent(page.items)" class="mb-3 text-p-base text-ink-gray-7">
 				{{ __("Please ask a parent or guardian to fill in these forms.") }}

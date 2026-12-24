@@ -129,6 +129,7 @@ class TestStaffSeason(ApplicationTestCase):
 		"""
 		page = self.call(self.micah, get_staff_page)
 		items = {item["label"]: item["state"] for item in page["items"]}
+		self.assertEqual(page["is_ready"], not items)
 		people = self.call(self.micah, get_forms)["people"]
 		listed = {item["label"]: item["state"] for person in people for item in person["items"]}
 		self.assertEqual({label: state for label, state in listed.items() if state != "Done"}, items)

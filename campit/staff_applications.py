@@ -35,6 +35,7 @@ from campit.cmp_camp.hiring import (
 )
 from campit.cmp_camp.household import get_own_person, get_person
 from campit.cmp_camp.questions import get_questions
+from campit.cmp_camp.readiness import get_all_items
 from campit.cmp_camp.required_forms import DONE
 from campit.cmp_camp.seats import CONFIRMED
 from campit.cmp_camp.staff import get_staff_registrations
@@ -221,8 +222,9 @@ def get_staff_page() -> dict:
 	"""The Staff screen of the signed-in user: how far the application is, the camp weeks, and what is still to do.
 
 	{application: {name, stage, text, sent_on, can_withdraw, referees: [{name, is_answered}]} or None, can_apply,
-	contact, weeks: [{registration, session_title, start_date, end_date, position}], items}. The items are those of
-	the Forms screen that are not done, with the staff checks. Without one, the camp has all that it needs.
+	contact, weeks: [{registration, session_title, start_date, end_date, position}], items, is_ready}. The items are
+	those of the Forms screen that are not done, with the staff checks. What nobody can do yet, such as the health form
+	of a later season, is not among them, but then it is not ready.
 	"""
 	person = get_own_person()
 	places = {"is_staff": 1, "status": CONFIRMED, "event.end_date": (">=", nowdate())}
@@ -241,6 +243,7 @@ def get_staff_page() -> dict:
 			for row in rows
 		],
 		"items": [item for item in list_items(rows) if item["state"] != DONE],
+		"is_ready": all(item["state"] == DONE for items in get_all_items(rows).values() for item in items),
 	}
 
 

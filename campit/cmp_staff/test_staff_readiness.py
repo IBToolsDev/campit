@@ -235,6 +235,15 @@ class TestStaffPage(ReadinessTestCase):
 		self.check(days=-1)
 		self.assertEqual(self.call(self.user, get_staff_page)["items"], [])
 
+	def test_the_health_form_of_a_later_season_is_no_reason_to_say_that_all_is_done(self):
+		"""Nobody can fill it in yet."""
+		self.check(expires_on=add_days(nowdate(), 1000))
+		page = self.call(self.user, get_staff_page)
+		self.assertEqual((page["items"], page["is_ready"]), ([], True))
+		self.add(self.micah, self.make_staff_week("Canoe Trip", 900, health_form_needed="Every Camper"))
+		page = self.call(self.user, get_staff_page)
+		self.assertEqual((page["items"], page["is_ready"]), ([], False))
+
 	def test_nobody_reads_the_places_of_a_child_as_their_own(self):
 		tim = self.make_member("Tim", 16, "Child")
 		self.add(tim, self.week, confirmed=["under_age"])

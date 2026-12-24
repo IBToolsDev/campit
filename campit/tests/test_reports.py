@@ -22,6 +22,7 @@ from campit.cmp_camp.numbers import (
 from campit.cmp_camp.readiness import refresh
 from campit.cmp_camp.required_forms import add_response, mark_for_correction
 from campit.cmp_camp.test_questions import make_form
+from campit.cmp_staff.doctype.cmp_background_check_type.test_cmp_background_check_type import make_type
 from campit.tests.people import make_person, make_user
 from campit.tests.shipped import get_shipped
 
@@ -167,26 +168,39 @@ class TestReports(RegistrationTestCase):
 		self.assertEqual(get_counts()["Release Waiver"]["needs_correction"], 1)
 
 	def test_the_staff_are_a_group_of_their_own_and_on_no_card_of_campers(self):
-		"""Whose first due day is before that of every camper."""
+		"""Whose first due day is before that of every camper. Their staff checks are in neither report."""
 		self.use_forms()
 		make_form(title="Agreement", needed_for="Every Staff Member", due_days_before=60)
+		make_type()
 		self.session.reload().append("selections", {"selection": "Cook", "is_staff": 1})
 		self.session.save()
 		frappe.set_user(self.office)
 		before = get_missing_card()["value"]
 		frappe.set_user("Administrator")
 		cook = make_registration(self.session, make_person("Aaron", 30), selection="Cook")
-		self.assertEqual((cook.forms_status, cook.missing_items), ("Missing", "Agreement"))
+		self.assertEqual(
+			(cook.forms_status, cook.missing_items), ("Missing", "Health form\nAgreement\nStaff checks")
+		)
 
 		rows = self.run_report("Camp Missing Items")
 		self.assertEqual(
 			[(row["selection"], row["item"]) for row in rows],
-			[("Camper", "Release Waiver"), ("Camper", "Health form"), ("Cook", "Agreement")],
+			[
+				("Camper", "Release Waiver"),
+				("Camper", "Health form"),
+				("Cook", "Agreement"),
+				("Cook", "Health form"),
+			],
 		)
 		rows = self.run_report("Camp Forms Status")
 		self.assertEqual(
 			[(row["group"], row["item"], row["needed"]) for row in rows],
-			[("Campers", "Health form", 1), ("Campers", "Release Waiver", 1), ("Staff", "Agreement", 1)],
+			[
+				("Campers", "Health form", 1),
+				("Campers", "Release Waiver", 1),
+				("Staff", "Agreement", 1),
+				("Staff", "Health form", 1),
+			],
 		)
 		self.assertEqual(get_missing_card()["value"], before)
 

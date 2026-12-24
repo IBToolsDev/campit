@@ -38,8 +38,10 @@ export interface StaffPage {
 	can_apply: boolean;
 	contact: Contact;
 	weeks: Week[];
-	/** What is still to do before these camp weeks. Empty only when the camp has all that it needs. */
+	/** What is still to do before these camp weeks, without what nobody can do yet. */
 	items: Item[];
+	/** Whether the camp has all that it needs. */
+	is_ready: boolean;
 }
 
 /** What campit.staff_applications.get_application_form() sends. */
