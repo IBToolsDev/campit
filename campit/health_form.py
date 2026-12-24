@@ -18,6 +18,7 @@ from campit.cmp_camp.questions import TIME
 from campit.cmp_camp.recipients import get_children
 from campit.cmp_camp.required_forms import DONE, get_listed, get_needed_forms, get_required_forms
 from campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile import (
+	CONTACTS,
 	DETAILS,
 	DOCUMENTS,
 	FAMILY_FIELDS,
@@ -49,10 +50,6 @@ MEDICATION_FIELDS = (
 	"prn_instructions",
 	"instructions",
 	"self_carry",
-)
-CONTACTS = (
-	("emergency_contact_name", "emergency_contact_phone"),
-	("emergency_contact_2_name", "emergency_contact_2_phone"),
 )
 INSURANCE_CARD = "insurance_card"
 # The length of a Data field in the database.

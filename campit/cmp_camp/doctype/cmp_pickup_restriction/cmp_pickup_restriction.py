@@ -24,6 +24,7 @@ from campit.cmp_camp.pickup import (
 	report_pickup,
 )
 from campit.cmp_camp.recipients import Subject, get_readers
+from campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile import check_contacts
 from campit.orders import retry_when_busy
 from campit.photos import refuse_public_files
 from campit.sealed import sealed_request
@@ -75,6 +76,7 @@ class CmpPickupRestriction(Document):
 		)
 		for pickup in pickups:
 			report_pickup(pickup, [self.child])
+		check_contacts(self.child)
 
 	@property
 	def is_active(self) -> bool:

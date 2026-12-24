@@ -6,6 +6,7 @@ from frappe import N_, _
 from frappe.model.document import Document
 from frappe.utils import get_datetime, getdate, now_datetime
 
+from campit.cmp_camp.pickup import find_restrictions, tell_managers
 from campit.cmp_camp.recipients import Subject, get_email_problems
 from campit.cmp_health.doctype.cmp_medication.cmp_medication import get_medications
 from campit.photos import refuse_public_files
@@ -21,16 +22,17 @@ DETAILS = {
 	"has_activity_limits": ("activity_limits",),
 	"takes_medications": (),
 }
+CONTACTS = (
+	("emergency_contact_name", "emergency_contact_phone"),
+	("emergency_contact_2_name", "emergency_contact_2_phone"),
+)
 # What the family types once for several children.
 SHARED_FIELDS = (
 	"insurance_company",
 	"insurance_policy_number",
 	"physician_name",
 	"physician_phone",
-	"emergency_contact_name",
-	"emergency_contact_phone",
-	"emergency_contact_2_name",
-	"emergency_contact_2_phone",
+	*(field for contact in CONTACTS for field in contact),
 )
 # All that a family fills in. A field that is not in here belongs to the nurse.
 FAMILY_FIELDS = (
@@ -90,6 +92,10 @@ class CmpHealthProfile(Document):
 			frappe.throw(_("There are medicines in this health form. Remove them before you answer No."))
 		self.keep_review_true()
 
+	def on_update(self):
+		if any(self.has_value_changed(field) for contact in CONTACTS for field in contact):
+			check_contacts(self.person)
+
 	def set_review(self, values: dict, user: str) -> None:
 		"""Let the next save keep *values*, some of REVIEW_FIELDS, as what *user* decided now."""
 		self.update({**values, "reviewed_by": user, "reviewed_on": now_datetime()})
@@ -141,12 +147,8 @@ class CmpHealthProfile(Document):
 
 	@property
 	def subjects(self) -> list[Subject]:
-		"""The person in each of their households, for `recipients.get_readers`. A child can be in two."""
-		filters = {"parenttype": "Cmp Household", "member": self.person}
-		households = frappe.get_all(
-			"Cmp Household Member", filters=filters, pluck="parent", order_by="parent"
-		)
-		return [Subject(self.person, household) for household in households or [None]]
+		"""For `recipients.get_readers`: the readers in each household of a child, or an adult themselves."""
+		return [Subject(self.person, None)]
 
 	@property
 	def version(self) -> str | None:
@@ -162,6 +164,24 @@ class CmpHealthProfile(Document):
 			return
 		if not (is_stored and self.modified_by == frappe.session.user):
 			frappe.throw(_(CHANGED_MEANWHILE))
+
+
+def check_contacts(person: str) -> None:
+	"""Tell the Camp Managers when the health form of *person* names someone who must not collect them.
+
+	They cannot open the form, so the notice says who can change it. The family gets no word about it.
+	"""
+	fields = [field for contact in CONTACTS for field in contact]
+	contacts = frappe.db.get_value("Cmp Health Profile", {"person": person}, fields, as_dict=True) or {}
+	found = {
+		restriction
+		for name, phone in CONTACTS
+		if contacts.get(name)
+		for restriction in find_restrictions(person, None, contacts[name], contacts[phone])
+	}
+	for restriction in found:
+		sentence = _("The health form names this person as an emergency contact. Ask the nurse to change it.")
+		tell_managers(restriction, sentence)
 
 
 def get_version(modified) -> str:

@@ -194,3 +194,39 @@ class TestQuestion(ReviewTestCase):
 
 	def test_every_shown_flag_is_a_fact(self):
 		self.assertLessEqual(set(SHOWN), set(FACTS))
+
+
+class TestContacts(ReviewTestCase):
+	def restrict(self, **values) -> Document:
+		restriction = {
+			"doctype": "Cmp Pickup Restriction",
+			"child": self.anna.name,
+			"reason": "A court said so",
+		}
+		return frappe.get_doc({**restriction, **values}).insert()
+
+	def get_notices(self) -> list:
+		"""What the Camp Manager got since the last call."""
+		fields = ["subject", "document_name"]
+		found = frappe.get_all("Notification Log", filters={"for_user": self.manager}, fields=fields)
+		frappe.db.delete("Notification Log")
+		return found
+
+	def test_the_camp_managers_hear_of_a_contact_who_must_not_collect_the_child(self):
+		self.manager = make_user("Camp Office")
+		self.get_notices()
+		someone = self.restrict(restricted_name="Someone Else")
+		self.assertEqual(self.get_notices(), [])
+
+		# The family names someone after the camp wrote the restriction.
+		change_as_family(self.profile, emergency_contact_2_name="Someone Else")
+		[notice] = self.get_notices()
+		self.assertEqual(notice.document_name, someone.name)
+		self.assertIn("Ask the nurse", notice.subject)
+		self.assertNotIn("Someone", notice.subject)
+		change_as_family(self.profile, diet="Vegan")
+		self.assertEqual(self.get_notices(), [])
+
+		# And the other way round.
+		aunt = self.restrict(restricted_name="aunt  CAROL")
+		self.assertIn(aunt.name, [notice.document_name for notice in self.get_notices()])
