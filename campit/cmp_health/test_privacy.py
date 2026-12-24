@@ -59,36 +59,42 @@ def answer(call) -> str:
 
 
 class PrivacyTestCase(IntegrationTestCase):
+	@classmethod
+	def setUpClass(cls):
+		"""Once for all tests: Frappe refuses more than 60 new users in an hour."""
+		super().setUpClass()
+		cls.parent = make_user("Camp Family")
+		cls.child = make_person("Anna", 10)
+		mother = make_person("Ruth", 40, user=cls.parent)
+		make_household("Test", {mother.name: "Adult", cls.child.name: "Child"})
+		cls.profile = make_profile(cls.child.name, conditions=FACT, food_allergies=FACT)
+		cls.medicine = make_medication(cls.child.name, medication_name=MEDICINE)
+		cls.nurse = make_user("Camp Nurse")
+
 	def setUp(self):
-		self.parent = make_user("Camp Family")
-		self.child = make_person("Anna", 10)
-		mother = make_person("Ruth", 40, user=self.parent)
-		make_household("Test", {mother.name: "Adult", self.child.name: "Child"})
-		self.profile = make_profile(self.child.name, conditions=FACT, food_allergies=FACT)
-		self.medicine = make_medication(self.child.name, medication_name=MEDICINE)
-		self.nurse = make_user("Camp Nurse")
 		for name in ("request", "form_dict", "response"):
 			self.addCleanup(setattr, frappe.local, name, getattr(frappe.local, name, None))
 
-	def get_others(self) -> dict[str, str]:
-		"""Everyone who must not read: a user of each other role, the parent, a guest, a System Manager alone."""
-		admin = make_user("Camp Family")
+
+class TestReading(PrivacyTestCase):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		admin, safeguarding = make_user("Camp Family"), make_user("Camp Family")
 		frappe.get_doc("User", admin).add_roles("System Manager")
-		safeguarding = make_user("Camp Family")
 		frappe.get_doc("User", safeguarding).add_roles("Camp Safeguarding")
-		return {
+		# Everyone who must not read. The System Manager has no role of the office.
+		cls.others = {
 			"Camp Manager": make_user("Camp Office"),
 			"Camp Finance": make_user("Camp Treasurer"),
 			"Camp Safeguarding": safeguarding,
 			"Camp Staff": make_user("Camp Counselor"),
 			"Camp Gate": make_user("Camp Gate Volunteer"),
-			"parent": self.parent,
+			"parent": cls.parent,
 			"guest": "Guest",
 			"System Manager": admin,
 		}
 
-
-class TestReading(PrivacyTestCase):
 	def get_chart(self, doctype: str, **values) -> dict:
 		"""A chart that no one has stored, as the browser asks for it."""
 		chart = {
@@ -154,7 +160,7 @@ class TestReading(PrivacyTestCase):
 			(PROFILE, self.profile.name, "conditions"),
 			(MEDICATION, self.medicine.name, "medication_name"),
 		)
-		for role, user in self.get_others().items():
+		for role, user in self.others.items():
 			for doctype, name, field in targets:
 				for way, read in self.get_reads(doctype, name, field).items():
 					with self.subTest(role=role, doctype=doctype, way=way), self.set_user(user):
@@ -178,7 +184,7 @@ class TestReading(PrivacyTestCase):
 						self.assertTrue(answer(read))
 
 	def test_no_chart_answers(self):
-		for role, user in self.get_others().items():
+		for role, user in self.others.items():
 			for doctype in (PROFILE, MEDICATION):
 				with self.subTest(role=role, doctype=doctype), self.set_user(user):
 					self.assertRaises(
@@ -186,7 +192,7 @@ class TestReading(PrivacyTestCase):
 					)
 
 	def test_nothing_about_health_is_found_elsewhere(self):
-		for role, user in self.get_others().items():
+		for role, user in self.others.items():
 			with self.subTest(role), self.set_user(user):
 				for word in (FACT, MEDICINE):
 					self.assertEqual(search(word), [])
@@ -203,7 +209,7 @@ class TestReading(PrivacyTestCase):
 			return None
 
 	def test_the_report_is_refused(self):
-		for role, user in self.get_others().items():
+		for role, user in self.others.items():
 			with self.subTest(role), self.set_user(user):
 				self.assertRaises(REFUSED, run, "Camp Health Profiles Not Reviewed")
 
@@ -219,7 +225,7 @@ class TestReading(PrivacyTestCase):
 			}
 		).insert()
 		self.assertTrue(frappe.has_permission("File", "read", file, user=self.nurse))
-		for role, user in self.get_others().items():
+		for role, user in self.others.items():
 			with self.subTest(role), self.set_user(user):
 				self.assertFalse(frappe.has_permission("File", "read", file))
 				self.assertNotIn(file.name, answer(lambda: self.try_to(lambda: client.get_list("File"))))
@@ -227,7 +233,7 @@ class TestReading(PrivacyTestCase):
 
 	def test_no_way_of_writing_is_open(self):
 		values = {"doctype": PROFILE, "person": make_person("Ben", 9).name}
-		for role, user in self.get_others().items():
+		for role, user in self.others.items():
 			ways = {
 				"insert": lambda: client.insert(values),
 				"set_value": lambda: client.set_value(PROFILE, self.profile.name, "diet", "Vegan"),
