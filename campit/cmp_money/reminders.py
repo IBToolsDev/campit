@@ -16,7 +16,7 @@ from frappe.utils import add_days, add_months, cint, comma_and, formatdate, getd
 from markupsafe import Markup
 
 from campit.cmp_camp import delivery, email_templates
-from campit.cmp_camp.audiences import LEAST_OWED, UNPAID
+from campit.cmp_camp.audiences import BALANCE_KEY, LEAST_OWED, UNPAID, was_asked_for_forms_today
 from campit.cmp_camp.consent import is_globally_unsubscribed
 from campit.cmp_camp.doctype.cmp_communication_purpose.cmp_communication_purpose import CAMP_UPDATES
 from campit.cmp_camp.household import get_account_readers
@@ -194,6 +194,11 @@ def remind(household: str) -> None:
 	due = get_due(HOUSEHOLD, household)
 	if not day or due.amount < LEAST_OWED:
 		return
+	# A family gets one reminder a day, so this one waits for tomorrow, unless it is then too late for it.
+	tomorrow = getdate(add_days(today, 1))
+	can_wait = tomorrow < min(starts) and get_reminder_day(plan, min(starts), tomorrow) == day
+	if can_wait and was_asked_for_forms_today(household):
+		return
 
 	phone = frappe.get_cached_doc("Cmp Settings").phone
 	# The names stay as placeholders, which the message fills in for each reader.
@@ -208,7 +213,7 @@ def remind(household: str) -> None:
 	)
 	subject, message = email_templates.get_template(email_templates.BALANCE_DUE)
 	delivery.send_once(
-		f"balance-{household}-{day}",
+		f"{BALANCE_KEY}{household}-{day}",
 		channel=delivery.EMAIL_CHANNEL,
 		purpose=CAMP_UPDATES,
 		send_to=UNPAID,
