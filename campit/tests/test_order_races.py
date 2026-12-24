@@ -111,6 +111,11 @@ class RaceTestCase(IntegrationTestCase):
 		# Like the methods that the app calls, which start over when the database stops them.
 		return run_at_once(*(partial(retry_when_busy(register), *values) for values in registrations))
 
+	def run_in_each_mode(self, test: Callable):
+		for is_strict in (False, True) if frappe.db.sql("show variables like %s", STRICT) else (False,):
+			with self.subTest(is_strict=is_strict):
+				test(is_strict)
+
 	def assert_one_refused(self, results: list, words: str):
 		refusals = [result for result in results if result != "Confirmed"]
 		self.assertEqual(len(refusals), len(results) - 1, results)
@@ -221,11 +226,6 @@ class TestOrders(RaceTestCase):
 
 		frappe.db.commit()
 		return run_at_once(*(partial(place, *order) for order in orders), is_strict=is_strict)
-
-	def run_in_each_mode(self, test: Callable):
-		for is_strict in (False, True) if frappe.db.sql("show variables like %s", STRICT) else (False,):
-			with self.subTest(is_strict=is_strict):
-				test(is_strict)
 
 	def test_three_taps_make_one_order(self):
 		def tap(is_strict: bool):
