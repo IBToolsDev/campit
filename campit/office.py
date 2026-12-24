@@ -17,6 +17,7 @@ from campit.cmp_camp.household import get_guardians, members
 from campit.cmp_camp.recipients import replace_restricted
 from campit.cmp_camp.seats import get_claims, get_taken, is_full, lock_orders, lock_sessions
 from campit.orders import get_plain_text, make_order, retry_when_busy
+from campit.sealed import sealed_request
 
 SAVEPOINT = "campit_approval"
 
@@ -63,6 +64,7 @@ def get_exceptions(
 
 @frappe.whitelist(methods=["POST"])
 @retry_when_busy
+@sealed_request
 def register_camper(
 	session: str,
 	attendee: str,

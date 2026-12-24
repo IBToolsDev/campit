@@ -104,6 +104,7 @@ def get_pass(registration: str) -> dict:
 
 @frappe.whitelist(methods=["POST"])
 @retry_when_busy
+@sealed_request
 def cancel_registration(registration: str, reason: str) -> None:
 	"""Cancel for the family until the camp week starts. The place goes to the waitlist."""
 	if reason not in CANCEL_REASONS:

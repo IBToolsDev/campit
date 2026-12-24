@@ -11,6 +11,7 @@ from campit.cmp_camp.doctype.cmp_question_set.cmp_question_set import ONCE
 from campit.cmp_camp.questions import attach_files, check_answers
 from campit.cmp_camp.required_forms import NEEDS_CORRECTION
 from campit.cmp_camp.seats import retry_when_busy
+from campit.sealed import sealed_request
 
 # What proves who filled in or signed the form. Only campit/form_page.py and required_forms.py write it, with
 # `flags.set_by_code`. Anyone else who adds a response gets none of it, so the response counts for nobody.
@@ -85,6 +86,7 @@ class CmpFormResponse(Document):
 
 	@frappe.whitelist(methods=["POST"])
 	@retry_when_busy
+	@sealed_request
 	def make_reservation(self, event: str, spots_held: int) -> str:
 		"""Make a Requested group reservation of this inquiry, and return its name. A second tap finds the first."""
 		response = frappe.get_doc(self.doctype, self.name, for_update=True)

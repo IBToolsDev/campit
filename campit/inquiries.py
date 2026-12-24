@@ -23,6 +23,7 @@ from campit.cmp_camp.sending import queue_email
 from campit.office_notices import tell_of_new_inquiry
 from campit.public_pages import HOUR, can_send_email, limit_calls_for
 from campit.public_sessions import get_public_sessions
+from campit.sealed import sealed_request
 
 INQUIRY = "Inquiry"
 INQUIRIES_FROM_ONE_PLACE = 10
@@ -67,6 +68,7 @@ def get_form() -> Document | None:
 # nosemgrep: guest-whitelisted-method (the form that a church fills in before the camp knows it)
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 @rate_limit(limit=INQUIRIES_FROM_ONE_PLACE, seconds=HOUR)
+@sealed_request
 def send_inquiry(full_name: str, email: str, answers: dict, session: str | None = None) -> None:
 	"""Keep what a group asks for. *session* is the camp week that it chose, and *answers* are {answer name: answer}."""
 	form = get_form()

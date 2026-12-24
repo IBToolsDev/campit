@@ -72,6 +72,7 @@ from campit.payment_mode import (
 	is_paid,
 	require_paid,
 )
+from campit.sealed import sealed_request
 
 MOST_LINES = 40
 MOST_OF_ONE_EXTRA = 99
@@ -84,6 +85,7 @@ DEPOSIT = "Deposit"
 
 @frappe.whitelist(methods=["POST"])
 @retry_when_busy
+@sealed_request
 def place_order(cart: str | dict, order_key: str) -> dict:
 	"""Register the signed-in user, or children whose guardian they are, for open camp weeks.
 
@@ -102,6 +104,7 @@ def place_order(cart: str | dict, order_key: str) -> dict:
 
 
 @frappe.whitelist(methods=["POST"])
+@sealed_request
 def get_quote(cart: str | dict) -> dict:
 	"""What *cart* costs, line by line, before the family registers. It stores nothing and holds no place.
 

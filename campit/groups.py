@@ -36,6 +36,7 @@ from campit.orders import retry_when_busy
 from campit.payment_mode import can_pay_online, is_paid
 from campit.public_pages import can_send_email
 from campit.public_sessions import get_dates
+from campit.sealed import sealed_request
 
 GROUP_PAGE = "/camp/group"
 # For all groups of one leader together: more than the families of a large youth group.
@@ -43,6 +44,7 @@ INVITATIONS_A_DAY = 100
 
 
 @frappe.whitelist(methods=["GET"])
+@sealed_request
 def get_groups() -> list[dict]:
 	"""The groups that the signed-in user leads, until their camp week is over."""
 	return [describe_group(name) for name in get_led_groups(get_person(frappe.session.user))]
@@ -144,6 +146,7 @@ def hold_fewer(group: str, spots_held: int) -> None:
 
 @frappe.whitelist(methods=["POST"])
 @retry_when_busy
+@sealed_request
 def save_cabin_notes(group: str, cabin_notes: str) -> None:
 	reservation = lock_own_group(group)
 	reservation.cabin_notes = cabin_notes.strip()

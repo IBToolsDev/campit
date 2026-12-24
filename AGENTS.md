@@ -90,16 +90,18 @@ skips permissions, so a method names the fields that it returns. Delete sealed r
 `delete_permanently=True`, or Frappe keeps a full copy in Deleted Document.
 
 Frappe copies the whole request into its Error Log when a server error happens. So a method that takes or
-returns such data, or the answers to a form, has `@sealed.sealed_request`, under `@orders.retry_when_busy`, and
-never calls `frappe.log_error`.
+returns such data, or what a family or the office wrote (answers, notes, reasons, cabin notes), has
+`@sealed.sealed_request` as its last decorator, under `@orders.retry_when_busy`, and never calls
+`frappe.log_error`. A button of a form sends the whole document, so each method of such a doctype has it.
 The office saves these records with Frappe's own methods: for them `sealed.empty_error_log` empties the row.
+`campit/tests/test_sealed_request.py` finds the methods and doctypes, and says why some need no seal.
 
 A sealed doctype has `exclude_from_linked_with = True` in its controller, or Frappe tells everyone who can open
 the person how many hidden records link to them. Its files go into `sealed.SEALED_MARKS`, by which
 `empty_error_log` knows an error from them.
 
-`campit/tests/test_who_reads_sealed_data.py` has a table of who reads a health fact or a restriction. A new method
-or report needs a line in it, and it tries each one as every role.
+`campit/tests/test_who_reads_sealed_data.py` has tables of who reads a health fact, a restriction, or what somebody
+wrote on a registration. A new method or report needs a line in it, and it tries each one as every role.
 
 ## Health forms
 

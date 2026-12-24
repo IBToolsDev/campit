@@ -70,6 +70,7 @@ from campit.cmp_money.amounts import (
 )
 from campit.cmp_money.notices import notify_finance
 from campit.payment_mode import can_pay_online, is_paid
+from campit.sealed import sealed_request
 
 CAMP_APP, DESK = "Camp App", "Office"
 DECLINED = N_("Declined by the camp")
@@ -391,6 +392,7 @@ class CmpRegistration(PrivateHistory, SharedDocument):
 
 	@frappe.whitelist(methods=["POST"])
 	@retry_when_busy
+	@sealed_request
 	def approve(self) -> None:
 		"""Say yes to a registration that waits for the office. Sends messages.
 
@@ -415,6 +417,7 @@ class CmpRegistration(PrivateHistory, SharedDocument):
 
 	@frappe.whitelist(methods=["POST"])
 	@retry_when_busy
+	@sealed_request
 	def decline(self, reason: str | None = None) -> None:
 		"""Say no to a registration that waits for the office. Sends messages.
 
@@ -428,6 +431,7 @@ class CmpRegistration(PrivateHistory, SharedDocument):
 
 	@frappe.whitelist(methods=["POST"])
 	@retry_when_busy
+	@sealed_request
 	def cancel(self, reason: str = "") -> None:
 		"""Cancel, and give the place to the waitlist. Sends messages. A second call changes nothing.
 
@@ -442,6 +446,7 @@ class CmpRegistration(PrivateHistory, SharedDocument):
 
 	@frappe.whitelist(methods=["POST"])
 	@retry_when_busy
+	@sealed_request
 	def reinstate(self) -> None:
 		"""Take a cancelled registration back, with the status that a new one gets now. Sends messages."""
 		session = lock_for_change(self)
@@ -455,6 +460,7 @@ class CmpRegistration(PrivateHistory, SharedDocument):
 
 	@frappe.whitelist(methods=["POST"])
 	@retry_when_busy
+	@sealed_request
 	def move(
 		self, session: str, selection: str | None = None, override_reason: str | None = None
 	) -> str | None:
@@ -530,6 +536,7 @@ class CmpRegistration(PrivateHistory, SharedDocument):
 
 	@frappe.whitelist(methods=["POST"])
 	@retry_when_busy
+	@sealed_request
 	def adjust(self, amount: float, reason: str) -> None:
 		"""Add to the price or take off it, or set what the camp keeps of a cancelled one. Camp Finance."""
 		frappe.only_for("Camp Finance")
@@ -539,6 +546,7 @@ class CmpRegistration(PrivateHistory, SharedDocument):
 
 	@frappe.whitelist(methods=["POST"])
 	@retry_when_busy
+	@sealed_request
 	def award_aid(self, amount: float) -> None:
 		"""Say with how much of the cost of the order the camp helps. Camp Finance. Sends messages."""
 		frappe.only_for("Camp Finance")
@@ -548,6 +556,7 @@ class CmpRegistration(PrivateHistory, SharedDocument):
 
 	@frappe.whitelist(methods=["POST"])
 	@retry_when_busy
+	@sealed_request
 	def set_sponsor(self, sponsor: str | None = None, amount: float | None = None) -> None:
 		"""Let an organization pay a part or all of it. Camp Finance."""
 		frappe.only_for("Camp Finance")
@@ -556,6 +565,7 @@ class CmpRegistration(PrivateHistory, SharedDocument):
 		office_actions.set_sponsor(self, sponsor, amount)
 
 	@frappe.whitelist(methods=["POST"])
+	@sealed_request
 	def send_confirmation(self) -> list[str]:
 		"""Send the family once more what this registration and its order are now. Sends messages.
 
