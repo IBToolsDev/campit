@@ -14,6 +14,7 @@ CampIT starts with **Payments** on **Free**, and then shows no money at all. "Fr
 | Setting | What it does |
 | --- | --- |
 | Camp Name | The name that families see. |
+| Phone | The number that families see when they need help. |
 | Camp Type | Filled in at setup. A later change does not change the switches. |
 | Word for Cabin | Your word, such as Cabin, Group or Room. CampIT will use it when cabins are built. |
 | Logo | Shows in the camp app, also before sign-in. It must be a public file. |
