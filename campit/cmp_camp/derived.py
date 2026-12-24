@@ -19,6 +19,8 @@ CHILD = "Child"
 KINDERGARTEN = "Kindergarten"
 GRADUATED = "Graduated"
 FINAL_GRADE = 12
+# How old most children are when kindergarten starts.
+STARTING_AGE = 5
 
 
 def get_age(birth_date, on_date=None) -> int | None:
@@ -45,11 +47,32 @@ def get_grade(graduation_year: int | None, on_date=None) -> str | None:
 
 def get_school_year_end(on_date: date) -> int:
 	"""The year in which the school year of *on_date* ends: the same year when it starts in January."""
+	start = get_school_year_start(on_date)
+	return start.year + 1 if start.month > 1 else start.year
+
+
+def get_school_year_start(on_date: date) -> date:
 	start_month = list(calendar.month_name).index(
 		frappe.get_cached_doc("Cmp Settings").school_year_start_month
 	)
-	start_year = on_date.year if on_date.month >= start_month else on_date.year - 1
-	return start_year + 1 if start_month > 1 else start_year
+	return date(on_date.year if on_date.month >= start_month else on_date.year - 1, start_month, 1)
+
+
+def get_grade_choices() -> list[dict]:
+	"""The grades that a family chooses from, each with its graduation year and with the first and the last birth
+	date that most of its children have, so that the web app can choose the grade for a new child.
+	"""
+	start = get_school_year_start(getdate())
+	last_year = get_school_year_end(getdate()) + FINAL_GRADE
+	return [
+		{
+			"grade": f"Grade {number}" if number else KINDERGARTEN,
+			"graduation_year": last_year - number,
+			"born_from": start - relativedelta(years=STARTING_AGE + number + 1) + relativedelta(days=1),
+			"born_to": start - relativedelta(years=STARTING_AGE + number),
+		}
+		for number in range(FINAL_GRADE + 1)
+	]
 
 
 def get_life_stage(role: str | None, age: int | None) -> str | None:

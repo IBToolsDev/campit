@@ -11,6 +11,7 @@ then the guardians of both may change the child.
 from collections.abc import Iterable
 
 import frappe
+from frappe import _
 
 from campit.cmp_camp.derived import (
 	ADULT,
@@ -29,6 +30,21 @@ OTHER_ADULT = "Other Adult"
 def get_person(user: str) -> str | None:
 	"""The person who signs in as *user*, or None."""
 	return user and frappe.db.get_value("Cmp Person", {"user": user}, "name")
+
+
+def get_own_person(for_update: bool = False) -> str:
+	"""The person who is signed in, or a refusal for a user whom the camp has not linked to one.
+
+	*for_update* is for a request that changes something, and must come before any other read: after the wait for
+	a lock, a plain read still answers from before it.
+	"""
+	person = frappe.db.get_value("Cmp Person", {"user": frappe.session.user}, "name", for_update=for_update)
+	if not person:
+		frappe.throw(
+			_("The camp has not linked your account to a person yet. Please call the camp."),
+			frappe.PermissionError,
+		)
+	return person
 
 
 def role_of(person: str) -> str | None:
@@ -58,6 +74,20 @@ def can_edit(user: str, person: str) -> bool:
 	"""True when *user* may change *person* in the web app: themselves, or a child whose guardian they are."""
 	own = get_person(user)
 	return bool(own) and (own == person or person in get_editable_children(user))
+
+
+def check_can_edit(person: str, for_update: bool = False) -> None:
+	"""Refuse a *person* whom the signed-in user may not change, in the words for one who does not exist.
+
+	For *for_update* see `get_own_person`.
+	"""
+	if for_update:
+		frappe.db.get_value("Cmp Person", person, "name", for_update=True)
+	if not can_edit(frappe.session.user, person):
+		frappe.throw(
+			_("This person is not in your family. If they should be, please call the camp."),
+			frappe.PermissionError,
+		)
 
 
 def get_editable_children(user: str) -> list[str]:

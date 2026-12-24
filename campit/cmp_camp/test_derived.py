@@ -3,11 +3,20 @@
 
 """Age, grade and life stage, as a save and as the daily job work them out."""
 
+from datetime import timedelta
+from itertools import pairwise
+
 import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, add_years, getdate, nowdate
 
-from campit.cmp_camp.derived import get_age, get_grade, refresh_people
+from campit.cmp_camp.derived import (
+	get_age,
+	get_grade,
+	get_grade_choices,
+	get_school_year_start,
+	refresh_people,
+)
 from campit.tests.people import make_household, make_person
 
 
@@ -37,6 +46,21 @@ class TestDerived(IntegrationTestCase):
 		for month, grade in (("January", "Grade 8"), ("June", "Grade 9"), ("September", "Grade 8")):
 			with self.subTest(month), self.change_settings("Cmp Settings", school_year_start_month=month):
 				self.assertEqual(get_grade(2030, "2026-06-15"), grade)
+
+	def test_a_birth_date_leads_to_one_grade(self):
+		for month in ("January", "August"):
+			with self.subTest(month), self.change_settings("Cmp Settings", school_year_start_month=month):
+				choices = get_grade_choices()
+				self.assertEqual([row["grade"] for row in choices][:2], ["Kindergarten", "Grade 1"])
+				self.assertEqual(len(choices), 13)
+				for older, younger in pairwise(reversed(choices)):
+					self.assertEqual(older["born_to"] + timedelta(days=1), younger["born_from"])
+				for row in choices:
+					self.assertEqual(get_grade(row["graduation_year"]), row["grade"])
+				# A child of five starts kindergarten.
+				start = get_school_year_start(getdate())
+				self.assertEqual(get_age(choices[0]["born_to"], start), 5)
+				self.assertEqual(get_age(choices[0]["born_from"], start), 5)
 
 	def test_the_daily_job_catches_up(self):
 		birthday = make_person("Anna", birth_date=add_years(nowdate(), -10))

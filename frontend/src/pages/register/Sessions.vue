@@ -1,0 +1,192 @@
+<!-- This source code is freely given for the sake of the gospel (Matthew 10:8)
+     and is licensed under MIT No Attribution (MIT-0). -->
+<template>
+	<StepPage
+		:title="__('Choose the camp weeks')"
+		:step="step"
+		:steps="steps"
+		:back="back"
+		:action="__('Continue')"
+		:problem="hasProblem ? __('Please check the camp weeks above.') : ''"
+		@next="goOn"
+	>
+		<fieldset
+			v-for="one in people"
+			:key="one.name"
+			:aria-describedby="problems[one.name] ? `problem-${one.name}` : undefined"
+		>
+			<legend class="mb-3 flex w-full items-center gap-3">
+				<Avatar
+					size="xl"
+					class="shrink-0"
+					:label="one.full_name"
+					:image="one.photo || undefined"
+					aria-hidden="true"
+				/>
+				<span class="text-xl-semibold text-ink-gray-9">{{ one.first_name }}</span>
+				<span class="text-base text-ink-gray-6">{{ getAbout(one) }}</span>
+			</legend>
+			<p
+				v-if="problems[one.name]"
+				:id="`problem-${one.name}`"
+				tabindex="-1"
+				class="problem mb-3 text-base text-ink-red-7"
+			>
+				{{ problems[one.name] }}
+			</p>
+			<p v-if="getMiss(one.name)" class="mb-3 text-base text-ink-gray-7">
+				{{ getMiss(one.name) }}
+			</p>
+
+			<div class="grid grid-cols-2 gap-3">
+				<template v-for="session in getSessions(one.name)" :key="session.name">
+					<PickRow
+						:label="session.title"
+						:class="{ 'col-span-2': !isWeekOfDays(session) }"
+						:disabled="getState(one.name, session) === 'Registered'"
+						:model-value="
+							getState(one.name, session) === 'Registered' ||
+							!!getLine(one.name, session.name)
+						"
+						@update:model-value="pick(one.name, session.name, $event)"
+					>
+						<span class="block">
+							{{
+								(isWeekOfDays(session) ? formatShortDays : formatDays)(
+									session.start_date,
+									session.end_date
+								)
+							}}
+						</span>
+						<StatusText
+							v-if="WORDS[getState(one.name, session)]"
+							class="mt-1"
+							v-bind="WORDS[getState(one.name, session)]!"
+						/>
+					</PickRow>
+					<Select
+						v-if="getOpenLine(one.name, session)"
+						v-model="getOpenLine(one.name, session)!.selection"
+						size="lg"
+						variant="outline"
+						class="col-span-2 w-full pb-2"
+						:label="__('{0} comes to {1} as', [one.first_name, session.title])"
+						:options="getChoice(one.name, session.name).selections"
+						:placeholder="__('Choose one')"
+						:error="
+							isChecked && !getOpenLine(one.name, session)!.selection
+								? __('Choose one.')
+								: undefined
+						"
+					/>
+				</template>
+			</div>
+		</fieldset>
+	</StepPage>
+</template>
+
+<script setup lang="ts">
+import { Avatar, Select } from "frappe-ui";
+import { computed, nextTick, ref } from "vue";
+import { useRouter } from "vue-router";
+
+import PickRow from "@/components/PickRow.vue";
+import StatusText from "@/components/StatusText.vue";
+import { formatDays, formatShortDays } from "@/dates";
+import { __ } from "@/translate";
+
+import { cart, getLine, getLines, isAboutQuestions, refusals, setSession } from "./cart";
+import StepPage from "./StepPage.vue";
+import { canJoin, getAbout, type Session, type State, type Step } from "./types";
+
+const props = defineProps<Step>();
+const router = useRouter();
+
+/** What a family should know before it picks a camp week. */
+const WORDS: Partial<Record<State, { label: string; icon: string; ink: string }>> = {
+	"Few left": { label: __("Few left"), icon: "lucide-hourglass", ink: "text-ink-amber-8" },
+	Waitlist: { label: __("Join Waitlist"), icon: "lucide-list-ordered", ink: "text-ink-amber-8" },
+	Registered: { label: __("Registered"), icon: "lucide-circle-check", ink: "text-ink-green-8" },
+};
+
+const people = computed(() =>
+	[...props.register.children, ...props.register.people].filter((one) =>
+		cart.people.includes(one.name)
+	)
+);
+const getChoice = (person: string, session: string) => props.register.choices[person]?.[session];
+const getState = (person: string, session: Session) => getChoice(person, session.name).state;
+const getSessions = (person: string) =>
+	props.register.sessions.filter((session) => {
+		const choice = getChoice(person, session.name);
+		return canJoin(choice) || choice?.state === "Registered";
+	});
+
+/** The weeks of a day camp stand two in a row: a family picks several of them. */
+const isWeekOfDays = (session: Session) => session.session_type === "Day Camp Week";
+
+/** Why this person cannot come to the camp week that the family came for. */
+function getMiss(person: string): string | null {
+	const choice = getChoice(person, cart.wanted || "");
+	return choice?.state === "Not eligible" ? choice.reason : null;
+}
+
+/** The line of a picked session to which this person can come as one of several, such as Adult or Child. */
+const getOpenLine = (person: string, session: Session) =>
+	getChoice(person, session.name).selections.length > 1
+		? getLine(person, session.name)
+		: undefined;
+
+const isChecked = ref(false);
+const checked = ref<Record<string, string>>({});
+/** By person: what the server refused, or what is still to do. */
+const problems = computed(() => ({
+	...checked.value,
+	...Object.fromEntries(
+		refusals.value
+			.filter((refusal) => !isAboutQuestions(refusal))
+			.map((refusal) => [refusal.attendee, refusal.message])
+	),
+}));
+const hasProblem = computed(
+	() =>
+		Object.values(problems.value).some(Boolean) ||
+		(isChecked.value &&
+			cart.lines.some(
+				({ attendee, session, selection }) =>
+					!selection && getChoice(attendee, session)?.selections.length > 1
+			))
+);
+
+function pick(person: string, session: string, isGoing: boolean) {
+	checked.value = { ...checked.value, [person]: "" };
+	setSession(props.register, person, session, isGoing);
+}
+
+function check(person: string, name: string): string {
+	const lines = getLines(props.register).filter((line) => line.attendee === person);
+	if (!lines.length) return __("Choose a camp week for {0}.", [name]);
+	// In the order of their first days, so only neighbors can meet.
+	const next = lines.findIndex(
+		({ place }, index) => index && place.starts < lines[index - 1].place.ends
+	);
+	if (next > 0)
+		return __("{0} and {1} are on the same days. Choose one for {2}.", [
+			lines[next - 1].place.title,
+			lines[next].place.title,
+			name,
+		]);
+	return "";
+}
+
+async function goOn() {
+	isChecked.value = true;
+	refusals.value = refusals.value.filter(isAboutQuestions);
+	checked.value = Object.fromEntries(
+		people.value.map((one) => [one.name, check(one.name, one.first_name)])
+	);
+	if (!hasProblem.value) return router.push(props.next);
+	await nextTick();
+	document.querySelector<HTMLElement>("main .problem, main [aria-invalid=true]")?.focus();
+}
+</script>

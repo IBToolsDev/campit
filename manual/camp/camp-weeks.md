@@ -26,7 +26,18 @@ Under **Ages and Grades**, set the youngest and oldest age, or the lowest and hi
 
 ## Publish it
 
-Tick **Publish** when the camp week is ready for families. The list shows where each one stands.
+Tick **Publish** when the camp week is ready for families. If something is still missing, CampIT does not publish the camp week. It names each step, with a link to where you can do it:
+
+| Missing | What to do |
+| --- | --- |
+| An outgoing email account | Ask the person who manages your site to add one. Families get their news by email. |
+| Capacity | Under **Places**, enter the most people who can register. |
+| Dates that are still to come | Set the **First Day** and the **Last Day**. |
+| A payment gateway, only when families pay online | Choose one in **Camp Settings**. |
+
+The sample camp is made up, so CampIT publishes it without an email account.
+
+The list shows where each one stands.
 
 | Status | Meaning |
 | --- | --- |

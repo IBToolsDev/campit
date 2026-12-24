@@ -16,6 +16,7 @@ app_include_css = ["/assets/campit/css/desk.css"]
 after_install = [
 	"campit.cmp_camp.doctype.cmp_settings.cmp_settings.save_defaults",
 	"campit.cmp_camp.doctype.cmp_relation_type.cmp_relation_type.insert_starter_list",
+	"campit.cmp_camp.doctype.cmp_communication_purpose.cmp_communication_purpose.insert_starter_purposes",
 	"campit.navigation.apply_payment_mode",
 ]
 after_sync = ["campit.cmp_camp.data_import.allow_office_to_import"]
@@ -48,8 +49,8 @@ fixtures = [
 website_route_rules = [
 	# The pages that need no sign-in (campit/public_pages.py). A signpost stands where a page is still to come.
 	{"from_route": "/camp/sign-in", "to_route": "camp_sign_in"},
-	{"from_route": "/camp/sessions", "to_route": "camp_signpost"},
-	{"from_route": "/camp/sessions/<name>", "to_route": "camp_signpost"},
+	{"from_route": "/camp/sessions", "to_route": "camp_sessions"},
+	{"from_route": "/camp/sessions/<name>", "to_route": "camp_session"},
 	{"from_route": "/camp/join/<code>", "to_route": "camp_signpost"},
 	{"from_route": "/camp/inquire", "to_route": "camp_signpost"},
 	{"from_route": "/camp/apply", "to_route": "camp_signpost"},
@@ -113,6 +114,11 @@ user_data_fields = [
 			"state",
 			"pincode",
 		],
+	},
+	{
+		"doctype": "Cmp Communication Consent",
+		"filter_by": "person.user",
+		"redact_fields": ["person_name", "phone", "notes"],
 	},
 	{
 		"doctype": "Cmp Registration",
