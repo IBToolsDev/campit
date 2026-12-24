@@ -1,7 +1,7 @@
 ---
 title: The staff app
 emoji: 📱
-sidebar_position: 5
+sidebar_position: 6
 ---
 The staff app is the part of the camp app for the people who work at camp: counselors, the gate, the nurse and the director. It is made for a phone, at your site's address with `/camp/staff` after it.
 
