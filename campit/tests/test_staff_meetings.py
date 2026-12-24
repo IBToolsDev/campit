@@ -92,6 +92,8 @@ class TestAddStaff(MeetingTestCase):
 
 		self.add(self.omar, self.week, self.other)
 		self.assert_told("Junior Week and Teen Week")
+		again = self.call(self.manager, get_staff_warnings, self.omar.name, names, "Counselor")
+		self.assertEqual(again["questions"], found["questions"])
 
 	def test_every_registration_of_the_child_counts_but_a_cancelled_one(self):
 		restrict(self.ben, self.omar.name)

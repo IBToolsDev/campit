@@ -227,13 +227,13 @@ def find_meetings(someone: str, sessions: Iterable[str], as_staff: bool = False)
 					and is_meant(restriction, staff.attendee, get_names(people[staff.attendee]))
 				):
 					key = (restriction.name, staff.attendee, child.attendee)
-					meetings.setdefault(key, []).append(child.title)
+					meetings.setdefault(key, {})[child.event] = child.title
 	return [
 		frappe._dict(
 			restriction=restriction,
 			person_name=people[person].full_name,
 			child_name=people[child].full_name,
-			camp_weeks=comma_and(titles, add_quotes=False),
+			camp_weeks=comma_and(list(titles.values()), add_quotes=False),
 		)
 		for (restriction, person, child), titles in meetings.items()
 	]
