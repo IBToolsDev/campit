@@ -1,0 +1,52 @@
+{#- The questions of a form on a page for guests. Import them "with context": they need `_` and `get_choices`. -#}
+{% macro field(id, label, help=None, is_required=True) %}
+{#- One control, which the caller draws, with its words around it. -#}
+<div class="field">
+	<label for="{{ id | e }}">{{ label | e }}{% if not is_required %} <span class="quiet">({{ _("if you like") }})</span>{% endif %}</label>
+	{{ caller(id) }}
+	{% if help %}<p class="quiet" id="{{ id | e }}-help">{{ help | e }}</p>{% endif %}
+	<p class="error" id="{{ id | e }}-error" hidden></p>
+</div>
+{% endmacro %}
+
+{% macro control(question, id) %}
+{% set about = 'aria-describedby="%s-error%s"' % (id | e, " %s-help" % (id | e) if question.help_text else "") %}
+{% set types = {"Date": "date", "Time": "time", "Email": "email", "Phone": "tel"} %}
+{% if question.question_type == "Small Text" %}
+<textarea id="{{ id | e }}" rows="4" {{ about }}></textarea>
+{% elif question.question_type == "Select" %}
+<select id="{{ id | e }}" {{ about }}>
+	<option value="">{{ _("Choose one") }}</option>
+	{% for choice in get_choices(question.options) %}<option value="{{ choice | e }}">{{ _(choice) | e }}</option>{% endfor %}
+</select>
+{% else %}
+<input id="{{ id | e }}" type="{{ types.get(question.question_type, 'text') }}" {% if question.question_type == "Int" %}inputmode="numeric"{% endif %} {{ about }} />
+{% endif %}
+{% endmacro %}
+
+{% macro ticks(question, id) %}
+{#- One box for a Check, and one for each choice of a Multi Select. -#}
+{% set choices = get_choices(question.options) if question.question_type == "Multi Select" else [question.label] %}
+<fieldset class="field" id="{{ id | e }}" tabindex="-1" aria-describedby="{{ id | e }}-error">
+	{% if question.question_type == "Multi Select" %}<legend>{{ _(question.label) | e }}</legend>{% endif %}
+	{% for choice in choices %}
+	<label class="tick"><input type="checkbox" value="{{ choice | e }}" /> {{ _(choice) | e }}</label>
+	{% endfor %}
+	{% if question.help_text %}<p class="quiet">{{ question.help_text | e }}</p>{% endif %}
+	<p class="error" id="{{ id | e }}-error" hidden></p>
+</fieldset>
+{% endmacro %}
+
+{% macro ask(questions) %}
+{#- The questions of a form that the camp made. The script of the page (form.js) shows and hides them. -#}
+{% for question in questions %}
+<div data-question="{{ question.fieldname | e }}" data-type="{{ question.question_type | e }}" data-after="{{ (question.depends_on_field or '') | e }}" data-answer="{{ (question.depends_on_value or '') | e }}">
+	{% set id = "question-" ~ question.fieldname %}
+	{% if question.question_type in ("Check", "Multi Select") %}
+	{{ ticks(question, id) }}
+	{% else %}
+	{% call(id) field(id, _(question.label), question.help_text, question.is_required) %}{{ control(question, id) }}{% endcall %}
+	{% endif %}
+</div>
+{% endfor %}
+{% endmacro %}

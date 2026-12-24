@@ -8,19 +8,22 @@ which check the household, the cabin or the job.
 """
 
 import frappe
+from frappe.model.document import Document
 from frappe.permissions import is_system_user
 
 DESK_ROLES = ("Camp Manager", "Camp Finance", "Camp Health", "Camp Safeguarding")
 APP_ROLES = ("Camp Gate", "Camp Staff", "Camp User")
+# What a parent has, and a counselor too: their own family stays theirs.
+FAMILY_ROLE, FAMILY_PROFILE, STAFF_PROFILE = "Camp User", "Camp Family", "Camp Counselor"
 # A role profile for each job at camp.
 ROLE_PROFILES = {
 	"Camp Director": DESK_ROLES,
 	"Camp Office": ("Camp Manager",),
 	"Camp Treasurer": ("Camp Finance",),
 	"Camp Nurse": ("Camp Health", "Camp Staff"),
-	"Camp Counselor": ("Camp Staff", "Camp User"),
+	STAFF_PROFILE: ("Camp Staff", FAMILY_ROLE),
 	"Camp Gate Volunteer": ("Camp Gate", "Camp Staff"),
-	"Camp Family": ("Camp User",),
+	FAMILY_PROFILE: (FAMILY_ROLE,),
 }
 
 
@@ -61,10 +64,42 @@ def grant_camp_access(user: str, profile: str) -> None:
 	"""
 	doc = frappe.get_doc("User", user, for_update=True)
 	if doc.role_profiles:
-		doc.append("role_profiles", {"role_profile": profile})
+		if profile not in get_profiles(doc):
+			doc.append("role_profiles", {"role_profile": profile})
 	else:
-		doc.append_roles(*[row.role for row in frappe.get_cached_doc("Role Profile", profile).roles])
+		doc.append_roles(*get_profile_roles(profile))
 	doc.save(ignore_permissions=True)
+
+
+def take_camp_access(user: str, profile: str) -> set[str]:
+	"""Take the role profile *profile* and its roles from *user*, but never Camp User: a family stays a family.
+
+	They keep every other profile and role. Returns the roles that they still have because another profile gives
+	them. Only a System Manager can change that. The caller checks who may do this.
+	"""
+	doc = frappe.get_doc("User", user, for_update=True)
+	is_family = any(row.role == FAMILY_ROLE for row in doc.roles)
+	taken = get_profile_roles(profile) - {FAMILY_ROLE}
+	others = [row for row in doc.role_profiles if row.role_profile != profile]
+	given = {role for other in others for role in get_profile_roles(other.role_profile)}
+
+	doc.role_profiles = others
+	if others:
+		# Frappe gives them the roles of these profiles, and no other one.
+		if is_family and FAMILY_ROLE not in given:
+			doc.append("role_profiles", {"role_profile": FAMILY_PROFILE})
+	else:
+		doc.roles = [row for row in doc.roles if row.role not in taken]
+	doc.save(ignore_permissions=True)
+	return taken & given
+
+
+def get_profiles(user: Document) -> list[str]:
+	return [row.role_profile for row in user.role_profiles]
+
+
+def get_profile_roles(profile: str) -> set[str]:
+	return {row.role for row in frappe.get_cached_doc("Role Profile", profile).roles}
 
 
 def get_home_page(user: str) -> str | None:

@@ -1,0 +1,12 @@
+{#- What the form of a page for guests needs: form.js, the words for what can go wrong, and what `page` adds. -#}
+<script type="application/json" id="page">
+	{{ dict({
+		"check": _("Please check your answers above."),
+		"too_many": _("Too many requests. Please try again later."),
+		"no_connection": _("There is no internet connection."),
+		"failed": _("That did not work. Please try again, or call the camp."),
+	}, **page) | tojson }}
+</script>
+<script>
+	{% include "campit/templates/camp/form.js" %}
+</script>

@@ -3,13 +3,17 @@
 
 frappe.ui.form.on("Cmp Question Set", {
 	refresh(frm) {
-		if (frm.doc.is_sample)
-			frm.set_intro(
-				__(
-					"This text is a sample. Let your camp's own lawyer or insurance company read it, change what does not fit, and then tick Active. If your camp does not need it, choose Not Required under Needed For."
-				),
-				"orange"
-			);
+		if (!frm.doc.is_sample) return;
+		frm.set_intro(
+			frm.doc.kind === "Waiver"
+				? __(
+						"This text is a sample. Let your camp's own lawyer or insurance company read it, change what does not fit, and then tick Active. If your camp does not need it, choose Not Required under Needed For."
+				  )
+				: __(
+						"These questions are a sample. Read them, change what does not fit your camp, and then tick Active."
+				  ),
+			"orange"
+		);
 	},
 	kind(frm) {
 		// What most waivers need. The camp changes it where it does not fit.
