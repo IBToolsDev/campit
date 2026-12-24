@@ -108,8 +108,13 @@ class TestGetForms(FormsPageTestCase):
 
 	def test_a_health_form_of_a_later_season_waits_for_its_season(self):
 		self.registration.db_set("status", "Cancelled")
-		self.register(self.ben, self.make_week(900))
+		later = self.register(self.ben, self.make_week(900))
 		self.assertEqual(self.get_states(self.ben), {"Release Waiver": "Missing"})
+		# Then nobody reads that the child is ready.
+		self.waiver.update({"valid_for": "Per Session"}).save()
+		add_response(self.waiver, later)
+		ben = self.read()[self.ben]
+		self.assertEqual(([item["state"] for item in ben["items"]], ben["ready"]), (["Done"], False))
 
 
 class TestAdults(FormsPageTestCase):

@@ -27,6 +27,9 @@
 				<p v-else-if="open" class="text-base text-ink-gray-7">
 					{{ __("{0} to do", [open]) }}
 				</p>
+				<p v-else-if="isWaiting" class="text-base text-ink-gray-7">
+					{{ __("Nothing to do now") }}
+				</p>
 			</div>
 		</div>
 		<p
@@ -58,6 +61,10 @@ const props = defineProps<{ person: PersonForms }>();
 const id = useId();
 
 const open = computed(() => countOpen(props.person.items));
+/** The camp needs more, which the user cannot do now, such as the health form of a later season. */
+const isWaiting = computed(
+	() => !props.person.ready && props.person.items.every((item) => item.state === "Done")
+);
 /** Who fills in the forms, for a user who cannot. */
 const whoDoesIt = computed(() => {
 	const { signs_alone, first_name, items } = props.person;

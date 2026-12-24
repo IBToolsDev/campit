@@ -335,6 +335,8 @@ class TestStaffPage(ReadinessTestCase):
 		self.add(self.micah, self.make_staff_week("Canoe Trip", 900, health_form_needed="Every Camper"))
 		page = self.call(self.user, get_staff_page)
 		self.assertEqual((page["items"], page["is_ready"]), ([], False))
+		[person] = self.call(self.user, get_forms)["people"]
+		self.assertEqual(({item["state"] for item in person["items"]}, person["ready"]), ({"Done"}, False))
 
 	def test_nobody_reads_the_places_of_a_child_as_their_own(self):
 		tim = self.make_member("Tim", 16, "Child")

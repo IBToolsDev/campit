@@ -115,6 +115,17 @@ def test_from_the_application_to_the_first_camp_week(open_phone, staff, run_on_s
 	page.reload()
 	expect(page.get_by_text("Everything is done")).to_be_visible()
 	check_screen(page)
+
+	staff("place_in_a_later_season")
+	for address, words in (
+		("/camp/serve", "There is nothing to do yet."),
+		("/camp/forms", "Nothing to do now"),
+	):
+		page.goto(address)
+		expect(page.get_by_text(words)).to_be_visible()
+		expect(page.get_by_text("Everything is done")).to_have_count(0)
+		expect(page.get_by_text("Ready for camp")).to_have_count(0)
+		check_screen(page)
 	assert errors == []
 
 

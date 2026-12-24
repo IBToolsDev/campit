@@ -11,7 +11,7 @@ import frappe
 from frappe.utils import nowdate
 
 from campit.cmp_camp.household import get_person, signs_for
-from campit.cmp_camp.readiness import get_family_items
+from campit.cmp_camp.readiness import get_all_items, get_family_items
 from campit.cmp_camp.required_forms import DONE, list_once
 from campit.home import get_own_registrations
 from campit.photos import get_photo_address
@@ -23,11 +23,14 @@ from campit.sealed import sealed_request
 def get_forms() -> dict:
 	"""{people: [{person, first_name, photo, items, ready, signs_alone}]}, the next camp week first.
 
-	A child with a login reads their own items and opens none, because a parent does that.
+	A child with a login reads their own items and opens none, because a parent does that. `ready` is false when all of
+	these items are done but the camp needs another one (see `get_unready_people`).
 	"""
 	own = get_person(frappe.session.user)
+	registrations = get_own_registrations({"event.end_date": (">=", nowdate())})
+	unready = get_unready_people(registrations)
 	people = {}
-	for item in list_items(get_own_registrations({"event.end_date": (">=", nowdate())})):
+	for item in list_items(registrations):
 		people.setdefault(item["person"], []).append(item)
 
 	filters = {"name": ("in", list(people))}
@@ -40,12 +43,20 @@ def get_forms() -> dict:
 				"first_name": details[person].first_name,
 				"photo": get_photo_address(person, details[person].photo),
 				"items": found,
-				"ready": all(item["state"] == DONE for item in found),
+				"ready": person not in unready,
 				"signs_alone": person != own and not signs_for(person),
 			}
 			for person, found in people.items()
 		]
 	}
+
+
+def get_unready_people(registrations: list[frappe._dict]) -> set[str]:
+	"""Those of whom the camp still needs something for *registrations*. That can also be what nobody can do yet and no
+	list shows, such as the health form of a later season.
+	"""
+	items = get_all_items(registrations).values()
+	return {item["person"] for found in items for item in found if item["state"] != DONE}
 
 
 def list_items(registrations: list[frappe._dict]) -> list[dict]:

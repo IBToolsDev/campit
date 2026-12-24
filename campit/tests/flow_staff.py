@@ -7,6 +7,7 @@ The flow user New Family is Micah, who applies to serve. The camp does not know 
 """
 
 import frappe
+from frappe.utils import add_days, nowdate
 
 from campit.cmp_camp.staff import add_staff
 from campit.cmp_staff.clearance import get_required_types
@@ -20,6 +21,7 @@ from campit.tests.test_sample_data import make_email_account
 
 FAMILY = "Flowstaff"
 STAFF_WEEK = f"{WEEK} Staff"
+LATER_WEEK = f"{WEEK} of a Later Season"
 APPLICATION, REFERENCE, AGREEMENT = "Flow Application", "Flow Reference", "Flow Agreement"
 CHECK_TYPE = "Flow Check"
 POSITION = "Counselor"
@@ -48,7 +50,7 @@ def make() -> None:
 		# Before the forms of the site, because the oldest one counts.
 		form = add_form(title, **values)
 		frappe.db.set_value("Cmp Question Set", form, "creation", "2000-01-01", update_modified=False)
-	add_form(AGREEMENT, kind="Waiver", body=TEXT, needed_for="Every Staff Member")
+	add_form(AGREEMENT, kind="Waiver", body=TEXT, needed_for="Every Staff Member", valid_for="Once")
 	frappe.get_doc({"doctype": "Cmp Background Check Type", "type": CHECK_TYPE}).insert()
 	make_week(STAFF_WEEK, 30, health_form_needed="Not Needed")
 	login = get_user(NEW_FAMILY)
@@ -63,14 +65,23 @@ def hire() -> None:
 	application = frappe.get_doc(RESPONSE, {"person": person, "kind": "Application"})
 	application.stage = "Hired"
 	application.save()
-	week = frappe.db.get_value("Cmp Session", {"title": STAFF_WEEK})
-	add_staff(person, [week], POSITION, frappe.generate_hash(length=32), confirmed=[])
+	place(frappe.db.get_value("Cmp Session", {"title": STAFF_WEEK}))
+
+
+def place(week: str) -> None:
+	add_staff(get_micah(), [week], POSITION, frappe.generate_hash(length=32), confirmed=[])
+
+
+def place_in_a_later_season() -> None:
+	"""Nobody can fill in the health form for it yet."""
+	place(make_week(LATER_WEEK, 900, health_form_needed="Every Camper").name)
 
 
 def record_checks(status: str) -> None:
-	"""The office types in the result of each check that the position needs."""
+	"""The office types in the result of each check that the position needs. A Cleared covers a later season too."""
+	last_day = add_days(nowdate(), 1000) if status == "Cleared" else None
 	for check_type in get_required_types(POSITION):
-		make_check(get_micah(), check_type.name, status)
+		make_check(get_micah(), check_type.name, status, expires_on=last_day)
 
 
 def read_reference() -> dict[str, str]:
@@ -90,7 +101,7 @@ def remove() -> None:
 	delete_where("Cmp Registration", {"attendee.last_name": FAMILY})
 	remove_people(get_users(NEW_FAMILY))
 	delete_where("Cmp Person", {"last_name": FAMILY})
-	delete_where("Cmp Session", {"title": STAFF_WEEK})
+	delete_where("Cmp Session", {"title": ("in", (STAFF_WEEK, LATER_WEEK))})
 	delete_where("Cmp Question Set", {"title": ("in", (APPLICATION, REFERENCE, AGREEMENT))})
 	delete_where("Cmp Background Check Type", {"name": CHECK_TYPE})
 	frappe.db.set_single_value("Cmp Settings", "enable_staff_hiring", 0)
