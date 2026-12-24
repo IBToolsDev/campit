@@ -163,6 +163,8 @@ class TestSessionPages(PageTestCase):
 				html = self.open_week(session)
 				self.assertIn(words, html)
 				self.assertNotIn("/camp/register", html)
+				if words == "Opens on":
+					self.assertRegex(html, r"Opens on [^<]+ at 0?9:00")
 
 	def test_a_long_list_has_a_title_for_each_month(self):
 		def titles():

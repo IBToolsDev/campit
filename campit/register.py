@@ -11,9 +11,9 @@ from collections.abc import Iterable
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import formatdate, now_datetime, nowdate
+from frappe.utils import now_datetime, nowdate
 
-from campit.cmp_camp.derived import CHILD, get_grade_choices
+from campit.cmp_camp.derived import ADULT, CHILD, get_grade_choices
 from campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation import (
 	NO_OPEN_GROUP,
 	find_open_group,
@@ -29,6 +29,7 @@ from campit.cmp_camp.household import get_editable_children, get_guardians, get_
 from campit.cmp_camp.questions import get_questions
 from campit.cmp_camp.seats import CANCELLED, FEW_LEFT, GENDERS, counts_genders, get_least, get_spots
 from campit.family import get_people
+from campit.public_sessions import get_day_and_hour
 
 OPEN, FEW, WAITLIST, REGISTERED, NOT_ELIGIBLE = (
 	"Open",
@@ -155,6 +156,7 @@ def get_choice(person: str, camper: frappe._dict, session: Document, spots: frap
 	most = None if None in left.values() else max(left.values())
 	state = OPEN if most is None or most > FEW_LEFT else FEW if most else WAITLIST
 	return {
+		**get_preselection(camper, session, fitting),
 		"state": state,
 		"reason": None,
 		"selections": [selection for selection in fitting if selection],
@@ -163,6 +165,16 @@ def get_choice(person: str, camper: frappe._dict, session: Document, spots: frap
 			session.sign_up_requires_approval or (counts_genders(session) and camper.gender not in GENDERS)
 		),
 	}
+
+
+def get_preselection(camper: frappe._dict, session: Document, fitting: list[str | None]) -> dict:
+	"""In a family camp, Adult or Child by age, so that a wrong choice takes a tap of its own."""
+	if session.session_type != "Family Camp":
+		return {}
+	name = "Adult" if camper.life_stage == ADULT else "Child"
+	# The preset names are in the language of whoever made the camp week.
+	selection = next((selection for selection in fitting if selection in (name, _(name))), None)
+	return {"preselect": selection} if selection else {}
 
 
 def describe_session(session: Document, spots: frappe._dict) -> dict:
@@ -208,5 +220,5 @@ def get_notice(own: str | None, wanted: str | None, open_sessions: list[Document
 		return _("This camp week is not open for registration.")
 	opens_on = session.sign_ups_open_on
 	if opens_on and opens_on > now_datetime():
-		return _("Registration for {0} opens on {1}.").format(session.title, formatdate(opens_on))
+		return _("Registration for {0} opens on {1}.").format(session.title, get_day_and_hour(opens_on))
 	return _("Registration for {0} is closed.").format(session.title)

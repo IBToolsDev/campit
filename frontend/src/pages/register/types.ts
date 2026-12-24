@@ -88,6 +88,8 @@ export interface Choice {
 	/** Those of them that have no place left. */
 	full_selections: string[];
 	needs_approval: boolean;
+	/** Which of the selections stands chosen at first, such as Adult in a family camp. */
+	preselect?: string;
 }
 
 export type Status = "Pending" | "Confirmed" | "Waitlisted" | "Cancelled";
