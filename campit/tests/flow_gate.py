@@ -25,12 +25,14 @@ from campit.cmp_camp.on_site import CHECK_IN
 from campit.cmp_camp.required_forms import add_response
 from campit.cmp_camp.test_pickup import add_pickup, restrict
 from campit.cmp_health.doctype.cmp_health_profile.test_cmp_health_profile import make_medication
+from campit.payment_mode import FREE
 from campit.setup.sample_data import delete_documents
 from campit.tests import flow_staff_app
 from campit.tests.flow_camp import delete_where, make_week
 from campit.tests.flow_household import PARENT
 from campit.tests.flow_users import add_person, get_user, get_users, remove_people
 from campit.tests.people import make_household, make_person
+from campit.tests.test_navigation import set_payment_mode
 
 CHURCH = "Flow Chapel"
 DAY_CAMP = "Flow Staff Day Camp"
@@ -121,6 +123,26 @@ def forget(name: str) -> None:
 	stays.begin(row).db_set("arrived_on", f"{add_days(nowdate(), -1)} 09:00:00")
 
 
+def take_money(mode: str) -> None:
+	"""The camp takes money by *mode*, and nobody has paid the 150 for Ben and the 87.50 for Mia."""
+	if not frappe.db.get_default("currency"):
+		# Frappe's setup wizard sets it, and a test site often never ran it.
+		frappe.db.set_default("currency", "USD")
+	set_payment_mode(mode)
+	for name, price in {"Ben": 150, "Mia": 87.5}.items():
+		[row] = find_rows([name])
+		amounts = {"price": price, "amount_due": price, "payment_status": "Unpaid"}
+		frappe.db.set_value("Cmp Registration", row.name, amounts)
+
+
+def get_payments() -> dict[str, list]:
+	"""{payments: [amount, method, number] of each payment of these families}."""
+	fields = ["amount", "payment_method", "transaction_reference"]
+	of_the_families = {"household.family_name": ("in", FAMILIES)}
+	rows = frappe.get_all("Cmp Payment", of_the_families, fields, order_by="creation", as_list=True)
+	return {"payments": rows}
+
+
 def find_rows(names: list[str]) -> list[frappe._dict]:
 	people = {"first_name": ("in", names), "last_name": ("in", FAMILIES)}
 	attendees = frappe.get_all("Cmp Person", filters=people, pluck="name")
@@ -152,6 +174,7 @@ def take_off_the_list(person_name: str) -> None:
 def remove() -> None:
 	"""Remove it, and make the parent the person again whom the other flow tests know."""
 	remove_all()
+	set_payment_mode(FREE)
 	frappe.db.set_single_value("Cmp Settings", "security_codes", 0)
 	flow_staff_app.remove()
 	add_person(PARENT, get_user(PARENT))
@@ -170,6 +193,7 @@ def remove_all() -> None:
 		delete_documents("Cmp Organization", {"name": name})
 	households = frappe.get_all("Cmp Household", {"family_name": ("in", FAMILIES)}, pluck="name") or ["none"]
 	delete_documents("Cmp Authorized Pickup", {"family": ("in", households)})
+	delete_documents("Cmp Payment", {"household": ("in", households)})
 	remove_people(get_users(PARENT))
 	delete_where("Cmp Household", {"name": ("in", households)})
 	delete_where("Cmp Person", {"last_name": ("in", FAMILIES)})

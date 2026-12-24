@@ -9,6 +9,25 @@
 				card.code
 			}}</span>
 		</p>
+		<!-- Above the list, whose end can be under the buttons of the card. -->
+		<div
+			v-if="card.account"
+			class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-outline-gray-2 pb-3"
+		>
+			<p class="min-w-0 flex-1 text-base text-ink-gray-7">
+				{{ __("Still to pay") }}
+				<span class="block text-lg-semibold tabular-nums text-ink-gray-9">
+					{{ formatMoney(card.account.balance) }}
+				</span>
+			</p>
+			<Button
+				size="lg"
+				variant="outline"
+				class="min-h-11 shrink-0"
+				:label="__('Record Payment')"
+				@click="isPaying = true"
+			/>
+		</div>
 		<ul class="divide-y divide-outline-gray-2">
 			<PersonRow
 				v-for="person in card.people"
@@ -65,6 +84,13 @@
 				</template>
 			</PersonRow>
 		</ul>
+
+		<PaymentSheet
+			v-model:open="isPaying"
+			:title="card.title"
+			:account="card.account"
+			@changed="emit('changed', false)"
+		/>
 
 		<StoppedList :stopped="stopped" />
 		<p v-if="problem" role="alert" class="mt-3 text-base text-ink-red-7">{{ problem }}</p>
@@ -123,11 +149,13 @@ import { computed, reactive, ref } from "vue";
 import { getErrorText, post } from "@/api";
 import PickRow from "@/components/PickRow.vue";
 import { formatMoment } from "@/dates";
+import { formatMoney } from "@/money";
 import { __ } from "@/translate";
 
 import CardFrame from "./CardFrame.vue";
 import { isManager, joinNames, useCheckIn } from "./gate";
 import NoteLine from "./NoteLine.vue";
+import PaymentSheet from "./PaymentSheet.vue";
 import PersonRow from "./PersonRow.vue";
 import ReasonSheet from "./ReasonSheet.vue";
 import StoppedList from "./StoppedList.vue";
@@ -167,6 +195,7 @@ const busy = ref("");
 const problem = ref("");
 const stopped = ref<Stopped[]>([]);
 const isAsking = ref(false);
+const isPaying = ref(false);
 const ticks = reactive<Record<string, boolean>>({});
 const checkIn = useCheckIn();
 

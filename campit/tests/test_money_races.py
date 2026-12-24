@@ -10,12 +10,15 @@ from functools import partial
 
 import frappe
 from frappe.desk.form.save import savedocs
+from frappe.utils import nowdate
 
+from campit.arrive import record_payment
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import make_registration
 from campit.cmp_money.account import HOUSEHOLD, get_balance
 from campit.orders import place_order
 from campit.setup.sample_data import delete_documents
 from campit.tests.money import GATEWAY, change_settings
+from campit.tests.people import make_user
 from campit.tests.test_navigation import keep_payment_mode
 from campit.tests.test_order_races import RaceTestCase, run_at_once
 
@@ -78,6 +81,34 @@ class TestPayAtCamp(MoneyRaceTestCase):
 			self.assertTrue(all(isinstance(result, str) for result in results), results)
 			self.assertEqual(self.get_rows(week), ((("Confirmed", 300, "Paid", 0),) * 2))
 			self.assert_balance(paid=600, balance=0, credit=0)
+
+		self.run_in_each_mode(run)
+
+	def test_two_camp_managers_at_the_gate_take_the_money_once(self):
+		"""Both saw that the family owes 300. The money of one is stored, and the other reads that it changed."""
+
+		def run(is_strict: bool):
+			_user, [anna] = self.make_family("Anna")
+			week = self.make_week(
+				start_date=nowdate(),
+				end_date=nowdate(),
+				session_type="Day Camp Week",
+				health_form_needed="Not Needed",
+			)
+			make_registration(week, anna, override_reason="Late")
+			directors = [make_user("Camp Office") for _number in range(2)]
+			self.users += directors
+
+			def record(director: str):
+				frappe.set_user(director)
+				record_payment(self.households[-1], 300, "Cash", 300)
+
+			results = self.run_at_once(
+				*(partial(record, director) for director in directors), is_strict=is_strict
+			)
+			[refusal] = [result for result in results if result]
+			self.assertIn("This changed in the meantime.", str(refusal))
+			self.assert_balance(paid=300, balance=0, credit=0)
 
 		self.run_in_each_mode(run)
 

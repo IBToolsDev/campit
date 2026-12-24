@@ -5,8 +5,11 @@
 
 The gate learns what is missing and that the nurse waits, and never a medicine, an answer of a form, a restriction or
 which staff check someone lacks. A Camp Manager lets someone in against `Arrivals.get_stop` with a reason, and what is
-missing stays missing. The rules of a stay are in campit/cmp_camp/stays.py.
+missing stays missing. Where the camp takes money, only a Camp Manager reads what a household still owes, and it stops
+nobody. The rules of a stay are in campit/cmp_camp/stays.py.
 """
+
+from collections.abc import Collection
 
 import frappe
 from frappe import _
@@ -38,9 +41,12 @@ from campit.cmp_camp.readiness import FORM, HEALTH_FORM, PICKUP, get_all_items
 from campit.cmp_camp.required_forms import DONE
 from campit.cmp_camp.seats import CONFIRMED, PENDING, WAITLISTED
 from campit.cmp_health.counts import count_medicines
+from campit.cmp_money import account
+from campit.cmp_money.amounts import format_money, round_money
 from campit.cmp_staff.clearance import get_cleared
 from campit.cmp_staff.duty import can_see, is_health_center_on, refuse_camper
 from campit.orders import check_key, retry_when_busy
+from campit.payment_mode import is_paid, require_paid
 from campit.sealed import sealed_request
 
 # What the gate may read of the items of readiness.py. Never that a staff check is missing, and nothing about money.
@@ -52,8 +58,9 @@ KINDS = (FORM, HEALTH_FORM, PICKUP)
 def find_arrivals(search: str | None = None, pass_key: str | None = None) -> dict:
 	"""The cards for what someone typed or scanned: {cards, has_more, weeks}.
 
-	A card is {kind, key, title, people, code}, with the day code of the household. Without a search the cards are those
-	of the staff, and `weeks` has the number of campers who are still to come today: [{name, title, starts_on, to_come}].
+	A card is {kind, key, title, people, code}, with the day code of the household. A Camp Manager also gets the
+	`account` of a household that owes money: {household, balance}. Without a search the cards are those of the staff,
+	and `weeks` has the number of campers who are still to come today: [{name, title, starts_on, to_come}].
 	`starts_on` is there while the first day of the camp week lies ahead, and then nobody is to come yet.
 	"""
 	weeks = get_arrival_weeks()
@@ -78,12 +85,14 @@ def find_arrivals(search: str | None = None, pass_key: str | None = None) -> dic
 			if row.is_staff and row.status == CONFIRMED:
 				cards.setdefault(get_key(row), []).append(row)
 	arrivals = Arrivals([row for people in cards.values() for row in people], weeks)
-	codes = day_codes.get_day_codes([name for kind, name in cards if kind == HOUSEHOLD])
+	households = [name for kind, name in cards if kind == HOUSEHOLD]
+	codes, accounts = day_codes.get_day_codes(households), get_card_accounts(households)
+	answer = []
+	for card in make_cards(cards, groups, arrivals.describe):
+		household = card["key"].removeprefix(f"{HOUSEHOLD}:")
+		answer.append({**card, "code": codes.get(household), **accounts.get(household, {})})
 	return {
-		"cards": [
-			{**card, "code": codes.get(card["key"].removeprefix(f"{HOUSEHOLD}:"))}
-			for card in make_cards(cards, groups, arrivals.describe)
-		],
+		"cards": answer,
 		"has_more": has_more,
 		"weeks": waiting,
 	}
@@ -172,6 +181,39 @@ def confirm_place(registration: str) -> None:
 @frappe.whitelist(methods=["POST"])
 @retry_when_busy
 @sealed_request
+def record_payment(
+	household: str,
+	amount: float,
+	payment_method: str,
+	seen_balance: float,
+	transaction_reference: str | None = None,
+) -> None:
+	"""Record the money that a *household* on a card brought to the gate. Camp Manager. Sends the receipt.
+
+	*seen_balance* is what the card said that it owes. A second tap, or a second gate, finds another balance and stores
+	nothing, because a payment can't be taken back.
+	"""
+	account.lock_account(account.HOUSEHOLD, household)
+	weeks = get_arrival_weeks()
+	check_camp_manager()
+	require_paid()
+	if not get_rows(weeks, {"household": household, "is_staff": 0}):
+		refuse_camper()
+	balance = account.get_balance(account.HOUSEHOLD, household, for_update=True).balance
+	if not balance or round_money(seen_balance) != balance:
+		frappe.throw(
+			_("This changed in the meantime. Still to pay now: {0}. This tap stored nothing.").format(
+				format_money(balance)
+			)
+		)
+	payment = {"household": household, "amount": amount, "payment_method": payment_method}
+	reference = cstr(transaction_reference).strip() or None
+	frappe.get_doc({"doctype": "Cmp Payment", **payment, "transaction_reference": reference}).insert()
+
+
+@frappe.whitelist(methods=["POST"])
+@retry_when_busy
+@sealed_request
 def undo(check_in: str, reason: str, status: str | None = None) -> None:
 	"""Take back the last tap on *check_in*, with a *reason*: the release when it is Released, else the arrival.
 
@@ -193,6 +235,18 @@ def undo(check_in: str, reason: str, status: str | None = None) -> None:
 def get_arrival_weeks() -> list[frappe._dict]:
 	"""The camp weeks of the gate that are not over. One that is over stays there only for those who leave."""
 	return [week for week in get_gate_weeks() if week.end_date >= getdate()]
+
+
+def get_card_accounts(households: Collection[str]) -> dict[str, dict]:
+	"""{household: {"account": {household, balance}}} of those that owe money. Nothing for a gate volunteer."""
+	if not (is_paid() and is_camp_manager()):
+		return {}
+	balances = account.get_balances(account.HOUSEHOLD, names=households)
+	return {
+		name: {"account": {"household": name, "balance": money.balance}}
+		for name, money in balances.items()
+		if money.balance
+	}
 
 
 def get_waiting(week: frappe._dict, rows: list[frappe._dict]) -> list[frappe._dict]:

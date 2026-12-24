@@ -42,6 +42,18 @@ def camp(password, run_on_site):
 	run_on_site("campit.tests.flow_gate.remove")
 
 
+@pytest.fixture
+def paid_camp(camp, run_on_site):
+	"""The same camp, which takes money: the Flowgate family owes 237.50."""
+	run_on_site("campit.tests.flow_gate.take_money", mode="Pay at Camp")
+	return camp
+
+
+@pytest.fixture
+def may_show_money(request) -> bool:
+	return "paid_camp" in request.fixturenames
+
+
 class Gate:
 	"""One of the two tabs on a phone."""
 
@@ -59,6 +71,10 @@ class Gate:
 	def search(self, text: str):
 		self.field.fill(text)
 		expect(self.page.get_by_text(re.compile("^Found: [1-9]"))).to_be_attached()
+
+	@property
+	def owed(self):
+		return self.page.get_by_role("main").get_by_text("Still to pay")
 
 	def person(self, name: str):
 		return self.page.get_by_role("main").get_by_role("listitem").filter(has_text=name)
@@ -152,6 +168,76 @@ def test_a_camp_manager_checks_in_with_a_reason(open_phone, camp, run_on_site):
 	expect(gate.person("Ada Flowgate")).to_contain_text("Here since")
 	expect(gate.person("Ada Flowgate")).to_contain_text("Flow Waiver")
 	assert run_on_site("campit.tests.flow_gate.get_stays")["Ada"][0] == "On Site"
+
+
+@pytest.mark.parametrize("color_scheme, width", [("light", 390), ("dark", 320)])
+def test_a_camp_manager_records_what_a_family_brings(open_phone, paid_camp, run_on_site, color_scheme, width):
+	page = open_phone(MANAGER, color_scheme, width)
+	errors = watch_errors(page)
+	gate = open_gate(page, "arrive")
+	gate.search("flowgate")
+	expect(gate.owed).to_contain_text("$237.50")
+	check_screen(page)
+
+	gate.tap("Record Payment")
+	sheet = page.get_by_role("dialog")
+	amount = sheet.get_by_label("Amount")
+	expect(amount).to_have_value("237.5")
+	amount.fill("")
+	sheet.get_by_role("button", name="Record Payment").tap()
+	expect(sheet.get_by_text("Enter an amount above 0.")).to_be_visible()
+	amount.fill("300")
+	expect(sheet.get_by_text("$62.50 more than what is still to pay.")).to_be_visible()
+	sheet.get_by_role("radio", name="Check").check()
+	sheet.get_by_label("Check or Reference Number").fill("1041")
+	check_screen(page)
+	amount.fill("100")
+	expect(sheet.get_by_text("more than what is still to pay")).to_have_count(0)
+	sheet.get_by_role("button", name="Record Payment").tap()
+
+	expect(page.get_by_role("dialog")).to_have_count(0)
+	expect(gate.owed).to_contain_text("$137.50")
+	gate.tap("Record Payment")
+	expect(sheet.get_by_label("Amount")).to_have_value("137.5")
+	sheet.get_by_role("button", name="Record Payment").tap()
+	expect(page.get_by_text("Payment recorded: $137.50")).to_be_visible()
+	expect(gate.owed).to_have_count(0)
+	payments = run_on_site("campit.tests.flow_gate.get_payments")["payments"]
+	assert payments == [[100, "Check", "1041"], [137.5, "Cash", None]]
+	assert errors == []
+
+
+def test_the_money_of_a_family_is_stored_once(open_phone, paid_camp, run_on_site):
+	page = open_phone(MANAGER)
+	gate = open_gate(page, "arrive")
+	gate.search("flowgate")
+	gate.tap("Record Payment")
+	sheet = page.get_by_role("dialog")
+
+	def lose_the_answer(route):
+		route.fetch()
+		route.abort()
+
+	page.route("**/campit.arrive.record_payment", lose_the_answer, times=1)
+	sheet.get_by_label("Amount").fill("100")
+	sheet.get_by_role("button", name="Record Payment").tap()
+	expect(sheet.get_by_role("alert")).to_be_visible()
+	sheet.get_by_role("button", name="Record Payment").tap()
+	expect(sheet.get_by_role("alert")).to_contain_text("Still to pay now: $137.50.")
+	sheet.get_by_role("button", name="Go back").tap()
+	expect(gate.owed).to_contain_text("$137.50")
+	assert run_on_site("campit.tests.flow_gate.get_payments")["payments"] == [[100, "Cash", None]]
+
+
+def test_a_gate_volunteer_sees_no_amount(open_phone, paid_camp):
+	page = open_phone(GATE)
+	gate = open_gate(page, "arrive")
+	with page.expect_response(lambda answer: "search=flowgate" in answer.url) as answer:
+		gate.search("flowgate")
+	assert not re.search(r"account|balance|237\.5|87\.5", answer.value.text())
+	expect(gate.person("Ben Flowgate")).to_be_visible()
+	expect(gate.owed).to_have_count(0)
+	expect(page.get_by_role("button", name="Record Payment")).to_have_count(0)
 
 
 @pytest.mark.parametrize("color_scheme, width", [("light", 390), ("dark", 320)])

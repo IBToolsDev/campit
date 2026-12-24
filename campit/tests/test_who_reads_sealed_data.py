@@ -38,7 +38,7 @@ from campit.cmp_health.doctype.cmp_health_profile.test_cmp_health_profile import
 from campit.cmp_health.doses import insert_dose
 from campit.cmp_health.passes import get_due
 from campit.cmp_health.review import review
-from campit.cmp_money.account import HOUSEHOLD
+from campit.cmp_money.account import HOUSEHOLD, get_balance
 from campit.home import CANCEL_REASONS
 from campit.roles import APP_ROLES, DESK_ROLES
 from campit.sealed import SEALED_DOCTYPES
@@ -93,6 +93,7 @@ NO_FACTS = {
 	"arrive.confirm_place",
 	"arrive.find_arrivals",
 	"arrive.get_not_here_yet",
+	"arrive.record_payment",
 	"arrive.undo",
 	"cabin_life.get_cabin",
 	"cabin_life.get_swim_list",
@@ -589,6 +590,10 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 			"confirm_place": {"registration": annas.name},
 			"find_arrivals": {"search": "Ben"},
 			"get_not_here_yet": {"session": week.name},
+			"record_payment": {
+				"payment_method": "Cash",
+				"seen_balance": get_balance(HOUSEHOLD, self.home).balance,
+			},
 			"undo": {"check_in": self.stay, "status": "On Site"},
 			"find_departures": {"search": "Ben"},
 			"release": {"check_ins": [self.stay], "adult": {"key": self.anna}, "override_reason": None},

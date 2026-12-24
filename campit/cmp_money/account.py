@@ -37,7 +37,7 @@ UNPAID, PAID, REFUND_DUE, REFUNDED = "Unpaid", "Paid", "Refund Due", "Refunded"
 # With one of these, the money of a payment came in.
 RECEIVED = (PAID, REFUNDED)
 MONTHLY = "Monthly"
-# Instead of the name of one account: all of them.
+# Instead of the name of one account: all of them. `get_balances` gives some of them, as ("in", names).
 EVERY = ("is", "set")
 
 LINE_FIELDS = (
@@ -337,11 +337,16 @@ def get_balance(doctype: str, name: str, for_update: bool = False) -> frappe._di
 	return add_up(get_lines(doctype, name, for_update), get_payments(doctype, name, for_update))
 
 
-def get_balances(doctype: str, for_update: bool = False) -> dict[str, frappe._dict]:
-	"""{account: what `get_balance` gives} of every account of *doctype* that has a registration or a payment."""
+def get_balances(
+	doctype: str, for_update: bool = False, names: Collection[str] | None = None
+) -> dict[str, frappe._dict]:
+	"""{account: what `get_balance` gives} of every account of *doctype* that has a registration or a payment, or only
+	of those with these *names*.
+	"""
+	accounts = EVERY if names is None else ("in", list(names))
 	lines, payments = defaultdict(list), defaultdict(list)
 	for get_rows, found in ((get_lines, lines), (get_payments, payments)):
-		for row in get_rows(doctype, EVERY, for_update):
+		for row in get_rows(doctype, accounts, for_update):
 			found[row.account].append(row)
 	return {name: add_up(lines[name], payments[name]) for name in sorted({*lines, *payments})}
 

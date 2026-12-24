@@ -62,6 +62,21 @@ As a gate volunteer, call the director. The director opens **Arrive** on their o
 - **Check In Anyway** asks for a reason, and stores it with the director's name. What is missing stays on the list of [what is still missing](../camp/missing-forms.md).
 - **Confirm This Place** gives the family the place, when one is free. Someone on [the waitlist](../camp/registrations.md#the-waitlist) needs a free place first.
 
+## When something is still to pay
+
+This is only for a camp that [takes payments](../money/README.md), and only for the director. As a gate volunteer you never see an amount. When a family asks you about money, call the director.
+
+The card of a family that owes something says **Still to pay** and the amount. That stops nobody: the family can check in and pay later.
+
+1. Tap **Record Payment**.
+2. Check the **Amount**, which is filled in with what is still to pay.
+3. Choose the **Method**. For a check, type its number, too.
+4. Tap **Record Payment**.
+
+The payment is on the family's account at once, and the family gets [the receipt](../money/statements-and-receipts.md#receipts) by email. When Campit says that **this changed in the meantime**, the payment is stored already or another one came in. Nothing is stored twice: tap **Go back**, and the card says what is still to pay now.
+
+A payment is never changed or deleted. For a wrong amount, see [Take a payment](../money/take-a-payment.md#record-cash-or-a-check).
+
 ## A bus, and the last ones
 
 A church group that comes by bus has one card: search for the name of the group and tap **Check In Group**. See [A group that travels together](../camp/groups.md#a-group-that-travels-together).

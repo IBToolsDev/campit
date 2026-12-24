@@ -43,9 +43,17 @@ export interface Arrival extends Person {
 	nurse: string | null;
 }
 
+/** What a household owes: campit.arrive.get_card_accounts(). */
+export interface Account {
+	household: string;
+	balance: number;
+}
+
 export interface ArrivalCard extends Card<Arrival> {
 	/** The day code of the household. */
 	code: string | null;
+	/** Only a Camp Manager gets it, and only while something is still to pay. */
+	account?: Account;
 }
 
 export interface Arrivals {
