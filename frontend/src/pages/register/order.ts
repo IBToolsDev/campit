@@ -2,6 +2,7 @@
 // and is licensed under MIT No Attribution (MIT-0).
 
 import { getPlainText, isSignedOut } from "@/api";
+import { isPaid } from "@/money";
 import { openAgain } from "@/router";
 import { __ } from "@/translate";
 
@@ -14,7 +15,9 @@ const LONGEST = 30_000;
 /** A new order_key: five numbers that nobody can guess. crypto.randomUUID() is missing on a site without https. */
 const makeKey = (): string => crypto.getRandomValues(new Uint32Array(5)).join("-");
 
-export const LOST = __("The connection was lost. Tap Register now again: nobody is registered twice.");
+export const LOST = isPaid
+	? __("The connection was lost. Please try again: nobody is registered twice.")
+	: __("The connection was lost. Tap Register now again: nobody is registered twice.");
 
 /** Send the cart. The order when all of it is registered, else the sentence for the family, which can be empty
  * when each line has its own. When families pay for camp, *due* is the total that the family read. */

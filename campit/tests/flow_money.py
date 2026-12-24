@@ -1,8 +1,8 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""The paid camp of flow_tests/test_money.py: the families and the group of flow_groups.py, camp weeks with prices,
-and a card gateway without keys.
+"""The paid camp of flow_tests/test_money.py: the families and the group of flow_groups.py, camp weeks with
+prices, and a card gateway without keys.
 
 No card is ever charged. The tests stop the browser before the page of the gateway, and `charge` keeps what a
 gateway keeps after it.

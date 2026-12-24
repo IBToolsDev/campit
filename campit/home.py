@@ -181,7 +181,7 @@ def get_money(row: frappe._dict) -> dict:
 
 
 def get_account_line() -> dict | None:
-	"""{balance, credit, pay_now, due_on, asks_to_pay} for an Adult whose household has something to pay or a credit."""
+	"""{balance, credit, pay_now, due_on, asks_to_pay} for an Adult whose household has a balance or a credit."""
 	own = get_person(frappe.session.user)
 	household = own and frappe.db.get_value("Cmp Person", own, "family")
 	if not household or role_of(own) != ADULT:

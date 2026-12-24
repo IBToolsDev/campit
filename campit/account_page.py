@@ -1,7 +1,7 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""The Account screen of the web app, what one order costs a family, and paying: all of it only when families pay.
+"""The Account screen of the web app, how an order stands, and paying: all of it only when families pay.
 
 The account of a household is for its Adults. The server takes the household from the signed-in user, and works
 each amount out itself: the browser only says whether to pay what is due now or everything.

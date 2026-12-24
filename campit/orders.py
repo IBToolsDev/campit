@@ -101,9 +101,9 @@ def get_quote(cart: str | dict) -> dict:
 	"""What *cart* costs, line by line, before the family registers. It stores nothing and holds no place.
 
 	Returns {lines: [{attendee, session, status, price, items: [{item, price, quantity, amount}], discount,
-	discount_kind, discount_until, sponsor, due, due_today, is_free}], discount_code_error, due, due_today, credit, currency,
-	can_pay_deposit, mode}. The status is the one that the line gets once nothing is left to pay today, and
-	`due_today` leaves out who then still waits for a place or for the office.
+	discount_kind, discount_until, sponsor, due, due_today, is_free}], discount_code_error, due, due_today,
+	credit, currency, can_pay_deposit, mode}. The status is the one that the line gets once nothing is left to
+	pay today, and `due_today` leaves out who then still waits for a place or for the office.
 	"""
 	require_paid()
 	person, household, people = get_registrant()

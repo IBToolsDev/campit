@@ -1,8 +1,8 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""What a family pays for camp, on its phone: a deposit by card, camp paid on the first day, a code, help with the
-cost, the account, and a church that pays for its campers. A free camp shows nothing of it.
+"""What a family pays for camp, on its phone: a deposit by card, camp paid on the first day, a code, help with
+the cost, the account, and a church that pays for its campers. A free camp shows nothing of it.
 
 No test pays. Each page of the gateway is a made-up one, and `charge` in campit/tests/flow_money.py keeps what a
 gateway keeps after a card was charged.

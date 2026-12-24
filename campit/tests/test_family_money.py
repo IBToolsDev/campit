@@ -1,7 +1,7 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""What a family and the leader of a group see of money, what they pay, and what stays hidden from everyone else."""
+"""What a family and the leader of a group see of money and pay, and what stays hidden from everyone else."""
 
 from unittest.mock import patch
 
