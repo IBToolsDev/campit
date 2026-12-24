@@ -77,7 +77,7 @@ Open the response, choose **Needs Correction** and write what is wrong, such as 
 
 ## A form on paper
 
-Some families bring a signed paper. Open the camper's registration, and choose **Received on Paper** next to the form. You can add a photo or a scan of the paper. The form is then done for that camper.
+Some families bring a signed paper. Open the camper's registration, and choose **Received on Paper** next to the form. Give the day on which you got it, and add a photo or a scan of the paper if you can. Without one, keep the paper itself for as long as you would keep the form. The form is then done for that camper.
 
 ## Delete a form that you no longer need
 

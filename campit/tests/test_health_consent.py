@@ -157,6 +157,13 @@ class TestConfirm(FormTestCase):
 		self.confirm(*signatures)
 		self.assertEqual(self.read()["consents"], [])
 
+	def test_the_consent_of_a_later_season_waits_for_the_health_form_of_that_season(self):
+		self.register_for(add_days(nowdate(), 900))
+		self.save()
+		self.assertEqual([row["registration"] for row in self.read()["consents"]], [self.registration.name])
+		self.confirm(self.sign())
+		self.assertEqual(self.read()["consents"], [])
+
 	def test_the_same_facts_in_a_new_season_need_no_new_review(self):
 		self.save()
 		self.confirm(self.sign())

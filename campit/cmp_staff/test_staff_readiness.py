@@ -13,9 +13,10 @@ from frappe.model.rename_doc import rename_doc
 from frappe.utils import add_days, add_years, getdate, nowdate
 
 from campit.cmp_camp.audiences import get_unready
+from campit.cmp_camp.derived import get_renewal_day
 from campit.cmp_camp.doctype.cmp_question_set.test_cmp_question_set import make_waiver
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import make_registration
-from campit.cmp_camp.readiness import get_items, refresh, refresh_everyone
+from campit.cmp_camp.readiness import get_items, refresh_everyone, save_summaries
 from campit.cmp_camp.recipients import get_readers
 from campit.cmp_camp.test_readiness import get_onload
 from campit.cmp_camp.test_staff import StaffTestCase
@@ -26,7 +27,7 @@ from campit.cmp_staff.doctype.cmp_background_check_type.test_cmp_background_chec
 	CHECK_TYPE,
 	make_type,
 )
-from campit.family import save_person
+from campit.family import get_family, save_person
 from campit.forms_page import get_forms
 from campit.health_form import get_health_form
 from campit.home import get_home
@@ -126,7 +127,7 @@ class TestItems(ReadinessTestCase):
 class TestSummary(ReadinessTestCase):
 	def test_a_registration_says_staff_checks_and_nothing_else(self):
 		other = make_type().name
-		refresh([self.place])
+		save_summaries({"name": self.place})
 		self.assertEqual(self.get_summary(), ("Missing", "Staff checks"))
 		self.check()
 		self.assertEqual(self.get_summary(), ("Missing", "Staff checks"))
@@ -163,7 +164,7 @@ class TestSummary(ReadinessTestCase):
 				frappe.get_doc(CHECK_TYPE, self.type).update({field: value}).save()
 				jobs = [call.kwargs.get("job_id") for call in enqueue.call_args_list]
 				self.assertEqual([job for job in jobs if job], expected)
-		refresh([self.place])
+		save_summaries({"name": self.place})
 		self.assertEqual(self.get_summary(), ("Complete", None))
 
 	def test_nobody_is_reminded_of_a_check(self):
@@ -202,10 +203,17 @@ class TestBirthDate(ReadinessTestCase):
 		self.adults = make_type(adults_only=1).name
 		self.sixteen = add_years(nowdate(), -16)
 
+	def is_kept(self, person, user: str) -> bool:
+		"""Whether the Family screen of *user* says that only the camp changes the birth date of *person*."""
+		family = self.call(user, get_family)
+		[shown] = [row for row in (*family["adults"], *family["children"]) if row["name"] == person.name]
+		return shown["is_birth_date_kept"]
+
 	def assert_kept(self, person, user: str, *dates: str) -> None:
 		"""None of *dates* gets through, and *person* still needs the check for adults."""
 		make_check(person.name, self.type)
 		before = person.reload().birth_date
+		self.assertEqual(self.is_kept(person, user), bool(before))
 		for day in dates:
 			with self.subTest(day):
 				self.assert_refused(
@@ -246,8 +254,23 @@ class TestBirthDate(ReadinessTestCase):
 		self.assert_kept(self.micah, user, add_years(nowdate(), -40))
 		days = {"start_date": add_days(nowdate(), -9), "end_date": add_days(nowdate(), -1)}
 		frappe.db.set_value("Cmp Session", self.week.name, days)
+		self.assertFalse(self.is_kept(self.micah, user))
 		self.call(user, save_person, self.micah.name, birth_date=str(add_years(nowdate(), -40)))
 		self.assertEqual(self.micah.reload().age, 40)
+
+	def test_a_junior_counselor_asks_a_parent_and_the_parent_calls_the_camp(self):
+		tim = self.make_member("Tim", 16, "Child", gender="Male")
+		self.add(tim, self.week, confirmed=["under_age"])
+		born, other_day = tim.birth_date, str(add_years(nowdate(), -15))
+		mother = self.give_login(self.mother)
+		with self.assertRaisesRegex(frappe.PermissionError, "ask a parent or guardian"):
+			self.call(tim.user, save_person, tim.name, birth_date=other_day)
+		self.assert_refused(
+			"please call the camp", self.call, mother, save_person, tim.name, birth_date=other_day
+		)
+		self.assertEqual(tim.reload().birth_date, born)
+		self.assertTrue(self.is_kept(tim, tim.user) and self.is_kept(tim, mother))
+		self.assertFalse(self.is_kept(self.anna, mother), "Anna comes as a camper")
 
 	def test_the_registration_follows_a_change_by_the_office(self):
 		tim = self.make_member("Tim", 16, "Child")
@@ -328,15 +351,22 @@ class TestStaffPage(ReadinessTestCase):
 		self.assertEqual(self.call(self.user, get_staff_page)["items"], [])
 
 	def test_the_health_form_of_a_later_season_is_no_reason_to_say_that_all_is_done(self):
-		"""Nobody can fill it in yet."""
+		"""Nobody can fill it in yet, and the screen says from which day on."""
 		self.check(expires_on=add_days(nowdate(), 1000))
 		page = self.call(self.user, get_staff_page)
 		self.assertEqual((page["items"], page["is_ready"]), ([], True))
-		self.add(self.micah, self.make_staff_week("Canoe Trip", 900, health_form_needed="Every Camper"))
+		later = self.make_staff_week("Canoe Trip", 900, health_form_needed="Every Camper")
+		self.add(self.micah, later)
 		page = self.call(self.user, get_staff_page)
-		self.assertEqual((page["items"], page["is_ready"]), ([], False))
+		first_day = get_renewal_day(later.start_date)
+		self.assertEqual(
+			[(item["kind"], item["opens"], item["opens_on"]) for item in page["items"]],
+			[("Health Form", None, first_day)],
+		)
+		self.assertFalse(page["is_ready"])
 		[person] = self.call(self.user, get_forms)["people"]
-		self.assertEqual(({item["state"] for item in person["items"]}, person["ready"]), ({"Done"}, False))
+		waiting = [item for item in person["items"] if item["state"] != "Done"]
+		self.assertEqual((waiting, person["ready"]), (page["items"], False))
 
 	def test_nobody_reads_the_places_of_a_child_as_their_own(self):
 		tim = self.make_member("Tim", 16, "Child")

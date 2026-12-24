@@ -110,7 +110,18 @@ doc_events = {
 	# No email to a sample address, and none from a demo site.
 	"Email Queue": {"before_insert": "campit.setup.demo.hold_back_email"},
 	"Error Log": {"before_insert": "campit.sealed.empty_error_log"},
-	"File": {"before_insert": "campit.photos.refuse_public_upload"},
+	"File": {"before_insert": "campit.photos.refuse_public_upload", "on_update": "campit.photos.keep_file"},
+	# Each doctype of photos.PRIVATE_DOCTYPES with a field for a file. on_change, because Frappe attaches the file
+	# in on_update.
+	(
+		"Cmp Authorized Pickup",
+		"Cmp Background Check",
+		"Cmp Form Response",
+		"Cmp Health Profile",
+		"Cmp Household",
+		"Cmp Person",
+		"Cmp Pickup Restriction",
+	): {"on_change": "campit.photos.keep_files"},
 	# What a registration still needs. The registration itself looks before each save.
 	"Cmp Form Response": {
 		"on_update": "campit.cmp_camp.readiness.refresh_subject",

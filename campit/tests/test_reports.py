@@ -19,7 +19,7 @@ from campit.cmp_camp.numbers import (
 	get_places_left_card,
 	get_waitlist_card,
 )
-from campit.cmp_camp.readiness import refresh
+from campit.cmp_camp.readiness import save_summaries
 from campit.cmp_camp.required_forms import add_response, mark_for_correction
 from campit.cmp_camp.test_questions import make_form
 from campit.cmp_staff.doctype.cmp_background_check_type.test_cmp_background_check_type import make_type
@@ -114,7 +114,7 @@ class TestReports(RegistrationTestCase):
 		waiver = make_waiver(title="Release Waiver", due_days_before=20)
 		make_form(title="Private", needed_for="Every Camper", is_confidential=1)
 		registration = frappe.get_doc("Cmp Registration", {"attendee": self.camper.name})
-		refresh([registration.name])
+		save_summaries({"name": registration.name})
 		return waiver, registration
 
 	def test_the_missing_items_come_with_the_first_due_day_first(self):

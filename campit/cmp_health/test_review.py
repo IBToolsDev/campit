@@ -8,6 +8,7 @@ from unittest.mock import patch
 import frappe
 from frappe.model.document import Document
 
+from campit.cmp_camp.test_pickup import restrict
 from campit.cmp_camp.test_sending import SendingTestCase, get_queued, make_address
 from campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile import (
 	FOLLOW_UP,
@@ -171,6 +172,20 @@ class TestQuestion(ReviewTestCase):
 		self.assertEqual(len(get_queued(self.address)), 1)
 		self.assertEqual(len(get_queued(self.other_address)), 1)
 		self.assertEqual(get_queued(self.anna.primary_email), [])
+
+	def test_an_address_that_a_restricted_person_reads_too_gets_nothing(self):
+		"""The office sees on the form that no email reaches the mother, and calls her."""
+		father = make_person("Peter", 41, primary_email=self.address.upper())
+		aunt = make_person("Carol", 39, primary_email=self.other_address)
+		make_household("Otherfamily", {father.name: "Adult", aunt.name: "Adult", self.anna.name: "Child"})
+		restrict(self.anna.name, father.name)
+		self.review(FOLLOW_UP, question="How often?")
+		send_question(self.profile.name)
+		self.assertEqual(get_queued(self.address), [])
+		self.assertEqual(len(get_queued(self.other_address)), 1)
+		self.profile.run_method("onload")
+		[problem] = self.profile.get_onload("email_problems")
+		self.assertIn("no email address of their own", problem)
 
 	def test_an_adult_without_a_household_gets_their_own(self):
 		address = make_address()

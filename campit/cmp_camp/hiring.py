@@ -149,10 +149,10 @@ def forget_answers(request: Document, method: str | None = None) -> None:
 		frappe.delete_doc("File", file, ignore_permissions=True, delete_permanently=True)
 
 
-def get_newest(person: str) -> frappe._dict | None:
+def get_newest(person: str, for_update: bool = True) -> frappe._dict | None:
 	"""The newest application of *person*, of whatever season: its name and stage. It counts also when it is Withdrawn.
 
-	A locking read, because a plain one answers from before the wait for the person.
+	A locking read, because a plain one answers from before the wait for the person. A GET must not lock.
 	"""
 	newest = frappe.db.get_values(
 		RESPONSE,
@@ -160,23 +160,23 @@ def get_newest(person: str) -> frappe._dict | None:
 		["name", "stage"],
 		order_by="creation desc, name desc",
 		limit=1,
-		for_update=True,
+		for_update=for_update,
 		as_dict=True,
 	)
 	return newest[0] if newest else None
 
 
-def has_applied_or_serves(person: str) -> bool:
+def has_applied_or_serves(person: str, for_update: bool = True) -> bool:
 	"""True when the camp has an application of *person*, or a place on the staff of a camp week that is not over. Also a
 	cancelled one, because the office can take that back.
 
-	The caller has locked the person, for whom `staff.add_staff` and `send_application` wait too. The first two reads are
-	locking ones, as in `get_newest`.
+	Whoever changes something has locked the person, for whom `staff.add_staff` and `send_application` wait too. The
+	first two reads are then locking ones, as in `get_newest`.
 	"""
-	if get_newest(person):
+	if get_newest(person, for_update):
 		return True
 	places = {"attendee": person, "is_staff": 1}
-	weeks = frappe.db.get_values("Cmp Registration", places, "event", for_update=True, pluck=True)
+	weeks = frappe.db.get_values("Cmp Registration", places, "event", for_update=for_update, pluck=True)
 	return bool(frappe.db.exists("Cmp Session", {"name": ("in", weeks), "end_date": (">=", nowdate())}))
 
 

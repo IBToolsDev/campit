@@ -91,8 +91,8 @@ skips permissions, so a method names the fields that it returns. Delete sealed r
 `delete_permanently=True`, or Frappe keeps a full copy in Deleted Document.
 
 Frappe copies the whole request into its Error Log when a server error happens. So a method that takes or
-returns such data has `@sealed.sealed_request`, under `@orders.retry_when_busy`, and never calls
-`frappe.log_error`.
+returns such data, or the answers to a form, has `@sealed.sealed_request`, under `@orders.retry_when_busy`, and
+never calls `frappe.log_error`.
 The office saves these records with Frappe's own methods: for them `sealed.empty_error_log` empties the row.
 
 A sealed doctype has `exclude_from_linked_with = True` in its controller, or Frappe tells everyone who can open
@@ -139,7 +139,8 @@ themselves, and no email says so.
 
 The age decides who needs a check for adults only. So `family.check_new_birth_date` leaves the birth date of whoever
 applied or serves to the camp, and any other method with which a family changes one asks it too. `staff.add_staff`
-locks the person before it reads their age.
+locks the person before it reads their age. A child with a login changes none of `family.GUARDIAN_FIELDS` about
+themselves, whether they serve or not: a parent or guardian does, or the camp.
 
 A result stays one, because the newest result decides: a new request is a new check.
 
@@ -159,11 +160,10 @@ of a child for a family never trusts the Guardian tick alone:
 - Any other way to a child: leave out `pickup.get_restricted_children`.
 
 Nothing tells a family that there is a restriction: a refusal uses the words that everyone gets. Only
-`pickup.tell_managers` writes about one, to the Camp Managers, and without the reason. A new sentence goes into
-`pickup.NOTICES`, and the call hands over records and never a name, because RQ Job shows what a job gets. When the
-request ends with a refusal, say `is_refused`, or the notice goes back with the rest. Only a Camp Manager reads in
-Add Staff that someone of the staff would meet a child whom they must not collect. `pickup.report_meetings` gives the
-notice when the two come into the same camp week later.
+`pickup.tell_managers` writes about one, to the Camp Managers, and without the reason. A job about a restriction or
+someone's health gets the ID of the record and no name, because every System Manager reads what a job was given.
+Only a Camp Manager reads in Add Staff that someone of the staff would meet a child whom they must not collect.
+`pickup.report_meetings` gives the notice when the two come into the same camp week later.
 
 ## What a family changes
 
@@ -188,6 +188,11 @@ goes past it, so store with it only what was saved before.
 A photo stays a private file. `photos.get_photo` shows it to those who may register the person. A file that a
 family adds goes through `uploads.save_upload`, never through Frappe's own upload, which takes more kinds of
 files and keeps the place where a photo was taken.
+
+Frappe opens a private file for its owner for ever, and lets them delete it. So a file on a record of
+`photos.PRIVATE_DOCTYPES` belongs to Administrator (`photos.keep_file`), and only who may read the record opens it.
+A new doctype with files goes into that list, and into `keep_files` in `hooks.py` when it has a field for one. Never
+look for the owner of a file to learn who added it: ask `questions.get_own_file`.
 
 ## Forms and signatures
 

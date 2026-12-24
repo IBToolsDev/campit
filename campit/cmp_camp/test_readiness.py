@@ -8,13 +8,13 @@ from unittest.mock import patch
 import frappe
 from frappe.utils import add_days, getdate, nowdate
 
+from campit.cmp_camp.derived import get_renewal_day
 from campit.cmp_camp.doctype.cmp_question_set.test_cmp_question_set import make_waiver
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import make_open_session
 from campit.cmp_camp.readiness import (
 	get_items,
 	get_missing,
 	get_missing_names,
-	refresh,
 	refresh_open,
 	save_summaries,
 )
@@ -60,6 +60,7 @@ class TestItems(FormTestCase):
 			"note": None,
 			"blocks_check_in": True,
 			"is_confidential": False,
+			"opens_on": None,
 		}
 		self.assertEqual(
 			get_items(self.registration.name),
@@ -147,8 +148,27 @@ class TestItems(FormTestCase):
 		"""What is written today counts for the season of today."""
 		start = add_days(nowdate(), 900)
 		registration = self.register_for(start)
+		first_day = get_renewal_day(start)
 		items = {item["kind"]: item for item in get_items(registration.name)}
-		self.assertEqual((items["Health Form"]["opens"], items["Form"]["opens"]), (None, "form"))
+		self.assertEqual(
+			{kind: (item["opens"], item["opens_on"]) for kind, item in items.items()},
+			{"Health Form": (None, first_day), "Form": ("form", None)},
+		)
+		[now] = [item for item in get_items(self.registration.name) if item["kind"] == "Health Form"]
+		self.assertNotEqual(now["key"], items["Health Form"]["key"], "One does not cover the other")
+
+	def test_a_consent_of_the_health_form_waits_with_it_for_a_later_season(self):
+		consent = make_waiver(title="Medical Consent", with_health_form=1)
+		start = add_days(nowdate(), 900)
+		registration = self.register_for(start)
+
+		def get_consent() -> tuple:
+			[item] = [item for item in get_items(registration.name) if item["form"] == consent.name]
+			return item["state"], item["opens"], item["opens_on"]
+
+		self.assertEqual(get_consent(), ("Missing", None, get_renewal_day(start)))
+		add_response(consent, registration)
+		self.assertEqual(get_consent(), ("Done", "form", None))
 
 	def test_a_consent_of_the_health_form_is_signed_there_until_the_health_form_is_done(self):
 		consent = make_waiver(title="Medical Consent", with_health_form=1)
@@ -214,7 +234,7 @@ class TestSummary(FormTestCase):
 	def setUp(self):
 		super().setUp()
 		# The waiver came after the registration.
-		refresh([self.registration.name])
+		self.refresh_all()
 
 	def get_summary(self, registration=None) -> tuple[str | None, str | None]:
 		name = (registration or self.registration).name
@@ -303,7 +323,7 @@ class TestSummary(FormTestCase):
 		add_response(self.waiver, self.registration)
 		make_profile(self.ben, confirmed_by_family_on=nowdate())
 		make_form(title="Private", needed_for="Every Camper", is_confidential=1)
-		refresh([self.registration.name])
+		self.refresh_all()
 		self.assertEqual(self.get_summary(), ("Missing", None))
 
 	def test_the_nightly_job_finds_a_form_that_ran_out(self):
@@ -316,7 +336,7 @@ class TestSummary(FormTestCase):
 		self.move_session(-6)
 		frappe.clear_document_cache("Cmp Session", self.session.name)
 		add_response(self.waiver, self.registration)
-		refresh([self.registration.name])
+		save_summaries({"name": self.registration.name})
 		self.registration.reload().save()
 		self.assertEqual(self.get_summary(), ("Missing", "Health form\nRelease Waiver"))
 

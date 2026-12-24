@@ -178,16 +178,12 @@ class TestReminder(ReminderTestCase):
 		self.assertTrue(self.remind())
 		self.assertEqual(len(get_queued(self.address)), 2)
 
-	def test_nobody_gets_two_emails_about_a_camp_week_on_one_day(self):
-		"""The reminder waits a week when a family heard about the camp week today, about whichever child."""
+	def test_nobody_is_asked_twice_or_right_after_a_confirmation(self):
+		"""The reminder waits a week when a family heard about a registration today, about whichever child."""
 		ben = make_registration(self.week, self.ben, household=self.household.name).name
-		group = make_group(self.week, 5)
-		self.registration.reload().update({"group_reservation": group.name}).save()
 		for send in (
 			lambda: send_change(ben, "Approved"),
-			lambda: self.send(self.make_message()),
 			lambda: self.send(self.make_message(send_to="Missing Forms", event=self.week.name)),
-			lambda: self.send(self.make_message(send_to="Group Reservation", group_reservation=group.name)),
 		):
 			frappe.db.delete("Communication")
 			frappe.db.delete("Communication Link")
@@ -201,6 +197,15 @@ class TestReminder(ReminderTestCase):
 				"Communication Link", {"parenttype": "Communication"}, "creation", add_days(nowdate(), -1)
 			)
 			self.assertEqual(self.get_audience(), [self.mother.name])
+
+	def test_a_message_of_the_office_on_each_monday_holds_no_reminder_back(self):
+		group = make_group(self.week, 5)
+		self.registration.reload().update({"group_reservation": group.name}).save()
+		self.send(self.make_message())
+		self.send(self.make_message(send_to="Group Reservation", group_reservation=group.name))
+		self.assertEqual(self.get_audience(), [self.mother.name])
+		self.assertTrue(self.remind())
+		self.assertIn(get_url("/camp/forms"), get_queued(self.address)[-1]["html"])
 
 	def test_an_email_about_another_camp_week_or_another_family_stops_no_reminder(self):
 		other = self.add_family()
@@ -217,22 +222,28 @@ class TestReminder(ReminderTestCase):
 		make_form(title="Agreement", needed_for="Every Staff Member")
 		micah = self.add_adult("Micah", 20, household_role=CHILD, primary_email=make_address())
 		place = self.serve(micah)
-		self.assertCountEqual(self.get_audience(), [self.mother.name, micah.name])
-		for send, still_waiting in (
-			(lambda: send_change(place.name, "Reinstated"), self.mother),
-			(lambda: send_change(self.registration.name, "Approved"), micah),
+		both = [self.mother.name, micah.name]
+		self.assertCountEqual(self.get_audience(), both)
+
+		def write(send_to: str) -> None:
+			self.send(self.make_message(send_to=send_to, event=self.week.name))
+
+		for number, (send, still_waiting) in enumerate(
 			(
-				lambda: self.send(self.make_message(send_to="Staff of a Session", event=self.week.name)),
-				self.mother,
-			),
-			(lambda: self.send(self.make_message()), micah),
+				(lambda: send_change(place.name, "Reinstated"), [self.mother.name]),
+				(lambda: send_change(self.registration.name, "Approved"), [micah.name]),
+				(lambda: write("Staff of a Session"), both),
+				(lambda: write("Session"), both),
+				# This one asks the staff too.
+				(lambda: write("Missing Forms"), []),
+			)
 		):
-			with self.subTest(still_waiting=still_waiting.first_name):
+			with self.subTest(number):
 				frappe.db.delete("Communication")
 				frappe.db.delete("Communication Link")
 				send()
 				self.assertTrue(frappe.db.exists("Communication Link", {"parenttype": "Communication"}))
-				self.assertEqual(self.get_audience(), [still_waiting.name])
+				self.assertCountEqual(self.get_audience(), still_waiting)
 
 	def test_two_jobs_at_once_make_one_message(self):
 		"""The second does not see the message of the first, but its key says which week it is for."""

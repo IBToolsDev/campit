@@ -25,6 +25,8 @@ YES, NO = "Yes", "No"
 CHOICE_TYPES = ("Select", "Multi Select")
 # The types with a known set of answers, which another question can depend on.
 CONDITION_TYPES = (*CHOICE_TYPES, "Check")
+# What can have files in its answers.
+ANSWERED = ("Cmp Form Response", "Cmp Registration")
 TIME = re.compile(r"([01]?\d|2[0-3]):([0-5]\d)(:[0-5]\d)?")
 
 
@@ -155,10 +157,33 @@ def is_date(text: str) -> bool:
 
 
 def is_own_private_file(file_url: str) -> bool:
-	"""True when the signed-in user uploaded *file_url* as a private file. Guests share one owner, so never."""
+	"""True when the signed-in user uploaded *file_url* as a private file."""
+	return bool(get_own_file(file_url))
+
+
+def get_own_file(file_url: str) -> str | None:
+	"""The private File at *file_url* that the signed-in user uploaded: one that is on no record yet, or else one in
+	what they sent before, which is the camp's own from then on (`photos.keep_file`). Guests share one owner, so
+	never one of theirs.
+	"""
 	user = frappe.session.user
-	filters = {"file_url": file_url, "owner": user, "is_private": 1}
-	return user != "Guest" and bool(frappe.db.exists("File", filters))
+	if user == "Guest":
+		return None
+	files = frappe.get_all(
+		"File",
+		filters={"file_url": file_url, "is_private": 1},
+		fields=["name", "owner", "attached_to_doctype", "attached_to_name"],
+	)
+	own = [
+		file
+		for file in sorted(files, key=lambda file: bool(file.attached_to_doctype))
+		if file.owner == user
+		or (
+			file.attached_to_doctype in ANSWERED
+			and frappe.db.get_value(file.attached_to_doctype, file.attached_to_name, "owner") == user
+		)
+	]
+	return own[0].name if own else None
 
 
 def refuse_answers(errors: dict[str, str], labels: dict[str, str], attendee: str | None) -> None:
@@ -178,11 +203,14 @@ def attach_files(doc: Document, question_set: str) -> None:
 	for row in doc.answers:
 		if row.question not in asked:
 			continue
-		filters = {"file_url": row.answer, "owner": frappe.session.user, "is_private": 1}
-		if frappe.db.exists("File", {**filters, **place}):
+		if frappe.db.exists("File", {"file_url": row.answer, **place}):
 			continue
-		file = frappe.get_doc("File", filters)
+		file = frappe.get_doc("File", get_own_file(row.answer))
 		if file.attached_to_doctype:
-			file.create_attachment_copy(doc.doctype, doc.name, ignore_permissions=True)
+			# Not `create_attachment_copy`, which refuses who may not read the file any more. Frappe finds the same
+			# content, so the copy has the same address.
+			copy = {"doctype": "File", "file_name": file.file_name, "is_private": 1, **place}
+			copy["content"] = file.get_content(encodings=[])
+			frappe.get_doc(copy).insert(ignore_permissions=True)
 		else:
 			file.update(place).save(ignore_permissions=True)

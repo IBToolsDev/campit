@@ -11,7 +11,8 @@ campit/tests/test_sealed_hygiene.py checks each of these for each sealed doctype
 
 Frappe copies the whole request into its Error Log when a server error happens, and every System Manager reads
 it. So each method that takes or returns such data has `@sealed_request`, and `empty_error_log` empties the row
-when Frappe's own methods fail, such as the save of a form.
+when Frappe's own methods fail, such as the save of a form. The answers to a form, which only a Camp Manager
+reads, and the note that asks for a correction stay out of it in the same two ways.
 """
 
 import re
@@ -38,9 +39,9 @@ SEALED_DOCTYPES: dict[str, tuple[str, ...]] = {
 # The Health Sheet and the MAR Sheet print from these two. No other sealed doctype prints.
 PRINTABLE_DOCTYPES = ("Cmp Health Profile", "Cmp Medication")
 
-# What an error about sealed data has in its text: the doctype, its file, code that reads health data, a restriction,
-# a staff check, an application or a reference, or a row that such code holds, such as an item of readiness.py. The
-# answers of an applicant and of a referee are in a Cmp Form Response, which is not sealed itself.
+# What an error about sealed data or an answer has in its text: the doctype, its file, code that reads the data, or a
+# row that such code holds, such as an item of readiness.py. The answers to a form, of an applicant and of a referee are
+# in a Cmp Form Response, which is not sealed itself.
 SEALED_MARKS = (
 	*SEALED_DOCTYPES,
 	*(frappe.scrub(doctype) for doctype in SEALED_DOCTYPES),
@@ -51,10 +52,14 @@ SEALED_MARKS = (
 	"campit/cmp_staff/",
 	"campit/cmp_camp/readiness.py",
 	"'kind': 'Check'",
+	"campit/cmp_camp/required_forms.py",
 	"campit/cmp_camp/hiring.py",
+	"campit/form_page.py",
+	"campit/forms_page.py",
 	"campit/references.py",
 	"campit/staff_applications.py",
 	"Cmp Form Response",
+	"cmp_form_response",
 	"restricted_person",
 )
 

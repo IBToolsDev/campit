@@ -12,17 +12,20 @@ from typing import Literal
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import nowdate
+from frappe.utils import getdate, nowdate
 
-from campit.cmp_camp.household import get_guardians_for
+from campit.cmp_camp.household import get_guardians, get_guardians_for
 from campit.cmp_camp.pickup import (
 	PICKUP,
 	find_clashes,
 	get_active_restrictions,
 	get_homes,
 	is_restricted,
+	report_alike_adults,
 	report_meetings,
 	report_pickup,
+	report_second_records,
+	tell_managers,
 )
 from campit.cmp_camp.recipients import get_readers, get_subject
 from campit.cmp_camp.seats import CANCELLED
@@ -70,6 +73,9 @@ class CmpPickupRestriction(Document):
 	def on_update(self):
 		if not self.is_active:
 			return
+		# First, because everything locks a household before its registrations.
+		if self.means_someone_new():
+			self.open_pickup_lists()
 		move_registrations(self.child)
 		pickups = frappe.get_all(
 			PICKUP,
@@ -78,9 +84,54 @@ class CmpPickupRestriction(Document):
 		)
 		for pickup in pickups:
 			report_pickup(pickup, [self.child])
+		report_alike_adults(self.child)
 		check_contacts(self.child)
 		coming = {"attendee": self.child, "status": ("!=", CANCELLED), "event.end_date": (">=", nowdate())}
 		report_meetings(self.child, frappe.get_all("Cmp Registration", filters=coming, pluck="event"))
+		report_second_records(self.child)
+
+	def means_someone_new(self) -> bool:
+		"""True when this save makes the restriction, brings it back, or lets it mean another person or child."""
+		before = self.get_doc_before_save()
+		return (
+			not before
+			or bool(before.valid_until and getdate(before.valid_until) < getdate())
+			or any(
+				self.has_value_changed(field) for field in ("child", "restricted_person", "restricted_name")
+			)
+		)
+
+	def open_pickup_lists(self):
+		"""Ask for each pickup list again on which the restricted person had a say, as a guardian or by what they
+		wrote. Another guardian confirms it, and the Camp Managers read whom the restricted person put there.
+		"""
+		for home in get_homes(self.child):
+			people = [clash.person for clash in find_clashes(home) if clash.restriction == self.name]
+			had_say = not set(people).isdisjoint(get_guardians(home))
+			if self.restricted_person:
+				people.append(self.restricted_person)
+			filters = {"name": ("in", people), "user": ("is", "set")}
+			users = ("in", frappe.get_all("Cmp Person", filters=filters, pluck="user"))
+			pickups = frappe.get_all(
+				PICKUP,
+				filters={"family": home, "camper": ("in", ("", None, self.child))},
+				or_filters={"owner": users, "modified_by": users},
+				fields=["person", "person_name", "phone"],
+				order_by="person_name",
+			)
+			for pickup in pickups:
+				# The other notice names those who must not collect the child either.
+				if not is_restricted(self.child, pickup.person, pickup.person_name, pickup.phone):
+					sentence = _(
+						"{0} must not collect {1}, and wrote {2} on the pickup list. Ask another guardian whether {2} still may."
+					)
+					tell_managers(
+						self.name, sentence, self.restricted_name, self.child_name, pickup.person_name
+					)
+			if had_say or pickups:
+				household = frappe.get_doc("Cmp Household", home, for_update=True)
+				household.pickup_confirmed_on = None
+				household.save(ignore_permissions=True)
 
 	@property
 	def is_active(self) -> bool:

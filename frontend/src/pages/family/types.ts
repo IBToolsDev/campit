@@ -5,6 +5,8 @@
 export interface Family {
 	/** Whether this user is a guardian, who changes the address and the children and adds people. */
 	can_edit: boolean;
+	/** Whether this user is a child, whose age and photos are up to a parent or guardian. */
+	needs_guardian: boolean;
 	household: Household;
 	adults: Adult[];
 	children: Person[];
@@ -41,6 +43,8 @@ export interface Person {
 	last_name?: string | null;
 	nickname?: string | null;
 	birth_date?: string | null;
+	/** Whether only the camp changes the birth date, because this person applied or serves. */
+	is_birth_date_kept?: boolean;
 	age?: number | null;
 	gender?: string | null;
 	graduation_year?: number | null;

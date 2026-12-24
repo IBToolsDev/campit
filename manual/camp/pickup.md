@@ -45,7 +45,7 @@ Only a parent or guardian sees and changes the list. It belongs to one household
 Only the director and the office can open **Pickup Restrictions**. Nobody else sees that there is one: not the family, the nurse or the counselors.
 
 1. Open **Pickup Restrictions**, choose **Add Pickup Restriction**, and choose the child.
-2. Choose the **Restricted Person** if they are in Campit. If not, type their full name in **Restricted Name**.
+2. Choose the **Restricted Person** if they are in Campit. Then the restriction knows their phone number, their email address and their nickname too. If they are not in Campit, type their full name in **Restricted Name**.
 3. In **What the Gate Reads**, write how to know them and what to do, such as "Tall, with a gray beard. Call the director." Add a photo if you have one. Leave out why.
 4. Write why in **Reason**, and attach the **Court Order** if there is one. Only the director and the office can read these.
 5. If the restriction ends, give the last day in **Valid Until**. Save.
@@ -54,6 +54,8 @@ Do they use another name too, such as a maiden name? Add a second restriction wi
 
 :::caution[A name means everyone with that name]
 A restriction means the person whom you chose, and everyone else with the same name. If someone else has that name and may collect the child, call the family and add that person to the pickup list with their middle name.
+
+A name that is only much like it, such as Daniel for Dan, or one with a middle name, stops nobody. You get a notice, so look whether it is the same person.
 :::
 
 ### What it changes
@@ -64,6 +66,8 @@ A restriction means the person whom you chose, and everyone else with the same n
 | Messages | They get no message about the child. |
 | The household | They can no longer change the household that they share with the child, or its pickup list. |
 | The pickup list | When a family lists them, Campit leaves them out. You get a notice, and the family does not. |
+| Whom they put on the pickup list | You get a notice with each name. These people stay on the list, so ask another guardian about them. |
+| A list that they could confirm as a guardian | It counts as not confirmed, and another guardian confirms it again. |
 | Adding the child again | The app refuses, and asks them to call the camp. You get a notice. |
 
 The other guardians go on as before. The app never says that there is a restriction. When a restricted person calls and asks why something is missing, do not tell them: ask the director to call back.
@@ -81,6 +85,10 @@ The other adults of a household see its children. So when the child and the rest
 Choose **Decide Later** if you have to call the family first. The restriction counts at once, and an orange line on its page reminds you.
 
 The question tells you when they are the only guardian. After that, nobody in this household gets messages about the child or can register them. So tick **Guardian** for another adult, or register the child yourself.
+
+### When the child is in Campit twice
+
+You get a notice with both IDs when somebody else has the same birth date and a name in common with a child who has a restriction. Campit looks each time that you save a restriction, and each time that you add or change a person. If they are one child, [merge the two](family-accounts.md#when-someone-is-in-campit-twice) on the same day.
 
 :::tip
 You find the notices under the bell. They hold names, but never a reason, and Campit does not email them.

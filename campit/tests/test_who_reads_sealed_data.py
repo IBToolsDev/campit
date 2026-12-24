@@ -211,6 +211,7 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 			self.addCleanup(setattr, frappe.local, name, getattr(frappe.local, name, None))
 		self.profile = make_profile(self.ben, conditions=FACT, food_allergies=FACT)
 		self.medicine = make_medication(self.ben, medication_name=FACT)
+		self.profile.reload()
 		self.restriction = restrict(self.ben, self.dan, reason=REASON, description=REASON)
 		self.nurse = self.make_worker(NURSE)
 		with self.set_user(self.nurse):

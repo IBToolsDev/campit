@@ -13,6 +13,7 @@ from campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile import (
 	FAMILY_FIELDS,
 	NOT_REVIEWED,
 	REVIEW_FIELDS,
+	SHARED_GROUPS,
 )
 from campit.cmp_health.doctype.cmp_health_profile.test_cmp_health_profile import make_medication
 from campit.cmp_health.review import review
@@ -65,6 +66,13 @@ class HealthFormTestCase(FamilyTestCase):
 
 	def get(self, person: str | None = None, user: str | None = None) -> dict:
 		return self.call(user or self.parent, get_health_form, person or self.ben)
+
+	def add_sibling(self) -> str:
+		lily = make_person("Lily", 6).name
+		home = frappe.get_doc("Cmp Household", self.home)
+		home.append("members", {"member": lily, "household_role": "Child"})
+		home.save()
+		return lily
 
 	def get_profile(self):
 		return frappe.get_doc("Cmp Health Profile", {"person": self.ben})
@@ -217,10 +225,7 @@ class TestAnswers(HealthFormTestCase):
 
 	def test_a_sibling_takes_the_contacts(self):
 		self.save(HEALTHY)
-		lily = make_person("Lily", 6).name
-		home = frappe.get_doc("Cmp Household", self.home)
-		home.append("members", {"member": lily, "household_role": "Child"})
-		home.save()
+		lily = self.add_sibling()
 		self.assertEqual(self.get(lily)["same_as"], [{"person": self.ben, "first_name": "Ben"}])
 		modified = self.save({"physician_name": "Dr. Lane"}, person=lily)
 
@@ -231,6 +236,45 @@ class TestAnswers(HealthFormTestCase):
 			(values["emergency_contact_name"], values["physician_name"]), ("Aunt Carol", "Dr. Lane")
 		)
 		self.assertIsNone(values["has_allergies"], "Nobody answered for Lily")
+
+	def test_a_number_never_comes_behind_another_name(self):
+		"""One phone number is that of a doctor or an aunt whom the other form does not name."""
+		self.save(
+			{
+				**HEALTHY,
+				"emergency_contact_phone": None,
+				"physician_name": "Dr. Kim",
+				"insurance_policy_number": "PX-4471",
+			}
+		)
+		lily = self.add_sibling()
+		modified = self.save(
+			{
+				"emergency_contact_name": "Uncle Jim",
+				"emergency_contact_phone": "555-0173",
+				"emergency_contact_2_name": "Aunt Ruth",
+				"emergency_contact_2_phone": "555-0174",
+				"physician_name": "Dr. Lane",
+				"physician_phone": "555-0171",
+				"insurance_company": "Beta Insurance",
+			},
+			person=lily,
+		)
+		self.call(self.parent, copy_from, lily, self.ben, modified)
+		values = self.get(lily)["values"]
+		self.assertEqual(
+			{field: values[field] for group in SHARED_GROUPS for field in group},
+			{
+				"emergency_contact_name": "Aunt Carol",
+				"emergency_contact_phone": None,
+				"emergency_contact_2_name": "Aunt Ruth",
+				"emergency_contact_2_phone": "555-0174",
+				"physician_name": "Dr. Kim",
+				"physician_phone": None,
+				"insurance_company": None,
+				"insurance_policy_number": "PX-4471",
+			},
+		)
 
 
 class TestTwoParents(HealthFormTestCase):
@@ -293,6 +337,23 @@ class TestMedications(HealthFormTestCase):
 		self.assertEqual(self.call(self.parent, *args), self.call(self.parent, *args), "A second try")
 		self.assertFalse(frappe.db.exists("Cmp Medication", added["medication"]))
 		self.assertFalse(frappe.db.exists("Deleted Document", {"deleted_name": added["medication"]}))
+
+	def test_an_open_form_takes_back_nothing_that_the_nurse_corrected(self):
+		"""Of a medicine or of another one: the form shows them all again."""
+		added = self.add()
+		medicine = frappe.get_doc("Cmp Medication", added["medication"])
+		seen, nurse = added["modified"], make_user("Camp Nurse")
+		self.call(nurse, medicine.update({"dose": "Half a tablet"}).save)
+		old = (save_medication, self.ben, added["medication"], {"dose": "1 tablet", "at_lunch": 1})
+		self.refuse_meanwhile(*old, seen)
+		self.refuse_meanwhile(remove_medication, self.ben, added["medication"], seen)
+		self.assertEqual(medicine.reload().dose, "Half a tablet")
+
+		seen = self.get()["modified"]
+		self.call(nurse, make_medication, self.ben)
+		self.refuse_meanwhile(*old, seen)
+		self.call(self.parent, *old, self.get()["modified"])
+		self.assertEqual(medicine.reload().at_lunch, 1)
 
 	def test_a_medicine_that_the_camp_has_stays(self):
 		added = self.add()
@@ -393,3 +454,32 @@ class TestDocuments(HealthFormTestCase):
 		self.call(self.parent, remove_document, self.ben, "insurance_card", modified)
 		self.assertIsNotNone(self.get(dan, self.other_parent)["documents"]["insurance_card"])
 		self.assertTrue(frappe.get_doc("File", theirs.name).get_content())
+
+	def test_the_card_goes_with_its_insurance(self):
+		"""A card is copied, stays or goes as the insurance does. A PDF is a card too."""
+		beta = {"insurance_company": "Beta Insurance"}
+		lily = self.add_sibling()
+
+		def copy_to_lily() -> str | None:
+			"""The content of the card of Lily after it."""
+			seen = self.get(lily)["modified"]
+			new = self.call(self.parent, copy_from, lily, self.ben, seen)
+			self.assertEqual(self.call(self.parent, copy_from, lily, self.ben, seen), new, "A second try")
+			cards = {"attached_to_doctype": "Cmp Health Profile", "attached_to_field": "insurance_card"}
+			cards["attached_to_name"] = frappe.db.get_value("Cmp Health Profile", {"person": lily})
+			files = [frappe.get_doc("File", name) for name in frappe.get_all("File", cards, pluck="name")]
+			self.assertLessEqual(len(files), 1)
+			return files[0].get_content(encodings=[]) if files else None
+
+		self.save({**HEALTHY, **beta}, self.upload(get_pdf()))
+		self.upload(get_picture(), person=lily)
+		self.assertEqual(copy_to_lily(), get_pdf(), "Her card is that of another insurance")
+
+		self.upload(get_picture(), self.get(lily)["modified"], person=lily)
+		self.assertNotEqual(copy_to_lily(), get_pdf(), "Her card is a newer one of the same insurance")
+
+		modified = self.get()["modified"]
+		modified = self.call(self.parent, remove_document, self.ben, "insurance_card", modified)
+		self.save({"insurance_company": "Gamma Insurance"}, modified)
+		self.assertIsNone(copy_to_lily())
+		self.assertEqual(self.get(lily)["values"]["insurance_company"], "Gamma Insurance")

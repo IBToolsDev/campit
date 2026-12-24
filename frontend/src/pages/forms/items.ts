@@ -3,9 +3,9 @@
 
 import type { Item } from "./types";
 
-/** What someone still has to fill in. The camp itself does a staff check. */
+/** What someone has to fill in now. The camp itself does a staff check, and what opens later can wait. */
 function getToFill(items: Item[]): Item[] {
-	return items.filter((item) => item.state !== "Done" && item.kind !== "Check");
+	return items.filter((item) => item.state !== "Done" && item.kind !== "Check" && !item.opens_on);
 }
 
 /** How many of *items* the user can do now. */
@@ -16,4 +16,9 @@ export function countOpen(items: Item[]): number {
 /** Whether only a parent or guardian can fill in what is left. */
 export function needsParent(items: Item[]): boolean {
 	return getToFill(items).length > 0 && !countOpen(items);
+}
+
+/** Whether the camp wants to talk with someone about a staff check. */
+export function needsCall(items: Item[]): boolean {
+	return items.some((item) => item.state === "Call the Camp");
 }

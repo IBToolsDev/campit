@@ -12,38 +12,26 @@ Camp Managers read it (`report_meetings`): no registration, email or page tells 
 A restriction counts while Valid Until is empty or not over. It means the Restricted Person and everyone else
 with that name, because families type names and someone can be in Campit twice. `namesake` is the one person who
 the office said is somebody else. A phone number counts only for a name that a family typed, because a couple
-often shares one.
+often shares one. A name that is only written much like it keeps nobody away, but the Camp Managers look at it.
 """
 
+import re
 import unicodedata
 from collections.abc import Iterable
-from functools import partial
 
 import frappe
-from frappe import N_, _
-from frappe.desk.doctype.notification_log.notification_log import get_title, make_notification_logs
+from frappe import _
+from frappe.desk.doctype.notification_log.notification_log import make_notification_logs
 from frappe.model.document import Document
-from frappe.utils import comma_and, escape_html, getdate, nowdate
+from frappe.utils import comma_and, escape_html, get_fullname, getdate, nowdate
 from frappe.utils.user import get_users_with_role
 
-from campit.cmp_camp.derived import ADULT, get_renewal_day
+from campit.cmp_camp.derived import ADULT, CHILD, get_renewal_day
 from campit.cmp_camp.seats import CANCELLED
 
 RESTRICTION, PICKUP = "Cmp Pickup Restriction", "Cmp Authorized Pickup"
 # A shorter number reaches nobody, and says too little about whose it is.
 SHORTEST_PHONE = 7
-# What `tell_managers` writes, with the titles of the records that it gets.
-NOTICES = {
-	"tried": N_("{0} tried to add {1} to another household."),
-	"added": N_("{0} added {1} to their household. Look whether this is {2}."),
-	"together": N_(
-		"{0} must not collect {1}, and they are in one household. Open the pickup restriction and choose who leaves."
-	),
-	"listed": N_("{0} is on the pickup list of {1} and must not collect them. The camp leaves them out."),
-	"serves": N_("{0} is on the staff of {1} and must not collect {2}, who comes there too."),
-	"renamed": N_("{0} had another name before. Look whether the pickup restriction of {1} means them."),
-	"contact": N_("The health form names this person as an emergency contact. Ask the nurse to change it."),
-}
 
 
 def get_restricted_children(person: str) -> set[str]:
@@ -153,39 +141,55 @@ def refuse_second_record(person: Document, household: set[str]) -> None:
 	"""Refuse the child *person* whom a family adds or renames when a restriction protects a child with this name and
 	birth date who is not in *household*, the people of the user: nothing would protect the second one. It does not
 	matter who asks.
-	"""
-	for restriction, is_same in find_lookalikes(person, household):
-		if is_same:
-			user, child = ("User", frappe.session.user), ("Cmp Person", restriction.child)
-			tell_managers(restriction.name, "tried", user, child, is_refused=True)
-			frappe.throw(_("We can't add this child here. Please call the camp."))
 
-
-def report_lookalikes(person: Document, household: set[str]) -> None:
-	"""Tell the Camp Managers when the child *person* whom a family has added or renamed only looks like such a child."""
-	for restriction, _is_same in find_lookalikes(person, household):
-		user, child = ("User", frappe.session.user), ("Cmp Person", restriction.child)
-		tell_managers(restriction.name, "added", user, ("Cmp Person", person.name), child)
-
-
-def find_lookalikes(person: Document, household: set[str]) -> list[tuple[frappe._dict, bool]]:
-	"""The restrictions that protect a child outside *household* of whom two of the first name, the last name and the
-	birth date are those of *person*, each with whether the whole name and the birth date are.
+	When only two of the first name, the last name and the birth date agree, the Camp Managers get a notice.
 	"""
 	restrictions = [row for row in get_active_restrictions() if row.child not in household]
 	children = get_details(row.child for row in restrictions)
-	found = []
 	for row in restrictions:
 		child = children[row.child]
-		is_born_then = bool(child.birth_date) and getdate(child.birth_date) == getdate(person.birth_date)
-		is_same = is_born_then and not get_names(child).isdisjoint(get_names(person))
+		is_born_then = child.birth_date and getdate(child.birth_date) == getdate(person.birth_date)
+		if is_born_then and get_names(child) & get_names(person):
+			# The refusal takes back what this request stores, so a job writes the notice. It gets no name: every
+			# System Manager reads what a job was given.
+			frappe.enqueue(report_refusal, restriction=row.name, now=frappe.in_test)
+			frappe.throw(_("We can't add this child here. Please call the camp."))
 		same = [
 			is_born_then,
 			*(is_same_name(child[part], person.get(part)) for part in ("first_name", "last_name")),
 		]
-		if is_same or sum(same) > 1:
-			found.append((row, is_same))
-	return found
+		if len([part for part in same if part]) > 1:
+			name = " ".join(part for part in (person.first_name, person.last_name) if part)
+			sentence = _("{0} added {1} to their household. Look whether this is {2}.")
+			tell_managers(row.name, sentence, get_fullname(frappe.session.user), name, child.full_name)
+
+
+def report_refusal(restriction: str) -> None:
+	"""A job: tell the Camp Managers that the user wanted the child of *restriction* in another household."""
+	child = frappe.db.get_value(RESTRICTION, restriction, "child_name")
+	sentence = _("{0} tried to add {1} to another household.")
+	tell_managers(restriction, sentence, get_fullname(frappe.session.user), child)
+
+
+def report_second_records(person: str) -> None:
+	"""Tell the Camp Managers when *person* and someone else have one birth date and a name in common, and a
+	restriction protects one of the two. The office can add such a child, or a family before the restriction.
+	"""
+	restrictions = get_active_restrictions()
+	one = get_details([person])[person] if restrictions else None
+	if not one or not one.birth_date:
+		return
+	same_day = {"birth_date": one.birth_date, "name": ("!=", person)}
+	for other in get_details(frappe.get_all("Cmp Person", filters=same_day, pluck="name")).values():
+		if not get_names(one) & get_names(other):
+			continue
+		for row in restrictions:
+			if row.child in (person, other.name):
+				second = other if row.child == person else one
+				sentence = _(
+					"{0} is probably in Campit twice, as {1} and {2}. The pickup restriction protects only {1}. If they are one child, merge {2} into {1}."
+				)
+				tell_managers(row.name, sentence, second.full_name, row.child, second.name)
 
 
 def find_clashes(household: str) -> list[frappe._dict]:
@@ -214,22 +218,36 @@ def report_clashes(household: str, people: set[str]) -> None:
 	"""
 	for clash in find_clashes(household):
 		if not people.isdisjoint((clash.person, clash.child)):
-			person, child = ("Cmp Person", clash.person), ("Cmp Person", clash.child)
-			tell_managers(clash.restriction, "together", person, child)
+			sentence = _(
+				"{0} must not collect {1}, and they are in one household. Open the pickup restriction and choose who leaves."
+			)
+			tell_managers(clash.restriction, sentence, clash.person_name, clash.child_name)
 
 
 def report_pickup(pickup: frappe._dict | Document, children: Iterable[str]) -> None:
-	"""Tell the Camp Managers when a family lists someone who must not collect one of *children*."""
+	"""Tell the Camp Managers when a family lists someone who must not collect one of *children*, or somebody with
+	a name much like theirs.
+	"""
+	names = get_details(children)
 	for child in children:
+		child_name = names[child].full_name
 		for restriction in find_restrictions(child, pickup.person, pickup.person_name, pickup.phone):
-			tell_managers(restriction, "listed", (PICKUP, pickup.name), ("Cmp Person", child))
+			sentence = _(
+				"{0} is on the pickup list of {1} and must not collect them. The camp leaves them out."
+			)
+			tell_managers(restriction, sentence, pickup.person_name, child_name)
+		for row in find_alike(child, pickup.person, pickup.person_name, pickup.phone):
+			sentence = _(
+				"{0} is on the pickup list of {1}. Look whether this is {2}, who must not collect them."
+			)
+			tell_managers(row.name, sentence, pickup.person_name, child_name, row.restricted_name)
 
 
 def find_meetings(someone: str, sessions: Iterable[str], as_staff: bool = False) -> list[frappe._dict]:
 	"""Whom *someone* meets in the camp weeks *sessions* against a restriction: one of the two is on the staff there and
 	must not collect the other. With *as_staff*, *someone* counts as staff there before the camp has placed them.
 
-	Each is {restriction, person, person_name, child, child_name, sessions, camp_weeks}.
+	Each is {restriction, person_name, child_name, camp_weeks}.
 	"""
 	restrictions = get_active_restrictions()
 	if not restrictions:
@@ -265,11 +283,8 @@ def find_meetings(someone: str, sessions: Iterable[str], as_staff: bool = False)
 	return [
 		frappe._dict(
 			restriction=restriction,
-			person=person,
 			person_name=people[person].full_name,
-			child=child,
 			child_name=people[child].full_name,
-			sessions=list(titles),
 			camp_weeks=comma_and(list(titles.values()), add_quotes=False),
 		)
 		for (restriction, person, child), titles in meetings.items()
@@ -279,8 +294,40 @@ def find_meetings(someone: str, sessions: Iterable[str], as_staff: bool = False)
 def report_meetings(someone: str, sessions: Iterable[str]) -> None:
 	"""Tell the Camp Managers about each of `find_meetings`, after *someone* was registered or got a restriction."""
 	for meeting in find_meetings(someone, sessions):
-		person, child = ("Cmp Person", meeting.person), ("Cmp Person", meeting.child)
-		tell_managers(meeting.restriction, "serves", person, ("Cmp Session", *meeting.sessions), child)
+		sentence = _("{0} is on the staff of {1} and must not collect {2}, who comes there too.")
+		tell_managers(
+			meeting.restriction, sentence, meeting.person_name, meeting.camp_weeks, meeting.child_name
+		)
+
+
+def report_alike_adults(child: str) -> None:
+	"""Tell the Camp Managers which adults at home with *child* have a name much like the one that the office typed
+	into a restriction: they may be the person, and it does not mean them.
+	"""
+	for adult in get_adults_at_home([child])[child]:
+		for row in find_alike(child, adult.name, adult.full_name):
+			if not row.restricted_person:
+				sentence = _(
+					"{0} is an adult in a household of {1}. If this is {2}, open the pickup restriction and choose them as the Restricted Person."
+				)
+				child_name = get_details([child])[child].full_name
+				tell_managers(row.name, sentence, adult.full_name, child_name, row.restricted_name)
+
+
+def find_alike(
+	child: str, person: str | None, name: str | None, phone: str | None = None
+) -> list[frappe._dict]:
+	"""The active restrictions of *child* that do not mean *person*, *name* or *phone*, but someone whose name is
+	written much like *name*.
+	"""
+	meant = find_restrictions(child, person, name, phone)
+	return [
+		row
+		for row in get_active_restrictions(child)
+		if row.name not in meant
+		and not (person and person == row.namesake)
+		and any(is_name_alike(name, spelling) for spelling in row.spellings)
+	]
 
 
 def keep_restricted(before: Document, after: Document) -> None:
@@ -295,7 +342,9 @@ def keep_restricted(before: Document, after: Document) -> None:
 			or is_meant(row, after.name, get_names(after))
 		):
 			continue
-		tell_managers(row.name, "renamed", ("Cmp Person", after.name), ("Cmp Person", row.child))
+		sentence = _("{0} has the new name {1}. Look whether the pickup restriction of {2} means them.")
+		child = get_details([row.child])[row.child].full_name
+		tell_managers(row.name, sentence, before.full_name, after.full_name, child)
 		# Elsewhere it can be anybody with this name.
 		if not homes.isdisjoint(get_homes(row.child)):
 			restriction = frappe.get_doc(RESTRICTION, row.name)
@@ -305,55 +354,29 @@ def keep_restricted(before: Document, after: Document) -> None:
 			restriction.save(ignore_permissions=True)
 
 
-def tell_managers(restriction: str, notice: str, *records: tuple[str, ...], is_refused: bool = False) -> None:
-	"""Put the one of NOTICES that *notice* names into the notifications of the Camp Managers, with a link to
-	*restriction* and never as an email. A Camp Manager who caused it reads it at once.
+def tell_managers(restriction: str, sentence: str, *names: str) -> None:
+	"""Put *sentence* with *names* into the notifications of the Camp Managers, with a link to *restriction* and
+	never as an email, and only once. A Camp Manager who caused it reads it at once.
 
-	Each of *records* is (doctype, name) for one place in the sentence, and (doctype, name, name) for two records in one
-	place. RQ Job shows a System Manager what a job gets, so it gets these and nobody's name. With *is_refused*, the
-	caller refuses the request next, which takes back all that it did.
+	Not in a job of Frappe, which would show the names to every System Manager.
 	"""
+	title = sentence.format(*(frappe.bold(escape_html(name)) for name in names))
 	if frappe.has_permission(RESTRICTION, "read"):
-		frappe.msgprint(get_notice(notice, records), indicator="orange")
-	queue = partial(
-		frappe.enqueue,
-		add_notices,
-		restriction=restriction,
-		notice=notice,
-		records=records,
-		now=frappe.in_test,
-	)
-	if is_refused:
-		# No commit comes that would queue it.
-		frappe.db.after_rollback.add(queue)
-	else:
-		queue(enqueue_after_commit=True)
-
-
-def add_notices(restriction: str, notice: str, records: Iterable[tuple[str, ...]]) -> None:
-	"""Background job of `tell_managers`. Nobody gets the same words about one restriction twice."""
-	log = {
+		frappe.msgprint(title, indicator="orange")
+	notice = {
 		"type": "Alert",
-		"title": get_notice(notice, records),
+		"title": title,
 		"document_type": RESTRICTION,
 		"document_name": restriction,
 		"from_user": frappe.session.user,
 		"dedupe_on": ["title", "document_name"],
 	}
-	make_notification_logs(frappe._dict(log), get_users_with_role("Camp Manager"))
-
-
-def get_notice(notice: str, records: Iterable[tuple[str, ...]]) -> str:
-	titles = [
-		comma_and([get_title(doctype, name) for name in names], add_quotes=False)
-		for doctype, *names in records
-	]
-	return _(NOTICES[notice]).format(*(frappe.bold(escape_html(title)) for title in titles))
+	make_notification_logs(frappe._dict(notice), get_users_with_role("Camp Manager"))
 
 
 def get_active_restrictions(child: str | None = None) -> list[frappe._dict]:
-	"""The restrictions that count today, of *child* or of all, each with the `names`, `phone` and `email` of whom it
-	means.
+	"""The restrictions that count today, of *child* or of all, each with the `names` of whom it means, and their
+	`phones` and `emails`: those of the Restricted Person, and of the adults at home with the child who have the name.
 
 	The caller must not pass on more than whether there is one, or what `get_restrictions` gives.
 	"""
@@ -372,13 +395,21 @@ def get_active_restrictions(child: str | None = None) -> list[frappe._dict]:
 		],
 		order_by="creation",
 	)
+	if not rows:
+		return []
 	people = get_details(row.restricted_person for row in rows if row.restricted_person)
+	adults = get_adults_at_home({row.child for row in rows})
 	for row in rows:
 		person = people.get(row.restricted_person)
 		row.names = get_names(person, row.restricted_name)
-		row.phone = person and person.primary_phone
-		row.email = person and person.primary_email
-		row.photo = row.photo or (person and person.photo)
+		row.spellings = [row.restricted_name]
+		if person:
+			row.spellings += [person.full_name, f"{person.nickname or ''} {person.last_name}"]
+			row.photo = row.photo or person.photo
+		meant = [adult for adult in adults[row.child] if is_meant(row, adult.name, get_names(adult))]
+		meant += [person] if person else []
+		row.phones = {one.primary_phone for one in meant if one.primary_phone}
+		row.emails = {one.primary_email for one in meant if one.primary_email}
 	return rows
 
 
@@ -388,7 +419,9 @@ def is_meant(row: frappe._dict, person: str | None, names: set[str], phone: str 
 		return True
 	if person and person in (row.child, row.namesake):
 		return False
-	return bool(names & row.names) or is_same_phone(phone, row.phone)
+	return bool(names & row.names) or (
+		bool(phone) and any(is_same_phone(phone, other) for other in row.phones)
+	)
 
 
 def get_details(people: Iterable[str]) -> dict[str, frappe._dict]:
@@ -413,6 +446,27 @@ def get_homes(child: str) -> list[str]:
 	return frappe.get_all("Cmp Household Member", filters=filters, pluck="parent", order_by="creation, name")
 
 
+def get_adults_at_home(children: Iterable[str]) -> dict[str, list[frappe._dict]]:
+	"""{child: the adults in each household of the child}, the Other Adults too."""
+	found = {child: [] for child in children}
+	Child, Adult = (frappe.qb.DocType("Cmp Household Member", alias=name) for name in ("child", "adult"))
+	rows = (
+		frappe.qb.from_(Child)
+		.join(Adult)
+		.on((Adult.parent == Child.parent) & (Adult.member != Child.member))
+		.select(Child.member.as_("child"), Adult.member.as_("adult"))
+		.distinct()
+		.where(Child.parenttype.eq("Cmp Household") & Adult.parenttype.eq("Cmp Household"))
+		.where(Child.member.isin(list(found)) & Adult.household_role.ne(CHILD))
+		.orderby(Adult.member)
+		.run(as_dict=True)
+	)
+	details = get_details(row.adult for row in rows)
+	for row in rows:
+		found[row.child].append(details[row.adult])
+	return found
+
+
 def get_names(person: frappe._dict | Document | None, *typed: str | None) -> set[str]:
 	"""The ways in which a family writes the name of *person*, and the names that someone *typed*, to compare them."""
 	names = [(name,) for name in typed]
@@ -430,6 +484,18 @@ def get_name_key(name: str | None) -> str:
 	return "".join(
 		sign for sign in letters if unicodedata.category(sign)[0] in "LMN" and not unicodedata.combining(sign)
 	)
+
+
+def is_name_alike(one: str | None, other: str | None) -> bool:
+	"""True when two names have one word in common and another one that begins the same, such as Dan Smith and
+	Mr. Daniel M. Smith.
+	"""
+	words = [
+		{key for word in re.split(r"[\s.,-]+", name or "") if len(key := get_name_key(word)) > 1}
+		for name in (one, other)
+	]
+	beginnings = [{word[:3] for word in found} for found in words]
+	return bool(words[0] & words[1]) and len(beginnings[0] & beginnings[1]) > 1
 
 
 def is_same_name(one: str | None, other: str | None) -> bool:

@@ -27,7 +27,10 @@
 				<p v-else-if="open" class="text-base text-ink-gray-7">
 					{{ __("{0} to do", [open]) }}
 				</p>
-				<p v-else-if="isWaiting" class="text-base text-ink-gray-7">
+				<p v-else-if="next" class="text-base text-ink-gray-7">
+					{{ __("Nothing to do before {0}", [formatDay(next)]) }}
+				</p>
+				<p v-else-if="isAllDone" class="text-base text-ink-gray-7">
 					{{ __("Nothing to do now") }}
 				</p>
 			</div>
@@ -51,20 +54,28 @@ import { Avatar } from "frappe-ui";
 import { computed, useId } from "vue";
 
 import StatusText from "@/components/StatusText.vue";
+import { formatDay } from "@/dates";
 import { __ } from "@/translate";
 
 import ItemRow from "./ItemRow.vue";
-import { countOpen, needsParent } from "./items";
+import { countOpen, needsCall, needsParent } from "./items";
 import type { PersonForms } from "./types";
 
 const props = defineProps<{ person: PersonForms }>();
 const id = useId();
 
 const open = computed(() => countOpen(props.person.items));
-/** The camp needs more, which the user cannot do now, such as the health form of a later season. */
-const isWaiting = computed(
-	() => !props.person.ready && props.person.items.every((item) => item.state === "Done")
-);
+/** Without Ready for camp above, the camp needs more, of which this user reads nothing. */
+const isAllDone = computed(() => props.person.items.every((item) => item.state === "Done"));
+/** The first day for something that has to wait, when nobody has to do anything before it. */
+const next = computed(() => {
+	const { items } = props.person;
+	if (needsParent(items) || needsCall(items)) return undefined;
+	return items
+		.map((item) => item.opens_on)
+		.filter(Boolean)
+		.sort()[0];
+});
 /** Who fills in the forms, for a user who cannot. */
 const whoDoesIt = computed(() => {
 	const { signs_alone, first_name, items } = props.person;

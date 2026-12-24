@@ -32,13 +32,6 @@
 				{{ __("Thank you. The camp has all that it needs from you.") }}
 			</p>
 		</div>
-		<p v-else-if="!page.items.length" class="text-p-lg text-ink-gray-7">
-			{{
-				__(
-					"There is nothing to do yet. Later the camp needs some forms, which then show here."
-				)
-			}}
-		</p>
 		<template v-else>
 			<p v-if="needsParent(page.items)" class="mb-3 text-p-base text-ink-gray-7">
 				{{ __("Please ask a parent or guardian to fill in these forms.") }}
@@ -57,7 +50,7 @@
 					)
 				}}
 			</p>
-			<ContactLinks v-if="needsCall" v-bind="page.contact" />
+			<ContactLinks v-if="needsCall(page.items)" v-bind="page.contact" />
 		</template>
 	</section>
 </template>
@@ -70,11 +63,10 @@ import Drawing from "@/components/Drawing.vue";
 import { formatDays } from "@/dates";
 
 import ItemRow from "../forms/ItemRow.vue";
-import { needsParent } from "../forms/items";
+import { needsCall, needsParent } from "../forms/items";
 import type { StaffPage } from "./types";
 
 const props = defineProps<{ page: StaffPage }>();
 
 const hasChecks = computed(() => props.page.items.some((item) => item.kind === "Check"));
-const needsCall = computed(() => props.page.items.some((item) => item.state === "Call the Camp"));
 </script>

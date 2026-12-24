@@ -19,9 +19,9 @@ from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
 	make_registration,
 )
 from campit.cmp_camp.household import OTHER_ADULT, can_edit, get_editable_children
-from campit.cmp_camp.pickup import NOTICES, add_notices
+from campit.cmp_camp.pickup import report_refusal
 from campit.cmp_camp.recipients import Subject, get_email_problems, get_reach, get_readers
-from campit.cmp_camp.test_pickup import add_pickup, restrict
+from campit.cmp_camp.test_pickup import restrict
 from campit.family import add_person, get_family, save_household, save_person
 from campit.groups import get_groups
 from campit.health_form import get_health_form, save_health_form
@@ -29,8 +29,9 @@ from campit.home import CANCEL_REASONS, cancel_registration, get_home, get_pass
 from campit.office import register_camper
 from campit.orders import place_order
 from campit.photos import get_photo, remove_photo, save_photo
+from campit.pickup_list import add_pickup
 from campit.register import get_register
-from campit.tests.people import make_household, make_person, make_user
+from campit.tests.people import forget_people, make_household, make_person, make_user
 from campit.tests.test_home import HomeTestCase
 from campit.tests.test_orders import make_key
 
@@ -41,9 +42,8 @@ class RestrictionTestCase(HomeTestCase):
 	"""The Smiths: Anna and Dan with Ben and Lily. Dan, a guardian too, must not collect Ben."""
 
 	def setUp(self):
+		forget_people()
 		super().setUp()
-		# The people of each test have the same names.
-		frappe.db.delete("Cmp Pickup Restriction")
 		frappe.db.delete("Notification Log")
 		self.father = make_user("Camp Family")
 		self.dan = make_person("Dan", 41, user=self.father, primary_email=get_address(self.father)).name
@@ -208,6 +208,15 @@ class TestMessages(RestrictionTestCase):
 		shared = get_address(self.father)
 		frappe.db.set_value("Cmp Person", self.anna, "primary_email", shared.upper())
 		restrict(self.ben, self.dan)
+		self.assert_shared(shared)
+
+	def test_nor_when_the_office_typed_only_his_name(self):
+		shared = get_address(self.father)
+		frappe.db.set_value("Cmp Person", self.anna, "primary_email", shared)
+		restrict(self.ben, restricted_name="Dan Testfamily")
+		self.assert_shared(shared)
+
+	def assert_shared(self, shared: str):
 		for subject in (Subject(self.ben, self.home), Subject(None, self.home)):
 			with self.subTest(subject):
 				reach = get_reach([subject], "Email", "Camp Updates")
@@ -246,7 +255,6 @@ class TestSecondRecord(RestrictionTestCase):
 
 	def setUp(self):
 		super().setUp()
-		self.addCleanup(frappe.db.after_rollback.reset)
 		restrict(self.ben, self.dan, reason="The court said so")
 		born = frappe.db.get_value("Cmp Person", self.ben, "birth_date")
 		self.child = {
@@ -267,11 +275,8 @@ class TestSecondRecord(RestrictionTestCase):
 				with self.subTest(user, **change):
 					self.assertEqual(self.assert_refused(user, add_person, **self.child | change), NOT_HERE)
 		self.assertEqual(frappe.db.count("Cmp Person"), before)
-		# A refused request ends with a rollback, and only then come the notices.
-		self.assertEqual(self.get_notices(), [])
-		frappe.db.after_rollback.run()
-		sentence = "<strong>Ruth</strong> tried to add <strong>Ben Testfamily</strong> to another household."
-		self.assertEqual(self.get_notices(), [sentence])
+		self.assertIn("tried to add <strong>Ben Testfamily</strong>", " ".join(self.get_notices()))
+		self.assertNotIn("court", " ".join(self.get_notices()))
 
 	def test_nobody_renames_another_child_into_them(self):
 		for change in (
@@ -299,19 +304,59 @@ class TestSecondRecord(RestrictionTestCase):
 		self.call(self.neighbor, add_person, **self.child | {"first_name": "Tom", "last_name": "Miller"})
 		self.assertEqual(len(self.get_notices()), 3)
 
+	def test_the_managers_hear_of_a_second_record_that_nobody_refused(self):
+		"""The office adds one, or a family did it before the restriction. Nobody else finds it."""
+		[restriction] = frappe.get_all("Cmp Pickup Restriction", {"child": self.ben}, pluck="name")
+		office_adds = frappe.get_doc({"doctype": "Cmp Person", **self.child})
+		self.call(self.manager, office_adds.insert)
+		[notice] = self.get_notices()
+		self.assertIn("in Campit twice", notice)
+		self.assertIn(office_adds.name, notice)
+		frappe.get_doc("Cmp Pickup Restriction", restriction).save()
+		self.assertEqual(len(self.get_notices()), 1, "Once is enough")
+
+		frappe.db.delete("Notification Log")
+		renewed = frappe.get_doc("Cmp Pickup Restriction", restriction)
+		renewed.update({"valid_until": "2020-01-01"}).save()
+		self.assertEqual(self.get_notices(), [])
+		renewed.update({"valid_until": None}).save()
+		self.assertEqual(self.get_notices(), [notice])
+
+	def test_a_change_in_the_office_can_make_a_second_record_too(self):
+		born = self.child["birth_date"]
+		for number, (values, change) in enumerate(
+			(
+				({"first_name": "Tom", "birth_date": born}, {"first_name": "Ben"}),
+				({"first_name": "Tim", "birth_date": born}, {"nickname": "ben"}),
+				({"first_name": "Ben", "birth_date": "2001-01-01"}, {"birth_date": born}),
+			),
+			1,
+		):
+			with self.subTest(change):
+				person = make_person(**values)
+				self.assertEqual(len(self.get_notices()), number - 1)
+				person.update(change).save()
+				self.assertEqual(len(self.get_notices()), number)
+
+	def test_a_twin_and_a_namesake_are_other_children(self):
+		make_person("Finn", birth_date=self.child["birth_date"])
+		make_person("Ben", 12)
+		make_person("Ben")
+		self.assertEqual(self.get_notices(), [])
+
 	def test_it_is_over_with_the_restriction(self):
 		frappe.db.set_value("Cmp Pickup Restriction", {"child": self.ben}, "valid_until", "2020-01-01")
 		self.assertTrue(self.call(self.neighbor, add_person, **self.child)["name"])
 		self.assertEqual(self.get_notices(), [])
 
 
-class TestTheJobOfANotice(RestrictionTestCase):
-	"""RQ Job shows a System Manager what a job gets."""
+class TestNoticesAndJobs(RestrictionTestCase):
+	"""Every System Manager reads the arguments of a job, so a notice is written without one."""
 
 	def setUp(self):
 		super().setUp()
-		self.addCleanup(frappe.db.after_rollback.reset)
-		restrict(self.ben, self.dan, restricted_name="Omar Testfamily")
+		self.restriction = restrict(self.ben, self.dan, restricted_name="Omar Testfamily").name
+		frappe.db.delete("Notification Log")
 		self.child = {
 			"first_name": "Ben",
 			"last_name": "Testfamily",
@@ -336,35 +381,36 @@ class TestTheJobOfANotice(RestrictionTestCase):
 		omar.first_name = "Peter"
 		omar.save()
 
-	def name_as_contact(self):
-		self.call(self.parent, save_health_form, self.ben, DAN_AS_CONTACT, None)
-
-	def test_it_gets_the_names_of_records_and_waits_for_the_commit(self):
-		other = {**self.child, "last_name": "Miller"}
-		calls = {
-			"added": lambda: self.call(self.neighbor, add_person, **other),
-			"contact": self.name_as_contact,
-			"listed": lambda: add_pickup(self.home, "Dan Testfamily"),
-			"renamed": self.rename,
-			"serves": self.serve,
-			"together": self.bring_together,
-			"tried": lambda: self.assert_refused(self.neighbor, add_person, **self.child),
-		}
-		self.assertEqual(calls.keys(), NOTICES.keys())
-		for notice, call in calls.items():
-			with self.subTest(notice), patch.object(frappe, "enqueue") as enqueue:
+	def test_no_job_is_given_a_name(self):
+		other = self.child | {"last_name": "Miller"}
+		for words, call in {
+			"to their household": lambda: self.call(self.neighbor, add_person, **other),
+			"emergency contact": lambda: self.call(
+				self.parent, save_health_form, self.ben, DAN_AS_CONTACT, None
+			),
+			"must not collect them. The camp": lambda: self.call(self.parent, add_pickup, "Dan Testfamily"),
+			"who must not collect them.": lambda: self.call(self.parent, add_pickup, "Omari K. Testfamily"),
+			"has the new name": self.rename,
+			"is on the staff of": self.serve,
+			"are in one household": self.bring_together,
+			"in Campit twice": lambda: make_person("Ben", birth_date=self.child["birth_date"]),
+		}.items():
+			with self.subTest(words), patch.object(frappe, "enqueue") as enqueue:
+				frappe.db.delete("Notification Log")
 				call()
-				if notice == "tried":
-					frappe.db.after_rollback.run()
-				[options] = [job.kwargs for job in enqueue.call_args_list if job.args == (add_notices,)]
-				self.assertEqual(options["notice"], notice)
-				self.assertEqual(options.get("enqueue_after_commit"), None if notice == "tried" else True)
-				self.assertTrue(frappe.db.exists("Cmp Pickup Restriction", options["restriction"]))
-				for doctype, *names in options["records"]:
-					for name in names:
-						self.assertTrue(frappe.db.exists(doctype, {"name": name}), name)
-				for name in ("Ben", "Dan", "Omar", "Peter", "Testfamily", "Canoe"):
-					self.assertNotIn(name, str(options))
+				self.assertIn(words, " ".join(self.get_notices()))
+				for job in enqueue.call_args_list:
+					for name in ("Ben", "Dan", "Omar", "Peter", "Testfamily", "Canoe"):
+						self.assertNotIn(name, str(job))
+
+	def test_the_job_of_a_refusal_gets_the_restriction_alone(self):
+		"""The refusal takes back what the request stores, so here a job writes the notice."""
+		with patch.object(frappe, "enqueue") as enqueue:
+			self.assert_refused(self.neighbor, add_person, **self.child)
+		[job] = enqueue.call_args_list
+		self.assertEqual(
+			(job.args, job.kwargs), ((report_refusal,), {"restriction": self.restriction, "now": True})
+		)
 
 
 class TestInvitation(RestrictionTestCase):

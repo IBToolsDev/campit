@@ -55,7 +55,7 @@ Everyone on the staff opens **Staff** in the camp app. They read their camp week
   <img src="../../campit/public/manual/staff/screen-light.webp" alt="The Staff screen on a phone: You are on the staff, two camp weeks as Counselor, and a health form that is still missing">
 </picture>
 
-A tap on a form opens it. Each staff check that is not done has its name and one of these lines:
+A tap on a form opens it. A form that is for a camp week of a later season says **Opens on** with the first day for it. Each staff check that is not done has its name and one of these lines:
 
 | They read | What it is for you |
 | --- | --- |

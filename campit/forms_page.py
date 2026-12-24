@@ -52,8 +52,8 @@ def get_forms() -> dict:
 
 
 def get_unready_people(registrations: list[frappe._dict]) -> set[str]:
-	"""Those of whom the camp still needs something for *registrations*. That can also be what nobody can do yet and no
-	list shows, such as the health form of a later season.
+	"""Those of whom the camp still needs something for *registrations*. That can also be what the signed-in user does not
+	read, such as the pickup list for a child with a login.
 	"""
 	items = get_all_items(registrations).values()
 	return {item["person"] for found in items for item in found if item["state"] != DONE}

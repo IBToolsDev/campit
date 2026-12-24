@@ -23,6 +23,7 @@ from campit.cmp_camp.household import check_can_edit, check_can_see
 PRIVATE_DOCTYPES = (
 	"Cmp Person",
 	"Cmp Household",
+	"Cmp Registration",
 	"Cmp Form Response",
 	"Cmp Authorized Pickup",
 	"Cmp Pickup Restriction",
@@ -30,6 +31,8 @@ PRIVATE_DOCTYPES = (
 	"Cmp Medication",
 	"Cmp Background Check",
 )
+# Who owns them, so that nobody opens one because they uploaded it.
+CAMP = "Administrator"
 # The longest side of a photo that a family adds, in pixels. frontend/src/photo.ts sends no larger one.
 LONGEST_SIDE = 800
 # What a browser may show: a drawing (SVG) can hold a script.
@@ -57,6 +60,29 @@ def refuse_public_upload(file: Document, method: str | None = None) -> None:
 		frappe.throw(
 			_("A public file can be opened by anyone on the internet. Add it again as a private file.")
 		)
+
+
+def keep_file(file: Document, method: str | None = None) -> None:
+	"""Make *file* the camp's own when it is on a record of PRIVATE_DOCTYPES. Frappe opens a private file for its
+	owner for ever, lists it and lets them delete it, also when they may not read the record any more.
+	"""
+	if file.attached_to_doctype in PRIVATE_DOCTYPES and file.owner != CAMP:
+		file.db_set("owner", CAMP, update_modified=False)
+
+
+def keep_files(doc: Document, method: str | None = None) -> None:
+	"""`keep_file` for what Frappe attached to *doc* because a field of it holds the address."""
+	give_to_camp({"attached_to_doctype": doc.doctype, "attached_to_name": doc.name})
+
+
+def keep_all_files() -> None:
+	"""`keep_file` for the files from before it."""
+	give_to_camp({"attached_to_doctype": ("in", PRIVATE_DOCTYPES)})
+
+
+def give_to_camp(filters: dict) -> None:
+	for name in frappe.get_all("File", filters={**filters, "owner": ("!=", CAMP)}, pluck="name"):
+		frappe.db.set_value("File", name, "owner", CAMP, update_modified=False)
 
 
 def get_photo_address(person: str, photo: str | None) -> str | None:

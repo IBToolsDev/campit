@@ -103,6 +103,13 @@ def test_from_the_application_to_the_first_camp_week(open_phone, staff, run_on_s
 	expect(get_item(page, CHECK).get_by_role("link")).to_have_count(0)
 	check_screen(page)
 
+	page.goto("/camp/family")
+	page.get_by_role("button", name=re.compile("^Micah")).tap()
+	expect(page.get_by_text("To change this birth date, please call the camp.")).to_be_visible()
+	expect(page.get_by_label("Birth date")).to_have_count(0)
+	check_screen(page)
+	page.goto("/camp/serve")
+
 	get_item(page, AGREEMENT).get_by_role("link").tap()
 	sign(page)
 	expect(page.get_by_text("Signed for Micah.")).to_be_visible()
@@ -117,12 +124,11 @@ def test_from_the_application_to_the_first_camp_week(open_phone, staff, run_on_s
 	check_screen(page)
 
 	staff("place_in_a_later_season")
-	for address, words in (
-		("/camp/serve", "There is nothing to do yet."),
-		("/camp/forms", "Nothing to do now"),
-	):
+	for address in ("/camp/serve", "/camp/forms"):
 		page.goto(address)
-		expect(page.get_by_text(words)).to_be_visible()
+		item = page.get_by_role("listitem").filter(has_text="Health form").filter(has_text="Opens on")
+		expect(item).to_be_visible()
+		expect(item.get_by_role("link")).to_have_count(0)
 		expect(page.get_by_text("Everything is done")).to_have_count(0)
 		expect(page.get_by_text("Ready for camp")).to_have_count(0)
 		check_screen(page)

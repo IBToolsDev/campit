@@ -18,6 +18,7 @@ from campit.cmp_camp.pickup import (
 	get_homes,
 	keep_restricted,
 	report_clashes,
+	report_second_records,
 )
 from campit.cmp_camp.readiness import refresh_people
 from campit.cmp_health import records
@@ -66,6 +67,8 @@ class CmpPerson(Document):
 		self.move_household()
 		join_households(self)
 		before = self.get_doc_before_save()
+		if not before or any(self.has_value_changed(field) for field in (*NAME_FIELDS, "birth_date")):
+			report_second_records(self.name)
 		if not before:
 			return
 		if any(self.has_value_changed(field) for field in NAME_FIELDS):

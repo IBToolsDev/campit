@@ -10,10 +10,16 @@
 	>
 		<span class="min-w-0 flex-1 space-y-0.5">
 			<span class="block break-words text-lg-medium text-ink-gray-9">{{ item.label }}</span>
-			<span v-if="hasWeeks && item.kind === 'Form'" class="block break-words">
+			<span
+				v-if="hasWeeks && (item.kind === 'Form' || item.opens_on)"
+				class="block break-words"
+			>
 				{{ item.session_title }}
 			</span>
-			<span class="flex flex-wrap items-center gap-x-3">
+			<span v-if="item.opens_on" class="block">
+				{{ __("Opens on {0}", [formatDay(item.opens_on)]) }}
+			</span>
+			<span v-else class="flex flex-wrap items-center gap-x-3">
 				<StateText :state="item.state" :is-check="item.kind === 'Check'" />
 				<span v-if="item.due_on && item.state !== 'Done'">
 					{{ __("Due {0}", [formatDay(item.due_on)]) }}

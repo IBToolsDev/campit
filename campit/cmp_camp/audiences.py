@@ -70,7 +70,7 @@ def get_registered(filters: dict) -> list[Subject]:
 
 def get_unready(session: str | None) -> list[Subject]:
 	"""Those who still have something to do for the camp week *session*. Without it, for each camp week that has not
-	started, once the first thing is due in REMIND_DAYS and unless its families got an email about it today.
+	started, once the first thing is due in REMIND_DAYS and without those of `get_told_today`.
 	"""
 	filters = {"event": session} if session else {"event.start_date": (">", nowdate())}
 	rows = get_rows({**filters, "status": CONFIRMED})
@@ -87,8 +87,9 @@ def get_unready(session: str | None) -> list[Subject]:
 
 
 def get_told_today() -> set[tuple[str, str]]:
-	"""The `get_family_key` of each email about a camp week that went out today: a confirmation, a change, or a message
-	of the office to the camp week or a group in it.
+	"""The `get_family_key` of each registration whose family got an email today beside which a reminder is too much: a
+	confirmation, a change, or a message of the office to Missing Forms. Not any other message of the office: one
+	that goes out each Monday would hold the reminder back for ever.
 	"""
 	filters = {
 		"parenttype": "Communication",
@@ -96,17 +97,14 @@ def get_told_today() -> set[tuple[str, str]]:
 		"creation": (">=", nowdate()),
 	}
 	links = frappe.get_all("Communication Link", filters=filters, pluck="link_name", distinct=True)
-	messages = frappe.get_all(
-		"Cmp Message",
-		filters={"name": ("in", links), "channel": EMAIL_CHANNEL},
-		fields=["send_to", "event", "group_reservation"],
-	)
-	rows = get_rows({"name": ("in", links)})
-	for message in messages:
-		if message.group_reservation:
-			rows += get_rows({"group_reservation": message.group_reservation})
-		elif message.event:
-			rows += get_rows({"event": message.event, **OF_A_SESSION.get(message.send_to, {})})
+	asked = {
+		"name": ("in", links),
+		"channel": EMAIL_CHANNEL,
+		"send_to": MISSING_FORMS,
+		"event": ("is", "set"),
+	}
+	sessions = frappe.get_all("Cmp Message", filters=asked, pluck="event")
+	rows = [*get_rows({"name": ("in", links)}), *get_rows({"event": ("in", sessions)})]
 	return {get_family_key(row) for row in rows}
 
 

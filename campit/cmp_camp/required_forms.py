@@ -15,6 +15,7 @@ and *responses* once and hand them in.
 """
 
 from collections.abc import Hashable, Iterable
+from datetime import date
 
 import frappe
 from frappe import N_, _
@@ -33,6 +34,7 @@ from campit.cmp_camp.doctype.cmp_question_set.cmp_question_set import (
 )
 from campit.cmp_camp.questions import is_own_private_file
 from campit.cmp_camp.seats import CONFIRMED, is_staff_selection
+from campit.sealed import sealed_request
 
 # The states of a form. The third is also the status of a response that the office sends back.
 MISSING, EXPIRED, NEEDS_CORRECTION, DONE = N_("Missing"), N_("Expired"), N_("Needs Correction"), N_("Done")
@@ -124,9 +126,11 @@ def get_form_state(
 	newest = get_newest(form, registration.attendee, session.name, responses)
 	if not newest:
 		return frappe._dict(state=MISSING, response=None, note=None, valid_until=None)
+	# A response from before the form became an Annual one has no day.
+	valid_until = newest.valid_until or get_valid_until(form, get_session(newest))
 	if newest.status == NEEDS_CORRECTION:
 		state = NEEDS_CORRECTION
-	elif newest.valid_until and newest.valid_until < getdate(session.start_date):
+	elif valid_until and valid_until < getdate(session.start_date):
 		state = EXPIRED
 	else:
 		state = DONE
@@ -134,8 +138,13 @@ def get_form_state(
 		state=state,
 		response=newest.name,
 		note=newest.correction_note if state == NEEDS_CORRECTION else None,
-		valid_until=newest.valid_until,
+		valid_until=valid_until,
 	)
+
+
+def get_valid_until(form: frappe._dict | Document, session: Document) -> date | None:
+	"""The last day on which a response to *form* that was made for *session* counts, or None when it lasts."""
+	return get_season(session.start_date)[1] if form.valid_for == ANNUAL else None
 
 
 def get_listed(
@@ -183,7 +192,7 @@ def add_response(form: frappe._dict | Document, registration: frappe._dict | Doc
 		"subject": registration.attendee,
 		"registration": registration.name,
 		"event": session.name,
-		"valid_until": get_season(session.start_date)[1] if form.valid_for == ANNUAL else None,
+		"valid_until": get_valid_until(form, session),
 		**values,
 	}
 	response = frappe.get_doc(response)
@@ -192,6 +201,7 @@ def add_response(form: frappe._dict | Document, registration: frappe._dict | Doc
 
 
 @frappe.whitelist(methods=["POST"])
+@sealed_request
 def receive_on_paper(form: str, registration: str, received_on: str, scan: str | None = None) -> str:
 	"""Note that the office has *form* on paper. Returns the response, which has no answers and no signature.
 
@@ -204,8 +214,6 @@ def receive_on_paper(form: str, registration: str, received_on: str, scan: str |
 		frappe.throw(_("{0} does not need this form.").format(escape_html(registration.attendee_name)))
 	if get_form_state(needed[form], registration).state == DONE:
 		frappe.throw(_("{0} has done this form already.").format(escape_html(registration.attendee_name)))
-	if getdate(received_on) > getdate():
-		frappe.throw(_("Received On is in the future."))
 	if scan and not is_own_private_file(scan):
 		frappe.throw(_("Please add the scan again. Only the camp may see it, so it must be a private file."))
 	return add_response(
@@ -220,6 +228,7 @@ def receive_on_paper(form: str, registration: str, received_on: str, scan: str |
 
 
 @frappe.whitelist(methods=["POST"])
+@sealed_request
 def mark_for_correction(response: str, note: str) -> None:
 	"""Ask the family for a new *response*. They read *note* in the camp app."""
 	frappe.only_for("Camp Manager")
@@ -233,6 +242,7 @@ def mark_for_correction(response: str, note: str) -> None:
 
 
 @frappe.whitelist(methods=["POST"])
+@sealed_request
 def delete_response(response: str) -> None:
 	"""Delete *response* with its files for good, such as an old waiver that the camp need not show any more, or an
 	application with its references.
@@ -251,7 +261,8 @@ def forget_names(request: Document, method: str | None = None) -> None:
 	signature. `user_data_fields` cannot tell the two apart."""
 	if request.status != "Deleted":
 		return
-	# Frappe has put the name of the request in place of the user's.
-	filters = {"person.user": request.name, "signed_on": ("is", "not set")}
+	# Frappe has put the name of the request in place of the user's. Frappe 17 keeps a random user ID.
+	users = [user for user in (request.name, request.get("user")) if user]
+	filters = {"person.user": ("in", users), "signed_on": ("is", "not set")}
 	for name in frappe.get_all("Cmp Form Response", filters=filters, pluck="name"):
 		frappe.db.set_value("Cmp Form Response", name, "full_name", None, update_modified=False)

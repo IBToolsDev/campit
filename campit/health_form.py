@@ -13,6 +13,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cint, cstr, get_time, getdate, nowdate
 
+from campit.cmp_camp.derived import get_renewal_day
 from campit.cmp_camp.household import (
 	check_can_edit,
 	get_editable_children,
@@ -27,8 +28,9 @@ from campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile import (
 	DETAILS,
 	DOCUMENTS,
 	FAMILY_FIELDS,
+	INSURANCE,
 	REVIEWED,
-	SHARED_FIELDS,
+	SHARED_GROUPS,
 	YES,
 	CmpHealthProfile,
 )
@@ -107,21 +109,40 @@ def save_health_form(person: str, values: dict, modified: str | None = None) -> 
 @retry_when_busy
 @sealed_request
 def copy_from(person: str, source: str, modified: str | None = None) -> str:
-	"""Take the contacts, the insurance and the physician of *source*, another child of the same user."""
+	"""Take each contact, the insurance with its card, and the physician that the health form of *source* has, another
+	child of the same user. Each comes whole, so that no phone number stands behind the name of somebody else.
+	"""
 	profile = open_profile(person)
 	check_can_fill_in(source)
 	name = frappe.db.get_value(PROFILE, {"person": source}, "name")
 	if not name or source == person:
 		frappe.throw(_("There is nothing to copy."))
 	other = frappe.get_doc(PROFILE, name)
-	values = {field: other.get(field) for field in SHARED_FIELDS if other.get(field)}
+	card, own_card = (get_document(form, INSURANCE_CARD) for form in (other, profile))
+	insurance = get_insurance(profile)
+	values = {
+		field: other.get(field)
+		for group in SHARED_GROUPS
+		if any(other.get(field) for field in group) or (group == INSURANCE and card)
+		for field in group
+	}
 	version = change(profile, values, modified)
 
-	card = get_document(other, INSURANCE_CARD)
-	if not card or profile.insurance_card:
+	# An old card does not stay behind another insurance.
+	is_kept = own_card and get_insurance(profile) == insurance
+	if is_kept or not (own_card or card):
 		return version
-	profile.insurance_card = save_upload(card.get_content(), INSURANCE_CARD, profile, INSURANCE_CARD).file_url
-	return save(profile)
+	content = card and card.get_content(encodings=[])
+	profile.insurance_card = (
+		content and save_upload(content, INSURANCE_CARD, profile, INSURANCE_CARD).file_url
+	)
+	version = save(profile)
+	delete_file(own_card)
+	return version
+
+
+def get_insurance(profile: CmpHealthProfile) -> list[str | None]:
+	return [profile.get(field) or None for field in INSURANCE]
 
 
 @frappe.whitelist(methods=["POST"])
@@ -145,6 +166,7 @@ def save_medication(person: str, medication: str | None, values: dict, modified:
 	profile.check_is_seen(modified, is_stored=bool(found))
 	if found:
 		return {"medication": found, "modified": profile.version}
+	doc.flags.with_health_form = True
 	doc.save(ignore_permissions=True)
 	profile.takes_medications = YES
 	return {"medication": doc.name, "modified": save(profile)}
@@ -259,9 +281,13 @@ def confirm_health_form(person: str, send_key: str, consents: list[dict], modifi
 
 
 def get_waiting_consents(person: str) -> list[tuple[frappe._dict, frappe._dict]]:
-	"""(form, registration) of each waiver at the end of the health form that *person* still needs signed."""
+	"""(form, registration) of each waiver at the end of the health form that *person* still needs signed. One for a
+	camp week of a later season waits for the health form of that season.
+	"""
 	registrations = [
-		row for row in get_own_registrations({"event.end_date": (">=", nowdate())}) if row.attendee == person
+		row
+		for row in get_own_registrations({"event.end_date": (">=", nowdate())})
+		if row.attendee == person and get_renewal_day(row.start_date) <= getdate()
 	]
 	return [
 		(form, registration)

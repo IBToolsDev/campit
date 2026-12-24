@@ -38,6 +38,7 @@ The answers stay on the phone until they send them, so nobody writes a testimony
 - Someone under the adult age of your camp cannot apply here. They read that they should call you, and you can add them to the staff yourself.
 - Each person has one application in a season. Until you decide, they can withdraw it and apply again, three times in all.
 - Nobody can change an application after it is sent, not even you. If something is wrong, write a comment on it.
+- A photo or a PDF that they add belongs to the camp after they send it, and they can't open it again. So they keep their own copy.
 
 ## Follow each application
 

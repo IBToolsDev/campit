@@ -16,7 +16,9 @@ from frappe.utils import escape_html
 from campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile import (
 	DOCUMENTS,
 	FAMILY_FIELDS,
+	YES,
 )
+from campit.cmp_health.doctype.cmp_medication.cmp_medication import get_medications
 from campit.orders import retry_when_busy
 from campit.sealed import sealed_request
 
@@ -62,8 +64,12 @@ def join_profiles(keep: str, remove: str, modified: str) -> None:
 	removed.check_is_seen(modified, is_stored=False)
 
 	for name in frappe.get_all(MEDICATION, filters={"person": removed.person}, pluck="name"):
-		frappe.get_doc(MEDICATION, name, for_update=True).update({"person": kept.person}).save()
+		medication = frappe.get_doc(MEDICATION, name, for_update=True)
+		medication.flags.with_health_form = True
+		medication.update({"person": kept.person}).save()
 	delete(PROFILE, remove)
+	if get_medications(kept.person):
+		kept.takes_medications = YES
 	# A new `modified`, for a family that has the form open without these medicines.
 	kept.save()
 	make_access_log(doctype=PROFILE, document=keep, method="Join Health Forms", filters={"deleted": remove})
