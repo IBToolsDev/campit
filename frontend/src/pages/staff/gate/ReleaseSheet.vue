@@ -36,7 +36,7 @@
 				<span class="lucide-octagon-x mt-1 size-5 shrink-0" aria-hidden="true" />
 				<span>{{ question }}</span>
 			</p>
-			<PickRow v-model="isSure" :label="__('Yes, {0} leaves with this adult', [names])" />
+			<PickRow v-model="isSure" :label="__('Yes, this adult takes {0}', [names])" />
 		</div>
 	</ReasonSheet>
 </template>

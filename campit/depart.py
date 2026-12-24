@@ -131,7 +131,8 @@ def release(
 
 	*adult* is {key} from the card, {group_reservation} for the leader of a group that travels together, or nothing for
 	those who go alone. A Camp Manager can give {name}, with an *override_reason*, for somebody else, also together with
-	{group_reservation} for another driver of the bus. *confirmed* answers the second question.
+	{group_reservation} for another driver of the bus. *confirmed* answers the second question. Before that nobody
+	leaves.
 	"""
 	names = read_names(check_ins)
 	adult = read_adult(adult)
@@ -148,8 +149,7 @@ def release(
 			frappe.throw(_("Write down why."))
 
 	departures = Departures(list(rows.values()), weeks)
-	moment = now_datetime()
-	released, stopped, overridden = [], [], []
+	leaving, released, stopped = [], [], []
 	for stay in found:
 		row = rows[stay.registration]
 		answer = {"check_in": stay.name, "name": row.attendee_name}
@@ -158,11 +158,18 @@ def release(
 				values = departures.get_values(row, adult, confirmed)
 				if adult.name and values:
 					values.update(overridden_by=frappe.session.user, override_reason=reason)
-					overridden.append(stay.name)
-				stays.end(stay, moment, **values)
+				leaving.append((stay, values))
 			released.append(answer)
 		except StaysHere as stop:
 			stopped.append({**answer, **stop.answer})
+	# The question is about the adult, so the brothers and sisters wait for the answer too.
+	if any(answer["asks_again"] for answer in stopped):
+		return {"released": [], "stopped": stopped}
+
+	moment = now_datetime()
+	for stay, values in leaving:
+		stays.end(stay, moment, **values)
+	overridden = [stay.name for stay, values in leaving if values.get("overridden_by")]
 	if overridden:
 		frappe.enqueue(add_notices, check_ins=overridden, enqueue_after_commit=True, now=frappe.in_test)
 	return {"released": released, "stopped": stopped}

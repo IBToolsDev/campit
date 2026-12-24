@@ -3,11 +3,14 @@
 
 """Arriving: whom the gate finds, what the card says and never says, who comes in and what stops them."""
 
+from unittest.mock import patch
+
 import frappe
 from frappe.model.document import Document
 from frappe.utils import add_days, format_date, get_datetime, getdate, now_datetime, nowdate
 
 from campit.arrive import check_in, confirm_place, find_arrivals, get_not_here_yet, undo
+from campit.cmp_camp import readiness
 from campit.cmp_camp.day_codes import SIGNS, find_households
 from campit.cmp_camp.derived import ADULT, CHILD
 from campit.cmp_camp.doctype.cmp_cabin.test_cmp_cabin import make_cabin
@@ -243,6 +246,18 @@ class TestCard(GateTestCase):
 			text = answer(lambda user=user: self.call(self.users[user], find_arrivals, "Ben"))
 			for word in ("Zebrafish", "Quagga"):
 				self.assertNotIn(word, text)
+
+	def test_the_gate_reads_nothing_of_an_item_that_it_must_not_know(self):
+		def ask_for_money(row, facts):
+			values = {"key": "zebrafish", "label": "Zebrafish Deposit", "state": "Missing", "opens": None}
+			return [readiness.make_item(row, "Zebrafish", blocks_check_in=True, **values)]
+
+		with patch.object(readiness, "KINDS", (*readiness.KINDS, ask_for_money)):
+			[item] = readiness.get_items(self.bens.name)
+			self.assertEqual(item["label"], "Zebrafish Deposit")
+			for user in (GATE, DIRECTOR):
+				person = self.get_person(self.bens, user)
+				self.assertEqual((person["missing"], person["why"]), ([], None))
 
 	def test_the_nurse_gets_a_number_and_the_gate_no_medicine(self):
 		make_medication(self.ben.name, medication_name="Zebrafishazole", instructions="Quaggaverdict")

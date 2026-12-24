@@ -211,7 +211,7 @@ def test_an_adult_who_left_the_list_since_the_search_takes_nobody(open_phone, ca
 
 @pytest.mark.parametrize("color_scheme, width", [("light", 390), ("dark", 320)])
 def test_a_camp_manager_answers_a_second_question(open_phone, camp, run_on_site, color_scheme, width):
-	run_on_site("campit.tests.flow_gate.let_in", names=["Sam"])
+	run_on_site("campit.tests.flow_gate.let_in", names=["Sam", "Zoe"])
 	page = open_phone(MANAGER, color_scheme, width)
 	gate = open_gate(page, "depart")
 	gate.search("Sam")
@@ -219,22 +219,24 @@ def test_a_camp_manager_answers_a_second_question(open_phone, camp, run_on_site,
 	sheet = page.get_by_role("dialog")
 	sheet.get_by_label("First and last name").fill("Carl Reed")
 	sheet.get_by_label("Why?").fill("The judge changed it")
-	sheet.get_by_role("button", name="Release Sam").tap()
+	sheet.get_by_role("button", name="Release Sam and Zoe").tap()
 	expect(sheet.get_by_role("alert")).to_contain_text(
 		"The red note of Sam Flowriver means someone with this name."
 	)
-	expect(sheet.get_by_role("button", name="Release Sam")).to_be_disabled()
+	expect(sheet.get_by_role("button", name="Release Sam and Zoe")).to_be_disabled()
 	check_screen(page)
-	assert run_on_site("campit.tests.flow_gate.get_stays")["Sam"][0] == "On Site"
+	# His sister waits for the answer too.
+	stays = run_on_site("campit.tests.flow_gate.get_stays")
+	assert [stays["Sam"][0], stays["Zoe"][0]] == ["On Site", "On Site"]
 
 	# Another name is a new question, and not a yes.
 	sheet.get_by_role("checkbox").check()
 	sheet.get_by_label("First and last name").fill("Carl  Reed")
-	sheet.get_by_role("button", name="Release Sam").tap()
+	sheet.get_by_role("button", name="Release Sam and Zoe").tap()
 	expect(sheet.get_by_role("alert")).to_be_visible()
 	assert run_on_site("campit.tests.flow_gate.get_stays")["Sam"][0] == "On Site"
 	sheet.get_by_role("checkbox").check()
-	sheet.get_by_role("button", name="Release Sam").tap()
+	sheet.get_by_role("button", name="Release Sam and Zoe").tap()
 	expect(gate.person("Sam Flowriver")).to_contain_text("with Carl")
 	assert run_on_site("campit.tests.flow_gate.get_stays")["Sam"][::2] == ["Released", True]
 

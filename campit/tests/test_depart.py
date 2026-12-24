@@ -324,6 +324,17 @@ class TestTheRedStop(DepartTestCase):
 			override_reason="The court changed it",
 		)
 
+	def test_the_question_about_one_child_keeps_the_others_here_too(self):
+		values = {"adult": {"name": WANTED}, "override_reason": "The court changed it"}
+		result = self.let_go([self.ben_in, self.mia_in], DIRECTOR, **values)
+		self.assertEqual(result["released"], [])
+		self.assertEqual([stop["check_in"] for stop in result["stopped"]], [self.ben_in])
+		for name in (self.ben_in, self.mia_in):
+			self.assertEqual(frappe.db.get_value(CHECK_IN, name, "status"), ON_SITE)
+		self.assertEqual(frappe.db.count(NOTICE), 0)
+		result = self.let_go([self.ben_in, self.mia_in], DIRECTOR, **values, confirmed=True)
+		self.assertEqual((len(result["released"]), result["stopped"]), (2, []))
+
 	def test_the_question_of_a_camp_manager_opens_nothing_for_a_volunteer(self):
 		for values in (
 			{"adult": {"key": "x"}, "confirmed": True},

@@ -89,7 +89,7 @@
 		</div>
 
 		<p v-if="isStopped && !isManager" class="mb-1 mt-3 text-base text-ink-gray-7">
-			{{ __("Somebody can't come in yet? The director can help. Call them.") }}
+			{{ __("If somebody can't come in yet, call the director.") }}
 		</p>
 
 		<ReasonSheet

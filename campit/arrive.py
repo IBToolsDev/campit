@@ -34,7 +34,7 @@ from campit.cmp_camp.gate_search import (
 	read_names,
 )
 from campit.cmp_camp.on_site import CHECK_IN, get_last_days, is_day_session
-from campit.cmp_camp.readiness import get_all_items
+from campit.cmp_camp.readiness import FORM, HEALTH_FORM, PICKUP, get_all_items
 from campit.cmp_camp.required_forms import DONE
 from campit.cmp_camp.seats import CONFIRMED, PENDING, WAITLISTED
 from campit.cmp_health.counts import count_medicines
@@ -43,8 +43,8 @@ from campit.cmp_staff.duty import can_see, is_health_center_on, refuse_camper
 from campit.orders import ORDER_KEY, refuse_unreadable, retry_when_busy
 from campit.sealed import sealed_request
 
-# A staff check among the items of readiness.py. The gate never reads that one is missing.
-STAFF_CHECK = "Check"
+# What the gate may read of the items of readiness.py. Never that a staff check is missing, and nothing about money.
+KINDS = (FORM, HEALTH_FORM, PICKUP)
 
 
 @frappe.whitelist(methods=["GET"])
@@ -264,9 +264,7 @@ class Arrivals:
 		return _("Here already with {0}, since {1}.").format(stay.session_title, since)
 
 	def get_missing(self, row: frappe._dict) -> list[dict]:
-		return [
-			item for item in self.items[row.name] if item["state"] != DONE and item["kind"] != STAFF_CHECK
-		]
+		return [item for item in self.items[row.name] if item["state"] != DONE and item["kind"] in KINDS]
 
 	def get_code(self, row: frappe._dict) -> str | None:
 		"""The day code of the household of *row*, for a child at a day camp."""
