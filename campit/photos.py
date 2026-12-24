@@ -26,6 +26,8 @@ PRIVATE_DOCTYPES = (
 	"Cmp Form Response",
 	"Cmp Authorized Pickup",
 	"Cmp Pickup Restriction",
+	"Cmp Health Profile",
+	"Cmp Medication",
 )
 # The longest side of a photo that a family adds, in pixels. frontend/src/photo.ts sends no larger one.
 LONGEST_SIDE = 800

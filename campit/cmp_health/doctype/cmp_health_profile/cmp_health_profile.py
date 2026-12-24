@@ -8,6 +8,7 @@ from frappe.utils import get_datetime, getdate, now_datetime
 
 from campit.cmp_camp.recipients import Subject, get_email_problems
 from campit.cmp_health.doctype.cmp_medication.cmp_medication import get_medications
+from campit.photos import refuse_public_files
 
 YES, NO = "Yes", "No"
 NOT_REVIEWED, REVIEWED, FOLLOW_UP = "Not Reviewed", "Reviewed", "Needs Follow-Up"
@@ -80,6 +81,7 @@ class CmpHealthProfile(Document):
 			self.set_onload("email_problems", get_email_problems(self.subjects))
 
 	def validate(self):
+		refuse_public_files(self, *DOCUMENTS)
 		self.restore_review_fields()
 		self.tidy_answers()
 		if self.confirmed_by_family_on and getdate(self.confirmed_by_family_on) > getdate():

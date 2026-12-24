@@ -96,7 +96,6 @@
    "default": "Not Reviewed",
    "fieldname": "review_status",
    "fieldtype": "Select",
-   "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Review",
    "no_copy": 1,
@@ -126,6 +125,7 @@
    "fieldname": "review_question",
    "fieldtype": "Small Text",
    "label": "Question for the Family",
+   "max_height": "5rem",
    "no_copy": 1,
    "read_only": 1
   },
@@ -148,6 +148,7 @@
    "fieldname": "staff_note",
    "fieldtype": "Small Text",
    "label": "Note for Staff",
+   "max_height": "5rem",
    "no_copy": 1,
    "read_only": 1
   },
@@ -159,6 +160,7 @@
    "fieldname": "staff_activity_limits",
    "fieldtype": "Small Text",
    "label": "Activity Limits for Staff",
+   "max_height": "5rem",
    "no_copy": 1,
    "read_only": 1
   },
@@ -179,13 +181,15 @@
    "description": "Not to food, such as bee stings or a medicine.",
    "fieldname": "allergies",
    "fieldtype": "Small Text",
-   "label": "Allergies"
+   "label": "Allergies",
+   "max_height": "5rem"
   },
   {
    "depends_on": "eval:doc.has_allergies === \"Yes\"",
    "fieldname": "food_allergies",
    "fieldtype": "Small Text",
-   "label": "Food Allergies"
+   "label": "Food Allergies",
+   "max_height": "5rem"
   },
   {
    "fieldname": "column_break_allergy",
@@ -195,6 +199,7 @@
    "depends_on": "eval:doc.has_allergies === \"Yes\"",
    "fieldname": "allergy_severity",
    "fieldtype": "Select",
+   "in_list_view": 1,
    "label": "Severity",
    "options": "\nMild\nModerate\nSevere"
   },
@@ -226,7 +231,8 @@
    "depends_on": "eval:doc.has_special_diet === \"Yes\"",
    "fieldname": "diet",
    "fieldtype": "Small Text",
-   "label": "Diet"
+   "label": "Diet",
+   "max_height": "5rem"
   },
   {
    "fieldname": "condition_section",
@@ -244,12 +250,14 @@
    "description": "Such as asthma, diabetes or seizures.",
    "fieldname": "conditions",
    "fieldtype": "Small Text",
-   "label": "Conditions"
+   "label": "Conditions",
+   "max_height": "5rem"
   },
   {
    "fieldname": "medical_notes",
    "fieldtype": "Small Text",
-   "label": "Other Notes from the Family"
+   "label": "Other Notes from the Family",
+   "max_height": "5rem"
   },
   {
    "fieldname": "column_break_condition",
@@ -266,7 +274,8 @@
    "description": "In the words of the family. Staff do not see these words.",
    "fieldname": "activity_limits",
    "fieldtype": "Small Text",
-   "label": "Activity Limits"
+   "label": "Activity Limits",
+   "max_height": "5rem"
   },
   {
    "fieldname": "medication_section",
@@ -386,7 +395,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-23 21:00:36.115202",
+ "modified": "2026-12-24 00:13:49.116036",
  "modified_by": "Administrator",
  "module": "Cmp Health",
  "name": "Cmp Health Profile",

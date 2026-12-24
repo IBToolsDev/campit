@@ -1,0 +1,97 @@
+# This source code is freely given for the sake of the gospel (Matthew 10:8)
+# and is licensed under MIT No Attribution (MIT-0).
+
+"""Which health forms the nurse still has to read, and the one way in which a report about health leaves CampIT.
+
+No role may print or export a sealed record, so Frappe offers neither on these reports. The download keeps no file,
+and Frappe's Access Log says who took which report.
+"""
+
+import frappe
+from frappe import _
+from frappe.core.doctype.access_log.access_log import make_access_log
+from frappe.desk.query_report import run
+from frappe.desk.utils import provide_binary_file
+from frappe.utils.xlsxutils import make_xlsx
+
+from campit.cmp_camp.reports import get_registrations, get_sessions
+from campit.cmp_camp.seats import CONFIRMED
+from campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile import REVIEWED
+from campit.sealed import sealed_request
+
+NOT_REVIEWED_REPORT = "Camp Health Profiles Not Reviewed"
+
+
+def get_not_reviewed(session: str | None = None) -> list[dict]:
+	"""The health forms of the campers and staff of *session*, or of each camp week that is not over, that wait for
+	a review.
+
+	Everyone stands there once, with their next camp week. In a camp week a form that the family has finished comes
+	before one that they are still filling in.
+	"""
+	sessions = get_sessions(session)
+	registrations = get_registrations(sessions, [], CONFIRMED)
+	people = [row.attendee for row in registrations]
+	profiles = frappe.get_list(
+		"Cmp Health Profile",
+		filters={"person": ("in", people), "review_status": ("!=", REVIEWED)},
+		fields=["name", "person", "review_status", "confirmed_by_family_on", "reviewed_on"],
+		limit=0,
+	)
+	waiting = {profile.person: profile for profile in profiles}
+
+	rows = []
+	for name in sessions:
+		coming = [row for row in registrations if row.event == name and row.attendee in waiting]
+		found = [
+			{
+				"profile": profile.name,
+				"session": name,
+				"selection": row.selection,
+				"review_status": profile.review_status,
+				"finished_on": profile.confirmed_by_family_on,
+				"reviewed_on": profile.reviewed_on,
+			}
+			for row in coming
+			if (profile := waiting.pop(row.attendee, None))
+		]
+		rows += sorted(found, key=lambda row: not row["finished_on"])
+	return rows
+
+
+@frappe.whitelist(methods=["POST"])
+@sealed_request
+def get_not_reviewed_card(filters: str | list | dict | None = None) -> dict:
+	"""How many rows the report has. POST, because a number card asks with it. Nothing is written."""
+	frappe.has_permission("Cmp Health Profile", "read", throw=True)
+	return {
+		"value": len(get_not_reviewed()),
+		"fieldtype": "Int",
+		"route": ["query-report", NOT_REVIEWED_REPORT],
+	}
+
+
+@frappe.whitelist(methods=["POST"])
+@sealed_request
+def download_report(report: str, filters: str | dict | None = None) -> None:
+	"""Send *report*, one of the health center, as a spreadsheet to Camp Health."""
+	frappe.only_for("Camp Health")
+	module, reference = frappe.db.get_value("Report", report, ["module", "ref_doctype"]) or (None, None)
+	if module != "Cmp Health":
+		frappe.throw(_("This report is not about health."))
+
+	filters = frappe.parse_json(filters or {})
+	# Frappe checks the roles of the report too.
+	found = run(report, filters, are_default_filters=False)
+	rows = [[column["label"] for column in found["columns"]]]
+	for row in found["result"]:
+		names = [column["fieldname"] for column in found["columns"]]
+		rows.append([row.get(f"_{name}_link_title") or row.get(name) for name in names])
+	make_access_log(
+		doctype=reference,
+		report_name=report,
+		filters=frappe.as_json(filters),
+		file_type="XLSX",
+		method="Download Health Report",
+	)
+	provide_binary_file(report, "xlsx", make_xlsx(rows, _(report)).getvalue())

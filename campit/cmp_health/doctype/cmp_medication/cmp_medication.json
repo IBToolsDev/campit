@@ -158,7 +158,8 @@
    "fieldname": "prn_instructions",
    "fieldtype": "Small Text",
    "label": "When Is It Needed?",
-   "mandatory_depends_on": "is_prn"
+   "mandatory_depends_on": "is_prn",
+   "max_height": "5rem"
   },
   {
    "fieldname": "instruction_section",
@@ -169,7 +170,8 @@
    "description": "Such as: with food.",
    "fieldname": "instructions",
    "fieldtype": "Small Text",
-   "label": "Instructions"
+   "label": "Instructions",
+   "max_height": "5rem"
   },
   {
    "fieldname": "column_break_instruction",
@@ -184,7 +186,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-23 21:00:36.115768",
+ "modified": "2026-12-24 00:13:49.119081",
  "modified_by": "Administrator",
  "module": "Cmp Health",
  "name": "Cmp Medication",

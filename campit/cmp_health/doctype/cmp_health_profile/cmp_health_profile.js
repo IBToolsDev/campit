@@ -18,10 +18,10 @@ frappe.ui.form.on("Cmp Health Profile", {
 
 		const is_reviewed = frm.doc.review_status === "Reviewed";
 		const review = is_reviewed ? __("Change What Staff See") : __("Reviewed");
-		const button = frm.add_custom_button(review, () =>
+		frm.add_custom_button(review, () =>
 			open_review(frm, "Reviewed", is_reviewed ? __("Save") : __("Reviewed"))
 		);
-		button.toggleClass("btn-primary", !is_reviewed);
+		if (!is_reviewed) frm.change_custom_button_type(review, null, "primary");
 		frm.add_custom_button(__("Needs Follow-Up"), () =>
 			open_review(frm, "Needs Follow-Up", __("Ask the Family"))
 		);
@@ -45,7 +45,7 @@ function show_medicines(frm) {
 	);
 	const $list = frm.fields_dict.medication_list.$wrapper.empty();
 	if (rows.length) $list.append(`<table class="table table-sm">${rows.join("")}</table>`);
-	$("<button type='button' class='btn btn-xs btn-default'>")
+	$("<button type='button' class='btn btn-xs btn-default mb-4'>")
 		.text(__("Add a Medicine"))
 		.on("click", () => frappe.new_doc("Cmp Medication", { person: frm.doc.person }))
 		.appendTo($list);
@@ -64,6 +64,7 @@ function open_review(frm, status, action) {
 				fieldname: "staff_note",
 				fieldtype: "Small Text",
 				label: __("Note for Staff"),
+				max_height: "5rem",
 				default: doc.staff_note,
 				description: __("What a counselor must do. No diagnosis and no medicine."),
 			},
@@ -71,12 +72,14 @@ function open_review(frm, status, action) {
 				fieldname: "staff_activity_limits",
 				fieldtype: "Small Text",
 				label: __("Activity Limits for Staff"),
+				max_height: "5rem",
 				default: doc.staff_activity_limits,
 			},
 			{
 				fieldname: "question",
 				fieldtype: "Small Text",
 				label: __("Question for the Family"),
+				max_height: "5rem",
 				default: doc.review_question,
 				description: __(
 					"Only the nurse sees it. The email says only that the nurse has a question and asks the family to call."
@@ -86,7 +89,8 @@ function open_review(frm, status, action) {
 			},
 		],
 		primary_action_label: action,
-		primary_action: ({ staff_note, staff_activity_limits, question }) =>
+		// An empty field has no value, and without a value nothing would be sent.
+		primary_action: ({ staff_note = "", staff_activity_limits = "", question = "" }) =>
 			frappe
 				.call({
 					method: REVIEW,
@@ -140,7 +144,9 @@ function get_facts(frm) {
 
 // `lines` are [label, HTML].
 function get_list(title, lines) {
-	const items = lines.map(([label, html]) => `<li>${escape(label)}: ${html}</li>`);
+	const items = lines.map(
+		([label, html]) => `<li>${escape(label)}${label.endsWith("?") ? "" : ":"} ${html}</li>`
+	);
 	return `<p class="bold mb-1">${title}</p>
 		<ul class="pl-4">${items.join("") || `<li>${__("Nothing")}</li>`}</ul>`;
 }
@@ -159,6 +165,7 @@ function open_join(frm) {
 				options: "Cmp Health Profile",
 				label: __("The Other Health Form of This Person"),
 				reqd: 1,
+				only_select: 1,
 				get_query: () => ({ filters: { name: ["!=", frm.doc.name] } }),
 				onchange: compare,
 			},

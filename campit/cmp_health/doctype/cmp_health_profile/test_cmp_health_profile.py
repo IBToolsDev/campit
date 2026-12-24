@@ -83,3 +83,8 @@ class TestHealthProfile(IntegrationTestCase):
 	def test_a_form_is_not_finished_tomorrow(self):
 		with self.assertRaisesRegex(frappe.ValidationError, "in the future"):
 			make_profile(self.child.name, confirmed_by_family_on=add_days(nowdate(), 1))
+
+	def test_a_document_is_never_public(self):
+		for address in ("/files/card.jpg", "https://example.com/card.jpg"):
+			with self.subTest(address), self.assertRaisesRegex(frappe.ValidationError, "public"):
+				make_profile(self.child.name, insurance_card=address)

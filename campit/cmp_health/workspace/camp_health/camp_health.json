@@ -1,6 +1,6 @@
 {
  "charts": [],
- "content": "[{\"id\": \"camp_health-intro\", \"type\": \"paragraph\", \"data\": {\"text\": \"Health forms, medications and health center visits will be here.\", \"col\": 12}}]",
+ "content": "[{\"id\": \"camp_health-intro\", \"type\": \"paragraph\", \"data\": {\"text\": \"Read each health form before the camp week, and write down what staff must know.\", \"col\": 12}}, {\"id\": \"camp_health-card-0\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Health Forms to Review\", \"col\": 6}}, {\"id\": \"camp_health-card-1\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Medications Pending\", \"col\": 6}}, {\"id\": \"camp_health-profile\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Health Forms\", \"col\": 3}}, {\"id\": \"camp_health-medication\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Medications\", \"col\": 3}}, {\"id\": \"camp_health-order\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Standing Orders\", \"col\": 3}}, {\"id\": \"camp_health-report\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Not Reviewed\", \"col\": 3}}]",
  "creation": "2026-12-23 14:01:37.988997",
  "custom_blocks": [],
  "docstatus": 0,
@@ -13,11 +13,20 @@
  "is_hidden": 0,
  "label": "Camp Health",
  "links": [],
- "modified": "2026-12-23 14:01:37.988997",
+ "modified": "2026-12-24 00:13:48.849993",
  "modified_by": "Administrator",
  "module": "Cmp Health",
  "name": "Camp Health",
- "number_cards": [],
+ "number_cards": [
+  {
+   "label": "Health Forms to Review",
+   "number_card_name": "Camp Health Forms to Review"
+  },
+  {
+   "label": "Medications Pending",
+   "number_card_name": "Camp Medications Pending"
+  }
+ ],
  "owner": "Administrator",
  "parent_page": "",
  "public": 1,
@@ -31,7 +40,32 @@
   }
  ],
  "sequence_id": 2.0,
- "shortcuts": [],
+ "shortcuts": [
+  {
+   "color": "Grey",
+   "label": "Health Forms",
+   "link_to": "Cmp Health Profile",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "label": "Medications",
+   "link_to": "Cmp Medication",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "label": "Standing Orders",
+   "link_to": "Cmp Standing Order",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "label": "Not Reviewed",
+   "link_to": "Camp Health Profiles Not Reviewed",
+   "type": "Report"
+  }
+ ],
  "standard": 1,
  "title": "Camp Health",
  "type": "Workspace"
