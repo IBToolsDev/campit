@@ -23,6 +23,7 @@ from campit.cmp_camp.staff import (
 	get_staff_warnings,
 )
 from campit.cmp_camp.test_sending import SendingTestCase, get_queued, make_address
+from campit.cmp_staff.doctype.cmp_background_check_type.test_cmp_background_check_type import CHECK_TYPE
 from campit.groups import get_groups
 from campit.home import CANCEL_REASONS, cancel_registration, get_home, get_pass
 from campit.office import approve_registrations, get_exceptions, register_camper
@@ -42,6 +43,8 @@ class StaffTestCase(SendingTestCase):
 		super().setUp()
 		# The people of each test have the same names.
 		frappe.db.delete("Cmp Pickup Restriction")
+		# The staff checks are in campit/cmp_staff/test_staff_readiness.py.
+		frappe.db.set_value(CHECK_TYPE, {"is_active": 1}, "is_active", 0)
 		self.manager = make_user("Camp Office")
 		self.micah = make_person("Micah", 30, primary_email=make_address())
 

@@ -361,3 +361,13 @@ def let_in(user: str) -> None:
 	"""Give *user* the role of a family, unless they have it."""
 	if "Camp User" not in frappe.get_roles(user):
 		grant_camp_access(user, "Camp Family")
+
+
+def forget_address(request: Document, method: str | None = None) -> None:
+	"""on_change of Frappe's request to delete personal data: Frappe puts an address and a number that nobody has in
+	place of those of the person. Without any, the camp reads that it cannot write to them.
+	"""
+	if request.status == "Deleted":
+		# Frappe has put the name of the request in place of the user's.
+		nothing = {"primary_email": None, "primary_phone": None}
+		frappe.db.set_value("Cmp Person", {"user": request.name}, nothing, update_modified=False)

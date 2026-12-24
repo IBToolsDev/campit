@@ -8,12 +8,14 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import comma_and, escape_html, get_link_to_form, validate_url
 
-from campit.cmp_camp.derived import refresh_people
 from campit.cmp_camp.doctype.cmp_question_set.cmp_question_set import get_missing_kinds
+from campit.cmp_camp.readiness import refresh_everyone
 
 COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 # The years in which someone may become an adult.
 ADULT_AGES = range(10, 31)
+# What decides who is a child, in which grade, and which forms are from this season.
+AGE_FIELDS = ("adult_age", "school_year_start_month", "season_start_month")
 
 
 class CmpSettings(Document):
@@ -33,8 +35,8 @@ class CmpSettings(Document):
 			validate_url(self.give_url, throw=True, valid_schemes=("https", "http"))
 
 	def on_update(self):
-		if self.has_value_changed("adult_age") or self.has_value_changed("school_year_start_month"):
-			frappe.enqueue(refresh_people, enqueue_after_commit=True)
+		if any(self.has_value_changed(field) for field in AGE_FIELDS):
+			frappe.enqueue(refresh_everyone, queue="long", enqueue_after_commit=True)
 		if self.enable_staff_hiring and (kinds := get_missing_kinds()):
 			self.name_missing_forms(kinds)
 

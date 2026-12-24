@@ -44,6 +44,8 @@ class CmpMedication(Document):
 	Without a registration it is what the family wrote down, for every camp week. When the nurse decides about it, the
 	camp gets a copy for that registration, and only campit/cmp_health/medicines.py writes one. A copy stays as it is,
 	because the doses belong to its words.
+
+	Code that saves the health form of the person after this sets `flags.with_health_form`.
 	"""
 
 	def validate(self):
@@ -88,6 +90,15 @@ class CmpMedication(Document):
 			self.save(ignore_permissions=True)
 		finally:
 			self.flags.set_by_code = False
+
+	def on_update(self):
+		"""Give the health form a new `modified`: a family that has it open reads this medicine again before they
+		change it. Not for a copy of the camp, or each dose would tell the family that their form has changed.
+		"""
+		if self.registration or self.flags.with_health_form:
+			return
+		if name := frappe.db.get_value("Cmp Health Profile", {"person": self.person}, "name"):
+			frappe.get_doc("Cmp Health Profile", name).db_set("person", self.person, notify=True)
 
 
 def get_medications(person: str, fields: list[str] | None = None) -> list[frappe._dict]:

@@ -9,12 +9,13 @@ from frappe.utils import add_days, add_years, nowdate
 
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import make_open_session
 from campit.cmp_staff import clearance
-from campit.cmp_staff.clearance import expire_checks, get_check_states, get_cleared, is_cleared
+from campit.cmp_staff.clearance import get_check_states, get_cleared, is_cleared
 from campit.cmp_staff.doctype.cmp_background_check.test_cmp_background_check import CHECK, make_check
 from campit.cmp_staff.doctype.cmp_background_check_type.test_cmp_background_check_type import (
 	CHECK_TYPE,
 	make_type,
 )
+from campit.cmp_staff.expiry import expire_checks
 from campit.tests.people import make_household, make_person
 
 

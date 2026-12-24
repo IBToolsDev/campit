@@ -10,6 +10,7 @@ from campit.accounts import get_address
 from campit.cmp_camp.data_import import check_imported_person, join_households
 from campit.cmp_camp.derived import CHILD, get_derived_values
 from campit.cmp_camp.doctype.cmp_registration.cmp_registration import refresh_titles
+from campit.cmp_camp.hiring import follow_login, settle_access
 from campit.cmp_camp.household import role_of
 from campit.cmp_camp.pickup import (
 	RESTRICTION,
@@ -17,8 +18,10 @@ from campit.cmp_camp.pickup import (
 	get_homes,
 	keep_restricted,
 	report_clashes,
+	report_second_records,
 	report_workers,
 )
+from campit.cmp_camp.readiness import refresh_people
 from campit.cmp_camp.stays import join_stays
 from campit.cmp_health import records
 from campit.photos import refuse_public_photo
@@ -72,12 +75,18 @@ class CmpPerson(Document):
 		if self.user and self.has_value_changed("user"):
 			report_workers(user=self.user)
 		before = self.get_doc_before_save()
+		if not before or any(self.has_value_changed(field) for field in (*NAME_FIELDS, "birth_date")):
+			report_second_records(self.name)
 		if not before:
 			return
 		if any(self.has_value_changed(field) for field in NAME_FIELDS):
 			keep_restricted(before, self)
 		if any(self.has_value_changed(field) for field in ("full_name", "primary_email", "primary_phone")):
 			self.refresh_names()
+		if self.has_value_changed("birth_date") or self.has_value_changed("life_stage"):
+			refresh_people(self.name)
+		if self.has_value_changed("user"):
+			follow_login(self, before.user)
 
 	def refresh_names(self):
 		"""Write the full name where another record shows it, and the address and phone where they registered."""
@@ -171,3 +180,6 @@ class CmpPerson(Document):
 		keep_restricted(doubled, self)
 		join_stays(new)
 		self.refresh_names()
+		# The forms, the staff checks and the applications of both are theirs now.
+		refresh_people(new)
+		settle_access(self)

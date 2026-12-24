@@ -10,7 +10,8 @@ import frappe
 from frappe.client import bulk_update, set_value
 from frappe.desk.form.load import getdoc
 from frappe.desk.form.save import savedocs
-from frappe.utils import add_days, add_to_date, get_datetime, now_datetime, nowdate
+from frappe.model.rename_doc import update_document_title
+from frappe.utils import add_days, add_to_date, cstr, get_datetime, now_datetime, nowdate
 
 from campit.accounts import get_address
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
@@ -18,11 +19,18 @@ from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
 	make_registration,
 )
 from campit.cmp_camp.hiring import follow_stage, get_warnings
-from campit.cmp_camp.test_sending import get_queued
+from campit.cmp_camp.required_forms import delete_response
+from campit.cmp_camp.test_sending import get_queued, make_address
+from campit.references import answer_reference
 from campit.roles import STAFF_PROFILE, grant_camp_access
 from campit.staff_applications import withdraw_application
-from campit.tests.people import make_person, make_user
+from campit.tests.people import forget_user, make_person, make_user
 from campit.tests.test_staff_applications import RESPONSE, ApplicationTestCase
+
+
+def get_answers(*responses) -> list[str | None]:
+	names = [response.name for response in responses]
+	return frappe.get_all("Cmp Answer", {"parent": ("in", names)}, pluck="answer")
 
 
 class HiringTestCase(ApplicationTestCase):
@@ -287,6 +295,55 @@ class TestLosingAccess(HiringTestCase):
 		self.assertNotIn("Week Two", said)
 		self.assertEqual(places[0].reload().status, "Confirmed")
 
+	def set_login(self, user: str | None, person: str | None = None) -> None:
+		doc = frappe.get_doc("Cmp Person", person or self.person)
+		doc.user = user
+		self.call(self.office, doc.save)
+
+	def test_the_access_goes_with_the_login(self):
+		self.hire()
+		other = make_user("Camp Family")
+		self.set_login(other)
+		self.assertEqual((self.is_staff(), self.is_staff(other)), (False, True))
+		self.assertIn("Camp User", frappe.get_roles(self.micah))
+		self.set_login(None)
+		self.assertFalse(self.is_staff(other))
+
+	def test_the_office_reads_that_the_old_account_keeps_the_access(self):
+		user = frappe.get_doc("User", self.micah)
+		user.append("role_profiles", {"role_profile": "Camp Nurse"})
+		user.save()
+		self.hire()
+		self.get_said()
+		self.set_login(None)
+		self.assertIn("Ask a System Manager", self.get_said())
+
+	def test_another_login_of_someone_who_was_never_hired_changes_no_access(self):
+		"""A System Manager gave it to these accounts."""
+		grant_camp_access(self.micah, STAFF_PROFILE)
+		other = make_user("Camp Counselor")
+		self.set_login(other)
+		self.assertTrue(self.is_staff() and self.is_staff(other))
+
+	def test_of_two_records_of_one_person_the_newest_application_decides(self):
+		for stages, is_staff in ((("Hired", "Not Hired"), False), (("Not Hired", "Hired"), True)):
+			for keeps_first_login in (True, False):
+				users, people = [], []
+				for stage in stages:
+					user = make_user("Camp Family")
+					users.append(user)
+					people.append(make_person("Micah", 22, user=user, primary_email=get_address(user)).name)
+					application = self.apply(user)
+					self.move(application, stage)
+					self.backdate(application, len(stages) - len(users))
+				with self.subTest(stages, keeps_first_login=keeps_first_login):
+					# Campit asks the office to clear one of the two.
+					self.set_login(None, people[keeps_first_login])
+					merge = {"docname": people[0], "name": people[1], "merge": True}
+					self.call(self.office, update_document_title, doctype="Cmp Person", **merge)
+					kept, cleared = users if keeps_first_login else reversed(users)
+					self.assertEqual((self.is_staff(kept), self.is_staff(cleared)), (is_staff, False))
+
 
 class TestWarnings(HiringTestCase):
 	def setUp(self):
@@ -333,6 +390,29 @@ class TestWarnings(HiringTestCase):
 			[(False, True, False), (True, False, False), (True, False, True)],
 		)
 
+	def test_whoever_moves_the_card_to_hired_reads_that_there_is_a_warning(self):
+		"""On the board nobody has to open the application."""
+		self.get_said()
+		self.move(self.application, "Hired")
+		self.assertNotIn("warning", self.get_said())
+		self.move(self.application, "Offered")
+		self.add_check(self.person, "Not Cleared")
+		self.get_said()
+		self.move(self.application, "Interview")
+		self.assertNotIn("warning", self.get_said())
+		self.move(self.application, "Hired")
+		said = self.get_said()
+		self.assertIn("warning", said)
+		self.assertIn(self.application.name, said)
+		self.assertTrue(self.is_staff())
+
+		self.move(self.application, "Offered")
+		frappe.permissions.update_permission_property("Cmp Background Check", "Camp Manager", 0, "read", 0)
+		self.addCleanup(frappe.clear_cache, doctype="Cmp Background Check")
+		self.get_said()
+		self.move(self.application, "Hired")
+		self.assertNotIn("warning", self.get_said())
+
 	def test_only_who_may_read_checks_and_restrictions_gets_a_warning(self):
 		"""Also when a camp lets another role read the forms."""
 		self.add_check(self.person, "Not Cleared")
@@ -343,3 +423,74 @@ class TestWarnings(HiringTestCase):
 		self.assertEqual(
 			[row.full_name for row in self.load(self.office)["referees"]], ["John Miller", "Mary Hill"]
 		)
+
+
+class TestForgetting(HiringTestCase):
+	"""The first referee has answered, and the second has not."""
+
+	def setUp(self):
+		super().setUp()
+		answers = {"how_long": "Since he was ten", "any_reason": "No"}
+		with self.set_user("Guest"):
+			answer_reference(self.get_keys(self.addresses[0])[0], answers)
+		self.references = self.get_references(self.application)
+		self.other = self.apply(
+			self.make_applicant("Tim"), self.get_referees((make_address(), make_address()))
+		)
+		self.file = self.attach(self.application)
+
+	def attach(self, response) -> str:
+		place = {"attached_to_doctype": RESPONSE, "attached_to_name": response.name, "is_private": 1}
+		file = {"doctype": "File", "file_name": "certificate.txt", "content": "CPR", **place}
+		return frappe.get_doc(file).insert().name
+
+	def test_the_answers_go_with_a_request_to_be_forgotten(self):
+		self.assertEqual(sum(bool(answer) for answer in get_answers(*self.references)), 2)
+		forget_user(self.micah)
+		self.application.reload()
+		self.assertFalse(any(get_answers(self.application, *self.references)))
+		self.assertEqual((self.application.stage, self.application.full_name), ("Withdrawn", None))
+		self.assertFalse(frappe.db.exists("File", self.file))
+		for reference in self.references:
+			reference.reload()
+			self.assertFalse(reference.relationship)
+			self.assertTrue(reference.full_name)
+		self.assertIn("Two summers", get_answers(self.other))
+		self.assertEqual(self.other.reload().stage, "Applied")
+
+	def test_someone_who_never_applied_changes_nobody(self):
+		responses = (self.application, *self.references, self.other)
+		before = [cstr(answer) for answer in get_answers(*responses)]
+		forget_user(make_user("Camp Family"))
+		self.assertCountEqual([cstr(answer) for answer in get_answers(*responses)], before)
+
+	def test_the_camp_keeps_the_answers_of_whoever_it_hired(self):
+		self.move(self.application, "Hired")
+		forget_user(self.micah)
+		self.assertIn("Two summers", get_answers(self.application))
+		self.assertIn("Since he was ten", get_answers(*self.references))
+		self.assertTrue(frappe.db.exists("File", self.file))
+		self.assertEqual(self.application.reload().stage, "Hired")
+
+	def test_the_office_deletes_an_application_with_its_references(self):
+		self.application.add_comment("Comment", "He would like to lead songs.")
+		names = [self.application.name, *(reference.name for reference in self.references)]
+		self.assertRaises(frappe.PermissionError, self.call, self.micah, delete_response, names[0])
+		self.call(self.office, delete_response, names[0])
+		for doctype, field in ((RESPONSE, "name"), ("Cmp Answer", "parent"), ("Comment", "reference_name")):
+			with self.subTest(doctype):
+				self.assertFalse(frappe.db.exists(doctype, {field: ("in", names)}))
+		self.assertFalse(frappe.db.exists("File", self.file))
+		self.assertFalse(frappe.db.exists("Deleted Document", {"deleted_name": ("in", names)}))
+		self.assertTrue(frappe.db.exists(RESPONSE, self.other.name))
+
+	def test_deleting_the_application_of_someone_hired_takes_the_access_away(self):
+		self.move(self.application, "Hired")
+		self.assertTrue(self.is_staff())
+		self.backdate(self.application, 400)
+		newer = self.apply()
+		self.move(newer, "Hired")
+		self.call(self.office, delete_response, self.application.name)
+		self.assertTrue(self.is_staff(), "The newer one still says Hired")
+		self.call(self.office, delete_response, newer.name)
+		self.assertFalse(self.is_staff())

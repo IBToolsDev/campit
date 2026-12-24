@@ -179,6 +179,11 @@ def get_editable_children(user: str) -> list[str]:
 def speaks_for_themselves(person: str, on_date=None) -> bool:
 	"""True for everyone but a child: an adult by their role, and a Child of adult age on *on_date*, today by default."""
 	life_stage, birth_date = frappe.db.get_value("Cmp Person", person, ["life_stage", "birth_date"])
+	return is_grown(life_stage, birth_date, on_date)
+
+
+def is_grown(life_stage: str | None, birth_date, on_date=None) -> bool:
+	"""`speaks_for_themselves` for code that has read the fields of many people at once."""
 	return life_stage != CHILD or get_life_stage(None, get_age(birth_date, on_date)) == ADULT
 
 

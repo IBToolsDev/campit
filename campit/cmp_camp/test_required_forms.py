@@ -4,7 +4,7 @@
 """Which forms a registration needs, and when they are done."""
 
 import frappe
-from frappe.utils import add_days, nowdate
+from frappe.utils import add_days, add_years, getdate, nowdate
 
 from campit.cmp_camp.doctype.cmp_question_set.test_cmp_question_set import make_waiver
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import make_open_session
@@ -109,6 +109,17 @@ class TestState(FormTestCase):
 		add_response(form, self.registration)
 		self.assertEqual(self.get_state(self.register_for("2040-06-04"), form), "Done")
 
+	def test_a_form_that_becomes_annual_counts_for_the_season_of_its_camp_week(self):
+		form = make_waiver(valid_for="Once")
+		june, october = self.register_for("2040-06-05"), self.register_for("2040-10-02")
+		response = add_response(form, june)
+		self.assertEqual(self.get_state(october, form), "Done")
+		form.reload().update({"valid_for": "Annual"}).save()
+		self.assertEqual(self.get_state(june, form), "Done")
+		state = get_form_state(form, october)
+		self.assertEqual((state.state, str(state.valid_until)), ("Expired", "2040-08-31"))
+		self.assertIsNone(frappe.db.get_value("Cmp Form Response", response, "valid_until"))
+
 	def test_a_response_of_the_office_counts_only_when_it_came_on_paper(self):
 		values = {"doctype": "Cmp Form Response", "question_set": self.waiver.name, "subject": self.ben}
 		frappe.get_doc(
@@ -137,6 +148,22 @@ class TestState(FormTestCase):
 		receive_on_paper(*arguments, nowdate())
 		with self.assertRaisesRegex(frappe.ValidationError, "done this form already"):
 			receive_on_paper(*arguments, nowdate())
+
+	def test_a_paper_of_an_earlier_year_is_refused(self):
+		"""Someone picks the wrong year. One from August may count for a camp week in June."""
+		old, once = "2019-05-01", make_waiver(valid_for="Once")
+		year_before = add_years(getdate(self.session.start_date), -1)
+		for day in (old, str(add_days(year_before, -1))):
+			with self.subTest(day), self.assertRaisesRegex(frappe.ValidationError, "more than a year before"):
+				receive_on_paper(self.waiver.name, self.registration.name, day)
+		name = receive_on_paper(self.waiver.name, self.registration.name, str(year_before))
+		paper = frappe.get_doc("Cmp Form Response", name)
+		for day, words in ((old, "more than a year"), (add_days(nowdate(), 1), "in the future")):
+			with self.subTest(day), self.assertRaisesRegex(frappe.ValidationError, words):
+				paper.reload().update({"received_on": day}).save()
+		receive_on_paper(once.name, self.registration.name, old)
+		self.assertEqual(self.get_state(form=once), "Done")
+		receive_on_paper(self.waiver.name, self.register_for("2040-06-05").name, nowdate())
 
 	def test_a_scan_is_a_private_file_that_the_office_uploaded(self):
 		"""An address that somebody types could be that of a file about another child."""

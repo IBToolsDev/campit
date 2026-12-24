@@ -10,9 +10,13 @@ from collections.abc import Callable
 from functools import partial
 
 import frappe
+from frappe.utils import add_years, nowdate
 
+from campit.cmp_camp.staff import add_staff
 from campit.family import add_person, save_household, save_person
+from campit.tests.people import make_person, make_user
 from campit.tests.test_order_races import RaceTestCase, run_at_once
+from campit.tests.test_orders import make_key
 
 
 class TestFamilyRaces(RaceTestCase):
@@ -79,3 +83,42 @@ class TestFamilyRaces(RaceTestCase):
 					frappe.db.get_value("Cmp Household", self.home, ["city", "address_line1"]),
 					(city, f"{city} Road"),
 				)
+
+	def test_nobody_adds_the_birth_date_of_a_child_while_the_office_places_them(self):
+		"""The office ticks that someone is under age, so it must have read it."""
+		week = self.make_session(selections=[{"selection": "Counselor", "is_staff": 1}])
+		sixteen = str(add_years(nowdate(), -16))
+
+		def request(user: str, method: Callable, *args, **kwargs):
+			frappe.set_user(user)
+			# See change_at_once.
+			frappe.db.rollback()
+			return method(*args, **kwargs)
+
+		for is_strict in (False, True, False, True):
+			user = make_user("Camp Family")
+			micah = make_person("Micah", user=user).name
+			self.users.append(user)
+			self.people.append(micah)
+			frappe.db.commit()
+			answers = run_at_once(
+				partial(
+					request,
+					"Administrator",
+					add_staff,
+					micah,
+					[week.name],
+					"Counselor",
+					make_key(),
+					confirmed=[],
+				),
+				partial(request, user, save_person, micah, birth_date=sixteen),
+				is_strict=is_strict,
+			)
+			frappe.db.rollback()
+			with self.subTest(is_strict=is_strict):
+				[refusal] = [answer for answer in answers if isinstance(answer, Exception)]
+				self.assertIsInstance(refusal, frappe.ValidationError)
+				is_placed = bool(frappe.db.exists("Cmp Registration", {"attendee": micah}))
+				is_child = bool(frappe.db.get_value("Cmp Person", micah, "birth_date"))
+				self.assertNotEqual(is_placed, is_child)

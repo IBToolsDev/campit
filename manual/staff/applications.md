@@ -28,11 +28,17 @@ They sign in or make an account, and the application opens. Campit asks for:
 2. your questions
 3. the name and the email address of each referee, and how they know each other.
 
+<picture>
+  <source srcset="../../campit/public/manual/staff/apply-dark.webp" media="(prefers-color-scheme: dark)">
+  <img src="../../campit/public/manual/staff/apply-light.webp" alt="The first step of an application on a phone, with questions about experience, weeks and church">
+</picture>
+
 The answers stay on the phone until they send them, so nobody writes a testimony twice. They go away when someone closes the tab or signs out.
 
 - Someone under the adult age of your camp cannot apply here. They read that they should call you, and you can add them to the staff yourself.
 - Each person has one application in a season. Until you decide, they can withdraw it and apply again, three times in all.
 - Nobody can change an application after it is sent, not even you. If something is wrong, write a comment on it.
+- A photo or a PDF that they add belongs to the camp after they send it, and they can't open it again. So they keep their own copy.
 
 ## Follow each application
 
@@ -62,6 +68,8 @@ Open the application. Red lines at the top tell you when
 - a [pickup restriction](../camp/pickup.md) names this person
 - this person, or someone with the same name, has a [staff check](staff-checks.md) that is **Not Cleared**, or applied before and was **Not Hired**.
 
+When you drag a card to **Hired** without opening it, Campit tells you that there is a red line.
+
 Someone can come back with a second account, so look closely when the name is the same. No red line doesn't mean that all is well: read the references, and order the checks.
 
 Below you see the referees, and who has answered.
@@ -71,9 +79,11 @@ Below you see the referees, and who has answered.
 - The person gets the role profile **Camp Counselor**, so the camp app shows them the pages for staff.
 - After 10 minutes, Campit writes to them with what comes next. When you move the card away before that, nobody gets the email. You can change the words in the email template **Camp Staff Welcome**.
 
-Being hired puts nobody in charge of children. For that, a person also needs a place in a camp week and their staff checks.
+Being hired puts nobody in charge of children. For that, a person also needs [a place in a camp week](staff-in-camp-weeks.md) and their [staff checks](staff-checks.md). [Who is ready to serve](who-is-ready.md) shows both.
 
 If Campit says that the person has no account, open the person and choose the account in **Login**.
+
+The staff pages belong to the account in **Login**. When you choose another account there, the new one gets them and the old one loses them. When you [merge two people](../camp/family-accounts.md#when-someone-is-in-campit-twice), the newest application of both decides.
 
 ## When someone leaves the staff
 
@@ -83,6 +93,19 @@ Move the card to **Not Hired**, or back to another stage. Campit takes the staff
 - **The access is not taken away**: another role profile gives them the same role, as **Camp Nurse** does. Ask a System Manager to change it.
 
 When a person applies again in the next season, only the newest application counts. An old card does not give or take anything while the newest one is **Hired**.
+
+## When someone wants their data deleted
+
+Someone can [ask for this](../camp/family-accounts.md#when-a-parent-wants-their-data-deleted) themselves. What Campit then does with their applications depends on the stage:
+
+- **Hired:** the answers and the references stay, because you may have to show why you let this person serve.
+- **Each other stage:** the answers, the files and what the referees wrote are gone. An application that you had not decided on counts as **Withdrawn**, and its referees get no more emails.
+
+Your comments on the application stay in both cases.
+
+Someone can also ask for a copy of their data on the page `/request-data` of your site. It has their application with its stage, also **Not Hired**. It has none of your comments and nothing that a referee wrote.
+
+To remove an application with all that belongs to it, open it and choose **Actions**, then **Delete for Good**. The answers, the files, the references and your comments are gone, and nobody can bring them back. A copy stays in the backups of your site until they are deleted too. If it is their newest application and it is **Hired**, Campit takes the staff pages away too. First ask your camp's insurance company how long you must keep it.
 
 ## Who sees what
 

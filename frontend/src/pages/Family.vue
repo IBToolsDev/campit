@@ -78,7 +78,10 @@
 					@changed="family.reload()"
 				/>
 
-				<PhotoQuestions :children="family.data.children" />
+				<PhotoQuestions
+					v-if="!family.data.needs_guardian"
+					:children="family.data.children"
+				/>
 
 				<section :aria-label="__('Messages from the camp')">
 					<h2 class="mb-1 text-xl-semibold text-ink-gray-9">
@@ -109,6 +112,7 @@
 				:last-name="family.data.adults.find((adult) => adult.is_you)?.last_name"
 				:person="chosen.person"
 				:is-adult="chosen.isAdult"
+				:needs-guardian="family.data.needs_guardian"
 				@saved="family.reload()"
 			/>
 		</template>

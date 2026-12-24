@@ -124,6 +124,11 @@ def review(person: str) -> None:
 	frappe.get_doc("Cmp Health Profile", {"person": person}).save()
 
 
+def correct_dose(person: str, dose: str) -> None:
+	"""Change the only medicine of *person* as the nurse does."""
+	frappe.get_doc("Cmp Medication", {"person": person}).update({"dose": dose}).save()
+
+
 def restrict(person: str) -> None:
 	"""Keep the user Camp Family from the child *person*."""
 	naomi = frappe.db.get_value("Cmp Person", {"user": get_user(PARENT).name}, "name")

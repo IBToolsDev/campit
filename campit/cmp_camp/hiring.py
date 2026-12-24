@@ -77,6 +77,7 @@ def follow_stage(application: Document, before: str) -> None:
 	if application.stage == HIRED:
 		grant_camp_access(user, STAFF_PROFILE)
 		send_welcome(application, user)
+		point_to_warnings(application)
 		return
 
 	if before == HIRED:
@@ -87,28 +88,108 @@ def follow_stage(application: Document, before: str) -> None:
 		end_access(application, user)
 
 
-def get_newest(person: str) -> frappe._dict:
+def follow_login(person: Document, before: str | None) -> None:
+	"""Let the access of the staff go with the Login of *person*, which was the account *before*.
+
+	Of someone who was never Hired the camp has not given it, so an account keeps what a System Manager gave it.
+	"""
+	hired = {"person": person.name, "kind": APPLICATION, "stage": HIRED}
+	if before and frappe.db.exists(RESPONSE, hired):
+		take_access(before, f"{person.full_name} ({get_address(before)})")
+	settle_access(person)
+
+
+def settle_access(person: Document) -> None:
+	"""Give the access of the staff to the account of *person*, or take it, as the newest application says."""
+	newest = get_newest(person.name)
+	if not (person.user and newest):
+		return
+	if newest.stage == HIRED:
+		grant_camp_access(person.user, STAFF_PROFILE)
+	elif newest.stage == NOT_HIRED:
+		take_access(person.user, person.full_name)
+
+
+def follow_deletion(application: Document) -> None:
+	"""Take the access of the staff from whoever was Hired with *application*, which is deleted now."""
+	if application.stage != HIRED:
+		return
+	newest = get_newest(application.person)
+	if not newest or newest.stage != HIRED:
+		end_access(application, frappe.db.get_value("Cmp Person", application.person, "user"))
+
+
+def forget_answers(request: Document, method: str | None = None) -> None:
+	"""on_change of Frappe's request to delete personal data: blank what this person wrote in an application, and what
+	the referees wrote about them. An open application counts as withdrawn, which ends the emails to the referees too.
+	So does a request to this person to be a referee of someone else.
+
+	Of whoever is Hired the camp keeps all of it, because it may have to show why it let them serve.
+	"""
+	if request.status != "Deleted":
+		return
+	# Frappe has put the name of the request in place of the user's, and of their address.
+	asked = {"email": request.name, "kind": REFERENCE, "status": REQUESTED}
+	frappe.db.set_value(RESPONSE, asked, {"key_hash": None, "requested_on": None}, update_modified=False)
+	filters = {"person.user": request.name, "kind": APPLICATION, "stage": ("!=", HIRED)}
+	applications = frappe.get_all(RESPONSE, filters=filters, pluck="name")
+	if not applications:
+		return
+	references = frappe.get_all(RESPONSE, filters={"application": ("in", applications)}, pluck="name")
+	names = [*applications, *references]
+	for doctype, about, values in (
+		(RESPONSE, {"name": ("in", applications), "stage": ("in", OPEN_STAGES)}, {"stage": WITHDRAWN}),
+		(RESPONSE, {"name": ("in", references)}, {"relationship": None}),
+		("Cmp Answer", {"parenttype": RESPONSE, "parent": ("in", names)}, {"answer": None}),
+	):
+		frappe.db.set_value(doctype, about, values, update_modified=False)
+	files = {"attached_to_doctype": RESPONSE, "attached_to_name": ("in", names)}
+	for file in frappe.get_all("File", filters=files, pluck="name"):
+		frappe.delete_doc("File", file, ignore_permissions=True, delete_permanently=True)
+
+
+def get_newest(person: str, for_update: bool = True) -> frappe._dict | None:
 	"""The newest application of *person*, of whatever season: its name and stage. It counts also when it is Withdrawn.
 
-	A locking read, because a plain one answers from before the wait for the person.
+	A locking read, because a plain one answers from before the wait for the person. A GET must not lock.
 	"""
-	[newest] = frappe.db.get_values(
+	newest = frappe.db.get_values(
 		RESPONSE,
 		{"person": person, "kind": APPLICATION},
 		["name", "stage"],
 		order_by="creation desc, name desc",
 		limit=1,
-		for_update=True,
+		for_update=for_update,
 		as_dict=True,
 	)
-	return newest
+	return newest[0] if newest else None
+
+
+def has_applied_or_serves(person: str, for_update: bool = True) -> bool:
+	"""True when the camp has an application of *person*, or a place on the staff of a camp week that is not over. Also a
+	cancelled one, because the office can take that back.
+
+	Whoever changes something has locked the person, for whom `staff.add_staff` and `send_application` wait too. The
+	first two reads are then locking ones, as in `get_newest`.
+	"""
+	if get_newest(person, for_update):
+		return True
+	places = {"attendee": person, "is_staff": 1}
+	weeks = frappe.db.get_values("Cmp Registration", places, "event", for_update=for_update, pluck=True)
+	return bool(frappe.db.exists("Cmp Session", {"name": ("in", weeks), "end_date": (">=", nowdate())}))
+
+
+def take_access(user: str, name: str) -> None:
+	"""Take the access of the staff from *user*, or tell the office, which knows them as *name*, why it stays."""
+	if kept := take_camp_access(user, STAFF_PROFILE):
+		tell_of_kept_roles(name, kept)
 
 
 def end_access(application: Document, user: str | None) -> None:
 	"""Take the access of the staff from *user*, and tell the office what it has to do itself."""
 	name = frappe.bold(escape_html(application.full_name))
-	if user and (kept := take_camp_access(user, STAFF_PROFILE)):
-		tell_of_kept_roles(application.full_name, kept)
+	if user:
+		take_access(user, application.full_name)
 	if places := get_staff_registrations(
 		{"attendee": application.person, "event.end_date": (">=", nowdate())}
 	):
@@ -171,12 +252,28 @@ def get_referees(application: str) -> list[frappe._dict]:
 	return frappe.get_all(RESPONSE, filters=filters, fields=fields, order_by="creation, name")
 
 
+def can_read_warnings() -> bool:
+	return all(frappe.has_permission(doctype, "read") for doctype in WARNING_DOCTYPES)
+
+
+def point_to_warnings(application: Document) -> None:
+	"""Tell whoever hires someone on the board, which shows no warning, to open the application."""
+	if can_read_warnings() and any(get_warnings(application).values()):
+		frappe.msgprint(
+			_("There is a warning on the application of {0}. Open it and read the red lines.").format(
+				get_link_to_form(RESPONSE, application.name, escape_html(application.full_name))
+			),
+			title=_("Look at this application"),
+			indicator="red",
+		)
+
+
 def get_warnings(application: Document) -> dict[str, list]:
 	"""What a Camp Manager has to know before they hire someone: the pickup restrictions that mean the applicant, and
 	the people of this name, the applicant too, who have a Not Cleared check or were Not Hired. Someone can come back
 	with a second account.
 
-	The caller checks that the reader may read WARNING_DOCTYPES. Nobody else learns that there is a warning.
+	The caller asks `can_read_warnings` first. Nobody else learns that there is a warning.
 	"""
 	names = get_names(get_details([application.person]).get(application.person), application.full_name)
 	people = {}

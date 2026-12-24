@@ -209,13 +209,20 @@ function add_reservation_button(frm) {
 
 // For an old form that the camp need not show any more. Nobody has Delete in the menu, which would keep a copy.
 function delete_response(frm) {
+	const texts = {
+		Application: __(
+			"The answers, the files, your comments and the references are deleted for good. Someone who was Hired with this application loses the pages for staff."
+		),
+		Reference: __("What this referee wrote is deleted for good."),
+	};
 	frappe.warn(
 		__("Delete this form of {0}?", [
 			frappe.utils.escape_html(frm.doc.full_name || frm.doc.name),
 		]),
-		__(
-			"The answers, the signature and the files are deleted for good. When the camp week is still to come, Campit asks the family for the form again."
-		),
+		texts[frm.doc.kind] ||
+			__(
+				"The answers, the signature and the files are deleted for good. When the camp week is still to come, Campit asks the family for the form again."
+			),
 		() =>
 			frappe
 				.call({

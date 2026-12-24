@@ -59,6 +59,19 @@ class TestJoin(RecordsTestCase):
 		self.assertIn(self.doubled.name, log.filters)
 		self.assertNotIn("cashews", frappe.as_json(log.as_dict()))
 
+	def test_a_no_to_medicines_is_a_yes_when_the_other_form_has_one(self):
+		self.kept.update({"takes_medications": "No"}).save()
+		returned = make_medication(self.ann, status="Returned")
+		doubled = self.doubled.reload().version
+		self.call(self.nurse, join_profiles, self.kept.name, self.doubled.name, doubled)
+		self.assertEqual(self.kept.reload().takes_medications, "No", "Nobody gives it any more")
+		self.assertEqual(returned.reload().person, self.anna)
+
+		third = make_profile(make_person("Annie", 10).name)
+		make_medication(third.person)
+		self.call(self.nurse, join_profiles, self.kept.name, third.name, third.reload().version)
+		self.assertEqual(self.kept.reload().takes_medications, "Yes")
+
 	def test_a_form_that_changed_meanwhile_is_not_deleted(self):
 		seen = self.doubled.version
 		self.doubled.update({"conditions": "Asthma"}).save()

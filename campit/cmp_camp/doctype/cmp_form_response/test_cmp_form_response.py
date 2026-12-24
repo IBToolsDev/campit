@@ -20,6 +20,7 @@ from campit.cmp_camp.doctype.cmp_question_set.test_cmp_question_set import make_
 from campit.cmp_camp.required_forms import (
 	add_response,
 	delete_response,
+	forget_names,
 	get_form_state,
 	receive_on_paper,
 )
@@ -353,3 +354,14 @@ class TestDataRequest(ResponseTestCase):
 		self.assertEqual(self.get_stored(), before)
 		self.assertEqual(before["signer_name"], "Anna Smith")
 		self.assertIsNone(frappe.db.get_value("Cmp Form Response", plain, "full_name"))
+
+	def test_the_name_goes_when_the_user_keeps_a_random_id(self):
+		"""Frappe 17 renames only a user whose ID is an email address."""
+		plain = add_response(
+			make_form([{"label": "Shirt"}], kind="Form"), self.registration, person=self.anna
+		)
+		before = self.get_stored()
+
+		forget_names(frappe._dict(name="deleted-user", status="Deleted", user=self.parent))
+		self.assertIsNone(frappe.db.get_value("Cmp Form Response", plain, "full_name"))
+		self.assertEqual(self.get_stored(), before)

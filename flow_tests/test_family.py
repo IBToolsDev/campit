@@ -205,6 +205,23 @@ def test_another_adult_changes_only_themselves(open_phone):
 
 
 @pytest.mark.parametrize("color_scheme", ["light", "dark"])
+def test_a_child_with_a_login_reads_who_changes_their_age(open_phone, run_on_site, color_scheme):
+	run_on_site("campit.tests.flow_household.give_noah_a_login")
+	page = open_family(open_phone, NEW_PARENT, color_scheme=color_scheme)
+
+	expect(page.get_by_role("region", name="Photos from camp")).to_have_count(0)
+	open_sheet(page, re.compile("^Noah"))
+	expect(page.get_by_text("A parent or guardian changes your birth date and your grade.")).to_be_visible()
+	for field in ("Birth date", "Grade"):
+		expect(page.get_by_label(field)).to_have_count(0)
+	assert get_accessibility_faults(page) == []
+	page.get_by_label("Nickname").fill("Noey")
+	close_sheet(page, "Save")
+	open_sheet(page, re.compile("^Noah"))
+	expect(page.get_by_label("Nickname")).to_have_value("Noey")
+
+
+@pytest.mark.parametrize("color_scheme", ["light", "dark"])
 def test_a_second_parent_is_asked_before_they_join(open_phone, color_scheme):
 	page = open_family(open_phone)
 	open_sheet(page, "Add an adult")

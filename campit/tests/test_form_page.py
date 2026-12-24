@@ -4,6 +4,7 @@
 """A form in the web app: who may read and sign it, and what a signature keeps."""
 
 from functools import partial
+from unittest.mock import patch
 
 import frappe
 from frappe.utils import add_days, add_years, now_datetime, nowdate
@@ -20,6 +21,7 @@ from campit.cmp_camp.test_questions import make_form
 from campit.cmp_camp.test_required_forms import FormTestCase
 from campit.form_page import get_form, submit_form
 from campit.forms_page import get_forms
+from campit.sealed import SealedError
 from campit.setup.sample_data import delete_documents
 from campit.tests.people import make_household, make_person, make_user
 from campit.tests.test_order_races import STRICT, RaceTestCase, run_at_once
@@ -305,6 +307,14 @@ class TestSubmitForm(FormPageTestCase):
 		[name] = self.send(form=form, answers=answers)
 		response = frappe.get_doc("Cmp Form Response", name)
 		self.assertEqual((response.answers[0].answer, response.status), ("Yes", "New"))
+
+	def test_an_error_keeps_no_answer(self):
+		form = make_form(needed_for="Every Camper", is_confidential=1)
+		mistake = patch("campit.form_page.add_response", side_effect=KeyError("Lives with an aunt"))
+		with mistake, patch.object(frappe, "logger"), self.assertRaises(SealedError) as caught:
+			self.send(form=form, answers={"swims": "Yes"})
+		self.assertTrue(caught.exception.skip_error_log)
+		self.assertNotIn("aunt", str(caught.exception) + frappe.get_traceback())
 
 	def test_the_same_key_makes_nothing_new(self):
 		key = make_key()

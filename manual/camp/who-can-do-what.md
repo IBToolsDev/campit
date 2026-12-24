@@ -13,7 +13,7 @@ The narrow bar at the left has one icon for each part. A person sees only the pa
 | --- | --- | --- |
 | Camp | People, households, settings | Director, office, safeguarding lead |
 | Camp Health | [Health forms](../health/health-forms.md) and medicines | Director, nurse |
-| Camp Staff | [Applications](../staff/applications.md) and [staff checks](../staff/staff-checks.md) | Director, office |
+| Camp Staff | [Applications](../staff/applications.md), [staff checks](../staff/staff-checks.md) and [who is cleared](../staff/who-is-ready.md) | Director, office |
 | Camp Money | Money, when it is built. Hidden while camp is free. | Director, office, treasurer |
 
 <picture>
@@ -43,7 +43,7 @@ There is no profile for a safeguarding lead who is not the director. Tick the ro
 When a user has a role profile, each save keeps only the roles of their profiles. A role that you ticked by hand, or that another app gave, is removed. To give a person one more job, give them one more profile. If you are a System Manager and your roles are ticked by hand, do not choose a profile for yourself, or you lose the System Manager role. Tick **Camp Manager** instead.
 :::
 
-During a camp week, the staff work in [the staff app](../staff/staff-app.md) on their phone. That includes the director and the nurse.
+Counselors find their camp weeks and what they still need under **Staff** in the camp app. During a camp week, the staff work in [the staff app](../staff/staff-app.md) on their phone. That includes the director and the nurse.
 
 You can change what a role profile holds: open **Role Profile**, choose it and add or remove a role. Everyone who has it gets the change, and an update of Campit keeps it.
 

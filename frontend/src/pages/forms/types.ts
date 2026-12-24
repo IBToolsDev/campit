@@ -3,12 +3,19 @@
 
 import type { Question } from "@/forms/rule";
 
-export type State = "Missing" | "Expired" | "Needs Correction" | "Done";
+/** Only a staff check waits, or keeps someone from serving. */
+export type State =
+	| "Missing"
+	| "Expired"
+	| "Needs Correction"
+	| "Done"
+	| "Waiting"
+	| "Call the Camp";
 
 /** One thing that someone has to do before a camp week, as campit.forms_page.get_forms() sends it. */
 export interface Item {
 	key: string;
-	kind: "Form" | "Health Form" | "Pickup";
+	kind: "Form" | "Health Form" | "Pickup" | "Check";
 	label: string;
 	state: State;
 	form: string | null;
@@ -20,8 +27,10 @@ export interface Item {
 	note: string | null;
 	due_on: string | null;
 	blocks_check_in: boolean;
-	/** The page behind it, or nothing for a user who may not do it. */
+	/** The page behind it, or nothing for a user who may not do it, and for one that is too early. */
 	opens: "form" | "health" | "pickup" | null;
+	/** The first day for something that a family does once in each season, while that day is not there yet. */
+	opens_on: string | null;
 }
 
 export interface PersonForms {

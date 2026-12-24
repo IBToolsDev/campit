@@ -6,7 +6,7 @@
 import frappe
 from frappe.utils import add_days, nowdate
 
-from campit.cmp_camp.derived import ADULT, CHILD
+from campit.cmp_camp.derived import ADULT, CHILD, get_renewal_day
 from campit.cmp_camp.doctype.cmp_question_set.test_cmp_question_set import make_waiver
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import make_open_session
 from campit.cmp_camp.required_forms import add_response, mark_for_correction
@@ -107,9 +107,43 @@ class TestGetForms(FormsPageTestCase):
 				self.assertEqual(item["due_on"], due_on[item["form"]])
 
 	def test_a_health_form_of_a_later_season_waits_for_its_season(self):
+		"""With its consent. The family reads from which day on they can do it, and is not ready before."""
+		make_waiver(title="Medical Consent", with_health_form=1)
 		self.registration.db_set("status", "Cancelled")
+		week = self.make_week(900)
+		later = self.register(self.ben, week)
+		first_day = get_renewal_day(week.start_date)
+		found = {item["label"]: (item["opens"], item["opens_on"]) for item in self.read()[self.ben]["items"]}
+		self.assertEqual(
+			found,
+			{
+				"Health form": (None, first_day),
+				"Medical Consent": (None, first_day),
+				"Release Waiver": ("form", None),
+			},
+		)
+		add_response(self.waiver, later)
+		self.assertFalse(self.read()[self.ben]["ready"])
+		self.assertEqual(self.call(self.parent, get_home)["cards"][0]["to_do"], [])
+
+	def test_what_is_done_for_this_season_stands_beside_what_waits_for_the_next(self):
+		make_waiver(title="Medical Consent", with_health_form=1)
 		self.register(self.ben, self.make_week(900))
-		self.assertEqual(self.get_states(self.ben), {"Release Waiver": "Missing"})
+		make_profile(self.ben, confirmed_by_family_on=nowdate())
+		found = [
+			(item["label"], item["state"], item["opens"], item["opens_on"] is not None)
+			for item in self.read()[self.ben]["items"]
+			if item["form"] != self.waiver.name
+		]
+		self.assertEqual(
+			found,
+			[
+				("Health form", "Done", "health", False),
+				("Medical Consent", "Missing", "form", False),
+				("Health form", "Expired", None, True),
+				("Medical Consent", "Missing", None, True),
+			],
+		)
 
 
 class TestAdults(FormsPageTestCase):

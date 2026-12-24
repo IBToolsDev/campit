@@ -137,8 +137,9 @@ def leave_out_shared(
 	"""
 	kept = {}
 	for row in get_active_restrictions():
-		if key := get_key(row.email if field == "primary_email" else row.phone):
-			kept.setdefault(row.child, set()).add(key)
+		addresses = row.emails if field == "primary_email" else row.phones
+		if keys := {key for address in addresses if (key := get_key(address))}:
+			kept.setdefault(row.child, set()).update(keys)
 	families = get_families({subject.household for subject in readers if not subject.person}) if kept else {}
 	found = {}
 	for subject, own in readers.items():

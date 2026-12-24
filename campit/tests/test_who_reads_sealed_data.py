@@ -127,6 +127,7 @@ NO_FACTS = {
 	"cmp_staff.doctype.cmp_background_check_type.cmp_background_check_type.get_positions",
 	"cmp_staff.gate.let_work_at_gate",
 	"cmp_staff.gate.take_gate_away",
+	"cmp_staff.reports.get_not_cleared_card",
 	"connections.get_open_count",
 	"decisions.get_decisions",
 	"decisions.record_decision",
@@ -242,6 +243,7 @@ REPORTS = {
 	"Camp Health Profiles Not Reviewed": {NURSE},
 	"Camp Missing Items": {OFFICE},
 	"Camp Session Roster": {OFFICE},
+	"Camp Staff Clearance": {OFFICE},
 	"Camp Swim Levels": {OFFICE},
 }
 # The page of a child names its restriction to the office. No other record leads to a sealed one.
@@ -276,6 +278,7 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 			self.addCleanup(setattr, frappe.local, name, getattr(frappe.local, name, None))
 		self.profile = make_profile(self.ben, conditions=FACT, food_allergies=FACT)
 		self.medicine = make_medication(self.ben, medication_name=FACT)
+		self.profile.reload()
 		self.restriction = restrict(self.ben, self.dan, reason=REASON, description=REASON)
 		self.nurse = self.make_worker(NURSE)
 		with self.set_user(self.nurse):

@@ -34,7 +34,7 @@ from campit.cmp_camp.household import speaks_for_themselves
 from campit.cmp_camp.on_site import refuse_while_on_site
 from campit.cmp_camp.pickup import report_meetings
 from campit.cmp_camp.questions import attach_files, check_answers
-from campit.cmp_camp.readiness import get_items, get_summary
+from campit.cmp_camp.readiness import CHECK, get_items, get_summary
 from campit.cmp_camp.recipients import get_email_problems, get_subject, replace_restricted
 from campit.cmp_camp.required_forms import DONE
 from campit.cmp_camp.seats import (
@@ -103,8 +103,10 @@ class CmpRegistration(Document):
 		if not self.has_permission("write"):
 			return
 		items = get_items(self.name)
-		self.set_onload("items", items)
-		is_open = any(item["state"] != DONE for item in items)
+		to_do = [item for item in items if item["kind"] != CHECK]
+		can_read_checks = frappe.has_permission("Cmp Background Check", "read")
+		self.set_onload("items", items if can_read_checks else to_do)
+		is_open = any(item["state"] != DONE for item in to_do)
 		user = frappe.db.get_value("Cmp Person", self.attendee, "user")
 		self.set_onload("needs_account", is_open and not user and speaks_for_themselves(self.attendee))
 

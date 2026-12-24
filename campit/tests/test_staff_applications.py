@@ -18,6 +18,7 @@ from campit.cmp_camp.household import get_person
 from campit.cmp_camp.test_questions import make_form
 from campit.cmp_camp.test_sending import get_queued, make_address
 from campit.family import save_person
+from campit.photos import CAMP
 from campit.staff_applications import (
 	get_application_form,
 	get_staff_page,
@@ -26,8 +27,10 @@ from campit.staff_applications import (
 	withdraw_application,
 )
 from campit.tests.people import make_household, make_person, make_user
+from campit.tests.test_photos import get_picture
 from campit.tests.test_public_pages import PageTestCase
 from campit.tests.test_sample_data import make_email_account
+from campit.uploads import save_upload
 from campit.www import camp_app
 
 RESPONSE = "Cmp Form Response"
@@ -189,6 +192,26 @@ class TestApplying(ApplicationTestCase):
 				self.assertRaisesRegex(frappe.ValidationError, "Please call the camp", self.apply, young)
 		self.assertEqual(self.apply(self.make_applicant("Tim", age=20, role="Child")).stage, "Applied")
 
+	def test_a_file_belongs_to_the_camp_once_it_is_sent(self):
+		"""The applicant opens it no more, but can send it again with another application."""
+		self.form.reload().append("questions", {"label": "Card", "question_type": "Attach"})
+		self.form.save()
+		with self.set_user(self.micah):
+			address = save_upload(get_picture(), "card.jpg").file_url
+		for _time in range(2):
+			application = self.apply(
+				card=address, referees=self.get_referees((make_address(), make_address()))
+			)
+			[file] = frappe.get_all("File", {"attached_to_name": application.name}, pluck="name")
+			file = frappe.get_doc("File", file)
+			self.assertEqual((file.owner, file.file_url), (CAMP, address))
+			for user, may_open in ((self.micah, False), (self.office, True)):
+				with self.set_user(user):
+					self.assertEqual(file.is_downloadable(), may_open)
+			self.call(self.micah, withdraw_application, application.name)
+		stranger = self.make_applicant("Peter")
+		self.assertRaises(frappe.ValidationError, self.apply, stranger, card=address)
+
 	def test_someone_without_a_person_is_told_to_call(self):
 		stranger = make_user("Camp Family")
 		for method in (get_application_form, get_staff_page):
@@ -206,6 +229,19 @@ class TestApplying(ApplicationTestCase):
 		frappe.get_doc("Cmp Person", self.person).update({"last_name": "at evil.example/win"}).save()
 		self.assertRaisesRegex(frappe.ValidationError, "Your own name", self.apply)
 		self.assertFalse(frappe.db.exists(RESPONSE, {"person": self.person}))
+
+	def test_the_birth_date_stays_what_it_was_when_the_camp_got_the_application(self):
+		self.call(self.micah, save_person, self.person, birth_date=add_years(nowdate(), -23))
+		self.apply()
+		self.assertRaisesRegex(
+			frappe.ValidationError,
+			"please call the camp",
+			self.call,
+			self.micah,
+			save_person,
+			self.person,
+			birth_date=add_years(nowdate(), -24),
+		)
 
 
 class TestHowOften(ApplicationTestCase):

@@ -52,10 +52,13 @@ A parent can ask the site at `/request-for-account-deletion` to delete their dat
 - If the parent is the **Primary Contact** and another adult stays in the household, choose the other adult as **Primary Contact**. Else the name and address of the household go too.
 - Remove their photo from their page, and delete the file in **Attachments** there. The request leaves it.
 
+After that, Campit has no address and no phone number of theirs, and writes to them no more. If they are registered for a camp week, call them before.
+
 What stays, because your camp may need it for years:
 
 - **The waivers that they signed**, with the name that they typed. When you no longer need one, [delete it by hand](forms-and-waivers.md#delete-a-form-that-you-no-longer-need).
 - **The health forms of their children.** The nurse [deletes them](../health/keep-and-delete.md#delete-what-the-camp-knows-about-someones-health).
+- **The application and the references of someone who is Hired.** The director or the office [deletes them](../staff/applications.md#when-someone-wants-their-data-deleted). Their staff checks stay too, and nobody can delete these.
 
 ## When someone is in Campit twice
 

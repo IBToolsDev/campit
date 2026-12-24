@@ -49,7 +49,10 @@ doctype_js = {
 }
 
 extend_bootinfo = ["campit.navigation.extend_bootinfo"]
-extend_doctype_class = {"Module Onboarding": "campit.navigation.ListedRolesOnly"}
+extend_doctype_class = {
+	"Auto Email Report": "campit.sealed.CheckedReportEmail",
+	"Module Onboarding": "campit.navigation.ListedRolesOnly",
+}
 
 setup_wizard_requires = "/assets/campit/js/setup_wizard.js"
 setup_wizard_complete = "campit.setup.wizard.setup_wizard_complete"
@@ -86,8 +89,8 @@ scheduler_events = {
 	"daily": [
 		"campit.cmp_camp.derived.refresh_people",
 		"campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation.close_due_groups",
-		"campit.cmp_staff.clearance.expire_checks",
-		"campit.cmp_staff.clearance.send_expiry_reminders",
+		"campit.cmp_staff.expiry.expire_checks",
+		"campit.cmp_staff.expiry.send_expiry_reminders",
 		"campit.references.send_reference_reminders",
 		"campit.cmp_camp.readiness.refresh_open",
 		"campit.setup.demo.reload_demo",
@@ -113,7 +116,19 @@ doc_events = {
 	"File": {
 		"before_insert": "campit.photos.refuse_public_upload",
 		"validate": "campit.cmp_camp.doctype.cmp_incident.cmp_incident.refuse_file",
+		"on_update": "campit.photos.keep_file",
 	},
+	# Each doctype of photos.PRIVATE_DOCTYPES with a field for a file. on_change, because Frappe attaches the file
+	# in on_update.
+	(
+		"Cmp Authorized Pickup",
+		"Cmp Background Check",
+		"Cmp Form Response",
+		"Cmp Health Profile",
+		"Cmp Household",
+		"Cmp Person",
+		"Cmp Pickup Restriction",
+	): {"on_change": "campit.photos.keep_files"},
 	"Notification Log": {"before_insert": "campit.sealed.empty_notice"},
 	"User": {"on_update": "campit.cmp_camp.pickup.report_new_role"},
 	# What a registration still needs. The registration itself looks before each save.
@@ -121,18 +136,26 @@ doc_events = {
 		"on_update": "campit.cmp_camp.readiness.refresh_subject",
 		"after_delete": "campit.cmp_camp.readiness.refresh_subject",
 	},
-	"Cmp Health Profile": {
+	("Cmp Background Check", "Cmp Health Profile"): {
 		"on_update": "campit.cmp_camp.readiness.refresh_person",
 		"after_delete": "campit.cmp_camp.readiness.refresh_person",
 	},
-	"Cmp Household": {"on_update": "campit.cmp_camp.readiness.refresh_household"},
+	"Cmp Household": {
+		"on_update": "campit.cmp_camp.readiness.refresh_household",
+		"after_delete": "campit.cmp_camp.readiness.refresh_household",
+	},
 	"Cmp Check In": {"after_insert": "campit.cmp_health.visits.take_along"},
-	("Cmp Question Set", "Cmp Session"): {
+	("Cmp Background Check Type", "Cmp Question Set", "Cmp Session"): {
 		"on_update": "campit.cmp_camp.readiness.queue_refresh",
 		"after_delete": "campit.cmp_camp.readiness.queue_refresh",
 	},
 	"Personal Data Deletion Request": {
-		"on_change": ["campit.inquiries.forget_phone", "campit.cmp_camp.required_forms.forget_names"]
+		"on_change": [
+			"campit.accounts.forget_address",
+			"campit.inquiries.forget_phone",
+			"campit.cmp_camp.required_forms.forget_names",
+			"campit.cmp_camp.hiring.forget_answers",
+		]
 	},
 	# Each doctype outside Camp Money that has money fields.
 	("Cmp Group Reservation", "Cmp Registration", "Cmp Session"): {

@@ -4,11 +4,11 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import cstr
+from frappe.utils import add_days, add_years, cstr, getdate
 
 from campit import inquiries
 from campit.cmp_camp import hiring
-from campit.cmp_camp.doctype.cmp_question_set.cmp_question_set import REFERENCE
+from campit.cmp_camp.doctype.cmp_question_set.cmp_question_set import ONCE, REFERENCE
 from campit.cmp_camp.hiring import REQUESTED
 from campit.cmp_camp.questions import attach_files, check_answers
 from campit.cmp_camp.required_forms import NEEDS_CORRECTION
@@ -57,7 +57,7 @@ class CmpFormResponse(Document):
 		if not self.stage:
 			return
 		self.set_onload("referees", hiring.get_referees(self.name))
-		if all(frappe.has_permission(doctype, "read") for doctype in hiring.WARNING_DOCTYPES):
+		if hiring.can_read_warnings():
 			self.set_onload("warnings", hiring.get_warnings(self))
 
 	def validate(self):
@@ -67,12 +67,26 @@ class CmpFormResponse(Document):
 			self.check_changes(self.get_doc_before_save())
 		if not self.received_on_paper:
 			self.update(dict.fromkeys(PAPER_FIELDS))
+		elif self.received_on and self.has_value_changed("received_on"):
+			self.check_received_on()
 		if self.paper_scan and not self.paper_scan.startswith("/private/files/"):
 			frappe.throw(
 				_("This scan is public. Add it again as a private file, so that only the camp sees it.")
 			)
 		if self.status == NEEDS_CORRECTION and not cstr(self.correction_note).strip():
 			frappe.throw(_("Write what the family should correct."))
+
+	def check_received_on(self):
+		"""A paper from more than a year before the camp week is the one of last season, or the year is wrong. One that
+		came these days counts all the same, as in the camp app, and so does any for a form that is signed once.
+		"""
+		day = getdate(self.received_on)
+		if day > getdate():
+			frappe.throw(_("Received On is in the future."))
+		valid_for = frappe.db.get_value("Cmp Question Set", self.question_set, "valid_for")
+		first_day = getdate(frappe.db.get_value("Cmp Session", self.event, "start_date"))
+		if valid_for != ONCE and day < min(add_years(first_day, -1), add_days(getdate(), -90)):
+			frappe.throw(_("Received On is more than a year before the camp week. Please check the year."))
 
 	def fill_in(self):
 		"""Check the answers once, so that a later change to the form leaves them readable."""
@@ -143,6 +157,14 @@ class CmpFormResponse(Document):
 			# Moving several cards at once goes on after an error. The stage never says something else than the access.
 			frappe.db.rollback(save_point=SAVEPOINT)
 			raise
+
+	def on_trash(self):
+		"""What the referees wrote goes with the application. Nobody may keep a copy in Deleted Document."""
+		for reference in frappe.get_all(self.doctype, filters={"application": self.name}, pluck="name"):
+			frappe.delete_doc(self.doctype, reference, ignore_permissions=True, delete_permanently=True)
+
+	def after_delete(self):
+		hiring.follow_deletion(self)
 
 	def save_by_code(self, **values) -> None:
 		"""Change what only code changes. The caller has locked this response and checked the right.

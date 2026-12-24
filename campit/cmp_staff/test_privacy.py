@@ -155,7 +155,7 @@ class TestPrivacy(IntegrationTestCase):
 		)
 
 	def test_no_method_of_the_clearance_is_open_to_the_browser(self):
-		for name in ("get_required_types", "get_check_states", "is_cleared", "get_cleared", "expire_checks"):
+		for name in ("get_required_types", "get_check_states", "is_cleared", "get_cleared"):
 			with self.subTest(name):
 				self.assertNotIn(getattr(clearance, name), frappe.whitelisted)
 
@@ -170,7 +170,7 @@ class TestPrivacy(IntegrationTestCase):
 		self.assertIn(FACT, traceback)
 		for text in (
 			traceback,
-			f'File "campit/cmp_staff/clearance.py", line 10, in remind\nstatus = "{FACT}"',
+			f'File "campit/cmp_staff/expiry.py", line 10, in remind\nstatus = "{FACT}"',
 			f'File "document.py", line 10, in save\n{{"doctype": "{CHECK}", "notes": "{FACT}"}}',
 		):
 			with self.subTest(text[-60:]):

@@ -4,7 +4,7 @@
 """The household of flow_tests/test_family.py, made with bench execute.
 
 The flow user Camp Family is Grace, the guardian of Noah, and the flow user Camp Counselor is Peter, an Other
-Adult in the house. The flow user New Family is nobody yet.
+Adult in the house. The flow user New Family is nobody yet, and Noah after `give_noah_a_login`.
 """
 
 import frappe
@@ -41,6 +41,13 @@ def make() -> None:
 	peter = make_person("Peter", 25, last_name=FAMILY, user=get_user(LODGER).name)
 	noah = make_person("Noah", 10, last_name=FAMILY, gender="Male")
 	make_household(FAMILY, {grace.name: ADULT, peter.name: OTHER_ADULT, noah.name: CHILD})
+
+
+def give_noah_a_login() -> None:
+	"""The office connects Noah with an account of his own."""
+	noah = frappe.get_doc("Cmp Person", {"first_name": "Noah", "last_name": FAMILY})
+	noah.user = get_user(NEW_FAMILY).name
+	noah.save()
 
 
 def remove() -> None:

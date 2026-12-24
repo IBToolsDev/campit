@@ -10,7 +10,8 @@ The Staff part is about the people who serve at camp, such as counselors and vol
 | [Applications](applications.md) | Taking applications, and moving them from Applied to Hired |
 | [References](references.md) | What the people who know the applicant write |
 | [Staff in camp weeks](staff-in-camp-weeks.md) | Placing staff in camp weeks |
-| [Staff checks](staff-checks.md) | Who is cleared to serve in a camp week |
+| [Staff checks](staff-checks.md) | Background checks, certificates and training |
+| [Who is ready to serve](who-is-ready.md) | Who is cleared for each camp week, and what the staff see in the camp app |
 | [The staff app](staff-app.md) | What counselors, the gate, the nurse and the director use on their phone |
 | [Arrival day](arrival-day.md) | Checking in campers, groups and staff at the gate |
 | [Going home](departure.md) | With whom a child may leave, and what to do when you are not sure |

@@ -9,6 +9,8 @@ the address. The browser never names a household: the server takes the one that 
 that the browser leaves out keeps its value, so two parents who save at once don't undo each other.
 """
 
+from datetime import date
+
 import frappe
 from frappe import _
 from frappe.model.document import Document
@@ -40,6 +42,7 @@ from campit.cmp_camp.doctype.cmp_communication_consent.cmp_communication_consent
 	WITHDRAWN,
 )
 from campit.cmp_camp.doctype.cmp_communication_purpose.cmp_communication_purpose import CAMP_UPDATES
+from campit.cmp_camp.hiring import has_applied_or_serves
 from campit.cmp_camp.household import (
 	OTHER_ADULT,
 	can_change_household,
@@ -51,8 +54,9 @@ from campit.cmp_camp.household import (
 	members,
 	refuse_household_change,
 	role_of,
+	speaks_for_themselves,
 )
-from campit.cmp_camp.pickup import get_restricted_children, refuse_second_record, report_lookalikes
+from campit.cmp_camp.pickup import get_restricted_children, refuse_second_record
 from campit.orders import retry_when_busy
 from campit.photos import get_photo_address
 from campit.pickup_list import get_pickup_list
@@ -70,6 +74,8 @@ HOUSEHOLD_FIELDS = (
 )
 # What two records of one child have in common.
 IDENTITY_FIELDS = {"first_name", "last_name", "nickname", "birth_date"}
+# What a parent or guardian answers for a child who has a login. The age decides who signs for the child.
+GUARDIAN_FIELDS = {"birth_date", "graduation_year", "photo_permission"}
 # What the browser gets about someone whom the user may change.
 PERSON_FIELDS = (
 	"name",
@@ -92,7 +98,8 @@ def get_family() -> dict:
 	"""Everything on the Family screen, in one request.
 
 	The details of a person go only to those who may change them. An Other Adult sees who else is in the household,
-	and a guardian also how to reach the other adults.
+	and a guardian also how to reach the other adults. `needs_guardian` is True for a child, who does not change
+	GUARDIAN_FIELDS. `is_birth_date_kept` is True for someone whose birth date only the camp changes.
 	"""
 	own = get_own_person()
 	family = frappe.db.get_value("Cmp Person", own, "family")
@@ -108,7 +115,10 @@ def get_family() -> dict:
 	adults, children = [], []
 	for row in rows:
 		person = people[row.member]
-		if row.member not in editable:
+		if row.member in editable:
+			is_kept = bool(person.birth_date) and has_applied_or_serves(row.member, for_update=False)
+			person = {**person, "is_birth_date_kept": is_kept}
+		else:
 			person = {field: person[field] for field in ("name", "first_name", "full_name")}
 		person = {**person, "is_you": row.member == own, "can_edit": row.member in editable}
 		if row.household_role == CHILD:
@@ -121,6 +131,7 @@ def get_family() -> dict:
 
 	return {
 		"can_edit": can_edit,
+		"needs_guardian": not speaks_for_themselves(own),
 		"household": {
 			field: household and household.get(field) if not kept or field == "family_name" else None
 			for field in HOUSEHOLD_FIELDS
@@ -171,16 +182,13 @@ def add_person(
 	check_age(person, household_role)
 	if found := find_in_household(household, person):
 		return get_people([found])[0]
-	family = {row.member for row in household.members}
 	if household_role == CHILD:
-		refuse_second_record(person, family)
+		refuse_second_record(person, {row.member for row in household.members})
 
 	person.insert(ignore_permissions=True)
 	row = {"member": person.name, "household_role": household_role}
 	household.append("members", {**row, "is_guardian": int(household_role == ADULT)})
 	household.save(ignore_permissions=True)
-	if household_role == CHILD:
-		report_lookalikes(person, family)
 	return get_people([person.name])[0]
 
 
@@ -231,6 +239,18 @@ def check_age(person: Document, role: str | None) -> None:
 		frappe.throw(_("{0} is a child by this birth date.").format(person.first_name))
 
 
+def check_new_birth_date(person: Document, before: date | None, role: str | None) -> None:
+	"""Refuse a birth date in place of *before* that only the camp may change, because the age decides which staff checks
+	someone needs. An adult by age stays one. Whoever applied or serves can only add the date that is missing, and only
+	that of an adult.
+	"""
+	was_adult, is_adult = (get_life_stage(None, get_age(day)) == ADULT for day in (before, person.birth_date))
+	# The role of an adult in the household says more than the date.
+	is_adult_lost = was_adult and not is_adult and role not in (ADULT, OTHER_ADULT)
+	if is_adult_lost or ((before or not is_adult) and has_applied_or_serves(person.name)):
+		frappe.throw(_("To change this birth date, please call the camp."))
+
+
 @frappe.whitelist(methods=["POST"])
 @retry_when_busy
 def save_person(
@@ -248,6 +268,7 @@ def save_person(
 	a 0 clears a detail. The email address is no such detail: the camp knows by it whose account it is.
 	"""
 	check_can_edit(person, for_update=True)
+	own = get_person(frappe.session.user)
 	values = get_tidy_values(
 		{
 			"first_name": first_name,
@@ -260,20 +281,21 @@ def save_person(
 			"photo_permission": photo_permission,
 		}
 	)
+	if person == own and not GUARDIAN_FIELDS.isdisjoint(values) and not speaks_for_themselves(person):
+		frappe.throw(_("Please ask a parent or guardian to change this."), frappe.PermissionError)
 	doc = frappe.get_doc("Cmp Person", person)
+	birth_date_before = doc.birth_date
 	doc.update(values)
 	role = role_of(person)
 	check_person(doc, role)
 	if "birth_date" in values:
 		check_age(doc, role)
-	is_renamed = role == CHILD and not IDENTITY_FIELDS.isdisjoint(values)
-	if is_renamed:
-		household = frappe.db.get_value("Cmp Person", get_person(frappe.session.user), "family")
-		family = {person, *members(household)}
-		refuse_second_record(doc, family)
+	if doc.birth_date != birth_date_before:
+		check_new_birth_date(doc, birth_date_before, role)
+	if role == CHILD and not IDENTITY_FIELDS.isdisjoint(values):
+		household = frappe.db.get_value("Cmp Person", own, "family")
+		refuse_second_record(doc, {person, *members(household)})
 	doc.save(ignore_permissions=True)
-	if is_renamed:
-		report_lookalikes(doc, family)
 	return get_people([person])[0]
 
 

@@ -11,31 +11,27 @@ import frappe
 from frappe.utils import nowdate
 
 from campit.cmp_camp.household import get_person, signs_for
-from campit.cmp_camp.readiness import get_family_items
+from campit.cmp_camp.readiness import get_all_items, get_family_items
 from campit.cmp_camp.required_forms import DONE, list_once
 from campit.home import get_own_registrations
 from campit.photos import get_photo_address
+from campit.sealed import sealed_request
 
 
 @frappe.whitelist(methods=["GET"])
+@sealed_request
 def get_forms() -> dict:
 	"""{people: [{person, first_name, photo, items, ready, signs_alone}]}, the next camp week first.
 
-	What covers several camp weeks of someone stands there once, due before the first of them. A child with a login
-	reads their own items and opens none, because a parent does that.
+	A child with a login reads their own items and opens none, because a parent does that. `ready` is false when all of
+	these items are done but the camp needs another one (see `get_unready_people`).
 	"""
 	own = get_person(frappe.session.user)
-	rows = get_own_registrations({"event.end_date": (">=", nowdate())})
-	items = get_family_items(rows)
-	entries = [((row.attendee, item["key"]), item["state"], item) for row in rows for item in items[row.name]]
-	due_on = {}
-	for key, state, item in entries:
-		if state != DONE:
-			due_on.setdefault(key, item["due_on"])
+	registrations = get_own_registrations({"event.end_date": (">=", nowdate())})
+	unready = get_unready_people(registrations)
 	people = {}
-	for item in list_once(entries):
-		day = due_on.get((item["person"], item["key"]))
-		people.setdefault(item["person"], []).append({**item, "due_on": day})
+	for item in list_items(registrations):
+		people.setdefault(item["person"], []).append(item)
 
 	filters = {"name": ("in", list(people))}
 	details = frappe.get_all("Cmp Person", filters=filters, fields=["name", "first_name", "photo"])
@@ -47,9 +43,35 @@ def get_forms() -> dict:
 				"first_name": details[person].first_name,
 				"photo": get_photo_address(person, details[person].photo),
 				"items": found,
-				"ready": all(item["state"] == DONE for item in found),
+				"ready": person not in unready,
 				"signs_alone": person != own and not signs_for(person),
 			}
 			for person, found in people.items()
 		]
 	}
+
+
+def get_unready_people(registrations: list[frappe._dict]) -> set[str]:
+	"""Those of whom the camp still needs something for *registrations*. That can also be what the signed-in user does not
+	read, such as the pickup list for a child with a login.
+	"""
+	items = get_all_items(registrations).values()
+	return {item["person"] for found in items for item in found if item["state"] != DONE}
+
+
+def list_items(registrations: list[frappe._dict]) -> list[dict]:
+	"""What the signed-in user reads of all that *registrations* need, of which the next camp week comes first.
+
+	What covers several camp weeks of someone stands there once, due before the first of them.
+	"""
+	items = get_family_items(registrations)
+	entries = [
+		((row.attendee, item["key"]), item["state"], item)
+		for row in registrations
+		for item in items[row.name]
+	]
+	due_on = {}
+	for key, state, item in entries:
+		if state != DONE:
+			due_on.setdefault(key, item["due_on"])
+	return [{**item, "due_on": due_on.get((item["person"], item["key"]))} for item in list_once(entries)]

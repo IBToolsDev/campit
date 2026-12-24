@@ -53,7 +53,7 @@
 
 <script setup lang="ts">
 import { Button } from "frappe-ui";
-import { ref } from "vue";
+import { computed, ref } from "vue";
 
 import { formatTime } from "@/dates";
 import { __ } from "@/translate";
@@ -61,7 +61,7 @@ import { __ } from "@/translate";
 import MedicineSheet from "./MedicineSheet.vue";
 import type { Medicine } from "./types";
 
-defineProps<{
+const props = defineProps<{
 	medicines: Medicine[];
 	/** What the family typed before. */
 	names: string[];
@@ -70,10 +70,14 @@ defineProps<{
 }>();
 
 const isOpen = ref(false);
-const chosen = ref<Medicine>();
+const chosenName = ref<string>();
+/** As the camp has it now, also while the sheet is open. */
+const chosen = computed(() =>
+	props.medicines.find(({ medication }) => medication === chosenName.value)
+);
 
 function open(medicine?: Medicine) {
-	chosen.value = medicine;
+	chosenName.value = medicine?.medication;
 	isOpen.value = true;
 }
 
