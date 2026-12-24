@@ -95,7 +95,9 @@ def make(count: int = 3) -> dict[str, str]:
 		"prn_instructions": "When breathing is hard.",
 	}
 	give(places["Anna"], now, None, **inhaler, is_prn=1)
-	make_medication(places["Ben"].attendee, medication_name="Vitamin D", dose="1 drop", at_bedtime=1)
+	make_medication(
+		places["Ben"].attendee, medication_name="Vitamin D", dose="1 drop", at_dinner=0, at_bedtime=1
+	)
 	frappe.get_doc(
 		{
 			"doctype": "Cmp Standing Order",

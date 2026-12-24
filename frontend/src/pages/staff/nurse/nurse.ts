@@ -109,11 +109,12 @@ export interface Row extends Written {
 export interface Copy extends Written {
 	medication: string;
 	status: "Accepted" | "Refused" | "Stopped" | "Returned";
+	/** While it lies ahead. */
 	first_dose_on: string | null;
 	count_per_dose: number | null;
 	count_left: number | null;
 	why: string | null;
-	/** What the family wrote down, while the nurse can still accept it. */
+	/** What the family wrote down, when the nurse can accept it again. */
 	row: Row | null;
 }
 

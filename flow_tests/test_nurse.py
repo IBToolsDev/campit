@@ -326,8 +326,8 @@ def test_the_camp_refuses_a_medicine_and_takes_it_after_all(open_nurse, make_cam
 	expect(ben.get_by_text("No label on the bottle")).to_be_visible()
 	tap(ben, "Accept After All")
 	tap(get_sheet(page), "Accept")
-	expect(ben.get_by_text("Refused")).to_have_count(0)
 	expect(ben.get_by_text("Accepted")).to_have_count(2)
+	expect(ben.get_by_text("Refused")).to_have_count(0)
 
 
 def test_a_camper_stays_for_the_next_camp_week(open_nurse, make_camp, count_doses, run_on_site):

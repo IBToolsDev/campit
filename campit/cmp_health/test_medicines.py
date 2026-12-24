@@ -424,6 +424,27 @@ class TestArrivals(HealthTestCase):
 		self.assertEqual(found, [(ACCEPTED, 5, None), (REFUSED, None, "No label")])
 		self.assertEqual(card["decided"][1]["row"]["medication"], other.name, "To accept it after all")
 
+	def test_a_second_answer_takes_the_place_of_a_refusal_and_follows_a_stop(self):
+		row = make_medication(self.person)
+		self.arrive()
+		seen, first = str(row.modified), str(self.moment("18:00"))
+		take = (accept, self.anna.name, row.name, first, None, None, seen)
+		with at(self.moment("09:00")):
+			self.nurse_does(refuse_medicine, self.anna.name, row.name, "No label", seen)
+			copy = self.nurse_does(*take)
+			[answer] = self.find()["decided"]
+			self.assertEqual((answer["status"], answer["row"]), (ACCEPTED, None))
+			self.assertEqual(answer["first_dose_on"], self.moment("18:00"), "It is not in Med Pass yet")
+
+			self.nurse_does(stop, copy, "Rash")
+			[answer] = self.find()["decided"]
+			self.assertEqual((answer["status"], answer["row"]["medication"]), (STOPPED, row.name))
+			self.nurse_does(*take)
+			found = [(answer["status"], answer["row"]) for answer in self.find()["decided"]]
+			self.assertEqual(found, [(STOPPED, None), (ACCEPTED, None)], "The camp still has the first one")
+		with at(self.moment("18:00")):
+			self.assertEqual([answer["first_dose_on"] for answer in self.find()["decided"]], [None, None])
+
 	def test_the_bag_of_somebody_who_went_home_stays_in_the_list(self):
 		check_in = self.arrive()
 		self.make_copy(count=3)

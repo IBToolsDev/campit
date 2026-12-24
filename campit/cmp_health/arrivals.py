@@ -13,7 +13,7 @@ from campit.cmp_camp.on_site import get_stays, is_day_session
 from campit.cmp_health.campers import describe_people, get_people, note_read
 from campit.cmp_health.counts import count_medicines
 from campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile import get_version
-from campit.cmp_health.doctype.cmp_medication.cmp_medication import REFUSED
+from campit.cmp_health.doctype.cmp_medication.cmp_medication import ACCEPTED, REFUSED, STOPPED
 from campit.cmp_health.medicines import MEDICATION, WITH_CAMP, get_first_doses, get_older_copies
 from campit.cmp_health.passes import get_weeks
 from campit.cmp_staff.duty import NURSE, check_duty
@@ -102,13 +102,19 @@ def get_left(weeks: list[frappe._dict], shown: set[str]) -> list[frappe._dict]:
 
 
 def sort_medicines(registration: str, rows: list[frappe._dict], week: frappe._dict) -> dict[str, list]:
-	"""{to_accept, decided} of one *registration*, out of the *rows* of its person."""
+	"""{to_accept, decided} of one *registration*, out of the *rows* of its person. A refusal counts until the nurse
+	takes the medicine after all.
+	"""
 	copies = [row for row in rows if row.registration == registration]
-	answered = {row.family_medication for row in copies}
+	last = {copy.family_medication: copy for copy in copies}
 	family = {row.name: row for row in rows if not row.registration}
 	return {
-		"to_accept": [describe_row(row, week) for row in family.values() if row.name not in answered],
-		"decided": [describe_copy(copy, family.get(copy.family_medication), week) for copy in copies],
+		"to_accept": [describe_row(row, week) for row in family.values() if row.name not in last],
+		"decided": [
+			describe_copy(copy, family.get(copy.family_medication) if is_last else None, week)
+			for copy in copies
+			if (is_last := copy is last[copy.family_medication]) or copy.status != REFUSED
+		],
 	}
 
 
@@ -123,17 +129,17 @@ def describe_row(row: frappe._dict, week: frappe._dict) -> dict:
 
 
 def describe_copy(copy: frappe._dict, row: frappe._dict | None, week: frappe._dict) -> dict:
-	"""A medicine that the camp has or had, without a count when nobody counts it. `row` is the medicine of the family
-	after a refusal, because the nurse can still accept it.
+	"""A medicine that the camp has or had, without a count when nobody counts it. `first_dose_on` is there while it
+	lies ahead. `row` is the medicine of the family after a refusal or a stop, because the nurse can accept it again.
 	"""
-	is_refused = copy.status == REFUSED
+	is_ahead = copy.status == ACCEPTED and copy.first_dose_on and copy.first_dose_on > now_datetime()
 	return {
 		"medication": copy.name,
 		**describe(copy),
 		"status": copy.status,
-		"first_dose_on": copy.first_dose_on,
+		"first_dose_on": copy.first_dose_on if is_ahead else None,
 		"count_per_dose": copy.count_per_dose or None,
 		"count_left": copy.count_left if copy.count_per_dose else None,
-		"why": copy.refusal_reason if is_refused else copy.stop_reason,
-		"row": describe_row(row, week) if is_refused and row else None,
+		"why": copy.refusal_reason if copy.status == REFUSED else copy.stop_reason,
+		"row": describe_row(row, week) if copy.status in (REFUSED, STOPPED) and row else None,
 	}

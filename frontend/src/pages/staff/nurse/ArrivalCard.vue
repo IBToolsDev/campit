@@ -70,8 +70,8 @@
 									: __("None left")
 							}}
 						</p>
-						<p v-if="copy.status === 'Accepted' && isAhead(copy.first_dose_on)">
-							{{ __("First dose: {0}", [formatMoment(copy.first_dose_on!)]) }}
+						<p v-if="copy.first_dose_on">
+							{{ __("First dose: {0}", [formatMoment(copy.first_dose_on)]) }}
 						</p>
 						<StatusText class="mt-1" v-bind="LOOKS[copy.status]" />
 						<p v-if="copy.why">{{ copy.why }}</p>
@@ -90,7 +90,9 @@
 					v-if="copy.row"
 					size="lg"
 					class="mt-3 min-h-11"
-					:label="__('Accept After All')"
+					:label="
+						copy.status === 'Refused' ? __('Accept After All') : __('Accept Again')
+					"
 					@click="open(copy.row)"
 				/>
 			</li>
@@ -144,7 +146,7 @@ import { computed, ref } from "vue";
 import { getErrorText, post, useKey } from "@/api";
 import AppSheet from "@/components/AppSheet.vue";
 import StatusText from "@/components/StatusText.vue";
-import { formatMoment, getNow } from "@/dates";
+import { formatMoment } from "@/dates";
 import MedicineSheet from "@/pages/health/MedicineSheet.vue";
 import { __ } from "@/translate";
 
@@ -184,8 +186,6 @@ const LOOKS: Record<Copy["status"], { label: string; icon: string; ink: string }
 const { asked, isSending, ask, send } = useAsk();
 const isSaving = ref(false);
 const problem = ref("");
-/** Whether the first dose is still to come, which nobody can see in Med Pass today when it is one of tomorrow. */
-const isAhead = (moment: string | null) => !!moment && moment > getNow().replace("T", " ");
 const kept = computed(() => props.card.decided.filter(isKept));
 
 async function change(method: string, values: Record<string, unknown>) {
