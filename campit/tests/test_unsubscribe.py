@@ -42,9 +42,7 @@ def get_sent_html(address: str) -> str:
 class TestUnsubscribe(MessageTestCase, PageTestCase):
 	def setUp(self):
 		super().setUp()
-		self.enterContext(
-			patch.object(frappe.local, "request_ip", frappe.generate_hash(length=10), create=True)
-		)
+		self.enterContext(patch.object(frappe.local, "request_ip", frappe.generate_hash(length=10)))
 
 	def get_link(self, **values) -> str:
 		"""The query of the link in a message that the mother got."""

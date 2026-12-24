@@ -285,6 +285,8 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 	def prepare_methods(self):
 		"""The records that the methods are about, and what each parameter means."""
 		self.picture = get_picture((60, 60))
+		self.addCleanup(frappe.clear_document_cache, "Cmp Settings")
+		frappe.db.set_single_value("Cmp Settings", "is_set_up", 0)
 		self.session.reload().update({"capacity": 0}).save()
 		later = self.make_later_week()
 		group = make_group(self.session, 2, leader=self.ruth).name
