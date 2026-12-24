@@ -1,14 +1,15 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""What someone still needs before a camp week: the health form, the forms and waivers, and the pickup list.
+"""What someone still needs before a camp week: the health form, the forms and waivers, the pickup list of a child, and
+the checks of someone on the staff.
 
 `get_items` works it out from what is stored, so it is always right. A registration keeps a summary of it for
 lists and groups, `forms_status` and `missing_items`. `doc_events` in hooks.py brings the summary up to date after
 each change, and `refresh_open` every night, because a form also runs out without a change. The summary stays as it
 is once the camp week is over.
 
-More people read `missing_items` than may know about a confidential form, so it never names one.
+More people read `missing_items` than may know about a confidential form or a staff check, so it never names one.
 """
 
 from collections.abc import Callable, Iterable
@@ -37,11 +38,12 @@ from campit.cmp_camp.required_forms import (
 	is_over,
 )
 from campit.cmp_camp.seats import CONFIRMED, is_staff_selection
+from campit.cmp_staff.clearance import Checks
 
-FORM, HEALTH_FORM, PICKUP = "Form", "Health Form", "Pickup"
-# What an item is called that has no title of its own. The summary keeps it in English, because everyone reads it
-# in their own language.
-LABELS = {HEALTH_FORM: N_("Health form"), PICKUP: N_("Pickup list")}
+FORM, HEALTH_FORM, PICKUP, CHECK = "Form", "Health Form", "Pickup", "Check"
+# What the summary calls an item that has no title, or none that everyone may read. It keeps this in English, because
+# each one reads it in their own language.
+LABELS = {HEALTH_FORM: N_("Health form"), PICKUP: N_("Pickup list"), CHECK: N_("Staff checks")}
 # How many days before camp these are due. A form says it itself.
 DUE_DAYS = 14
 
@@ -79,6 +81,7 @@ RULE_FIELDS = {
 		"is_confidential",
 	),
 	"Cmp Session": ("start_date", "end_date", "session_type", "health_form_needed"),
+	"Cmp Background Check Type": ("kind", "required_for", "positions", "adults_only", "is_active"),
 }
 FIELDS = (
 	"name",
@@ -98,7 +101,8 @@ def get_items(registration: str) -> list[dict]:
 
 	Each item has its key, kind, label, state, note, due_on, blocks_check_in and is_confidential, the form,
 	registration, person, session and session_title that it is about, the newest response, and what it `opens` in
-	the web app: form, health, pickup, or None while nobody can do it yet.
+	the web app: form, health, pickup, or None while nobody can do it yet. A staff check opens nothing, has no day, and
+	its state is one of `clearance.get_check_states`, which only a Camp Manager and the person themselves may read.
 	"""
 	return get_all_items(get_rows({"name": registration}))[registration]
 
@@ -111,6 +115,7 @@ def get_all_items(registrations: Iterable[frappe._dict | Document]) -> dict[str,
 	"""{registration: its items}. The database gets as many questions for a thousand registrations as for one."""
 	asked = [row for row in registrations if is_asked(row)]
 	people = list({row.attendee for row in asked})
+	staff = {row.attendee for row in asked if is_staff_selection(get_session(row), row.selection)}
 	facts = frappe._dict(
 		forms=get_required_forms(),
 		responses=get_responses(people),
@@ -120,6 +125,7 @@ def get_all_items(registrations: Iterable[frappe._dict | Document]) -> dict[str,
 		pickup_days=get_days(
 			"Cmp Household", "name", {row.household for row in asked}, "pickup_confirmed_on"
 		),
+		checks=Checks(staff) if staff else None,
 	)
 	items = {row.name: [] for row in registrations}
 	for row in asked:
@@ -136,7 +142,8 @@ def get_family_items(registrations: list[frappe._dict | Document]) -> dict[str, 
 	"""{registration: what the signed-in user may know of its items}, for *registrations* that they see.
 
 	They open what they may fill in, and read of the others no more than how far they are. What nobody can do yet is
-	left out, and so is the pickup list for someone who may not change it.
+	left out, and so is the pickup list for someone who may not change it. A staff check is never left out, or someone
+	who is not cleared would read that everything is done.
 	"""
 	own = get_person(frappe.session.user)
 	opened = {person for person in {row.attendee for row in registrations} if signs_for(person)}
@@ -151,7 +158,8 @@ def get_family_items(registrations: list[frappe._dict | Document]) -> dict[str, 
 				**({} if row.attendee in opened else {"opens": None, "note": None}),
 			}
 			for item in items[row.name]
-			if (item["opens"] or item["state"] == DONE) and (item["kind"] != PICKUP or row.household in homes)
+			if (item["opens"] or item["state"] == DONE or item["kind"] == CHECK)
+			and (item["kind"] != PICKUP or row.household in homes)
 		]
 		for row in registrations
 	}
@@ -160,10 +168,8 @@ def get_family_items(registrations: list[frappe._dict | Document]) -> dict[str, 
 def get_health_items(registration: frappe._dict | Document, facts: frappe._dict) -> list[dict]:
 	session = get_session(registration)
 	is_child = registration.attendee in facts.minors
-	if (
-		is_staff_selection(session, registration.selection)
-		or session.health_form_needed == NOT_NEEDED
-		or (session.health_form_needed == CHILDREN_ONLY and not is_child)
+	if session.health_form_needed == NOT_NEEDED or (
+		session.health_form_needed == CHILDREN_ONLY and not is_child
 	):
 		return []
 	day = facts.health_days.get(registration.attendee)
@@ -197,14 +203,40 @@ def get_form_items(registration: frappe._dict | Document, facts: frappe._dict) -
 
 
 def get_pickup_items(registration: frappe._dict | Document, facts: frappe._dict) -> list[dict]:
-	if get_session(registration).session_type not in DAY_CAMPS or registration.attendee not in facts.minors:
+	session = get_session(registration)
+	if (
+		session.session_type not in DAY_CAMPS
+		or registration.attendee not in facts.minors
+		or is_staff_selection(session, registration.selection)
+	):
 		return []
 	day = facts.pickup_days.get(registration.household)
 	return [make_season_item(registration, PICKUP, "pickup", day)]
 
 
+def get_check_items(registration: frappe._dict | Document, facts: frappe._dict) -> list[dict]:
+	"""Each check that a staff member needs for the camp week, and each result that keeps them from every position."""
+	session = get_session(registration)
+	if not is_staff_selection(session, registration.selection):
+		return []
+	return [
+		make_item(
+			registration,
+			CHECK,
+			key=f"check {row.check_type}",
+			label=row.check_type,
+			state=row.state,
+			due_on=None,
+			opens=None,
+			blocks_check_in=True,
+			is_confidential=True,
+		)
+		for row in facts.checks.get_states(registration.attendee, registration.selection, session.end_date)
+	]
+
+
 # In the order in which a family reads them. A new kind is one more function here, and its name in LABELS.
-KINDS: tuple[Callable, ...] = (get_health_items, get_form_items, get_pickup_items)
+KINDS: tuple[Callable, ...] = (get_health_items, get_form_items, get_pickup_items, get_check_items)
 
 
 def make_season_item(
@@ -273,11 +305,17 @@ def refresh_open() -> None:
 def refresh_subject(response: Document, method: str | None = None) -> None:
 	# Nobody in a camp week is the subject of an inquiry.
 	if response.subject:
-		save_summaries({"attendee": response.subject, "event.end_date": (">=", nowdate())})
+		refresh_people(response.subject)
 
 
-def refresh_person(profile: Document, method: str | None = None) -> None:
-	save_summaries({"attendee": profile.person, "event.end_date": (">=", nowdate())})
+def refresh_person(doc: Document, method: str | None = None) -> None:
+	"""After a change of a health form or a staff check, which can have had another person before."""
+	refresh_people(doc.person, (doc.get_doc_before_save() or doc).person)
+
+
+def refresh_people(*people: str) -> None:
+	"""Bring the summary on the registrations of *people* up to date whose camp week is not over."""
+	save_summaries({"attendee": ("in", people), "event.end_date": (">=", nowdate())})
 
 
 def refresh_household(household: Document, method: str | None = None) -> None:
@@ -286,12 +324,15 @@ def refresh_household(household: Document, method: str | None = None) -> None:
 
 
 def queue_refresh(doc: Document, method: str | None = None) -> None:
-	"""After a change of a form or a camp week that touches registrations: queue `refresh_open`, once for several."""
+	"""After a change of a form, a camp week or a type of staff check that touches registrations: queue `refresh_open`,
+	once for several.
+	"""
 	before = doc.get_doc_before_save()
+	is_asking = True
 	if doc.doctype == "Cmp Session":
 		# Nobody is registered for a new one.
 		is_asking = before
-	else:
+	elif doc.doctype == "Cmp Question Set":
 		is_asking = any(form and form.is_active and form.needed_for != NOT_REQUIRED for form in (doc, before))
 	if is_asking and any(doc.has_value_changed(field) for field in RULE_FIELDS[doc.doctype]):
 		frappe.enqueue(
@@ -324,7 +365,11 @@ def get_summary(
 	if items is None:
 		items = get_all_items([registration])[registration.name]
 	missing = [item for item in items if item["state"] != DONE]
-	names = [LABELS.get(item["kind"]) or item["label"] for item in missing if not item["is_confidential"]]
+	names = dict.fromkeys(
+		LABELS.get(item["kind"]) or item["label"]
+		for item in missing
+		if item["kind"] in LABELS or not item["is_confidential"]
+	)
 	return {"forms_status": MISSING if missing else COMPLETE, "missing_items": "\n".join(names) or None}
 
 

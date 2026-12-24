@@ -116,7 +116,7 @@ class TestItems(FormTestCase):
 		adult, child = self.register(self.anna, session), self.register(self.ben, session)
 		cook = self.register(self.paul, session, selection="Cook", override_reason="We know him.")
 		for needed, expected in (
-			("Every Camper", (True, True, False)),
+			("Every Camper", (True, True, True)),
 			("Children Only", (False, True, False)),
 			("Not Needed", (False, False, False)),
 		):

@@ -18,6 +18,7 @@ from campit.cmp_camp.pickup import (
 	keep_restricted,
 	report_clashes,
 )
+from campit.cmp_camp.readiness import refresh_people
 from campit.cmp_health import records
 from campit.photos import refuse_public_photo
 
@@ -162,3 +163,5 @@ class CmpPerson(Document):
 			report_clashes(home, {new})
 		keep_restricted(doubled, self)
 		self.refresh_names()
+		# The forms and the staff checks of both are theirs now.
+		refresh_people(new)

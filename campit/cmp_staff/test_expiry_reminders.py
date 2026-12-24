@@ -16,10 +16,10 @@ from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
 from campit.cmp_camp.email_templates import insert_starter_templates
 from campit.cmp_camp.test_pickup import restrict
 from campit.cmp_camp.test_sending import get_queued, make_address
-from campit.cmp_staff import clearance
-from campit.cmp_staff.clearance import send_expiry_reminders
+from campit.cmp_staff import expiry
 from campit.cmp_staff.doctype.cmp_background_check.test_cmp_background_check import CHECK, make_check
 from campit.cmp_staff.doctype.cmp_background_check_type.test_cmp_background_check_type import make_type
+from campit.cmp_staff.expiry import send_expiry_reminders
 from campit.tests.people import make_household, make_person
 from campit.tests.test_sample_data import make_email_account
 
@@ -36,7 +36,7 @@ class TestExpiryReminders(RegistrationTestCase):
 		self.week = make_open_session(
 			selections=[{"selection": "Camper"}, {"selection": "Cook", "is_staff": 1}]
 		)
-		self.enterContext(patch.object(clearance, "store"))
+		self.enterContext(patch.object(expiry, "store"))
 
 	def place(self, person):
 		"""Put *person* on the staff as a cook. How the office does that is not the matter here."""
@@ -176,7 +176,7 @@ class TestExpiryReminders(RegistrationTestCase):
 	def test_without_an_email_account_nothing_is_marked(self):
 		self.place(self.person)
 		check = self.make()
-		with patch.object(clearance, "can_send_email", return_value=False):
+		with patch.object(expiry, "can_send_email", return_value=False):
 			send_expiry_reminders()
 		self.assertFalse(check.reload().reminded_on)
 
@@ -185,7 +185,7 @@ class TestExpiryReminders(RegistrationTestCase):
 		for person in (self.person, other):
 			self.place(person)
 			self.make(person=person)
-		queue_email = clearance.queue_email
+		queue_email = expiry.queue_email
 
 		def fail_once(address: str, *args, **options):
 			if address == self.address:
@@ -194,7 +194,7 @@ class TestExpiryReminders(RegistrationTestCase):
 
 		errors = set(frappe.get_all("Error Log", pluck="name", limit=0))
 		with (
-			patch.object(clearance, "queue_email", fail_once),
+			patch.object(expiry, "queue_email", fail_once),
 			patch.object(frappe.db, "rollback") as rollback,
 		):
 			send_expiry_reminders()

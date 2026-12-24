@@ -1,7 +1,8 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""Applying to serve at camp in the web app, and what the Staff screen shows about it.
+"""Applying to serve at camp in the web app, and the Staff screen: the application, the camp weeks in which someone
+serves, and what they still need before.
 
 The questions are the camp's own form of the kind Application, and only `send_application` makes a response that
 counts as one. What a stage does is in campit/cmp_camp/hiring.py, and the referees are in campit/references.py.
@@ -34,8 +35,12 @@ from campit.cmp_camp.hiring import (
 )
 from campit.cmp_camp.household import get_own_person, get_person
 from campit.cmp_camp.questions import get_questions
+from campit.cmp_camp.required_forms import DONE
+from campit.cmp_camp.seats import CONFIRMED
 from campit.cmp_camp.staff import get_staff_registrations
 from campit.form_page import refuse_unreadable
+from campit.forms_page import list_items
+from campit.home import get_own_registrations
 from campit.office_notices import tell_of_new_application
 from campit.orders import ORDER_KEY, retry_when_busy
 from campit.public_pages import get_contact
@@ -216,15 +221,26 @@ def get_staff_page() -> dict:
 	"""The Staff screen of the signed-in user: how far the application is, the camp weeks, and what is still to do.
 
 	{application: {name, stage, text, sent_on, can_withdraw, referees: [{name, is_answered}]} or None, can_apply,
-	contact, weeks, items}
+	contact, weeks: [{registration, session_title, start_date, end_date, position}], items}. The items are those of
+	the Forms screen that are not done, with the staff checks. Without one, the camp has all that it needs.
 	"""
 	person = get_own_person()
+	places = {"is_staff": 1, "status": CONFIRMED, "event.end_date": (">=", nowdate())}
+	# A parent sees the places of a child here too, but these stand on their Home.
+	rows = [row for row in get_own_registrations(places) if row.attendee == person]
 	return {
 		"application": get_application(person),
 		"can_apply": not get_refusal(person, get_forms()),
 		"contact": get_contact(),
-		"weeks": [],
-		"items": [],
+		"weeks": [
+			{
+				"registration": row.name,
+				"position": row.selection,
+				**{field: row[field] for field in ("session_title", "start_date", "end_date")},
+			}
+			for row in rows
+		],
+		"items": [item for item in list_items(rows) if item["state"] != DONE],
 	}
 
 

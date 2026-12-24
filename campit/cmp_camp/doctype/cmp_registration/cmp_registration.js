@@ -85,14 +85,17 @@ function offer_selections(frm) {
 function show_items(frm) {
 	const { items = [], needs_account } = frm.doc.__onload || {};
 	const { escape_html, get_form_link } = frappe.utils;
-	const colors = { Done: "green", "Needs Correction": "red" };
+	const colors = { Done: "green", "Needs Correction": "red", "Call the Camp": "red" };
+	// A staff check, of which only a Camp Manager reads here.
+	const texts = { "Call the Camp": __("Not Cleared"), Waiting: __("Waiting") };
 	const rows = items.map((item) => {
 		const label = escape_html(item.label);
 		const link = `<u>${get_form_link("Cmp Form Response", item.response, true, label)}</u>`;
 		const note = escape_html(item.note || "");
-		const due = item.state === "Done" ? "" : frappe.datetime.str_to_user(item.due_on);
+		const is_due = item.state !== "Done" && item.due_on;
+		const due = is_due ? frappe.datetime.str_to_user(item.due_on) : "";
 		const color = colors[item.state] || "orange";
-		const state = __(item.state);
+		const state = texts[item.state] || __(item.state);
 		return `<tr>
 			<td>${item.response ? link : label}<div class="text-muted">${note}</div></td>
 			<td class="text-nowrap"><span class="indicator-pill ${color}">${state}</span></td>
@@ -122,6 +125,16 @@ function show_items(frm) {
 }
 
 function add_paper(frm, item, cell) {
+	if (item.kind === "Check") {
+		$("<button>")
+			.addClass("btn btn-default btn-xs")
+			.text(__("Staff Checks"))
+			.on("click", () =>
+				frappe.set_route("List", "Cmp Background Check", { person: frm.doc.attendee })
+			)
+			.appendTo(cell);
+		return;
+	}
 	if (item.kind === "Health Form") {
 		cell.addClass("text-muted").text(__("The nurse adds a form on paper."));
 		return;

@@ -15,27 +15,20 @@ from campit.cmp_camp.readiness import get_family_items
 from campit.cmp_camp.required_forms import DONE, list_once
 from campit.home import get_own_registrations
 from campit.photos import get_photo_address
+from campit.sealed import sealed_request
 
 
 @frappe.whitelist(methods=["GET"])
+@sealed_request
 def get_forms() -> dict:
 	"""{people: [{person, first_name, photo, items, ready, signs_alone}]}, the next camp week first.
 
-	What covers several camp weeks of someone stands there once, due before the first of them. A child with a login
-	reads their own items and opens none, because a parent does that.
+	A child with a login reads their own items and opens none, because a parent does that.
 	"""
 	own = get_person(frappe.session.user)
-	rows = get_own_registrations({"event.end_date": (">=", nowdate())})
-	items = get_family_items(rows)
-	entries = [((row.attendee, item["key"]), item["state"], item) for row in rows for item in items[row.name]]
-	due_on = {}
-	for key, state, item in entries:
-		if state != DONE:
-			due_on.setdefault(key, item["due_on"])
 	people = {}
-	for item in list_once(entries):
-		day = due_on.get((item["person"], item["key"]))
-		people.setdefault(item["person"], []).append({**item, "due_on": day})
+	for item in list_items(get_own_registrations({"event.end_date": (">=", nowdate())})):
+		people.setdefault(item["person"], []).append(item)
 
 	filters = {"name": ("in", list(people))}
 	details = frappe.get_all("Cmp Person", filters=filters, fields=["name", "first_name", "photo"])
@@ -53,3 +46,21 @@ def get_forms() -> dict:
 			for person, found in people.items()
 		]
 	}
+
+
+def list_items(registrations: list[frappe._dict]) -> list[dict]:
+	"""What the signed-in user reads of all that *registrations* need, of which the next camp week comes first.
+
+	What covers several camp weeks of someone stands there once, due before the first of them.
+	"""
+	items = get_family_items(registrations)
+	entries = [
+		((row.attendee, item["key"]), item["state"], item)
+		for row in registrations
+		for item in items[row.name]
+	]
+	due_on = {}
+	for key, state, item in entries:
+		if state != DONE:
+			due_on.setdefault(key, item["due_on"])
+	return [{**item, "due_on": due_on.get((item["person"], item["key"]))} for item in list_once(entries)]

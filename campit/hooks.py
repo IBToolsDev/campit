@@ -84,8 +84,8 @@ scheduler_events = {
 	"daily": [
 		"campit.cmp_camp.derived.refresh_people",
 		"campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation.close_due_groups",
-		"campit.cmp_staff.clearance.expire_checks",
-		"campit.cmp_staff.clearance.send_expiry_reminders",
+		"campit.cmp_staff.expiry.expire_checks",
+		"campit.cmp_staff.expiry.send_expiry_reminders",
 		"campit.references.send_reference_reminders",
 		"campit.cmp_camp.readiness.refresh_open",
 		"campit.setup.demo.reload_demo",
@@ -113,12 +113,12 @@ doc_events = {
 		"on_update": "campit.cmp_camp.readiness.refresh_subject",
 		"after_delete": "campit.cmp_camp.readiness.refresh_subject",
 	},
-	"Cmp Health Profile": {
+	("Cmp Background Check", "Cmp Health Profile"): {
 		"on_update": "campit.cmp_camp.readiness.refresh_person",
 		"after_delete": "campit.cmp_camp.readiness.refresh_person",
 	},
 	"Cmp Household": {"on_update": "campit.cmp_camp.readiness.refresh_household"},
-	("Cmp Question Set", "Cmp Session"): {
+	("Cmp Background Check Type", "Cmp Question Set", "Cmp Session"): {
 		"on_update": "campit.cmp_camp.readiness.queue_refresh",
 		"after_delete": "campit.cmp_camp.readiness.queue_refresh",
 	},
