@@ -1,9 +1,22 @@
+Cmp Answer,Answer
 Cmp Camp,Camp
+Cmp Communication Consent,Communication Consent
+Cmp Communication Purpose,Communication Purpose
+Cmp Form Response,Form Response
 Cmp Health,Health
 Cmp Household Member,Household Member
 Cmp Household,Household
 Cmp Money,Money
+Cmp Organization,Organization
 Cmp Person,Person
+Cmp Question Set,Form
+Cmp Question,Question
+Cmp Registration,Registration
 Cmp Relation Type,Relation Type
+Cmp Session Discount,Session Discount
+Cmp Session Item,Session Extra
+Cmp Session Schedule,Session Schedule
+Cmp Session Selection,Session Selection
+Cmp Session,Session
 Cmp Settings,Camp Settings
 Cmp Staff,Staff

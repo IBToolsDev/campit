@@ -1,6 +1,7 @@
 import { toast, type DropdownOption } from "frappe-ui";
 
 import { boot } from "./boot";
+import { emptyCart } from "./pages/register/cart";
 import { __ } from "./translate";
 
 /** The pages of the phone's tab bar and the side bar. */
@@ -12,6 +13,13 @@ export const pages = [
 
 /** The menu under the user's name. */
 export const userMenu: DropdownOption[] = [
+	{
+		label: __("Family"),
+		icon: "lucide-users",
+		// Not before the camp knows this user.
+		condition: () => boot.account.state === "ready",
+		route: "/family",
+	},
 	{
 		label: __("Office tools"),
 		icon: "lucide-layout-dashboard",
@@ -29,8 +37,10 @@ async function signOut(): Promise<void> {
 		method: "POST",
 		headers: { "X-Frappe-CSRF-Token": window.csrf_token || "" },
 	}).catch(() => null);
-	if (answer?.ok) window.location.assign("/camp");
-	else if (answer)
+	if (answer?.ok) {
+		emptyCart();
+		window.location.assign("/camp");
+	} else if (answer)
 		toast.error(__("You are still signed in. Load this page again, and then sign out."), SIGN_OUT_FAILED);
 	else toast.error(__("There is no internet connection. You are still signed in."), SIGN_OUT_FAILED);
 }

@@ -17,6 +17,7 @@ before_install = "campit.roles.add_missing_roles"
 after_install = [
 	"campit.cmp_camp.doctype.cmp_settings.cmp_settings.save_defaults",
 	"campit.cmp_camp.doctype.cmp_relation_type.cmp_relation_type.insert_starter_list",
+	"campit.cmp_camp.doctype.cmp_communication_purpose.cmp_communication_purpose.insert_starter_purposes",
 	"campit.navigation.apply_payment_mode",
 ]
 before_migrate = ["campit.roles.add_missing_roles"]
@@ -43,8 +44,8 @@ setup_wizard_complete = "campit.setup.wizard.setup_wizard_complete"
 website_route_rules = [
 	# The pages that need no sign-in (campit/public_pages.py). A signpost stands where a page is still to come.
 	{"from_route": "/camp/sign-in", "to_route": "camp_sign_in"},
-	{"from_route": "/camp/sessions", "to_route": "camp_signpost"},
-	{"from_route": "/camp/sessions/<name>", "to_route": "camp_signpost"},
+	{"from_route": "/camp/sessions", "to_route": "camp_sessions"},
+	{"from_route": "/camp/sessions/<name>", "to_route": "camp_session"},
 	{"from_route": "/camp/join/<code>", "to_route": "camp_signpost"},
 	{"from_route": "/camp/inquire", "to_route": "camp_signpost"},
 	{"from_route": "/camp/apply", "to_route": "camp_signpost"},
@@ -68,6 +69,7 @@ override_whitelisted_methods = {
 
 scheduler_events = {
 	"daily": ["campit.cmp_camp.derived.refresh_people", "campit.setup.demo.reload_demo"],
+	"cron": {"*/5 * * * *": ["campit.cmp_camp.seats.refresh_waitlists"]},
 }
 
 doc_events = {
@@ -107,6 +109,24 @@ user_data_fields = [
 			"city",
 			"state",
 			"pincode",
+		],
+	},
+	{
+		"doctype": "Cmp Communication Consent",
+		"filter_by": "person.user",
+		"redact_fields": ["person_name", "phone", "notes"],
+	},
+	{
+		"doctype": "Cmp Registration",
+		"filter_by": "person.user",
+		"redact_fields": [
+			"registrant_name",
+			"email",
+			"phone",
+			"attendee_name",
+			"title",
+			"roommate_request",
+			"notes",
 		],
 	},
 ]

@@ -108,6 +108,18 @@ def choose_nurse_profile(page) -> None:
 	)
 
 
+def choose_weeks(page) -> None:
+	"""Go on with a child to the camp weeks that fit him, and pick one."""
+	page.get_by_role("checkbox", name="Ethan Miller").check()
+	page.get_by_role("button", name="Continue").click()
+	page.get_by_role("checkbox", name="Day Camp 1").check()
+
+
+def show_pass(page) -> None:
+	page.get_by_role("link", name="Show pass").first.click()
+	page.get_by_role("img", name="The pass of").wait_for()
+
+
 def show_section(label: str) -> Callable:
 	"""Scroll a form so that the section called *label* is at the top of the window."""
 
@@ -125,6 +137,16 @@ def section(label: str) -> str:
 
 MANUAL_SHOTS = [
 	ManualShot("camp/home", "/camp", ("body",), user=PARENT, width=PHONE, height=620),
+	ManualShot(
+		"camp/register",
+		"/camp/register",
+		("body",),
+		prepare=choose_weeks,
+		user=PARENT,
+		width=PHONE,
+		height=700,
+	),
+	ManualShot("camp/pass", "/camp", ("body",), prepare=show_pass, user=PARENT, width=PHONE, height=700),
 	ManualShot("camp/sign-in", "/camp/sign-in", ("body",), user="Guest", width=PHONE, height=640),
 	ManualShot("camp/no-connection", "/camp_offline", ("body",), user="Guest", width=PHONE, height=560),
 	ManualShot("camp/office-pages", "/desk/camp", ("body",), user=DIRECTOR, width=1024, height=520),

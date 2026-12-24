@@ -22,6 +22,8 @@ A sample login has no password, so nobody can sign in with a known one. To see C
 
 With two-factor sign-in on, the office logins also need a code, which goes to an address that gets no email. Then sign in as **Administrator**, open the **User** and choose **Impersonate**. Only the Administrator has that button.
 
+As the parent, open `/camp` and [sign up a child](family-registration.md) for Day Camp 1. No other family has done so yet.
+
 ## Delete all data
 
 :::caution

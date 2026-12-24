@@ -1,0 +1,426 @@
+{
+ "actions": [],
+ "allow_import": 1,
+ "autoname": "CSES-.####",
+ "creation": "2026-12-23 14:23:53.588174",
+ "description": "A camp week, day, weekend, family camp or retreat that people register for.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "title",
+  "session_type",
+  "gender",
+  "column_break_top",
+  "publish",
+  "allow_sign_ups",
+  "dates_section",
+  "start_date",
+  "start_time",
+  "column_break_dates",
+  "end_date",
+  "end_time",
+  "capacity_section",
+  "capacity",
+  "column_break_capacity",
+  "female_capacity",
+  "male_capacity",
+  "selections_section",
+  "selections",
+  "items_section",
+  "items",
+  "limits_section",
+  "min_age",
+  "max_age",
+  "column_break_limits",
+  "min_grade",
+  "max_grade",
+  "registration_section",
+  "sign_ups_open_on",
+  "sign_ups_close_on",
+  "column_break_registration",
+  "question_set",
+  "sign_up_requires_approval",
+  "health_form_needed",
+  "about_section",
+  "description",
+  "confirmation_text",
+  "column_break_about",
+  "image",
+  "discounts_section",
+  "discounts",
+  "money_section",
+  "deposit_amount",
+  "cancellation_fee",
+  "column_break_money",
+  "gl_code",
+  "schedule_section",
+  "schedule",
+  "history_section",
+  "copied_from"
+ ],
+ "fields": [
+  {
+   "description": "The name that families see, such as Junior Week 1.",
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "in_global_search": 1,
+   "in_list_view": 1,
+   "label": "Title",
+   "reqd": 1
+  },
+  {
+   "fieldname": "session_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Type",
+   "options": "\nResident Week\nDay Camp Week\nDay\nWeekend\nFamily Camp\nRetreat",
+   "reqd": 1
+  },
+  {
+   "default": "Mixed",
+   "description": "Who may come: everyone, only girls (Female) or only boys (Male).",
+   "fieldname": "gender",
+   "fieldtype": "Select",
+   "label": "Boys or Girls",
+   "options": "Mixed\nFemale\nMale"
+  },
+  {
+   "fieldname": "column_break_top",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "description": "Families see it on the camp's pages.",
+   "fieldname": "publish",
+   "fieldtype": "Check",
+   "in_standard_filter": 1,
+   "label": "Publish",
+   "no_copy": 1
+  },
+  {
+   "default": "1",
+   "fieldname": "allow_sign_ups",
+   "fieldtype": "Check",
+   "label": "Take Registrations"
+  },
+  {
+   "fieldname": "dates_section",
+   "fieldtype": "Section Break",
+   "label": "Dates"
+  },
+  {
+   "fieldname": "start_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "First Day",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "description": "On the first day.",
+   "fieldname": "start_time",
+   "fieldtype": "Time",
+   "label": "Arrive At"
+  },
+  {
+   "fieldname": "column_break_dates",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Leave empty for a camp of one day.",
+   "fieldname": "end_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Last Day"
+  },
+  {
+   "description": "On the last day.",
+   "fieldname": "end_time",
+   "fieldtype": "Time",
+   "label": "Leave At"
+  },
+  {
+   "fieldname": "capacity_section",
+   "fieldtype": "Section Break",
+   "label": "Places"
+  },
+  {
+   "description": "The most people who can register. A camp week needs it before you publish it.",
+   "fieldname": "capacity",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Capacity",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "column_break_capacity",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "eval:doc.gender !== \"Male\"",
+   "description": "0 means no separate limit.",
+   "fieldname": "female_capacity",
+   "fieldtype": "Int",
+   "label": "Places for Girls and Women",
+   "non_negative": 1
+  },
+  {
+   "depends_on": "eval:doc.gender !== \"Female\"",
+   "description": "0 means no separate limit.",
+   "fieldname": "male_capacity",
+   "fieldtype": "Int",
+   "label": "Places for Boys and Men",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "selections_section",
+   "fieldtype": "Section Break",
+   "label": "Selections"
+  },
+  {
+   "description": "Who can register, such as Camper and Counselor.",
+   "fieldname": "selections",
+   "fieldtype": "Table",
+   "label": "Selections",
+   "options": "Cmp Session Selection"
+  },
+  {
+   "collapsible": 1,
+   "collapsible_depends_on": "eval:(doc.items || []).length",
+   "fieldname": "items_section",
+   "fieldtype": "Section Break",
+   "label": "Extras"
+  },
+  {
+   "description": "Things a family can add, such as before care or a shirt.",
+   "fieldname": "items",
+   "fieldtype": "Table",
+   "label": "Extras",
+   "options": "Cmp Session Item"
+  },
+  {
+   "collapsible": 1,
+   "collapsible_depends_on": "eval:doc.min_age || doc.max_age || doc.min_grade || doc.max_grade",
+   "fieldname": "limits_section",
+   "fieldtype": "Section Break",
+   "label": "Ages and Grades"
+  },
+  {
+   "description": "In years on the first day. 0 means no limit.",
+   "fieldname": "min_age",
+   "fieldtype": "Int",
+   "label": "Youngest Age",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "max_age",
+   "fieldtype": "Int",
+   "label": "Oldest Age",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "column_break_limits",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "min_grade",
+   "fieldtype": "Select",
+   "label": "Lowest Grade",
+   "options": "\nKindergarten\nGrade 1\nGrade 2\nGrade 3\nGrade 4\nGrade 5\nGrade 6\nGrade 7\nGrade 8\nGrade 9\nGrade 10\nGrade 11\nGrade 12"
+  },
+  {
+   "fieldname": "max_grade",
+   "fieldtype": "Select",
+   "label": "Highest Grade",
+   "options": "\nKindergarten\nGrade 1\nGrade 2\nGrade 3\nGrade 4\nGrade 5\nGrade 6\nGrade 7\nGrade 8\nGrade 9\nGrade 10\nGrade 11\nGrade 12"
+  },
+  {
+   "collapsible": 1,
+   "collapsible_depends_on": "eval:doc.sign_up_requires_approval || doc.sign_ups_open_on || doc.sign_ups_close_on",
+   "depends_on": "allow_sign_ups",
+   "fieldname": "registration_section",
+   "fieldtype": "Section Break",
+   "label": "Registration"
+  },
+  {
+   "description": "Leave empty to open at once.",
+   "fieldname": "sign_ups_open_on",
+   "fieldtype": "Datetime",
+   "label": "Registration Opens"
+  },
+  {
+   "description": "Leave empty to keep it open.",
+   "fieldname": "sign_ups_close_on",
+   "fieldtype": "Datetime",
+   "label": "Registration Closes"
+  },
+  {
+   "fieldname": "column_break_registration",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "What families answer when they register. Ask health questions only in the health form.",
+   "fieldname": "question_set",
+   "fieldtype": "Link",
+   "label": "Form",
+   "link_filters": "[[\"Cmp Question Set\",\"is_active\",\"=\",1],[\"Cmp Question Set\",\"kind\",\"=\",\"Form\"]]",
+   "options": "Cmp Question Set"
+  },
+  {
+   "description": "Each one waits until the office approves it.",
+   "fieldname": "sign_up_requires_approval",
+   "fieldtype": "Check",
+   "label": "Registrations Need Approval"
+  },
+  {
+   "default": "Every Camper",
+   "fieldname": "health_form_needed",
+   "fieldtype": "Select",
+   "hidden": 1,
+   "label": "Health Form",
+   "options": "Every Camper\nChildren Only\nNot Needed"
+  },
+  {
+   "fieldname": "about_section",
+   "fieldtype": "Section Break",
+   "label": "About This Camp Week"
+  },
+  {
+   "description": "Families see it.",
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "label": "Description"
+  },
+  {
+   "description": "Such as what to bring and where to arrive.",
+   "fieldname": "confirmation_text",
+   "fieldtype": "Small Text",
+   "label": "Note in the Confirmation Email"
+  },
+  {
+   "fieldname": "column_break_about",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "image",
+   "fieldtype": "Attach Image",
+   "label": "Picture"
+  },
+  {
+   "collapsible": 1,
+   "collapsible_depends_on": "eval:(doc.discounts || []).length",
+   "depends_on": "eval:frappe.boot.campit_paid",
+   "fieldname": "discounts_section",
+   "fieldtype": "Section Break",
+   "label": "Discounts"
+  },
+  {
+   "depends_on": "eval:frappe.boot.campit_paid",
+   "description": "\"Freely you have received; freely give\" (Matthew 10:8).",
+   "fieldname": "discounts",
+   "fieldtype": "Table",
+   "label": "Discounts",
+   "options": "Cmp Session Discount"
+  },
+  {
+   "collapsible": 1,
+   "depends_on": "eval:frappe.boot.campit_paid",
+   "fieldname": "money_section",
+   "fieldtype": "Section Break",
+   "label": "Money"
+  },
+  {
+   "depends_on": "eval:frappe.boot.campit_paid",
+   "description": "What a family pays to hold a place.",
+   "fieldname": "deposit_amount",
+   "fieldtype": "Currency",
+   "label": "Deposit",
+   "non_negative": 1
+  },
+  {
+   "depends_on": "eval:frappe.boot.campit_paid",
+   "description": "What the camp keeps when a family cancels.",
+   "fieldname": "cancellation_fee",
+   "fieldtype": "Currency",
+   "label": "Cancellation Fee",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "column_break_money",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "eval:frappe.boot.campit_paid",
+   "description": "Your bookkeeper's number for this camp week, if it differs from the one in Camp Settings.",
+   "fieldname": "gl_code",
+   "fieldtype": "Data",
+   "label": "Account Number"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "schedule_section",
+   "fieldtype": "Section Break",
+   "label": "Schedule"
+  },
+  {
+   "fieldname": "schedule",
+   "fieldtype": "Table",
+   "label": "Schedule",
+   "options": "Cmp Session Schedule"
+  },
+  {
+   "depends_on": "copied_from",
+   "fieldname": "history_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "description": "Last year's camp week, when Copy Season made this one.",
+   "fieldname": "copied_from",
+   "fieldtype": "Link",
+   "label": "Copied From",
+   "no_copy": 1,
+   "options": "Cmp Session",
+   "read_only": 1
+  }
+ ],
+ "image_field": "image",
+ "index_web_pages_for_search": 0,
+ "links": [
+  {
+   "link_doctype": "Cmp Registration",
+   "link_fieldname": "event"
+  }
+ ],
+ "modified": "2026-12-23 15:07:31.722469",
+ "modified_by": "Administrator",
+ "module": "Cmp Camp",
+ "name": "Cmp Session",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "export": 1,
+   "import": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Camp Manager",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "Camp Health"
+  }
+ ],
+ "row_format": "Dynamic",
+ "search_fields": "start_date, session_type",
+ "show_title_field_in_link": 1,
+ "sort_field": "start_date",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "title",
+ "track_changes": 1
+}

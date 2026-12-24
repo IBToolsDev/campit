@@ -1,0 +1,70 @@
+{
+ "actions": [],
+ "creation": "2026-12-23 14:23:53.588174",
+ "description": "A kind of person who registers for a camp week, such as Camper or Counselor, with its price and places.",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "selection",
+  "price",
+  "capacity",
+  "is_staff",
+  "description"
+ ],
+ "fields": [
+  {
+   "columns": 3,
+   "fieldname": "selection",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Selection",
+   "reqd": 1
+  },
+  {
+   "columns": 2,
+   "depends_on": "eval:frappe.boot.campit_paid",
+   "fieldname": "price",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Price",
+   "non_negative": 1
+  },
+  {
+   "columns": 2,
+   "description": "The most people who can choose this. 0 means no limit.",
+   "fieldname": "capacity",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Places",
+   "non_negative": 1
+  },
+  {
+   "columns": 1,
+   "description": "For people who serve at camp, such as counselors and volunteers.",
+   "fieldname": "is_staff",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Staff"
+  },
+  {
+   "description": "Families see it when they choose.",
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "label": "Description"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-23 14:23:53.588174",
+ "modified_by": "Administrator",
+ "module": "Cmp Camp",
+ "name": "Cmp Session Selection",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

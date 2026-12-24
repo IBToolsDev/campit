@@ -10,7 +10,12 @@ from conftest import get_accessibility_faults
 from playwright.sync_api import Page, expect
 
 TABS = {"Home": "/camp", "Register": "/camp/register", "Forms": "/camp/forms"}
-HOME_TITLE = re.compile("^Welcome")
+TITLES = {
+	"Home": re.compile("^Welcome"),
+	# The second one when a camp week is open on this site.
+	"Register": re.compile("^(Register|Who is going to camp[?])$"),
+	"Forms": "Forms",
+}
 # Every text at twice its size. A larger browser font would not do: many of frappe-ui's sizes are in pixels.
 DOUBLE_THE_TEXT = """() => {
 	const sizes = [...document.querySelectorAll("body, body *")]
@@ -27,7 +32,7 @@ def watch_errors(page: Page) -> list[str]:
 
 
 def expect_title(page: Page, tab: str):
-	expect(page.locator("main h1")).to_have_text(HOME_TITLE if tab == "Home" else tab)
+	expect(page.locator("main h1")).to_have_text(TITLES[tab])
 
 
 def open_tab(page: Page, tab: str):
@@ -45,6 +50,11 @@ def assert_no_sideways_scroll(page: Page):
 	)
 	assert not wider, f"{page.url} scrolls sideways: {wider}"
 	assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+
+def check_screen(page: Page):
+	assert get_accessibility_faults(page) == []
+	assert_no_sideways_scroll(page)
 
 
 @pytest.mark.parametrize("color_scheme", ["light", "dark"])

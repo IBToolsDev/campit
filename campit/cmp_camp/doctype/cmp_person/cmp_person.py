@@ -8,6 +8,7 @@ from frappe.utils import escape_html, getdate
 
 from campit.cmp_camp.data_import import check_imported_person, join_households
 from campit.cmp_camp.derived import CHILD, get_derived_values
+from campit.cmp_camp.doctype.cmp_registration.cmp_registration import refresh_titles
 from campit.cmp_camp.household import role_of
 from campit.photos import refuse_public_photo
 
@@ -45,6 +46,8 @@ class CmpPerson(Document):
 	def on_update(self):
 		self.move_household()
 		join_households(self)
+		if self.get_doc_before_save() and self.has_value_changed("full_name"):
+			refresh_titles(attendee=self.name)
 
 	def move_household(self):
 		"""Follow a change of `family` on the household's page: leave the old household and join the new one.
@@ -124,3 +127,4 @@ class CmpPerson(Document):
 			household = frappe.get_doc("Cmp Household", home, for_update=True)
 			household.members = [row for row in household.members if row.name not in self._local]
 			household.save(ignore_permissions=True)
+		refresh_titles(attendee=new)

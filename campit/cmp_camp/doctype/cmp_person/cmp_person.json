@@ -245,9 +245,14 @@
    "link_fieldname": "member",
    "parent_doctype": "Cmp Household",
    "table_fieldname": "members"
+  },
+  {
+   "group": "Messages",
+   "link_doctype": "Cmp Communication Consent",
+   "link_fieldname": "person"
   }
  ],
- "modified": "2026-12-23 19:09:55.894697",
+ "modified": "2026-12-23 20:00:45.969034",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Person",

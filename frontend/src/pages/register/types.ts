@@ -1,0 +1,117 @@
+// This source code is freely given for the sake of the gospel (Matthew 10:8)
+// and is licensed under MIT No Attribution (MIT-0).
+
+import type { Question } from "@/forms/rule";
+import { __ } from "@/translate";
+
+import type { Grade } from "../family/types";
+
+/** What campit.register.get_register() answers (campit/register.py). */
+export interface Register {
+	/** This user. */
+	person: string;
+	household: string | null;
+	/** What a new child is probably called. */
+	last_name: string | null;
+	/** The children that this user may register. */
+	children: Person[];
+	/** The adults: this user, when a session takes adults. */
+	people: Person[];
+	sessions: Session[];
+	choices: Record<string, Record<string, Choice>>;
+	/** Whether this user may add a child to the household. */
+	can_add_child: boolean;
+	/** For a new child. */
+	grades: Grade[];
+	/** The camp's word for a cabin. */
+	cabin_label: string;
+	give_url: string | null;
+	/** Why the camp week that the family came for takes no registrations now. */
+	notice: string | null;
+}
+
+/** What each step gets from Register.vue. */
+export interface Step {
+	register: Register;
+	/** Whose questions these are. */
+	person: string;
+	step: number;
+	steps: number;
+	back?: string;
+	next: string;
+	reload: () => Promise<unknown>;
+}
+
+export interface Person {
+	name: string;
+	first_name: string;
+	full_name: string;
+	grade: string | null;
+	age: number | null;
+	photo: string | null;
+}
+
+export interface Session {
+	name: string;
+	title: string;
+	session_type: string;
+	start_date: string;
+	end_date: string;
+	start_time: string | null;
+	end_time: string | null;
+	/** When it starts and ends, to compare two of them. */
+	starts: string;
+	ends: string;
+	description: string | null;
+	selections: { selection: string; description: string | null }[];
+	items: { item: string; description: string | null; is_limited: boolean; left: number | null }[];
+	question_set: { name: string; title: string; description: string | null; questions: Question[] } | null;
+	needs_approval: boolean;
+	confirmation_text: string | null;
+}
+
+export type State = "Open" | "Few left" | "Waitlist" | "Registered" | "Not eligible";
+
+/** What one person can do about one session. */
+export interface Choice {
+	state: State;
+	/** Why not, in a sentence. */
+	reason: string | null;
+	/** What this person can come as. Empty when the session has no selections. */
+	selections: string[];
+	/** Those of them that have no place left. */
+	full_selections: string[];
+	needs_approval: boolean;
+}
+
+export type Status = "Pending" | "Confirmed" | "Waitlisted" | "Cancelled";
+
+/** A registration in the answer of campit.orders.place_order(). */
+export interface Registration {
+	name: string;
+	attendee: string;
+	attendee_name: string;
+	session: string;
+	session_title: string;
+	start_date: string;
+	end_date: string;
+	selection: string | null;
+	status: Status;
+}
+
+/** What the server refused about one line of the cart. */
+export interface LineError {
+	line: number;
+	message: string;
+	/** By question. */
+	answers: Record<string, string>;
+}
+
+export const canJoin = (choice?: Choice): boolean =>
+	!!choice && ["Open", "Few left", "Waitlist"].includes(choice.state);
+
+/** The grade of a child, or else the age. */
+export function getAbout(person: Person): string {
+	if (person.grade) return __(person.grade);
+	return person.age === null ? "" : __("{0} years old", [person.age]);
+}

@@ -1,0 +1,177 @@
+# This source code is freely given for the sake of the gospel (Matthew 10:8)
+# and is licensed under MIT No Attribution (MIT-0).
+
+"""A camp week: its rules, the selections and extras that a new one starts with, and publishing."""
+
+import frappe
+from frappe import _
+from frappe.model.document import Document
+from frappe.utils import cint, escape_html, get_datetime, get_link_to_form, get_time, getdate, nowdate
+from frappe.utils.data import get_url_to_list
+
+from campit.cmp_camp.doctype.cmp_registration.cmp_registration import refresh_titles
+from campit.payment_mode import is_online
+from campit.public_pages import can_send_email
+
+SESSION_TYPE_OF_CAMP_TYPE = {
+	"Resident Camp": "Resident Week",
+	"Day Camp": "Day Camp Week",
+	"Family Camp": "Family Camp",
+	"Weekend Retreats": "Weekend",
+}
+
+
+class CmpSession(Document):
+	def before_insert(self):
+		self.session_type = self.session_type or get_default_session_type()
+		# The form shows the preset rows before the first save. A file of camp weeks has no form.
+		if frappe.flags.in_import:
+			self.refuse_second_copy()
+			self.add_preset_rows()
+
+	def refuse_second_copy(self):
+		"""A second import of one file must not add each camp week again."""
+		if frappe.db.exists("Cmp Session", {"title": self.title, "start_date": self.start_date}):
+			frappe.throw(
+				_("{0} on this first day is in CampIT already. Take this row out of the file.").format(
+					frappe.bold(escape_html(self.title))
+				)
+			)
+
+	def add_preset_rows(self):
+		"""Give the session the selections and extras of its type, unless it names its own."""
+		for table, rows in get_preset_rows(self.session_type).items():
+			if not self.get(table):
+				self.extend(table, rows)
+
+	def validate(self):
+		self.end_date = self.end_date or self.start_date
+		self.refuse_backward_pairs()
+		self.refuse_impossible_places()
+		self.refuse_repeated_selections()
+		if self.publish and self.has_value_changed("publish"):
+			self.check_before_opening()
+
+	def on_update(self):
+		if self.get_doc_before_save() and self.has_value_changed("title"):
+			refresh_titles(event=self.name)
+
+	def refuse_backward_pairs(self):
+		"""Refuse an end before its start, and a minimum above its maximum."""
+		if self.start_date and getdate(self.end_date) < getdate(self.start_date):
+			frappe.throw(_("The Last Day cannot be before the First Day."))
+		if (
+			self.start_time
+			and self.end_time
+			and self.start_date
+			and getdate(self.end_date) == getdate(self.start_date)
+			and get_time(self.end_time) < get_time(self.start_time)
+		):
+			frappe.throw(_("A camp of one day cannot end before it starts. Check Arrive At and Leave At."))
+		if (
+			self.sign_ups_open_on
+			and self.sign_ups_close_on
+			and get_datetime(self.sign_ups_close_on) < get_datetime(self.sign_ups_open_on)
+		):
+			frappe.throw(_("Registration cannot close before it opens."))
+		if 0 < cint(self.max_age) < cint(self.min_age):
+			frappe.throw(_("The Youngest Age cannot be above the Oldest Age."))
+		grades = self.meta.get_field("min_grade").options.split("\n")
+		if self.min_grade and self.max_grade and grades.index(self.min_grade) > grades.index(self.max_grade):
+			frappe.throw(_("The Lowest Grade cannot be above the Highest Grade."))
+
+	def refuse_impossible_places(self):
+		"""No part of the camp week can have more places than the whole. Staff selections are not campers."""
+		if self.gender == "Female" and cint(self.male_capacity):
+			frappe.throw(_("This camp week is for girls, so leave the places for boys and men at 0."))
+		if self.gender == "Male" and cint(self.female_capacity):
+			frappe.throw(_("This camp week is for boys, so leave the places for girls and women at 0."))
+
+		capacity = cint(self.capacity)
+		if not capacity:
+			return
+		parts = [
+			(_("Places for Girls and Women"), self.female_capacity),
+			(_("Places for Boys and Men"), self.male_capacity),
+			*((row.selection, row.capacity) for row in self.selections if not row.is_staff),
+		]
+		for label, places in parts:
+			if cint(places) > capacity:
+				frappe.throw(
+					_("{0} has {1} places, but the whole camp week has only {2}.").format(
+						frappe.bold(escape_html(label)), cint(places), capacity
+					)
+				)
+
+	def refuse_repeated_selections(self):
+		"""A registration names its selection, so each name is there once."""
+		seen = set()
+		for row in self.selections:
+			row.selection = (row.selection or "").strip()
+			if row.selection.casefold() in seen:
+				frappe.throw(
+					_("The selection {0} is there twice.").format(frappe.bold(escape_html(row.selection)))
+				)
+			seen.add(row.selection.casefold())
+
+	def check_before_opening(self):
+		"""Refuse to publish a camp week that families could not register for, and name each missing step."""
+		steps = self.get_missing_steps()
+		if steps:
+			frappe.throw(steps, title=_("Before you publish"), as_list=True)
+
+	def get_missing_steps(self) -> list[str]:
+		"""One sentence for each step that is still to do, with a link to where it is done."""
+		# The week itself, which has no address before its first save.
+		title = escape_html(self.title)
+		week = frappe.bold(title) if self.is_new() else get_link_to_form(self.doctype, self.name, title)
+		steps = []
+		# The sample camp is a demonstration: nobody gets its email and nobody pays.
+		if not frappe.flags.campit_sample:
+			steps += get_missing_site_steps()
+		if not cint(self.capacity):
+			steps.append(_("{0} has no Capacity. Enter the most people who can register.").format(week))
+		if self.end_date and getdate(self.end_date) < getdate(nowdate()):
+			steps.append(_("{0} is over. Set dates that are still to come.").format(week))
+		return steps
+
+
+def get_missing_site_steps() -> list[str]:
+	"""What the whole camp still needs before it can take registrations."""
+	steps = []
+	if not can_send_email():
+		link = f'<a href="{get_url_to_list("Email Account")}">{_("Email Account")}</a>'
+		steps.append(_("Families get their news by email. Add an outgoing {0}.").format(link))
+	if is_online() and not frappe.get_cached_doc("Cmp Settings").payment_gateway:
+		link = get_link_to_form("Cmp Settings", "Cmp Settings", _("Camp Settings"))
+		steps.append(_("Families pay online. Choose a Payment Gateway in {0}.").format(link))
+	return steps
+
+
+def get_default_session_type() -> str | None:
+	"""The type of session that the camp runs; None for a camp of several kinds."""
+	return SESSION_TYPE_OF_CAMP_TYPE.get(frappe.get_cached_doc("Cmp Settings").camp_type)
+
+
+def get_preset_rows(session_type: str | None) -> dict[str, list[dict]]:
+	"""The selections and extras that a new session of *session_type* starts with."""
+	campers = [(_("Camper"), 0), (_("Counselor"), 1), (_("Volunteer"), 1)]
+	selections = {
+		"Resident Week": campers,
+		"Day Camp Week": campers,
+		"Day": campers,
+		"Family Camp": [(_("Adult"), 0), (_("Child"), 0), (_("Infant"), 0)],
+	}.get(session_type, [])
+	items = [_("Before Care"), _("After Care")] if session_type == "Day Camp Week" else []
+	return {
+		"selections": [{"selection": name, "is_staff": is_staff} for name, is_staff in selections],
+		"items": [{"item": name} for name in items],
+	}
+
+
+@frappe.whitelist(methods=["GET"])
+def get_new_session_defaults(session_type: str | None = None) -> dict:
+	"""The type, selections and extras that the form of a new session starts with."""
+	frappe.has_permission("Cmp Session", "create", throw=True)
+	session_type = session_type or get_default_session_type()
+	return {"session_type": session_type, **get_preset_rows(session_type)}

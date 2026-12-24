@@ -36,6 +36,14 @@
 				:label="__('Mobile phone')"
 				:error="errors.primary_phone"
 			/>
+			<Checkbox
+				v-model="values.text_me"
+				padded
+				size="md"
+				class="-mx-3 w-[calc(100%+1.5rem)]"
+				:label="__('Text me about camp')"
+				:description="text_terms"
+			/>
 			<ErrorMessage class="!text-base" :message="problem" />
 			<Button
 				type="submit"
@@ -50,7 +58,14 @@
 </template>
 
 <script setup lang="ts">
-import { Button, ErrorMessage, FrappeResponseError, TextInput, useCall } from "frappe-ui";
+import {
+	Button,
+	Checkbox,
+	ErrorMessage,
+	FrappeResponseError,
+	TextInput,
+	useCall,
+} from "frappe-ui";
 import { nextTick, reactive, ref } from "vue";
 
 import { boot, type AboutYou } from "@/boot";
@@ -58,8 +73,13 @@ import { __ } from "@/translate";
 
 document.title = `${__("About you")} · ${boot.camp.name}`;
 
-const { first_name, last_name } = boot.account as AboutYou;
-const values = reactive({ first_name, last_name: last_name || "", primary_phone: "" });
+const { first_name, last_name, text_terms } = boot.account as AboutYou;
+const values = reactive({
+	first_name,
+	last_name: last_name || "",
+	primary_phone: "",
+	text_me: false,
+});
 const errors = reactive({ first_name: "", primary_phone: "" });
 const problem = ref("");
 const isSaving = ref(false);

@@ -25,6 +25,7 @@ The first time that a parent opens the camp app, CampIT looks for their email ad
 | What CampIT finds | What happens |
 | --- | --- |
 | One adult with this **Email** and no **Login** | The account is linked to this person. |
+| One adult whom another parent added with this address | The app asks "Is this your family?" first. See [The Family screen](family-screen.md#add-the-other-parent). |
 | Nobody | The parent fills in **About you**: their name and mobile phone. CampIT makes a person and a household for them. |
 | Two or more adults, or only a child or someone who may be one | The parent reads "The office will link your account", with your phone number and email address. |
 
