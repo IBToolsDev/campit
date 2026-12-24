@@ -16,6 +16,7 @@ from campit.cmp_camp.test_sending import get_queued
 from campit.cmp_money import account, reminders
 from campit.cmp_money.reminders import send_aid_answer, send_balance_reminders, send_receipt
 from campit.tests.money import GATEWAY, MoneyTestCase, change_settings
+from campit.tests.people import make_person
 from campit.tests.test_navigation import set_payment_mode
 from campit.tests.test_orders import make_key
 from campit.tests.test_sample_data import make_email_account
@@ -153,6 +154,38 @@ class TestReceiptsAndAnswers(EmailTestCase):
 		registration.db_set({"aid_amount": 0, "amount_due": 300})
 		send_aid_answer(registration.name)
 		self.assertIn("can't help", get_queued(self.address)[-1]["text"])
+
+	def add_paul(self) -> str:
+		"""An Other Adult of the household. Returns his address."""
+		address = f"{frappe.generate_hash(length=10)}@example.com"
+		self.paul = make_person("Paul", 30, primary_email=address)
+		self.household.reload().append("members", {"member": self.paul.name, "household_role": "Other Adult"})
+		self.household.save()
+		return address
+
+	def test_who_asked_for_help_gets_the_answer(self):
+		paul, week = self.add_paul(), self.make_week(300)
+		own = self.register(week, self.paul, order_key=make_key(), person=self.paul.name)
+		own.db_set({"aid_amount": 120, "amount_due": 180})
+		send_aid_answer(own.name)
+		[email] = get_queued(paul)
+		self.assertIn("120.00", email["text"])
+		# The parents did not ask, and Paul is no child of theirs.
+		self.assertEqual(get_queued(self.address), [])
+
+		# The office asks for him: then the parent hears of it, who sees the account that pays.
+		by_office = self.register(self.make_week(300, 60), self.paul, person=self.mother.name)
+		by_office.db_set({"aid_amount": 70, "amount_due": 230})
+		send_aid_answer(by_office.name)
+		self.assertIn("70.00", get_queued(self.address)[0]["text"])
+		self.assertEqual(len(get_queued(paul)), 1)
+
+	def test_who_is_no_guardian_any_more_gets_no_answer_about_a_child(self):
+		registration = self.register(self.make_week(300), order_key=make_key(), person=self.mother.name)
+		self.household.reload().members[0].is_guardian = 0
+		self.household.save()
+		send_aid_answer(registration.name)
+		self.assertEqual(get_queued(self.address), [])
 
 	def test_a_confirmation_says_what_is_paid_and_open_to_adults_only(self):
 		key = make_key()

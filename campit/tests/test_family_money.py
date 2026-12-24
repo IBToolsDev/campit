@@ -25,7 +25,6 @@ from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation im
 )
 from campit.cmp_camp.doctype.cmp_registration.cmp_registration import DESK
 from campit.cmp_camp.household import get_account_readers
-from campit.cmp_money.reminders import get_adults
 from campit.cmp_money.statements import get_camp_statement
 from campit.groups import get_groups
 from campit.home import CANCEL_REASONS, cancel_registration, get_home, get_pass
@@ -183,7 +182,6 @@ class TestAccount(FamilyMoneyTestCase):
 
 		self.register(self.make_week(500, 90))
 		self.assertEqual(get_owing(self.household.name), [(self.household.name, self.mother.name, 500)])
-		self.assertEqual([row.person for row in get_adults(self.household.name)], [self.mother.name])
 
 	def test_a_household_without_children_has_no_guardians(self):
 		user = make_user("Camp Family")

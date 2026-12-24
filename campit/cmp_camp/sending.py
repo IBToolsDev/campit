@@ -103,6 +103,7 @@ def get_registrations(**filters: str) -> list[frappe._dict]:
 		"event",
 		"attendee",
 		"attendee_name",
+		"person",
 		"household",
 		"selection",
 		"status",
@@ -156,13 +157,20 @@ def send_registrations(rows: list[frappe._dict], template: str | None = None, ch
 	return [recipient.address for recipient in copies]
 
 
-def get_copies(rows: list[frappe._dict]) -> dict[Recipient, list[frappe._dict]]:
-	"""{recipient: the rows that they read about}. Two people with one address get one copy, about both."""
-	readers = get_readers(get_subject(row) for row in rows)
+def get_copies(
+	rows: list[frappe._dict], readers: dict[str, list[str]] | None = None
+) -> dict[Recipient, list[frappe._dict]]:
+	"""{recipient: the rows that they read about}. Two people with one address get one copy, about both.
+
+	*readers* is {name of a row: who reads about it}, or else everyone of `get_readers` does.
+	"""
+	if readers is None:
+		found = get_readers(get_subject(row) for row in rows)
+		readers = {row.name: found[get_subject(row)] for row in rows}
 	people = get_details(person for found in readers.values() for person in found)
 	recipients, copies = {}, {}
 	for row in rows:
-		for person in readers[get_subject(row)]:
+		for person in readers[row.name]:
 			address = people[person].primary_email
 			if not address or is_globally_unsubscribed(address):
 				continue

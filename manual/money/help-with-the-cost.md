@@ -14,7 +14,7 @@ A Camp Finance person does this. Camp Finance gets a notice for each family that
 3. Open **Money** and choose **Help with the Cost**.
 4. Type the amount in **The Camp Helps With**, and choose **Save and Send**. Type 0 when the camp cannot help.
 
-The answer counts for all registrations of that order that wait. The family gets one email, and the places are settled. A camp week that needs your approval still waits for it.
+The answer counts for all registrations of that order that wait. The family gets one email, and the places are settled. An **Other Adult** who asked for their own place gets it alone. A camp week that needs your approval still waits for it.
 
 To change the help later, open the registration and choose **Help with the Cost** again.
 

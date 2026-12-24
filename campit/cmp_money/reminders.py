@@ -3,7 +3,7 @@
 
 """Emails about money: receipts, answers about help with the cost, and reminders.
 
-They go to who sees the account of a household, or to who paid, and their amounts stay out of the copy that the camp
+They go to who sees the account of a household, or to who paid or asked, and their amounts stay out of the copy that the camp
 keeps (`sending.hide_amounts`). A reminder is one Cmp Message for each household and day of its plan.
 """
 
@@ -20,11 +20,13 @@ from campit.cmp_camp.consent import is_globally_unsubscribed
 from campit.cmp_camp.doctype.cmp_communication_purpose.cmp_communication_purpose import CAMP_UPDATES
 from campit.cmp_camp.household import get_account_readers
 from campit.cmp_camp.placeholders import get_person_values, get_values, render
-from campit.cmp_camp.recipients import Recipient, get_details
+from campit.cmp_camp.recipients import Recipient, get_readers
 from campit.cmp_camp.seats import CANCELLED, CONFIRMED
 from campit.cmp_camp.sending import (
+	get_copies,
 	get_how_to_pay,
 	get_registrations,
+	get_subject,
 	queue_email,
 	render_registrations,
 	send_email,
@@ -96,52 +98,50 @@ def list_what_it_paid(payment) -> Markup:
 
 def send_aid_answer(registration: str) -> None:
 	"""Tell the family with how much of the cost of the order of *registration* the camp helps."""
-	order_key, household = frappe.db.get_value("Cmp Registration", registration, ["order_key", "household"])
+	order_key = frappe.db.get_value("Cmp Registration", registration, "order_key")
 	rows = get_registrations(**({"order_key": order_key} if order_key else {"name": registration}))
 	rows = [row for row in rows if row.status != CANCELLED]
-	if not rows:
-		return
-
+	copies = get_copies(rows, {row.name: get_money_readers(row) for row in rows})
 	filters = {"name": ("in", [row.name for row in rows])}
-	aid = sum(frappe.get_all("Cmp Registration", filters=filters, pluck="aid_amount"))
+	aid = dict(
+		frappe.get_all("Cmp Registration", filters=filters, fields=["name", "aid_amount"], as_list=True)
+	)
 	subject, message = email_templates.get_template(email_templates.AID)
-	recipients = get_adults(household)
-	names = get_person_values([recipient.person for recipient in recipients])
-	for recipient in recipients:
+	names = get_person_values([recipient.person for recipient in copies])
+	for recipient, about in copies.items():
 		values = {
 			**names[recipient.person],
-			"campers": comma_and(list(dict.fromkeys(row.attendee_name for row in rows)), add_quotes=False),
-			"camp_weeks": comma_and(list(dict.fromkeys(row.week.title for row in rows)), add_quotes=False),
-			"answer": get_aid_sentence(aid),
-			"registrations": Markup(render_registrations(rows, recipient.person)),
+			"campers": comma_and(list(dict.fromkeys(row.attendee_name for row in about)), add_quotes=False),
+			"camp_weeks": comma_and(list(dict.fromkeys(row.week.title for row in about)), add_quotes=False),
+			"answer": get_aid_sentence(sum(aid[row.name] for row in about)),
+			"registrations": Markup(render_registrations(about, recipient.person)),
 		}
 		send_email(
 			recipient,
 			render(subject, values),
 			render(message, values, is_html=True),
-			[("Cmp Registration", row.name) for row in rows],
+			[("Cmp Registration", row.name) for row in about],
 			template=email_templates.AID,
 		)
+
+
+def get_money_readers(row: frappe._dict) -> list[str]:
+	"""Who hears what the registration *row* costs: its readers and whoever registered them, if they see the account
+	that pays it. An Other Adult or a grown child who registered themselves hears it too.
+	"""
+	[readers] = get_readers([get_subject(row)]).values()
+	see_account = get_account_readers(row.household) if row.household else []
+	return [
+		person
+		for person in dict.fromkeys([*readers, row.person])
+		if person in see_account or (person == row.person and person in readers)
+	]
 
 
 def get_aid_sentence(aid: float) -> str | Markup:
 	if not aid:
 		return _("We are sorry: the camp can't help with the cost this time.")
 	return Markup(_("The camp helps with {0}.")).format(show_amount(aid))
-
-
-def get_adults(household: str | None) -> list[Recipient]:
-	"""Who sees the account of *household* and gets emails, one for each address."""
-	if not household:
-		return []
-	people = get_account_readers(household)
-	details = get_details(people)
-	found = {}
-	for person in people:
-		address = details[person].primary_email
-		if address and not is_globally_unsubscribed(address):
-			found.setdefault(address.lower(), Recipient(person, address))
-	return list(found.values())
 
 
 def send_balance_reminders() -> None:
