@@ -15,7 +15,7 @@ from frappe.utils import add_days, getdate, nowdate
 from campit.cmp_camp.audiences import get_unready
 from campit.cmp_camp.doctype.cmp_question_set.test_cmp_question_set import make_waiver
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import make_registration
-from campit.cmp_camp.readiness import get_items, refresh_open
+from campit.cmp_camp.readiness import get_items, refresh
 from campit.cmp_camp.recipients import get_readers
 from campit.cmp_camp.test_readiness import get_onload
 from campit.cmp_camp.test_staff import StaffTestCase
@@ -124,7 +124,7 @@ class TestItems(ReadinessTestCase):
 class TestSummary(ReadinessTestCase):
 	def test_a_registration_says_staff_checks_and_nothing_else(self):
 		other = make_type().name
-		refresh_open()
+		refresh([self.place])
 		self.assertEqual(self.get_summary(), ("Missing", "Staff checks"))
 		self.check()
 		self.assertEqual(self.get_summary(), ("Missing", "Staff checks"))
@@ -161,7 +161,7 @@ class TestSummary(ReadinessTestCase):
 				frappe.get_doc(CHECK_TYPE, self.type).update({field: value}).save()
 				jobs = [call.kwargs.get("job_id") for call in enqueue.call_args_list]
 				self.assertEqual([job for job in jobs if job], expected)
-		refresh_open()
+		refresh([self.place])
 		self.assertEqual(self.get_summary(), ("Complete", None))
 
 	def test_nobody_is_reminded_of_a_check(self):
