@@ -137,6 +137,12 @@ Only a Camp Manager may read a result, a type or a day. Anyone else learns from 
 needs a check, that it is working on it, or that they should call the camp. Nobody reads "Not Cleared" about
 themselves, and no email says so.
 
+The age decides who needs a check for adults only. So `family.check_new_birth_date` leaves the birth date of whoever
+applied or serves to the camp, and any other method with which a family changes one asks it too. `staff.add_staff`
+locks the person before it reads their age.
+
+A result stays one, because the newest result decides: a new request is a new check.
+
 Track Changes is off here too, so `note_changes` writes a comment on the check when a user changes what counts. The
 reminder goes through `sending.queue_email`, because `send_email` keeps a copy on the timeline of the person, which
 more people read. Its subject names no check: the Email Queue keeps the subject.
@@ -200,8 +206,8 @@ The newest response decides, and it counts for the season of its camp week, neve
 `readiness.get_items` says what a registration still needs, and it is always right. A new kind of item is one more
 function in `readiness.KINDS`: the web app, the registration, the reports and the weekly email then have it. Lists
 and group pages read the summary, `forms_status` and `missing_items`, which only `readiness` sets. What changes an
-item also needs its refresh in `doc_events`. `missing_items` never names a confidential form, because group leaders
-read it.
+item also needs its refresh in `doc_events`, and so does what changes who is a child. `missing_items` never names a
+confidential form, because group leaders read it.
 
 The camp does a staff check, so the weekly email and Home don't count an item of the kind Check, and the reports for
 the forms leave it out. But no screen says that everything is done while a check is missing.

@@ -58,6 +58,12 @@ A camp week that has only positions with a tick at **Staff** still takes campers
 
 An adult gets all of this alone, even when their household calls them a child. Their parents, husband or wife see nothing of it. For someone under age, the guardians get the emails and see the card.
 
+## The birth date of staff
+
+The age decides which [staff checks](staff-checks.md) someone needs. So whoever has applied or has a place on the staff cannot change their birth date in the camp app, and neither can the parents of someone under age. They read that they should call you. Ask for a paper that shows the date, and change it on the page of the person. Campit then works out again what they need for each camp week.
+
+If Campit has no birth date, they can add that of an adult themselves.
+
 ## Change it later
 
 Open the **Registration** of the person in that camp week.

@@ -22,7 +22,7 @@ Your camp's insurance company and the law of your state decide what you need, an
 
 - **Required For** says who needs it: **All Staff**, **Some Positions** or **Not Required**.
 - **Positions** are the names of the staff selections of your camp weeks, one on each line. Below the field you find the names that your camp weeks have. A tap adds one.
-- **Adults Only** leaves out someone who is still under age on the last day of the camp week, such as a junior counselor of 16. Someone without a birth date counts as an adult.
+- **Adults Only** leaves out someone who is still under age on the last day of the camp week, such as a junior counselor of 16. Someone without a birth date counts as an adult. Because the age decides, [only you change the birth date](staff-in-camp-weeks.md#the-birth-date-of-staff) of someone who serves.
 - **In Use** takes a type out of use. Then nobody needs it, and the old results stay.
 
 <picture>
