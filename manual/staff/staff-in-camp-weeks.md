@@ -41,6 +41,8 @@ The age and grade limits of a camp week are for campers. Staff also take no plac
 
 :::note
 When you choose someone who may not collect a child, or save a [pickup restriction](../camp/pickup.md) later, the director and the office get a notice in Campit each time the two would be in one camp week. Nobody else reads about it, and nothing about it is on the registration.
+
+You get a notice too when a name on the staff is only much like the one on a restriction. It stops nobody, so look whether it is the same person.
 :::
 
 ## Add a position
@@ -75,6 +77,8 @@ Open the **Registration** of the person in that camp week.
 | Reinstate | Puts them back after you cancelled |
 
 The person gets an email after each of these. A camper cannot turn into staff this way, or staff into a camper. Cancel the registration, then choose **Add Staff** or **Register a Camper**.
+
+Staff pay nothing, so nothing about money is on their registration, and the account of their family stays as it is. What a family has paid for a camper who serves instead stays on [their account](../money/what-families-see.md#the-account-of-a-family).
 
 ## See who serves
 

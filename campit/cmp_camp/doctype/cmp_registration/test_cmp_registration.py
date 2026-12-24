@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 import frappe
 from frappe.client import insert, set_value
+from frappe.desk.form.load import getdoc
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, now_datetime
 
@@ -31,6 +32,13 @@ def make_open_session(**values):
 	# The check before publishing has its own tests. Here a week can have no limit and the site no email.
 	with patch.object(CmpSession, "check_before_opening"):
 		return make_session(**values).insert()
+
+
+def get_comments(registration) -> str:
+	filters = {"reference_doctype": registration.doctype, "reference_name": registration.name}
+	return " ".join(
+		frappe.get_all("Comment", filters={**filters, "comment_type": "Comment"}, pluck="content")
+	)
 
 
 def make_registration(session, attendee, by_code: bool = True, **values):
@@ -172,6 +180,19 @@ class TestSaving(RegistrationTestCase):
 				if not is_shown:
 					self.assertRaises(frappe.PermissionError, frappe.get_list, "Cmp Registration", guess)
 
+	def test_who_only_reads_it_opens_it_without_a_message(self):
+		self.addCleanup(setattr, frappe.local, "response", frappe.local.response)
+		registration = make_registration(make_open_session(), make_person("Anna", 10))
+		for profile, has_items in (("Camp Office", True), ("Camp Treasurer", False), ("Camp Nurse", False)):
+			user = make_user(profile)
+			frappe.clear_messages()
+			frappe.local.response = frappe._dict(docs=[])
+			with self.subTest(profile), self.set_user(user):
+				getdoc(registration.doctype, registration.name)
+				[shown] = frappe.local.response.docs
+				self.assertEqual("items" in shown.get("__onload"), has_items)
+				self.assertEqual(frappe.local.message_log, [])
+
 	def test_a_new_name_reaches_the_title(self):
 		child, session = make_person("Ana", 10), make_open_session(title="Junior Week")
 		registration = make_registration(session, child)
@@ -234,17 +255,16 @@ class TestStatus(RegistrationTestCase):
 		)
 
 	def test_decline_cancels_with_its_own_reason_and_a_note_for_the_office(self):
+		self.registration.db_set("notes", "Called on Monday")
 		with self.set_user(self.office):
 			self.registration.decline("The family asked for another camp")
 
 		self.registration.reload()
 		self.assertEqual((self.registration.status, self.registration.cancel_reason), ("Cancelled", DECLINED))
-		notes = frappe.get_all(
-			"Comment",
-			filters={"reference_name": self.registration.name, "comment_type": "Comment"},
-			pluck="content",
-		)
-		self.assertIn("The family asked for another camp", notes[0])
+		note = "Called on Monday\nDeclined: The family asked for another camp"
+		self.assertEqual(self.registration.notes, note)
+		# Camp Finance reads the comments.
+		self.assertNotIn("another camp", get_comments(self.registration))
 
 	def test_cancel_needs_a_reason_and_happens_once(self):
 		with self.set_user(self.office):

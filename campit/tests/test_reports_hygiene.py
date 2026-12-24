@@ -5,6 +5,7 @@
 
 from frappe.tests import UnitTestCase
 
+from campit.navigation import MONEY_DOCTYPES
 from campit.sealed import SEALED_DOCTYPES
 from campit.tests.shipped import APP_DIR, get_doctypes, get_shipped
 
@@ -79,14 +80,16 @@ class TestReports(UnitTestCase):
 
 
 class TestExport(UnitTestCase):
-	def test_the_manager_can_report_and_export_every_open_record_type(self):
+	def test_every_open_record_type_can_be_reported_and_exported(self):
+		"""By Camp Manager, and money by Camp Finance."""
 		missing = []
 		for name, doctype in get_doctypes().items():
 			if doctype.get("istable") or doctype.get("issingle") or name in SEALED_DOCTYPES:
 				continue
+			role = "Camp Finance" if name in MONEY_DOCTYPES else "Camp Manager"
 			for row in doctype["permissions"]:
-				if row.get("permlevel"):
-					continue
-				if row["role"] == "Camp Manager" and not (row.get("report") and row.get("export")):
+				# A higher level only opens more fields.
+				is_main = row["role"] == role and not row.get("permlevel")
+				if is_main and not (row.get("report") and row.get("export")):
 					missing.append(name)
 		self.assertEqual(missing, [])

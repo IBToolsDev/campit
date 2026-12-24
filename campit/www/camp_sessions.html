@@ -14,6 +14,7 @@
 			<span class="card-title">{{ session.title | e }}</span>
 			<span>{{ session.dates | e }}</span>
 			{% if session.who %}<span class="quiet">{{ session.who | e }}</span>{% endif %}
+			{% if session.price %}<span>{{ session.price | e }}</span>{% endif %}
 			{% if session.state %}<span class="badge">{{ session.state | e }}</span>{% endif %}
 		</a>
 	</li>

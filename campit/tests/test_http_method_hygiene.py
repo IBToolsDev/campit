@@ -29,6 +29,9 @@ WRITE_CALLS = {
 	"enqueue_doc",
 }
 
+# It replaces a read of Frappe, which the browser asks with POST in Frappe 16 and with QUERY, a kind of GET, in 17.
+READS_WITH_POST = {"campit.charts.get_chart"}
+
 
 def is_write(node: ast.AST) -> bool:
 	if not isinstance(node, ast.Call) or get_call_name(node) not in WRITE_CALLS:
@@ -43,7 +46,8 @@ def get_problems(source: AppSource) -> list[str]:
 		call = decorator if isinstance(decorator, ast.Call) else ast.Call(decorator, [], [])
 		methods = get_keyword(call, "methods")
 		verbs = ast.literal_eval(methods) if methods else []
-		if verbs not in (["GET"], ["POST"]):
+		is_read_with_post = name in READS_WITH_POST and verbs == ["GET", "POST"]
+		if verbs not in (["GET"], ["POST"]) and not is_read_with_post:
 			problems.append(f'{name}: set methods=["GET"] to read or ["POST"] to write')
 		if "GET" in verbs and source.reaches(module, function, is_write):
 			problems.append(f"{name}: writes, so it takes POST")

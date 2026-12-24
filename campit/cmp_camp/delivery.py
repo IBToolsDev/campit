@@ -20,7 +20,7 @@ from campit.cmp_camp.consent import is_always_allowed
 from campit.cmp_camp.doctype.cmp_communication_consent.cmp_communication_consent import EMAIL
 from campit.cmp_camp.placeholders import get_person_values, get_values, render
 from campit.cmp_camp.recipients import Recipient
-from campit.cmp_camp.sending import keep_copy, queue_email, send_email, send_now
+from campit.cmp_camp.sending import keep_copy, queue_email, send_email, send_now, show_amount
 from campit.public_pages import can_send_email
 
 EMAIL_CHANNEL, TEXT_CHANNEL = "Email", "Text Message"
@@ -150,8 +150,9 @@ def stop(name: str, error: Exception) -> None:
 def send_email_copies(message: Document, recipients: list[Recipient]) -> None:
 	attachments = message.get_attachments()
 	names = get_person_values([recipient.person for recipient in recipients])
+	others = message.get_values()
 	for recipient in recipients:
-		values = names[recipient.person]
+		values = {**names[recipient.person], **others.get(recipient.person, {})}
 		send_email(
 			recipient,
 			render(message.subject, values),
@@ -220,6 +221,7 @@ def send_test(message: Document) -> str:
 		as_dict=True,
 	)
 	values = get_values(user)
+	values.update(dict.fromkeys(message.extra_placeholders, show_amount(100)))
 	if message.is_text:
 		if not user.mobile_no:
 			frappe.throw(_("First add your mobile number under My Settings."))

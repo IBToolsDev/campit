@@ -16,6 +16,9 @@ const OWN_TEMPLATES = [
 	"Camp Reference Request",
 	"Camp Staff Welcome",
 	"Camp Forms Reminder",
+	"Camp Balance Due",
+	"Camp Payment Receipt",
+	"Camp Aid Awarded",
 ];
 // The audiences that each field names one for, first the one that the + on a record means.
 const AUDIENCES = {

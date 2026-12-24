@@ -1,7 +1,7 @@
 <!-- This source code is freely given for the sake of the gospel (Matthew 10:8)
      and is licensed under MIT No Attribution (MIT-0). -->
 <template>
-	<!-- What the camp still needs from someone, as links to where the family does it. -->
+	<!-- What the camp still needs for someone, as links to where the family does it. -->
 	<ul v-if="jobs.length">
 		<li v-for="job in jobs" :key="job.label">
 			<RouterLink
@@ -10,7 +10,8 @@
 				:aria-label="__('{0} for {1}', [job.label, name])"
 			>
 				<span
-					class="lucide-clipboard-list size-5 shrink-0 text-ink-amber-8"
+					class="size-5 shrink-0 text-ink-amber-8"
+					:class="job.route === '/forms' ? 'lucide-clipboard-list' : 'lucide-wallet'"
 					aria-hidden="true"
 				/>
 				{{ job.label }}

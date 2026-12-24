@@ -177,7 +177,9 @@ class TestSummary(ReadinessTestCase):
 			[item["kind"] for item in self.call(self.manager, get_onload, self.place)["items"]], ["Check"]
 		)
 		waiver = make_waiver(title="Staff Agreement", needed_for="Every Staff Member")
-		with patch("frappe.has_permission", return_value=False):
+		with patch(
+			"frappe.has_permission", lambda doctype, *args, **kwargs: doctype != "Cmp Background Check"
+		):
 			items = self.call(self.manager, get_onload, self.place)["items"]
 		self.assertEqual([item["label"] for item in items], [waiver.title])
 
@@ -320,7 +322,7 @@ class TestStaffPage(ReadinessTestCase):
 			[(item["label"], item["state"], item["opens"]) for item in page["items"]],
 			[(waiver.title, "Missing", "form"), (self.type, "Call the Camp", None)],
 		)
-		self.assertEqual([line["label"] for line in card["to_do"]], ["1 to do"])
+		self.assertEqual([line["label"] for line in card["to_do"]], ["Forms to do: 1"])
 		self.assertEqual((person["ready"], len(person["items"])), (0, 2))
 
 	def test_the_camp_weeks_of_the_staff_member_stand_there(self):

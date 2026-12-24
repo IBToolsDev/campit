@@ -18,7 +18,7 @@ export function formatDay(day: string): string {
 	return format(day, { weekday: "short", year: isThisYear ? undefined : "numeric" });
 }
 
-/** "8:05 AM" when it was today, or else "Wed, Dec 23, 8:05 AM", from "2026-12-23 08:05:00". */
+/** "8:05 AM" when it is today, or else "Wed, Dec 23, 8:05 AM", from the camp's own time "2026-12-23 08:05:00". */
 export function formatMoment(moment: string): string {
 	const [day, time] = moment.split(" ");
 	return day === getToday() ? formatTime(time) : __("{0}, {1}", [formatDay(day), formatTime(time)]);

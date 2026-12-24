@@ -161,8 +161,11 @@ class TestQuestion(ReviewTestCase):
 			"Testfamily",
 		):
 			self.assertNotIn(secret, texts)
-		self.assertEqual(copy.reference_name, self.mother.name)
-		self.assertEqual({row.link_name for row in copy.timeline_links}, {self.anna.name})
+		# The office and Camp Finance open the page of a person too, and only the nurse the health form.
+		self.assertEqual(
+			(copy.reference_doctype, copy.reference_name), (self.profile.doctype, self.profile.name)
+		)
+		self.assertEqual({row.link_doctype for row in copy.timeline_links}, {self.profile.doctype})
 
 	def test_it_goes_to_each_household_of_the_child_and_never_to_the_child(self):
 		father = make_person("Peter", 41, primary_email=self.other_address)

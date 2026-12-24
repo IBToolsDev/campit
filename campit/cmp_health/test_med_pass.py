@@ -27,6 +27,7 @@ from campit.cmp_health.passes import get_due, is_late
 from campit.cmp_health.test_medicines import HealthTestCase
 from campit.cmp_staff.duty import NURSE
 from campit.tests.clock import at
+from campit.tests.logs import empty_log, get_rows
 from campit.tests.people import make_person, make_user
 
 DOSE = "Cmp Medication Dose"
@@ -506,15 +507,14 @@ class TestScreen(MedPassTestCase):
 	def test_one_row_in_the_access_log_without_a_value(self):
 		self.arrive()
 		self.make_copy(at_breakfast=1)
-		before = frappe.db.count("Access Log")
+		empty_log("Access Log")
 		with at(self.moment("08:05")):
 			self.nurse_does(get_pass)
-		self.assertEqual(frappe.db.count("Access Log"), before + 1)
-		log = frappe.get_last_doc("Access Log")
+		[log] = get_rows("Access Log")
 		self.assertEqual((log.user, log.method), (self.nurse, "campit.cmp_health.med_pass.get_pass"))
 		self.assertIn(self.week.name, log.filters)
 		for word in ("Cetirizine", self.person, "Anna"):
-			self.assertNotIn(word, frappe.as_json(log.as_dict()))
+			self.assertNotIn(word, frappe.as_json(log))
 
 
 class TestJob(MedPassTestCase):

@@ -19,6 +19,7 @@ from campit.cmp_health.test_visits import VisitTestCase
 from campit.cmp_health.visits import get_person, get_visits, save_visit
 from campit.sealed import SealedError
 from campit.tests.clock import at
+from campit.tests.logs import empty_log, get_rows
 from campit.tests.test_who_reads_sealed_data import LOGS, to_text
 
 WORD = "Zyxomil"
@@ -96,7 +97,7 @@ class TestNowhereElse(VisitTestCase):
 		self.arrive()
 		make_profile(self.person, otc_permission="Yes", conditions=WORD, allergies=WORD, has_allergies="Yes")
 		for doctype in LOGS:
-			frappe.db.delete(doctype)
+			empty_log(doctype)
 		with at(self.moment("18:05")):
 			day = self.get_day()
 			for name, (method, values) in day.items():
@@ -106,11 +107,10 @@ class TestNowhereElse(VisitTestCase):
 			dose = frappe.get_last_doc("Cmp Medication Dose", {"status": REFUSED})
 			self.do(correct_dose, [dose.name, MISSED, None, WORD])
 
-		self.assertEqual(frappe.db.count("Error Log"), len(day))
-		self.assertTrue(frappe.db.count("Access Log"))
+		self.assertEqual(len(get_rows("Error Log")), len(day))
+		self.assertTrue(get_rows("Access Log"))
 		for doctype in LOGS:
 			with self.subTest(doctype):
-				rows = frappe.get_all(doctype, fields=["*"], limit=0)
 				# The comment on a medicine is for those who can open the medicine.
-				rows = [row for row in rows if row.get("reference_doctype") != "Cmp Medication"]
+				rows = [row for row in get_rows(doctype) if row.get("reference_doctype") != "Cmp Medication"]
 				self.assertNotIn(WORD, to_text(rows))

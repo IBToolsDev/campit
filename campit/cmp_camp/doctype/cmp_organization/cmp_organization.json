@@ -131,9 +131,13 @@
   {
    "link_doctype": "Cmp Registration",
    "link_fieldname": "organization"
+  },
+  {
+   "link_doctype": "Cmp Payment",
+   "link_fieldname": "organization"
   }
  ],
- "modified": "2026-12-23 15:29:18.980788",
+ "modified": "2026-12-23 20:31:06.873625",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Organization",

@@ -386,14 +386,14 @@
    "hidden": 1,
    "label": "Key Hash",
    "no_copy": 1,
-   "permlevel": 1,
+   "permlevel": 3,
    "read_only": 1,
    "unique": 1
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-24 01:46:36.728300",
+ "modified": "2026-12-24 07:51:32.435221",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Form Response",
@@ -406,6 +406,12 @@
    "print": 1,
    "read": 1,
    "report": 1,
+   "role": "Camp Manager",
+   "write": 1
+  },
+  {
+   "permlevel": 2,
+   "read": 1,
    "role": "Camp Manager",
    "write": 1
   }

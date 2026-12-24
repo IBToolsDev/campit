@@ -60,7 +60,7 @@ class TestWebApp(IntegrationTestCase):
 		self.assertTrue(camp_app.no_cache)
 
 	def test_the_boot_holds_only_what_the_frame_shows(self):
-		with self.set_user(self.parent):
+		with self.change_settings("Cmp Settings", payment_mode="Free"), self.set_user(self.parent):
 			boot = get_boot()
 		self.assertEqual(set(boot), {"csrf_token", "campit"})
 		self.assertEqual(

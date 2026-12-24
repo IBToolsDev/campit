@@ -8,7 +8,7 @@ A form is a list of questions that your camp asks, such as a shirt size or who d
 These questions are part of the sign-up. For what families send later, such as a signed waiver, see [Forms and waivers](forms-and-waivers.md).
 
 :::danger[Health questions]
-Do not ask health questions here: many people can read the answers. The [health form](../health/health-forms.md) asks them, and only the nurse reads it.
+Do not ask health questions here: everyone in the office can read the answers. The [health form](../health/health-forms.md) asks them, and only the nurse reads it.
 :::
 
 ## Make a form

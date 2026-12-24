@@ -18,7 +18,7 @@ from frappe.utils.user import get_users_with_role
 from campit.cmp_camp.consent import allow_texts, get_text_terms
 from campit.cmp_camp.derived import ADULT, CHILD
 from campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation import get_led_groups
-from campit.cmp_camp.household import OTHER_ADULT, get_person, members
+from campit.cmp_camp.household import OTHER_ADULT, get_forgotten_users, get_person, members
 from campit.cmp_camp.pickup import get_restricted_children
 from campit.cmp_camp.sending import queue_email
 from campit.public_pages import (
@@ -368,6 +368,6 @@ def forget_address(request: Document, method: str | None = None) -> None:
 	place of those of the person. Without any, the camp reads that it cannot write to them.
 	"""
 	if request.status == "Deleted":
-		# Frappe has put the name of the request in place of the user's.
+		forgotten = {"user": ("in", get_forgotten_users(request))}
 		nothing = {"primary_email": None, "primary_phone": None}
-		frappe.db.set_value("Cmp Person", {"user": request.name}, nothing, update_modified=False)
+		frappe.db.set_value("Cmp Person", forgotten, nothing, update_modified=False)

@@ -70,7 +70,9 @@ def review(
 
 
 def send_question(profile: str) -> None:
-	"""Ask the guardians in each household of the child, or an adult themselves, to call the camp."""
+	"""Ask the guardians in each household of the child, or an adult themselves, to call the camp. The copy is on the
+	health form, because Camp Finance opens the page of a person too.
+	"""
 	doc = frappe.get_doc("Cmp Health Profile", profile)
 	if doc.review_status != FOLLOW_UP:
 		return
@@ -84,8 +86,9 @@ def send_question(profile: str) -> None:
 			recipient,
 			render(subject, values),
 			render(message, values, is_html=True),
-			[("Cmp Person", doc.person)],
+			[(doc.doctype, doc.name)],
 			template=email_templates.HEALTH_QUESTION,
+			is_private=True,
 		)
 
 

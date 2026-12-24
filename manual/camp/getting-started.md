@@ -5,10 +5,6 @@ sidebar_position: 1
 ---
 This page lists what to do, in order, before your camp uses Campit. It needs someone with the System Manager role, the person who looks after your website or server, for the first two steps. That person can then also work for the camp: choose **Work as Camp Manager** on **Camp Setup**. The button adds the role **Camp Manager** and takes no role away. Do not give yourself a role profile, because a profile replaces the roles that you have.
 
-:::caution[What is not there yet]
-Campit cannot yet take payments.
-:::
-
 ## Set up email
 
 Campit sends email, and two-factor sign-in needs it. Search for **Email Account** (the magnifying glass at the left), open it, add your camp's account, tick **Enable Outgoing** and **Default Outgoing**, and save. Frappe tries to connect when you save, and says so if it cannot. Then open **Camp Setup** and choose **Send a Test Email**, which sends one to your own address.

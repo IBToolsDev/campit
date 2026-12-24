@@ -23,6 +23,7 @@ from campit.cmp_health.reports import (
 	get_to_accept_card,
 )
 from campit.cmp_health.review import review
+from campit.tests.logs import empty_log, get_rows
 from campit.tests.people import make_person, make_user
 
 
@@ -125,7 +126,7 @@ class TestMedicinesToAccept(ReportTestCase):
 
 class TestDownload(ReportTestCase):
 	def test_it_is_written_down_and_keeps_no_file(self):
-		frappe.db.delete("Access Log")
+		empty_log("Access Log")
 		files = frappe.db.count("File")
 		header, *rows = self.download(session=self.later.name)
 
@@ -133,9 +134,7 @@ class TestDownload(ReportTestCase):
 		self.assertEqual(rows[0][:2], (self.ben.full_name, "Teen Week"))
 		self.assertEqual(getdate(rows[0][4]), getdate())
 		self.assertEqual(frappe.local.response.filename, f"{NOT_REVIEWED_REPORT}.xlsx")
-		[log] = frappe.get_all(
-			"Access Log", fields=["user", "report_name", "filters", "export_from", "file_type"]
-		)
+		[log] = get_rows("Access Log")
 		self.assertEqual(
 			(log.user, log.report_name, log.export_from, log.file_type),
 			(self.nurse, NOT_REVIEWED_REPORT, "Cmp Health Profile", "XLSX"),

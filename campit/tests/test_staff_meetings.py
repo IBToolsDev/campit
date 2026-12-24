@@ -129,6 +129,36 @@ class TestAddStaff(MeetingTestCase):
 		restriction.db_set("valid_until", add_days(nowdate(), -1))
 		self.assertFalse(self.call(self.manager, get_staff_warnings, *args)["meets_restricted_child"])
 
+	def test_a_name_that_is_only_much_alike_stops_nobody(self):
+		"""The Camp Managers look at it, as for a name on a pickup list."""
+		restriction = restrict(self.ben, restricted_name="Mr. Omar T. Testfamily")
+		self.register(self.ben, self.week)
+		found = self.call(self.manager, get_staff_warnings, self.omar.name, [self.week.name], "Counselor")
+		self.assertEqual((found["meets_restricted_child"], found["questions"]), (False, {}))
+		self.add(self.omar, self.week, confirmed=())
+		words = (
+			"<strong>Omar Testfamily</strong> is on the staff of <strong>Junior Week</strong>, and"
+			" <strong>Ben Testfamily</strong> comes there too. Look whether this is"
+			" <strong>Mr. Omar T. Testfamily</strong>, who must not collect them."
+		)
+		self.assertEqual(self.take_notices(), [words])
+		# Whatever comes last.
+		restriction.save()
+		self.assertEqual(self.take_notices(), [words])
+
+		# The office looked, and he is somebody else.
+		restriction.reload().namesake = self.omar.name
+		restriction.save()
+		self.assertEqual(self.take_notices(), [])
+
+	def test_a_child_whose_name_is_much_like_it_is_nobody_else(self):
+		"""A junior counselor has the name of the father who must not collect him."""
+		joel = make_person("Joel", 16)
+		make_household("Reed", {make_person("Lea", 40).name: ADULT, joel.name: CHILD})
+		restrict(joel.name, restricted_name="Joel Testfamily Sr.")
+		self.add(joel, self.week, confirmed=(UNDER_AGE,))
+		self.assertEqual(self.take_notices(), [])
+
 	def test_a_junior_counselor_can_be_the_child(self):
 		"""Someone who must not collect the junior counselor serves there already."""
 		joel = make_person("Joel", 16)

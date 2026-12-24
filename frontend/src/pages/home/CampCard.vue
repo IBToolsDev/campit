@@ -22,9 +22,19 @@
 				<p v-if="card.travels_with">
 					{{ __("Travels home with {0}", [card.travels_with]) }}
 				</p>
-				<StatusText class="mt-1.5" v-bind="STATUSES[card.status]" />
+				<StatusText
+					class="mt-1.5"
+					v-bind="STATUSES[card.hold_expires_on ? 'Held' : card.status]"
+				/>
 				<p v-if="isArrivalDay" class="text-ink-gray-9">
 					{{ __("Camp starts today. Show the pass when you arrive.") }}
+				</p>
+				<p v-else-if="card.hold_expires_on">
+					{{
+						__("The camp keeps this place until {0}.", [
+							formatMoment(card.hold_expires_on),
+						])
+					}}
 				</p>
 				<p v-else-if="card.note || NEXT[card.status]">
 					{{ card.note || NEXT[card.status] }}
@@ -34,6 +44,17 @@
 		<PickupCode v-if="card.pickup_code" class="mt-3" :code="card.pickup_code" />
 		<ToDo class="mt-3" :jobs="card.to_do" :name="card.attendee_name" />
 		<div v-if="!isCancelled" class="mt-3 flex flex-wrap gap-2">
+			<Button
+				v-if="card.pay_at"
+				size="lg"
+				class="min-h-11"
+				:variant="card.hold_expires_on ? 'solid' : 'subtle'"
+				:class="{ 'main-action': card.hold_expires_on }"
+				:route="card.pay_at"
+				:aria-label="__('Pay for {0} in {1}', about)"
+			>
+				{{ __("Pay now") }}
+			</Button>
 			<!-- frappe-ui's own label would take the place of the longer name for a screen reader. -->
 			<Button
 				size="lg"
@@ -69,7 +90,7 @@ import { Avatar, Button } from "frappe-ui";
 import { computed } from "vue";
 
 import StatusText, { NEXT, STATUSES } from "@/components/StatusText.vue";
-import { formatDays, getToday } from "@/dates";
+import { formatDays, formatMoment, getToday } from "@/dates";
 
 import PickupCode from "./PickupCode.vue";
 import ToDo from "./ToDo.vue";

@@ -87,13 +87,13 @@ import EmptyState from "@/components/EmptyState.vue";
 import PageBody from "@/components/PageBody.vue";
 import PickRow from "@/components/PickRow.vue";
 import { STATUSES } from "@/components/StatusText.vue";
+import StepPage from "@/components/StepPage.vue";
 import { formatDays } from "@/dates";
 import { __ } from "@/translate";
 
 import PersonSheet from "../family/PersonSheet.vue";
 import { cart, setPerson } from "./cart";
 import GroupCode from "./GroupCode.vue";
-import StepPage from "./StepPage.vue";
 import { canJoin, getAbout, type Step } from "./types";
 
 const props = defineProps<Step>();

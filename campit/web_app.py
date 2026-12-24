@@ -7,7 +7,7 @@ import frappe
 from frappe.translate import get_translations_from_apps, get_user_translations
 from frappe.utils import get_fullname
 
-from campit.payment_mode import get_payment_mode
+from campit.payment_mode import get_payment_mode, is_paid
 from campit.roles import APP_ROLES, DESK_ROLES
 
 # The switches of Cmp Settings that show or hide a part of the web app.
@@ -33,6 +33,7 @@ def get_boot() -> dict:
 		"campit": {
 			"camp": {"name": camp["name"], "logo": camp["logo"]},
 			"payment_mode": get_payment_mode(),
+			**({"currency": frappe.db.get_default("currency")} if is_paid() else {}),
 			"switches": {switch: bool(settings.get(switch)) for switch in SWITCHES},
 			"user": get_user(),
 			"roles": [role for role in (*DESK_ROLES, *APP_ROLES) if role in frappe.get_roles()],

@@ -73,7 +73,7 @@ class TestEmailedReports(IntegrationTestCase):
 		answers = self.make_report(self.reporter, ref_doctype="Cmp Answer").name
 		self.assertRaises(frappe.PermissionError, self.make_email, self.reporter, answers)
 
-		email = self.make_email(self.manager, "Camp Enrollment")
+		email = self.make_email(self.manager, "Camp Enrollment", self.manager)
 		process_auto_email_report(email)
 		self.sendmail.assert_called_once()
 		# Whoever changes the address sends it.
@@ -86,7 +86,7 @@ class TestEmailedReports(IntegrationTestCase):
 
 	def test_a_report_that_changes_later_is_not_sent(self):
 		report = self.make_report(self.reporter, ref_doctype="ToDo")
-		email = self.make_email(self.reporter, report.name)
+		email = self.make_email(self.reporter, report.name, self.reporter)
 		process_auto_email_report(email)
 		self.sendmail.assert_called_once()
 

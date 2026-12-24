@@ -3,7 +3,8 @@
 <template>
 	<!-- Register: Who, Sessions, the questions of each person, Review and Done. One address for each step, so that
 	     the phone's Back works, and one read for all of them. -->
-	<LoadState :resource="register">
+	<PlacedOrder v-if="step === 'done' && order" :key="order" :order-key="order" />
+	<LoadState v-else :resource="register">
 		<PageBody v-if="!register.data!.sessions.length" :title="__('Register')">
 			<EmptyState
 				drawing="tent"
@@ -37,8 +38,10 @@ import { useRead } from "@/api";
 import EmptyState from "@/components/EmptyState.vue";
 import LoadState from "@/components/LoadState.vue";
 import PageBody from "@/components/PageBody.vue";
+import { isPaid } from "@/money";
 import { cart, emptyCart, getPeopleWithQuestions, openCart } from "./register/cart";
 import Done from "./register/Done.vue";
+import PlacedOrder from "./register/PlacedOrder.vue";
 import Questions from "./register/Questions.vue";
 import Review from "./register/Review.vue";
 import Sessions from "./register/Sessions.vue";
@@ -55,6 +58,9 @@ const person = computed(() => route.params.person as string);
 const here = computed(() =>
 	["/register", route.params.step, person.value].filter(Boolean).join("/")
 );
+
+/** When families pay for camp, Done has the key of its order in the address: the card page leads back to it. */
+const order = computed(() => (isPaid && (route.query.order as string)) || null);
 
 // The camp week that the family came for, and the code of a group.
 const { session, join } = route.query as Record<string, string | undefined>;
@@ -98,7 +104,7 @@ const steps = computed(() =>
 /** A step with nothing to show, such as Review after the order is in, leads to the first one. */
 const isLost = computed(() => {
 	if (!isReady.value || step.value === "who") return false;
-	if (step.value === "done") return !cart.registrations;
+	if (step.value === "done") return !cart.registrations && !order.value;
 	if (step.value === "sessions") return !cart.people.length;
 	return !cart.lines.length || !path.value.includes(here.value);
 });

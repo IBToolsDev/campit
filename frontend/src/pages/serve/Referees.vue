@@ -65,7 +65,8 @@
 import { TextInput } from "frappe-ui";
 import { nextTick, ref } from "vue";
 
-import StepPage from "../register/StepPage.vue";
+import StepPage from "@/components/StepPage.vue";
+
 import { draft } from "./draft";
 
 defineProps<{ steps: number; problem: string; isSending: boolean }>();

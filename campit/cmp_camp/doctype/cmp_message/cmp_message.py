@@ -17,13 +17,15 @@ from frappe.model.document import Document
 from frappe.utils import get_datetime, now_datetime, strip_html
 
 from campit.cmp_camp import delivery, recipients
-from campit.cmp_camp.audiences import AUDIENCE_FIELDS, MAY_BE_EVERY, get_subjects
+from campit.cmp_camp.audiences import AUDIENCE_FIELDS, MAY_BE_EVERY, UNPAID, get_owing, get_subjects
 from campit.cmp_camp.delivery import DRAFT, SCHEDULED, SENDING, SENT, TEXT_CHANNEL
 from campit.cmp_camp.derived import ADULT
 from campit.cmp_camp.doctype.cmp_communication_consent.cmp_communication_consent import EMAIL, SMS
 from campit.cmp_camp.household import OTHER_ADULT
 from campit.cmp_camp.placeholders import check_placeholders
 from campit.cmp_camp.recipients import Copy, Reach, Subject
+from campit.cmp_camp.sending import show_amount
+from campit.payment_mode import require_paid
 
 PROTECTED_FIELDS = ("status", "sent_on", "recipients", "send_key")
 # What Household Members means. Nobody writes to a child.
@@ -43,7 +45,9 @@ class CmpMessage(Document):
 		if self.is_text:
 			self.subject = textwrap.shorten(self.text_message or "", TITLE_LENGTH, placeholder="...")
 		for field in self.content_fields:
-			check_placeholders(self.get(field), self.meta.get_translated_label(field))
+			check_placeholders(
+				self.get(field), self.meta.get_translated_label(field), self.extra_placeholders
+			)
 
 	def refuse_after_sending(self):
 		"""Keep the fields that only code sets, and every field once the message is on its way."""
@@ -60,6 +64,12 @@ class CmpMessage(Document):
 		for field in AUDIENCE_FIELDS.values():
 			if field != own_field:
 				self.set(field, None)
+		if self.send_to == UNPAID:
+			# Not for a job: it would stop at this message and leave the others unsent.
+			if not self.flags.set_by_code:
+				require_paid()
+			# Only an Adult of a household hears what it owes.
+			self.include_household = 0
 		if own_field and not self.get(own_field) and self.send_to not in MAY_BE_EVERY:
 			frappe.throw(_("Choose the {0} to send to.").format(self.meta.get_translated_label(own_field)))
 		if not self.include_household:
@@ -72,6 +82,20 @@ class CmpMessage(Document):
 	@property
 	def content_fields(self) -> tuple[str, ...]:
 		return ("text_message",) if self.is_text else ("subject", "message")
+
+	@property
+	def extra_placeholders(self) -> tuple[str, ...]:
+		"""{{ amount }} is what the reader's household still has to pay. A text has none: its copy is kept whole."""
+		return ("amount",) if self.send_to == UNPAID and not self.is_text else ()
+
+	def get_values(self) -> dict[str, dict]:
+		"""{person: the placeholders that this message has besides the names}."""
+		if not self.extra_placeholders:
+			return {}
+		owed = {}
+		for _household, person, balance in get_owing(self.household):
+			owed[person] = owed.get(person, 0) + balance
+		return {person: {"amount": show_amount(amount)} for person, amount in owed.items()}
 
 	def get_reach(self) -> Reach:
 		"""Who gets it now, who has it, and who is left out."""

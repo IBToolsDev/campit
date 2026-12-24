@@ -41,7 +41,7 @@ A login gives a guardian the say over the children of their household. Make sure
 
 ## Take access away
 
-When an adult must no longer look after the children of a household, open the **Household** and untick **Guardian** in their row. They keep their account and see only themselves.
+When an adult must no longer look after the children of a household, open the **Household** and untick **Guardian** in their row. They keep their login and see only themselves, and no longer the money of the household.
 
 To close an account, ask a System Manager to open the **User** and untick **Enabled**. It is not enough to clear **Login** on the person: the account links itself again as long as **Email** is its address.
 

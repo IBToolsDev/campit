@@ -84,7 +84,7 @@ def test_a_parent_signs_once_for_three_children(open_phone, read_sent, color_sch
 	page = open_phone(PARENT, color_scheme, width)
 	errors = watch_errors(page)
 	open_tab(page, "Home")
-	page.get_by_role("link", name="2 to do for Anna Flowforms").tap()
+	page.get_by_role("link", name="Forms to do: 2 for Anna Flowforms").tap()
 	expect(page.locator("main h1")).to_have_text("Forms")
 	check_screen(page)
 

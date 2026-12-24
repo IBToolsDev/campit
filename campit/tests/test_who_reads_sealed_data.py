@@ -1,7 +1,8 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""Who gets a health fact or a pickup restriction from Campit, over every method, record, report and file of it.
+"""Who gets a health fact, a pickup restriction, or what a family or the office wrote, from Campit, over every
+method, record, report and file of it.
 
 The tables below say it. A new method or report without a line fails, so that someone decides who may read it.
 `campit/cmp_health/test_privacy.py` tries every way that Frappe itself has.
@@ -22,6 +23,7 @@ from frappe.utils import add_days, add_years, now_datetime, nowdate, set_request
 from frappe.utils.global_search import search
 from frappe.utils.response import download_private_file
 
+from campit.checkout import make_payment
 from campit.cmp_camp.doctype.cmp_cabin.test_cmp_cabin import make_cabin
 from campit.cmp_camp.doctype.cmp_check_in.test_cmp_check_in import make_check_in
 from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation import make_group
@@ -36,11 +38,16 @@ from campit.cmp_health.doctype.cmp_health_profile.test_cmp_health_profile import
 from campit.cmp_health.doses import insert_dose
 from campit.cmp_health.passes import get_due
 from campit.cmp_health.review import review
+from campit.cmp_money.account import HOUSEHOLD
 from campit.home import CANCEL_REASONS
 from campit.roles import APP_ROLES, DESK_ROLES
 from campit.sealed import SEALED_DOCTYPES
+from campit.tests.logs import empty_log, get_rows
+from campit.tests.money import keep_currency, take_payments
+from campit.tests.payment_gateway import mock_gateway
 from campit.tests.people import make_person
 from campit.tests.shipped import get_app_source, get_decorator, get_doctypes, get_shipped
+from campit.tests.test_navigation import keep_payment_mode
 from campit.tests.test_orders import make_key
 from campit.tests.test_photos import get_picture
 from campit.tests.test_restrictions import RestrictionTestCase
@@ -48,8 +55,12 @@ from campit.tests.test_restrictions import RestrictionTestCase
 PROFILE = "Cmp Health Profile"
 # One word in each answer about health, and one in each text about the restriction.
 FACT, REASON = "Zebrafishallergy", "Quaggaverdict"
+# One in all that somebody wrote on the registration of the child, and in the cabin notes of its group.
+NOTE = "Okapinote"
+NOTE_FIELDS = ("notes", "override_reason", "roommate_request", "cancel_reason")
 
-GUARDIAN, NURSE, OFFICE = "the guardian", "Camp Health", "Camp Manager"
+GUARDIAN, LEADER = "the guardian", "the leader of the group"
+NURSE, OFFICE, FINANCE = "Camp Health", "Camp Manager", "Camp Finance"
 # The whitelisted methods whose answer has one of the words, and for whom.
 FACTS = {
 	"cmp_camp.doctype.cmp_pickup_restriction.cmp_pickup_restriction.CmpPickupRestriction.settle": {OFFICE},
@@ -68,6 +79,13 @@ FACTS = {
 # The others give nobody a health fact or the text of a restriction, and nobody a hint in a refusal. Only
 # get_staff_warnings says to a Camp Manager that there is one.
 NO_FACTS = {
+	"account_page.get_account",
+	"account_page.get_placed_order",
+	"account_page.get_statement",
+	"account_page.pay",
+	"account_page.pay_for_group",
+	"account_page.pay_order",
+	"account_page.save_payment_plan",
 	"accounts.answer_invitation",
 	"accounts.create_account",
 	"accounts.save_about_you",
@@ -76,25 +94,32 @@ NO_FACTS = {
 	"arrive.find_arrivals",
 	"arrive.get_not_here_yet",
 	"arrive.undo",
-	"cmp_camp.cabins.fill_rotation",
-	"cmp_camp.cabins.get_board",
-	"cmp_camp.cabins.get_schedule",
-	"cmp_camp.cabins.place",
 	"cabin_life.get_cabin",
 	"cabin_life.get_swim_list",
 	"cabin_life.report_missing",
 	"cabin_life.save_swim_level",
+	"charts.get_chart",
+	"checkout.cancel_checkout",
+	"checkout.start_checkout",
+	"cmp_camp.cabins.fill_rotation",
+	"cmp_camp.cabins.get_board",
+	"cmp_camp.cabins.get_schedule",
+	"cmp_camp.cabins.place",
 	"cmp_camp.doctype.cmp_form_response.cmp_form_response.CmpFormResponse.make_reservation",
 	"cmp_camp.doctype.cmp_message.cmp_message.CmpMessage.back_to_draft",
 	"cmp_camp.doctype.cmp_message.cmp_message.CmpMessage.send",
 	"cmp_camp.doctype.cmp_message.cmp_message.CmpMessage.send_test",
 	"cmp_camp.doctype.cmp_message.cmp_message.get_summary",
+	"cmp_camp.doctype.cmp_registration.cmp_registration.CmpRegistration.adjust",
 	"cmp_camp.doctype.cmp_registration.cmp_registration.CmpRegistration.approve",
+	"cmp_camp.doctype.cmp_registration.cmp_registration.CmpRegistration.award_aid",
 	"cmp_camp.doctype.cmp_registration.cmp_registration.CmpRegistration.cancel",
 	"cmp_camp.doctype.cmp_registration.cmp_registration.CmpRegistration.decline",
 	"cmp_camp.doctype.cmp_registration.cmp_registration.CmpRegistration.move",
 	"cmp_camp.doctype.cmp_registration.cmp_registration.CmpRegistration.reinstate",
 	"cmp_camp.doctype.cmp_registration.cmp_registration.CmpRegistration.send_confirmation",
+	"cmp_camp.doctype.cmp_registration.cmp_registration.CmpRegistration.set_sponsor",
+	"cmp_camp.doctype.cmp_session.cmp_session.CmpSession.offer_it_freely",
 	"cmp_camp.doctype.cmp_session.cmp_session.get_new_session_defaults",
 	"cmp_camp.numbers.get_confirmed_card",
 	"cmp_camp.numbers.get_missing_card",
@@ -124,6 +149,10 @@ NO_FACTS = {
 	"cmp_health.reports.get_to_accept_card",
 	"cmp_health.review.review",
 	"cmp_health.visits.save_visit",
+	"cmp_money.doctype.cmp_payment.cmp_payment.CmpPayment.record_refund",
+	"cmp_money.numbers.get_month_card",
+	"cmp_money.numbers.get_open_card",
+	"cmp_money.numbers.get_refunds_card",
 	"cmp_staff.doctype.cmp_background_check_type.cmp_background_check_type.get_positions",
 	"cmp_staff.gate.let_work_at_gate",
 	"cmp_staff.gate.take_gate_away",
@@ -161,6 +190,7 @@ NO_FACTS = {
 	"office.approve_registrations",
 	"office.get_exceptions",
 	"office.register_camper",
+	"orders.get_quote",
 	"orders.place_order",
 	"photos.get_photo",
 	"photos.remove_photo",
@@ -193,6 +223,15 @@ NO_FACTS = {
 	"staff_applications.withdraw_application",
 	"unsubscribe.unsubscribe",
 	"uploads.add_file",
+}
+# The methods whose answer has the word of the notes, and for whom. A button on a registration returns all of it.
+REGISTRATION = "cmp_camp.doctype.cmp_registration.cmp_registration.CmpRegistration"
+NOTES = {
+	# The office puts friends into one cabin.
+	"cmp_camp.cabins.get_board": {OFFICE},
+	f"{REGISTRATION}.cancel": {OFFICE},
+	f"{REGISTRATION}.move": {OFFICE},
+	"groups.get_groups": {LEADER},
 }
 # They commit, and answer nothing about a person.
 NOT_RUN = {"setup.sample_data.add_sample_data", "setup.sample_data.delete_data"}
@@ -236,18 +275,27 @@ ALWAYS_REFUSED = {
 # Each report, and who opens it. Only the one of the nurse is about health.
 REPORTS = {
 	"Camp Attendance": {OFFICE},
+	"Camp Balances Due": {FINANCE},
 	"Camp Birthdays at Camp": {OFFICE},
+	"Camp Camperships": {FINANCE},
 	"Camp Decisions": {OFFICE},
 	"Camp Enrollment": {OFFICE},
 	"Camp Forms Status": {OFFICE},
 	"Camp Health Profiles Not Reviewed": {NURSE},
+	"Camp Household Account": {FINANCE},
+	"Camp Ledger Export": {FINANCE},
 	"Camp Missing Items": {OFFICE},
+	"Camp Payments by Day": {FINANCE},
+	"Camp Revenue by Session": {FINANCE},
 	"Camp Session Roster": {OFFICE},
 	"Camp Staff Clearance": {OFFICE},
 	"Camp Swim Levels": {OFFICE},
 }
+# The office puts friends into one cabin with it.
+NOTE_REPORTS = {"Camp Session Roster"}
 # The page of a child names its restriction to the office. No other record leads to a sealed one.
 RECORDS = {**SEALED_DOCTYPES, "Cmp Person": (OFFICE,)}
+NOTE_RECORDS = {"Cmp Registration": {OFFICE}, "Cmp Group Reservation": {OFFICE}}
 # Where Frappe writes down what happens, for people who may not open the record itself.
 LOGS = (
 	"Access Log",
@@ -270,10 +318,19 @@ def to_text(value) -> str:
 
 
 class TestWhoReadsSealedData(RestrictionTestCase):
-	"""Ben has a health form, a medicine, their files, and a restriction that keeps his father from him."""
+	"""Ben has a health form, a medicine, their files, and a restriction that keeps his father from him. The camp takes
+	cards, because a free one refuses whatever is about money.
+	"""
+
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		keep_currency(cls)
 
 	def setUp(self):
 		super().setUp()
+		keep_payment_mode(self)
+		take_payments("Online")
 		for name in ("request", "form_dict", "response"):
 			self.addCleanup(setattr, frappe.local, name, getattr(frappe.local, name, None))
 		self.profile = make_profile(self.ben, conditions=FACT, food_allergies=FACT)
@@ -284,13 +341,17 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 		with self.set_user(self.nurse):
 			review(self.profile.name, "Reviewed", FACT, FACT, self.profile.version)
 		self.profile.reload()
+		self.registration.db_set(dict.fromkeys(NOTE_FIELDS, NOTE))
+		answer = {"doctype": "Cmp Answer", "parenttype": "Cmp Registration", "parent": self.registration.name}
+		answer = {**answer, "parentfield": "answers", "idx": 1, "label": "Why camp?", "answer": NOTE}
+		frappe.get_doc(answer).db_insert()
 
 		self.users = {
 			"a guest": "Guest",
 			"no role": self.make_worker(),
 			GUARDIAN: self.parent,
 			"the restricted guardian": self.father,
-			"the leader of the group": self.neighbor,
+			LEADER: self.neighbor,
 			**{role: self.make_worker(role) for role in (*APP_ROLES, *DESK_ROLES) if role != NURSE},
 			NURSE: self.nurse,
 			"System Manager": self.make_worker("System Manager"),
@@ -304,8 +365,9 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 		user.append_roles(*roles)
 		return user.insert(ignore_permissions=True).name
 
-	def ask(self, user: str, call) -> tuple[bool, bool]:
-		"""(whether *user* got an answer, whether they read about the health of Ben or the restriction).
+	def ask(self, user: str, call) -> tuple[bool, bool, bool]:
+		"""(whether *user* got an answer, whether they read about the health of Ben or the restriction, whether they
+		read a note).
 
 		What a refusal says counts too. Nothing that *call* did stays.
 		"""
@@ -318,15 +380,15 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 			answer, has_answer = str(error), False
 		frappe.db.rollback(save_point="campit_ask")
 		read = to_text([answer, frappe.local.response, frappe.local.message_log])
-		return has_answer, any(word in read for word in (FACT, REASON, self.restriction.name))
+		is_sealed = any(word in read for word in (FACT, REASON, self.restriction.name))
+		return has_answer, is_sealed, NOTE in read
 
-	def ask_all(self, call) -> tuple[set[str], set[str]]:
-		"""Those of the users who got an answer to *call*, and those who read about the child in it."""
+	def ask_all(self, call) -> list[set[str]]:
+		"""Those of the users who got an answer to *call*, those who read about the child in it, and those who read a
+		note.
+		"""
 		answers = {who: self.ask(user, call) for who, user in self.users.items()}
-		return (
-			{who for who, (has_answer, _reads) in answers.items() if has_answer},
-			{who for who, (_has_answer, reads) in answers.items() if reads},
-		)
+		return [{who for who, answer in answers.items() if answer[number]} for number in range(3)]
 
 	def test_each_method(self):
 		methods = {
@@ -340,8 +402,10 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 		refused = set()
 		for name in sorted(methods.keys() - NOT_RUN):
 			with self.subTest(name):
-				answered, read = self.ask_all(self.make_call(name, methods[name]))
-				self.assertEqual(read, FACTS.get(name, set()))
+				answered, read, noted = self.ask_all(self.make_call(name, methods[name]))
+				self.assertEqual((read, noted), (FACTS.get(name, set()), NOTES.get(name, set())))
+				if read or noted:
+					self.assertTrue(get_decorator(methods[name], "sealed_request"))
 				if not answered:
 					refused.add(name)
 		self.assertEqual(refused, ALWAYS_REFUSED, "Give each method what it needs in prepare_methods")
@@ -375,7 +439,7 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 		self.session.reload().append("selections", {"selection": "Cook", "is_staff": 1})
 		self.session.update({"capacity": 0}).save()
 		later = self.make_later_week()
-		group = make_group(self.session, 2, leader=self.ruth).name
+		group = make_group(self.session, 2, leader=self.ruth, cabin_notes=NOTE).name
 		self.registration.db_set("group_reservation", group)
 		waiver, paper = make_waiver(), make_waiver().name
 		cabin = make_cabin().name
@@ -386,11 +450,15 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 		lilys = make_profile(self.lily, conditions=FACT, emergency_contact_name="Rosa Diaz")
 		at_camp = self.make_camp_day()
 
+		self.prepare_money(later)
+
 		self.documents = {
 			"CmpFormResponse": ("Cmp Form Response", signed),
 			"CmpMessage": ("Cmp Message", message.name),
+			"CmpPayment": ("Cmp Payment", self.paid),
 			"CmpPickupRestriction": ("Cmp Pickup Restriction", self.restriction.name),
 			"CmpRegistration": ("Cmp Registration", self.registration.name),
+			"CmpSession": ("Cmp Session", later.name),
 		}
 		self.values = {
 			**dict.fromkeys(("person", "attendee", "name"), self.ben),
@@ -403,6 +471,7 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 			**dict.fromkeys(("full_name", "person_name", "signer_name"), "Olive Hale"),
 			**dict.fromkeys(("reason", "override_reason", "note", "staff_note"), "The director said yes"),
 			"agreed": True,
+			"amount": 10,
 			"application": signed,
 			"answers": {},
 			"birth_date": add_years(nowdate(), -8),
@@ -425,6 +494,8 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 			"medication": self.medicine.name,
 			"message": message.name,
 			"modified": self.profile.version,
+			"payment": self.waiting,
+			"payment_plan": "Monthly",
 			"people": [pickup],
 			"pickup": pickup,
 			"primary_phone": "+1 555 010 0123",
@@ -432,11 +503,13 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 			"received_on": nowdate(),
 			"reference": signed,
 			"referees": [],
+			"refunded_on": nowdate(),
 			"registration": self.registration.name,
 			"report": "Camp Health Profiles Not Reviewed",
 			"response": signed,
 			"selection": "Camper",
 			"source": self.lily,
+			"sponsor": None,
 			"spots_held": 1,
 			"staff_activity_limits": None,
 			"status": "Reviewed",
@@ -456,8 +529,19 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 		# By the name of the method.
 		self.special = {
 			"add_staff": {**place, "confirmed": ["restriction"]},
+			"get_chart": {
+				"chart": {
+					"document_type": "Cmp Registration",
+					"chart_type": "Count",
+					"type": "Bar",
+					"based_on": "creation",
+					"timespan": "Last Year",
+					"time_interval": "Yearly",
+				}
+			},
 			"cancel_registration": {"reason": CANCEL_REASONS[0]},
 			"fill_rotation": rotation,
+			"get_placed_order": {"order_key": self.order_key},
 			"get_schedule": {"day": str(self.session.start_date)},
 			"get_staff_warnings": place,
 			"invite_families": {"emails": ["olive@example.com"]},
@@ -465,10 +549,16 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 			"let_work_at_gate": {"person": self.anna},
 			"move": {"session": later.name},
 			"place": {"registrations": {self.registration.name: None}, "cabin": cabin},
+			"pay": {"amount": "Balance"},
+			"place_order": {"cart": {**self.make_cart(later, self.ben), "due_shown": 300}},
+			"pay_for_group": {"group": self.paying_group},
+			"pay_order": {"order_key": self.order_key},
 			"receive_on_paper": {"form": paper},
 			"register_camper": {"session": later.name},
 			"save_medication": {"values": {"dose": "2 tablets"}},
-			"save_setup": {"answers": {"camp_name": "Pine Hollow", "camp_type": "Day Camp"}},
+			"save_setup": {
+				"answers": {"camp_name": "Pine Hollow", "camp_type": "Day Camp", "payment_mode": "Online"}
+			},
 			"send_inquiry": {"answers": inquiry},
 			"settle": {"answers": [clash]},
 			"take_gate_away": {"person": self.anna},
@@ -569,30 +659,55 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 		slot = get_due(since, now_datetime(), medication=copy.name)[0]
 		return {"day": str(slot.day), "pass_time": slot.pass_time}
 
+	def prepare_money(self, week):
+		"""An order for Lily that waits for a card, a payment for Ben, and a group that pays for its campers."""
+		self.enterContext(mock_gateway())
+		# start_checkout ends its locks before it asks the gateway.
+		self.enterContext(patch.object(frappe.db, "commit"))
+		self.enterContext(patch("frappe.utils.print_utils.resolve_pdf_generator", return_value="wkhtmltopdf"))
+		self.enterContext(patch("frappe.utils.pdf.get_pdf", side_effect=lambda html, **_options: html))
+		for row in week.reload().selections:
+			row.price = 0 if row.is_staff else 300
+		week.save()
+		self.order_key = make_key()
+		self.registration.db_set({"price": 50, "amount_due": 50})
+		values = {"household": self.home, "order_key": self.order_key}
+		self.register(self.lily, week, **values).db_set("person", self.anna)
+		self.waiting = make_payment((HOUSEHOLD, self.home), 300, self.anna, order_key=self.order_key)
+		paid = frappe.new_doc("Cmp Payment")
+		paid.save_by_code(household=self.home, amount=50, payment_method="Cash", status="Paid")
+		self.paid = paid.name
+		self.paying_group = make_group(week, 2, leader=self.ruth, payer="Group Pays").name
+		self.register(self.ruth, week, group_reservation=self.paying_group)
+
 	def test_each_record(self):
 		"""Of every doctype, as a form, a list and a file of Frappe's API open it."""
+		make_group(self.make_later_week(), 1, leader=self.ruth, cabin_notes=NOTE)
 		for doctype, data in get_doctypes().items():
 			if data.get("istable"):
 				continue
 			names = [doctype] if data.get("issingle") else frappe.get_all(doctype, pluck="name")
 			with self.subTest(doctype):
-				readers = set(RECORDS.get(doctype, ()))
-				_answered, read = self.ask_all(lambda: [getdoc(doctype, name) for name in names])
-				self.assertEqual(read, readers if names else set())
+				readers, note_readers = set(RECORDS.get(doctype, ())), NOTE_RECORDS.get(doctype, set())
+				_answered, read, noted = self.ask_all(lambda: [getdoc(doctype, name) for name in names])
+				self.assertEqual((read, noted), (readers if names else set(), note_readers))
 				if not data.get("issingle"):
-					_answered, read = self.ask_all(lambda: client.get_list(doctype, fields=["*"]))
-					self.assertEqual(read, set(SEALED_DOCTYPES.get(doctype, ())) if names else set())
+					readers = set(SEALED_DOCTYPES.get(doctype, ()))
+					_answered, read, noted = self.ask_all(lambda: client.get_list(doctype, fields=["*"]))
+					self.assertEqual((read, noted), (readers if names else set(), note_readers))
 
 	def test_each_report(self):
 		reports = {report["name"] for report in get_shipped("Report")}
 		self.assertEqual(reports, REPORTS.keys(), "Write each new report into REPORTS")
 		frappe.db.set_value(PROFILE, self.profile.name, "review_status", "Not Reviewed")
+		filters = {"session": self.session.name}
 		for name, readers in REPORTS.items():
 			with self.subTest(name):
-				answered, read = self.ask_all(lambda: run(name))
+				answered, read, noted = self.ask_all(lambda: run(name, filters=filters))
 				self.assertEqual((answered, read), (readers, set()))
+				self.assertEqual(noted, readers if name in NOTE_REPORTS else set())
 				with self.set_user(self.users[next(iter(readers))]):
-					is_about_health = self.profile.name in to_text(run(name))
+					is_about_health = self.profile.name in to_text(run(name, filters=filters))
 				self.assertEqual(is_about_health, NURSE in readers)
 
 	def test_each_file(self):
@@ -626,9 +741,10 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 		self.work_and_fail()
 		for doctype in LOGS:
 			with self.subTest(doctype):
-				rows = to_text(frappe.get_all(doctype, fields=["*"], limit=0))
+				rows = to_text(get_rows(doctype))
 				self.assertNotIn(FACT, rows)
 				self.assertNotIn(REASON, rows)
+				self.assertNotIn(NOTE, rows)
 		self.assertTrue(frappe.db.exists("View Log", {"reference_name": self.restriction.name}))
 
 		sealed = (PROFILE, "Cmp Medication", "Cmp Pickup Restriction")
@@ -647,18 +763,20 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 					self.assertEqual([*search(FACT), *search(REASON)], [])
 
 	def work_and_fail(self):
-		"""The nurse and the office open and change the sealed records, and a mistake of the program ends each save."""
-		frappe.db.delete("Error Log")
+		"""The nurse and the office open and change the sealed records and a registration, and a mistake of the program
+		ends each save.
+		"""
+		empty_log("Error Log")
 		breaks = {
 			self.profile: "campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile.refuse_public_files",
 			self.restriction: "campit.cmp_camp.pickup.get_names",
+			self.registration: "campit.cmp_camp.doctype.cmp_registration.cmp_registration.get_summary",
 		}
-		for (doc, broken), user, field in zip(
-			breaks.items(), (self.nurse, self.manager), ("diet", "reason"), strict=True
-		):
+		users, fields = (self.nurse, self.manager, self.manager), ("diet", "reason", "notes")
+		words = (FACT, REASON, NOTE)
+		for (doc, broken), user, field, word in zip(breaks.items(), users, fields, words, strict=True):
 			with self.set_user(user):
 				doc.reload().add_viewed(force=True)
-				word = FACT if doc is self.profile else REASON
 				client.set_value(doc.doctype, doc.name, field, f"{word} again")
 				frappe.local.form_dict = frappe._dict(value=word, doctype=doc.doctype)
 				with patch(broken, side_effect=RuntimeError(word)):
@@ -668,4 +786,4 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 						frappe.log_error(title=str(error))
 					else:
 						self.fail("The mistake did not come")
-		self.assertEqual(frappe.db.count("Error Log", {"method": "An error with health or safety data"}), 2)
+		self.assertEqual(len(get_rows("Error Log", {"method": "An error with private data"})), 3)

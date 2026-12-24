@@ -85,7 +85,7 @@ class TestOrderWithACode(OrderTestCase):
 	def test_register_shows_the_places_of_the_group_as_free(self):
 		session = self.make_session(capacity=1)
 		group = make_group(session, 1)
-		with self.set_user(self.user):
+		with self.change_settings("Cmp Settings", payment_mode="Free"), self.set_user(self.user):
 			alone, joined = get_register(), get_register(join_code=group.join_code)
 			wrong = get_register(join_code="ABCDEFGH")
 		states = [

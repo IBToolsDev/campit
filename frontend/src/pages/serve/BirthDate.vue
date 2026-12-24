@@ -28,9 +28,8 @@ import { TextInput } from "frappe-ui";
 import { nextTick, ref } from "vue";
 
 import { getErrorText, useChange } from "@/api";
+import StepPage from "@/components/StepPage.vue";
 import { __ } from "@/translate";
-
-import StepPage from "../register/StepPage.vue";
 
 const props = defineProps<{ person: string; steps: number }>();
 const emit = defineEmits<{ saved: [] }>();

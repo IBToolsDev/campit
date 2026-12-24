@@ -3,8 +3,12 @@
 
 """What each role finds on the Apps screen, the dock and the workspaces, in Free and when families pay."""
 
+from unittest.mock import patch
+
 import frappe
+from frappe.desk.desk_views import DeskViews
 from frappe.desk.desktop import get_workspaces
+from frappe.desk.form.meta import get_meta as get_form_meta
 from frappe.tests import IntegrationTestCase
 
 from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation import make_group
@@ -33,10 +37,18 @@ def get_user_id(user: str) -> str:
 	return frappe.db.get_value("User", {"email": user}) or user
 
 
-def set_payment_mode(mode: str) -> None:
+def set_payment_mode(payment_mode: str, payment_gateway: str | None = None) -> None:
+	"""Turn the switch, to Free also while accounts are open, because a test leaves its families behind."""
 	settings = frappe.get_doc("Cmp Settings")
-	settings.payment_mode = mode
-	settings.save()
+	settings.update({"payment_mode": payment_mode, "payment_gateway": payment_gateway})
+	with patch.object(settings, "refuse_open_accounts"):
+		settings.save()
+
+
+def keep_payment_mode(test: IntegrationTestCase) -> None:
+	"""Turn the switch back when *test* ends. The rollback leaves it, because Frappe caches the settings."""
+	settings = frappe.get_doc("Cmp Settings")
+	test.addCleanup(set_payment_mode, settings.payment_mode or "Free", settings.payment_gateway)
 
 
 def forget_workspaces() -> None:
@@ -55,13 +67,17 @@ class TestNavigation(IntegrationTestCase):
 
 	def setUp(self):
 		super().setUp()
-		self.addCleanup(set_payment_mode, frappe.get_doc("Cmp Settings").payment_mode or "Free")
+		keep_payment_mode(self)
 		set_payment_mode("Free")
 
 	def get_boot(self, user: str) -> frappe._dict:
 		rows = [{"link_to": row.link_to, "hidden": 0} for row in frappe.get_doc("Dock", "campit").items]
 		with self.set_user(get_user_id(user)):
-			bootinfo = frappe._dict(dock={"campit": rows}, user=frappe.get_user().load_user())
+			bootinfo = frappe._dict(
+				dock={"campit": rows},
+				user=frappe.get_user().load_user(),
+				allowed_reports=DeskViews.get_allowed_reports(),
+			)
 			forget_workspaces()
 			extend_bootinfo(bootinfo)
 		return bootinfo
@@ -99,6 +115,11 @@ class TestNavigation(IntegrationTestCase):
 		self.assertEqual(self.get_workspace_names(MANAGER) & MONEY, set())
 		self.assertNotIn("Camp Money", self.get_rail("Administrator"))
 		self.assertFalse(self.has_tile(TREASURER))
+		# The connections of a household and the search bar go by this list.
+		boot = self.get_boot("Administrator")
+		self.assertNotIn("Cmp Payment", boot.user.can_read)
+		self.assertIn("Camp Enrollment", boot.allowed_reports)
+		self.assertNotIn("Camp Balances Due", boot.allowed_reports)
 
 	def test_saving_a_paid_mode_shows_money_and_free_hides_it_again(self):
 		set_payment_mode("Pay at Camp")
@@ -107,9 +128,25 @@ class TestNavigation(IntegrationTestCase):
 		self.assertEqual(self.get_rail(MANAGER), ["Camp", "Camp Staff", "Camp Money"])
 		self.assertTrue(self.has_tile(TREASURER))
 		self.assertEqual(self.get_rail(TREASURER), ["Camp Money"])
+		boot = self.get_boot(TREASURER)
+		self.assertIn("Cmp Payment", boot.user.can_read)
+		self.assertIn("Camp Balances Due", boot.allowed_reports)
 
 		set_payment_mode("Free")
 		self.assertEqual(self.get_workspace_names(MANAGER) & MONEY, set())
+
+	def test_a_statement_is_offered_for_print_only_when_families_pay(self):
+		def get_offered() -> list[bool]:
+			return [
+				any("Statement" in row.name for row in get_form_meta(doctype).get("__print_formats"))
+				for doctype in ("Cmp Household", "Cmp Organization")
+			]
+
+		self.assertEqual(get_offered(), [False] * 2)
+		set_payment_mode("Pay at Camp")
+		self.assertEqual(get_offered(), [True] * 2)
+		set_payment_mode("Free")
+		self.assertEqual(get_offered(), [False] * 2)
 
 	def test_a_print_shows_money_only_when_families_pay(self):
 		session = make_open_session(deposit_amount=25, selections=[{"selection": "Camper", "price": 90}])

@@ -41,11 +41,15 @@ add_to_apps_screen = [
 	}
 ]
 
-# The dialogs of the office, in the forms that open them.
+# The dialogs and money buttons of the office, in the forms that open them.
 doctype_js = {
-	"Cmp Household": "public/js/office_dialogs.js",
-	"Cmp Registration": ["public/js/office_dialogs.js", "public/js/cabin_dialogs.js"],
-	"Cmp Session": ["public/js/office_dialogs.js", "public/js/cabin_dialogs.js"],
+	"Cmp Household": ["public/js/office_dialogs.js", "public/js/office_money.js"],
+	**{
+		name: ["public/js/office_dialogs.js", "public/js/office_money.js", "public/js/cabin_dialogs.js"]
+		for name in ("Cmp Registration", "Cmp Session")
+	},
+	"Cmp Organization": "public/js/office_money.js",
+	"Cmp Payment": "public/js/office_money.js",
 }
 
 extend_bootinfo = ["campit.navigation.extend_bootinfo"]
@@ -53,6 +57,9 @@ extend_doctype_class = {
 	"Auto Email Report": "campit.sealed.CheckedReportEmail",
 	"Module Onboarding": "campit.navigation.ListedRolesOnly",
 }
+
+# What the statements of an account print (campit/cmp_money/statements.py).
+jinja = {"methods": ["campit.cmp_money.statements.get_camp_statement"]}
 
 setup_wizard_requires = "/assets/campit/js/setup_wizard.js"
 setup_wizard_complete = "campit.setup.wizard.setup_wizard_complete"
@@ -83,6 +90,7 @@ override_whitelisted_methods = {
 	"payments.overrides.payment_webform.accept": "frappe.website.doctype.web_form.web_form.accept",
 	# Frappe counts the Connections of a form without the reader's permissions.
 	"frappe.desk.notifications.get_open_count": "campit.connections.get_open_count",
+	"frappe.desk.doctype.dashboard_chart.dashboard_chart.get": "campit.charts.get_chart",
 }
 
 scheduler_events = {
@@ -94,8 +102,12 @@ scheduler_events = {
 		"campit.references.send_reference_reminders",
 		"campit.cmp_camp.readiness.refresh_open",
 		"campit.setup.demo.reload_demo",
+		"campit.cmp_money.reminders.send_balance_reminders",
 	],
-	"hourly": ["campit.cmp_health.med_pass.write_missed_doses"],
+	"hourly": [
+		"campit.checkout.reconcile_payments",
+		"campit.cmp_health.med_pass.write_missed_doses",
+	],
 	"cron": {
 		"*/5 * * * *": [
 			"campit.cmp_camp.seats.refresh_waitlists",
@@ -158,7 +170,7 @@ doc_events = {
 		]
 	},
 	# Each doctype outside Camp Money that has money fields.
-	("Cmp Group Reservation", "Cmp Registration", "Cmp Session"): {
+	("Cmp Group Reservation", "Cmp Household", "Cmp Registration", "Cmp Session"): {
 		"before_print": "campit.navigation.hide_money_in_print"
 	},
 }
@@ -230,5 +242,10 @@ user_data_fields = [
 		"doctype": "Cmp Form Response",
 		"filter_by": "person.user",
 		"redact_fields": ["correction_note"],
+	},
+	{
+		"doctype": "Cmp Payment",
+		"filter_by": "person.user",
+		"redact_fields": ["payer_name", "email", "title", "notes"],
 	},
 ]

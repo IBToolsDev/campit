@@ -1,0 +1,59 @@
+{
+ "actions": [],
+ "creation": "2026-12-24 04:00:00.007012",
+ "description": "Money of a payment that went back on one day.",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "refunded_on",
+  "amount",
+  "reason"
+ ],
+ "fields": [
+  {
+   "columns": 2,
+   "depends_on": "eval:frappe.boot.campit_paid",
+   "fieldname": "refunded_on",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Refunded On",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "columns": 2,
+   "depends_on": "eval:frappe.boot.campit_paid",
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Amount",
+   "non_negative": 1,
+   "options": "currency",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "columns": 6,
+   "depends_on": "eval:frappe.boot.campit_paid",
+   "fieldname": "reason",
+   "fieldtype": "Small Text",
+   "in_list_view": 1,
+   "label": "Reason",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-24 04:04:00.266399",
+ "modified_by": "Administrator",
+ "module": "Cmp Money",
+ "name": "Cmp Payment Refund",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

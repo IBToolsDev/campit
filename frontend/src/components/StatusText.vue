@@ -22,6 +22,12 @@ export const STATUSES = {
 		icon: "lucide-hourglass",
 		ink: "text-ink-amber-8",
 	},
+	/** Pending as well, with a time until which the place waits for the payment. */
+	Held: {
+		label: __("Not paid yet"),
+		icon: "lucide-hourglass",
+		ink: "text-ink-amber-8",
+	},
 	Waitlisted: {
 		label: __("On the waitlist"),
 		icon: "lucide-list-ordered",
