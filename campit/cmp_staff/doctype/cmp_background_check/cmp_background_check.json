@@ -1,0 +1,182 @@
+{
+ "actions": [],
+ "autoname": "CBC-.#####",
+ "creation": "2026-12-24 01:41:49.356820",
+ "description": "A background check, a certificate or a training of someone who serves at camp. Only Camp Managers can open it.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "person",
+  "person_name",
+  "check_type",
+  "column_break_1",
+  "status",
+  "completed_on",
+  "expires_on",
+  "details_section",
+  "provider",
+  "reference",
+  "requested_on",
+  "column_break_2",
+  "report",
+  "notes",
+  "reminded_on"
+ ],
+ "fields": [
+  {
+   "fieldname": "person",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Person",
+   "options": "Cmp Person",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fetch_from": "person.full_name",
+   "fieldname": "person_name",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "check_type",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Staff Check Type",
+   "options": "Cmp Background Check Type",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Requested",
+   "description": "Requested: the camp has asked for it. Pending: the answer is on its way.",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "no_copy": 1,
+   "options": "Requested\nPending\nCleared\nNot Cleared\nExpired",
+   "reqd": 1
+  },
+  {
+   "description": "The day of the result. The newest result counts.",
+   "fieldname": "completed_on",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Completed On",
+   "mandatory_depends_on": "eval:[\"Cleared\", \"Not Cleared\", \"Expired\"].includes(doc.status)",
+   "no_copy": 1
+  },
+  {
+   "description": "The last day on which it counts. When you leave it empty, Campit counts the years of the Staff Check Type.",
+   "fieldname": "expires_on",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Expires On",
+   "no_copy": 1
+  },
+  {
+   "fieldname": "details_section",
+   "fieldtype": "Section Break",
+   "label": "Details"
+  },
+  {
+   "description": "Who did the check or gave the training.",
+   "fieldname": "provider",
+   "fieldtype": "Data",
+   "label": "Provider"
+  },
+  {
+   "description": "The number of the report or the card.",
+   "fieldname": "reference",
+   "fieldtype": "Data",
+   "label": "Reference",
+   "no_copy": 1
+  },
+  {
+   "fieldname": "requested_on",
+   "fieldtype": "Date",
+   "label": "Requested On",
+   "no_copy": 1
+  },
+  {
+   "fieldname": "column_break_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "The report, or a photo of the card. Keep it a private file.",
+   "fieldname": "report",
+   "fieldtype": "Attach",
+   "label": "Report",
+   "no_copy": 1
+  },
+  {
+   "description": "Only Camp Managers read them.",
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Notes",
+   "max_height": "8rem",
+   "no_copy": 1
+  },
+  {
+   "fieldname": "reminded_on",
+   "fieldtype": "Date",
+   "hidden": 1,
+   "label": "Reminded On",
+   "no_copy": 1,
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-24 01:41:49.356820",
+ "modified_by": "Administrator",
+ "module": "Cmp Staff",
+ "name": "Cmp Background Check",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Camp Manager",
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "show_title_field_in_link": 1,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [
+  {
+   "color": "Blue",
+   "title": "Requested"
+  },
+  {
+   "color": "Orange",
+   "title": "Pending"
+  },
+  {
+   "color": "Green",
+   "title": "Cleared"
+  },
+  {
+   "color": "Red",
+   "title": "Not Cleared"
+  },
+  {
+   "color": "Gray",
+   "title": "Expired"
+  }
+ ],
+ "title_field": "person_name",
+ "track_views": 1
+}

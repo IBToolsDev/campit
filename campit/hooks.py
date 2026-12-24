@@ -19,6 +19,7 @@ after_install = [
 	"campit.cmp_camp.doctype.cmp_settings.cmp_settings.save_defaults",
 	"campit.cmp_camp.doctype.cmp_relation_type.cmp_relation_type.insert_starter_list",
 	"campit.cmp_camp.doctype.cmp_communication_purpose.cmp_communication_purpose.insert_starter_purposes",
+	"campit.cmp_staff.doctype.cmp_background_check_type.cmp_background_check_type.insert_starter_types",
 	"campit.cmp_camp.email_templates.insert_starter_templates",
 	"campit.navigation.apply_payment_mode",
 ]
@@ -83,6 +84,8 @@ scheduler_events = {
 	"daily": [
 		"campit.cmp_camp.derived.refresh_people",
 		"campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation.close_due_groups",
+		"campit.cmp_staff.clearance.expire_checks",
+		"campit.cmp_staff.clearance.send_expiry_reminders",
 		"campit.setup.demo.reload_demo",
 	],
 	"cron": {

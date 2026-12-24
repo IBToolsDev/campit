@@ -52,13 +52,19 @@ RECORD_TYPES = (
 	"Cmp Session",
 	"Cmp Question Set",
 	"Cmp Organization",
+	"Cmp Background Check",
 	"Cmp Pickup Restriction",
 	"Cmp Authorized Pickup",
 	"Cmp Household",
 	"Cmp Person",
 )
 # What it keeps: the camp's settings and starter lists.
-KEPT_TYPES = ("Cmp Settings", "Cmp Relation Type", "Cmp Communication Purpose")
+KEPT_TYPES = (
+	"Cmp Settings",
+	"Cmp Relation Type",
+	"Cmp Communication Purpose",
+	"Cmp Background Check Type",
+)
 
 # The sample logins: role profile, first name, last name, age.
 LOGINS = {

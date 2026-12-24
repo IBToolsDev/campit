@@ -77,6 +77,10 @@ class CmpPerson(Document):
 		refresh_titles(person=self.name)
 		filters = {"child": self.name}
 		frappe.db.set_value(RESTRICTION, filters, "child_name", self.full_name, update_modified=False)
+		filters = {"person": self.name}
+		frappe.db.set_value(
+			"Cmp Background Check", filters, "person_name", self.full_name, update_modified=False
+		)
 		records.refresh_names(self.name)
 
 	def move_household(self):

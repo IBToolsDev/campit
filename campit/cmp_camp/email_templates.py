@@ -18,6 +18,7 @@ CHANGED = "Camp Registration Changed"
 JOIN_LINK = "Camp Group Join Link"
 INQUIRY = "Camp Inquiry Received"
 HEALTH_QUESTION = "Camp Health Follow-Up"
+CHECK_EXPIRING = "Camp Check Expiring"
 
 # What the emails about registrations fill in besides the names of the reader.
 REGISTRATION_PLACEHOLDERS = ("campers", "camp_weeks", "registrations")
@@ -80,6 +81,16 @@ TEMPLATES = {
 		"{{ camper }}: please call {{ camp_name }}",
 		GREETING + "<p>This is about {{ camper }}. The nurse has a question. Please call the camp.</p>",
 		("camper",),
+	),
+	# The queue of emails keeps the subject for some weeks, so only the message names the check.
+	CHECK_EXPIRING: (
+		"{{ camp_name }}: something ends soon",
+		GREETING
+		+ "<p>{{ staff_check }} of {{ staff_member }} is good until {{ last_day }}. After that day the camp needs a"
+		+ " new one.</p>"
+		+ "<p>If you have it already, please send it to us. If you don't, answer this email, and we tell you what"
+		+ " to do.</p>",
+		("staff_check", "staff_member", "last_day"),
 	),
 }
 

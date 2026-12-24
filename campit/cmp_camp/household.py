@@ -176,10 +176,10 @@ def get_editable_children(user: str) -> list[str]:
 	return [child.name for child in born if get_life_stage(None, get_age(child.birth_date)) != ADULT]
 
 
-def speaks_for_themselves(person: str) -> bool:
-	"""True for everyone but a child: an adult by their role, and a Child of adult age."""
+def speaks_for_themselves(person: str, on_date=None) -> bool:
+	"""True for everyone but a child: an adult by their role, and a Child of adult age on *on_date*, today by default."""
 	life_stage, birth_date = frappe.db.get_value("Cmp Person", person, ["life_stage", "birth_date"])
-	return life_stage != CHILD or get_life_stage(None, get_age(birth_date)) == ADULT
+	return life_stage != CHILD or get_life_stage(None, get_age(birth_date, on_date)) == ADULT
 
 
 def get_default_role(person: str) -> str:
