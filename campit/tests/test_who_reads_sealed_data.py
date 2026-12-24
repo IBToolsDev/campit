@@ -104,6 +104,7 @@ NO_FACTS = {
 	"cmp_health.records.join_profiles",
 	"cmp_health.reports.download_report",
 	"cmp_health.reports.get_not_reviewed_card",
+	"cmp_health.reports.get_to_accept_card",
 	"cmp_health.review.review",
 	"cmp_health.visits.save_visit",
 	"cmp_staff.doctype.cmp_background_check_type.cmp_background_check_type.get_positions",

@@ -179,8 +179,13 @@
   }
  ],
  "index_web_pages_for_search": 0,
- "links": [],
- "modified": "2026-12-24 05:19:19.797422",
+ "links": [
+  {
+   "link_doctype": "Cmp Medication Dose",
+   "link_fieldname": "health_visit"
+  }
+ ],
+ "modified": "2026-12-24 05:50:02.286727",
  "modified_by": "Administrator",
  "module": "Cmp Health",
  "name": "Cmp Health Visit",

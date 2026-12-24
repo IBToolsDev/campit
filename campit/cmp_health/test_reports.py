@@ -15,8 +15,13 @@ from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
 	make_open_session,
 	make_registration,
 )
-from campit.cmp_health.doctype.cmp_health_profile.test_cmp_health_profile import make_profile
-from campit.cmp_health.reports import NOT_REVIEWED_REPORT, download_report, get_not_reviewed_card
+from campit.cmp_health.doctype.cmp_health_profile.test_cmp_health_profile import make_medication, make_profile
+from campit.cmp_health.reports import (
+	NOT_REVIEWED_REPORT,
+	download_report,
+	get_not_reviewed_card,
+	get_to_accept_card,
+)
 from campit.cmp_health.review import review
 from campit.tests.people import make_person, make_user
 
@@ -86,6 +91,36 @@ class TestNotReviewed(ReportTestCase):
 				self.assertRaises(frappe.PermissionError, self.download, user)
 				with self.set_user(user):
 					self.assertRaises(frappe.PermissionError, get_not_reviewed_card)
+					self.assertRaises(frappe.PermissionError, get_to_accept_card)
+
+
+class TestMedicinesToAccept(ReportTestCase):
+	def is_waiting(self, medicine: str) -> bool:
+		with self.set_user(self.nurse):
+			card = get_to_accept_card()
+		_operator, medicines = card["route_options"]["name"]
+		self.assertEqual(card["value"], len(medicines))
+		return medicine in medicines
+
+	def test_a_medicine_waits_until_each_camp_week_to_come_has_its_answer(self):
+		row = make_medication(self.anna.name).name
+		self.assertTrue(self.is_waiting(row))
+		for session, waits in ((self.next, True), (self.later, False)):
+			registration = {"attendee": self.anna.name, "event": session.name}
+			copy = make_medication(
+				self.anna.name,
+				family_medication=row,
+				registration=frappe.db.get_value("Cmp Registration", registration),
+				status="Refused",
+			)
+			with self.subTest(session=session.title):
+				self.assertEqual(self.is_waiting(row), waits)
+				self.assertFalse(self.is_waiting(copy.name))
+
+	def test_a_medicine_of_someone_without_a_place_does_not_wait(self):
+		row = make_medication(self.ben.name).name
+		frappe.db.set_value("Cmp Registration", {"attendee": self.ben.name}, "status", "Cancelled")
+		self.assertFalse(self.is_waiting(row))
 
 
 class TestDownload(ReportTestCase):

@@ -1,7 +1,8 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""Which health forms the nurse still has to read, and the one way in which a report about health leaves Campit.
+"""Which health forms and medicines the nurse still has to look at, and the one way in which a report about health
+leaves Campit.
 
 No role may print or export a sealed record, so Frappe offers neither on these reports. The download keeps no file,
 and Frappe's Access Log says who took which report.
@@ -69,6 +70,43 @@ def get_not_reviewed_card(filters: str | list | dict | None = None) -> dict:
 		"fieldtype": "Int",
 		"route": ["query-report", NOT_REVIEWED_REPORT],
 	}
+
+
+@frappe.whitelist(methods=["POST"])
+@sealed_request
+def get_to_accept_card(filters: str | list | dict | None = None) -> dict:
+	"""How many medicines of families wait for an answer of the nurse. POST like the other card. Nothing is written."""
+	frappe.has_permission("Cmp Medication", "read", throw=True)
+	medicines = get_to_accept()
+	return {
+		"value": len(medicines),
+		"fieldtype": "Int",
+		"route": ["List", "Cmp Medication"],
+		"route_options": {"name": ["in", medicines]},
+	}
+
+
+def get_to_accept() -> list[str]:
+	"""What the families of the campers and staff of each camp week that is not over wrote down, and nobody accepted or
+	refused for one of these weeks yet.
+	"""
+	registrations = get_registrations(get_sessions(), [], CONFIRMED)
+	rows = frappe.get_list(
+		"Cmp Medication",
+		filters={"person": ("in", [row.attendee for row in registrations])},
+		fields=["name", "person", "registration", "family_medication"],
+		order_by="person_name, creation",
+		limit=0,
+	)
+	answered = {(row.registration, row.family_medication) for row in rows}
+	places = {}
+	for registration in registrations:
+		places.setdefault(registration.attendee, []).append(registration.name)
+	return [
+		row.name
+		for row in rows
+		if not row.registration and any((place, row.name) not in answered for place in places[row.person])
+	]
 
 
 @frappe.whitelist(methods=["POST"])

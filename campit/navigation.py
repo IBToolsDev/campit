@@ -1,8 +1,8 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""The desk of Campit: who gets its tile, which modules its dock shows a user, what Free mode hides, and the
-English names of its doctypes and modules in every language.
+"""The desk of Campit: who gets its tile, which modules its dock shows a user, what Free mode and a switch that is off
+hide, and the English names of its doctypes and modules in every language.
 
 Each module has one sidebar and one workspace of the same name, so a dock entry is open to a user when
 that workspace is.
@@ -17,6 +17,8 @@ from campit.roles import DESK_ROLES
 
 # Gone while camp is free. The dock entry and the sidebar of a module go with its workspace.
 MONEY_WORKSPACES = ("Camp Money", "Camp Manual: Money")
+# Gone from the sidebars while the switch of Cmp Settings is off: doctypes, reports and pages.
+SWITCHED_LINKS = {"enable_health_center": ("Cmp Medication Dose", "Cmp Health Visit")}
 
 
 def has_app_permission() -> bool:
@@ -40,6 +42,8 @@ def extend_bootinfo(bootinfo) -> None:
 		user = bootinfo.user
 		user.can_import = [doctype for doctype in user.can_import if not doctype.startswith("Cmp ")]
 
+	hide_switched_links(bootinfo.get("module_sidebars", {}))
+
 	paid = bootinfo.campit_paid = is_paid()
 	rows = bootinfo.get("dock", {}).get("campit", [])
 	if not rows:
@@ -50,6 +54,13 @@ def extend_bootinfo(bootinfo) -> None:
 	for row in rows:
 		if row["link_to"] not in shown:
 			row["hidden"] = 1
+
+
+def hide_switched_links(sidebars: dict[str, dict]) -> None:
+	settings = frappe.get_cached_doc("Cmp Settings")
+	hidden = {link for switch, links in SWITCHED_LINKS.items() if not settings.get(switch) for link in links}
+	for sidebar in sidebars.values():
+		sidebar["items"] = [item for item in sidebar["items"] if item["link_to"] not in hidden]
 
 
 def add_english_names(messages: dict) -> None:
