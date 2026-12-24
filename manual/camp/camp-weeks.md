@@ -48,6 +48,10 @@ The list shows where each one stands.
 
 Choose **Calendar** at the top of the list to see the camp weeks on a calendar. To change a date, open the camp week.
 
+## Change a camp week that families registered for
+
+CampIT saves your change and says whom it touches: how many registered, who is then in two camp weeks on the same days, and whether more places are taken than the new **Capacity**. It does not write to the families by itself, so choose **Write them a Message** there. A selection that someone registered as cannot be removed or renamed.
+
 ## Copy a camp week
 
 Open a camp week, choose **Duplicate** in the menu, and set the new title and dates. The copy has the same selections, extras, discounts and schedule. It is not published.
