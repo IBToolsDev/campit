@@ -391,9 +391,13 @@
   {
    "link_doctype": "Cmp Registration",
    "link_fieldname": "event"
+  },
+  {
+   "link_doctype": "Cmp Group Reservation",
+   "link_fieldname": "event"
   }
  ],
- "modified": "2026-12-23 15:04:18.614788",
+ "modified": "2026-12-23 15:29:18.980788",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Session",

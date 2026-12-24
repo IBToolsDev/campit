@@ -2,6 +2,9 @@
 // and is licensed under MIT No Attribution (MIT-0).
 
 frappe.ui.form.on("Cmp Registration", {
+	setup(frm) {
+		frm.set_query("group_reservation", () => ({ filters: { event: frm.doc.event || "" } }));
+	},
 	refresh(frm) {
 		// A session shares this table and shows there how many of an extra it has. Here one takes some.
 		const grid = frm.fields_dict.items.grid;

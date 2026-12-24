@@ -123,8 +123,17 @@
  ],
  "image_field": "image",
  "index_web_pages_for_search": 0,
- "links": [],
- "modified": "2026-12-23 14:23:53.588174",
+ "links": [
+  {
+   "link_doctype": "Cmp Group Reservation",
+   "link_fieldname": "organization"
+  },
+  {
+   "link_doctype": "Cmp Registration",
+   "link_fieldname": "organization"
+  }
+ ],
+ "modified": "2026-12-23 15:29:18.980788",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Organization",

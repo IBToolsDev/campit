@@ -43,7 +43,7 @@ Open a camp week, choose **Duplicate** in the menu, and set the new title and da
 
 ## Churches, schools and groups
 
-In the search bar, open **Organization** to keep a church, school, agency, rental group or sponsor, with its contact person, phone and address.
+In the sidebar, open **Organizations** to keep a church, school, agency, rental group or sponsor, with its contact person, phone and address. [Church groups](groups.md) says how to hold places for one.
 
 ## Bring in a list from a spreadsheet
 
