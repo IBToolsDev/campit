@@ -245,6 +245,12 @@ class TestWhoMayOrder(OrderTestCase):
 		}
 		self.assertEqual(messages, {"This camp week is not open for registration."})
 
+	def test_a_line_without_a_camp_week_is_refused_beside_a_good_one(self):
+		good = make_line(self.anna, self.make_session())
+		for line in ({"attendee": self.ben.name}, {"session": good["session"]}):
+			with self.subTest(line):
+				self.assertEqual([error["line"] for error in self.assert_refused(line, good)], [0])
+
 	def test_a_cart_decides_only_what_a_family_may_choose(self):
 		session = self.make_session(sign_up_requires_approval=1)
 		sent = {

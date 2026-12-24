@@ -77,6 +77,7 @@ def place_order(cart: str | dict, order_key: str) -> dict:
 
 	if not speaks_for_themselves(person):
 		refuse(_("Please ask a parent or guardian to register you."))
+	household = frappe.db.get_value("Cmp Person", person, "family")
 	return make_order(
 		cart, order_key, CAMP_APP, person, household, people={person, *get_family_children(user)}
 	)
@@ -103,7 +104,7 @@ def make_order(
 	if not ORDER_KEY.fullmatch(order_key):
 		refuse_unreadable()
 
-	sessions = lock_sessions(line.session for line in lines)
+	sessions = lock_sessions(line.session for line in lines if line.session)
 	group = find_open_group(join_code, for_update=True) if join_code else None
 	if household:
 		frappe.db.get_value("Cmp Household", household, "name", for_update=True)
