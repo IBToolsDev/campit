@@ -5,6 +5,24 @@ sidebar_position: 7
 ---
 A church, a school or another group can bring many campers to one camp week. You hold places for them, and each family still registers its own children.
 
+## When a group asks for places
+
+Each page of a camp week has the link **Bringing a group? Ask us for places.** It opens a short form at `/camp/inquire`, which you can also link to from your website. A leader types the church, their name, email and phone, about how many campers come, and the camp week. Nobody needs an account for it.
+
+Each request is in **Form Responses**. Look there from time to time, because CampIT does not tell you about a new one. To get an email for each, a System Manager can add a **Notification** for Form Response.
+
+1. Open the response, and choose **Make Reservation**.
+2. Check the **Session** and the **Places Held**, and choose **Make**. CampIT finds the church and the leader when it knows them already, and adds them when it doesn't. Check that they are the right ones.
+3. The reservation is **Requested**, and holds nothing yet. When you agree with the leader, set its **Status** to Open.
+
+:::caution
+Anyone can send this form in the name of a church. Call the church at a number that you know before you open the group, because its leader then sees the names of the children who come.
+:::
+
+CampIT answers each address at most once a day, only to say that the request arrived. You write or call yourself.
+
+To ask other questions, open **Group Inquiry** in **Forms**. It is there after the first request, or add your own form of the kind Inquiry. Keep the **Answer Names** organization, phone and group_size, because the reservation is made from them. When you want no requests, untick **Active**. The page and the link are then gone.
+
 ## Hold places for a group
 
 1. In the sidebar, open **Organizations** and add the church, unless it is there already.
@@ -66,9 +84,11 @@ Anyone with the link can register with the group. Once the group closes, the lin
 
 When a family registered without the link, choose the **Group** on its **Registration**. A camper who moves to another camp week leaves the group.
 
-## Change the words of the email
+## Change the words of the emails
 
-A System Manager changes the email with the link in **Email Template**, under Camp Group Join Link. The leader and the families get the same one, and these words in double braces are filled in:
+A System Manager changes them in **Email Template**. Camp Inquiry Received is the answer to a request, and only `{{ camp_name }}` is filled in there: anyone can type any address into the form, so nothing that they typed goes out by email.
+
+Camp Group Join Link is the email with the link. The leader and the families get the same one, and these words in double braces are filled in:
 
 | Placeholder | Becomes |
 | --- | --- |

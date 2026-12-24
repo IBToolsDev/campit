@@ -18,7 +18,6 @@ from campit.tests.people import fill_system_settings
 from campit.www import camp_sign_in
 
 SIGNPOSTS = (
-	"camp/inquire",
 	"camp/apply",
 	"camp/reference/abc123",
 	"camp/unsubscribe",

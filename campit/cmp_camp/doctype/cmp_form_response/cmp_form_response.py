@@ -5,6 +5,7 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
+from campit import inquiries
 from campit.cmp_camp.questions import attach_files, check_answers
 
 
@@ -24,3 +25,13 @@ class CmpFormResponse(Document):
 
 	def after_insert(self):
 		attach_files(self, self.question_set)
+
+	@frappe.whitelist(methods=["POST"])
+	def make_reservation(self, event: str, spots_held: int) -> str:
+		"""Make a Requested group reservation of this inquiry, and return its name. A second tap finds the first."""
+		response = frappe.get_doc(self.doctype, self.name, for_update=True)
+		response.check_permission("write")
+		reservation = response.group_reservation or inquiries.make_reservation(response, event, spots_held)
+		# The browser gets this document back.
+		self.reload()
+		return reservation

@@ -16,6 +16,7 @@ WAITLISTED = "Camp Waitlisted"
 PROMOTED = "Camp Promoted"
 CHANGED = "Camp Registration Changed"
 JOIN_LINK = "Camp Group Join Link"
+INQUIRY = "Camp Inquiry Received"
 
 # What the emails about registrations fill in besides the names of the reader.
 REGISTRATION_PLACEHOLDERS = ("campers", "camp_weeks", "registrations")
@@ -63,6 +64,15 @@ TEMPLATES = {
 		+ '<p><a href="{{ join_link }}">Register with the group</a></p>'
 		+ "<p>Or type this group code when you register: <b>{{ join_code }}</b></p>",
 		("organization", "camp_week", "dates", "join_link", "join_code", "leader_note"),
+	),
+	# Anyone can type any address into the inquiry page, so nothing in here comes from the guest.
+	INQUIRY: (
+		"We got your request at {{ camp_name }}",
+		"<p>Hello,</p>"
+		+ "<p>Thank you for asking about bringing a group to {{ camp_name }}. We look at it, and then we write to"
+		+ " you or call you.</p>"
+		+ "<p>If you did not ask for this, you don't need to do anything.</p>",
+		(),
 	),
 }
 

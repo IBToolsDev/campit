@@ -3,10 +3,13 @@
 
 """/camp/sessions/<name>: one camp week, with the way to register."""
 
+from urllib.parse import quote
+
 import frappe
 from frappe import _
 from frappe.utils import get_url
 
+from campit.inquiries import get_form
 from campit.public_pages import open_page
 from campit.public_sessions import get_page
 
@@ -22,6 +25,8 @@ def get_context(context):
 		return
 
 	open_page(context, page["title"])
+	if get_form():
+		context.inquire = f"/camp/inquire?session={quote(frappe.form_dict.name)}"
 	context.share = {
 		"title": page["title"],
 		"description": " · ".join(filter(None, (page["dates"], page["who"], page["description"][:150]))),

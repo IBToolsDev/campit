@@ -9,6 +9,8 @@
   "question_set",
   "status",
   "person",
+  "event",
+  "group_reservation",
   "column_break_1",
   "first_name",
   "last_name",
@@ -45,6 +47,27 @@
    "fieldtype": "Link",
    "label": "Person",
    "options": "Cmp Person",
+   "search_index": 1
+  },
+  {
+   "depends_on": "event",
+   "description": "The camp week that a group asked about.",
+   "fieldname": "event",
+   "fieldtype": "Link",
+   "label": "Session",
+   "options": "Cmp Session",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "depends_on": "group_reservation",
+   "description": "Made from this response.",
+   "fieldname": "group_reservation",
+   "fieldtype": "Link",
+   "label": "Group",
+   "no_copy": 1,
+   "options": "Cmp Group Reservation",
+   "read_only": 1,
    "search_index": 1
   },
   {
@@ -91,7 +114,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-23 14:28:09.035068",
+ "modified": "2026-12-23 19:38:43.329643",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Form Response",

@@ -34,6 +34,7 @@
 {% if session.description %}<p class="about">{{ session.description | e }}</p>{% endif %}
 {{ choices(_("Who can come"), session.selections) }}
 {{ choices(_("Extras you can add"), session.extras) }}
+{% if inquire %}<p><a class="link" href="{{ inquire | e }}">{{ _("Bringing a group? Ask us for places.") }}</a></p>{% endif %}
 {% if session.can_register %}
 <p class="register"><a class="button main-action" href="{{ session.register | e }}">{{ _("Register") }}</a></p>
 {% endif %}
