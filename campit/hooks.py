@@ -120,6 +120,7 @@ doc_events = {
 		"after_delete": "campit.cmp_camp.readiness.refresh_person",
 	},
 	"Cmp Household": {"on_update": "campit.cmp_camp.readiness.refresh_household"},
+	"Cmp Check In": {"after_insert": "campit.cmp_health.visits.take_along"},
 	("Cmp Question Set", "Cmp Session"): {
 		"on_update": "campit.cmp_camp.readiness.queue_refresh",
 		"after_delete": "campit.cmp_camp.readiness.queue_refresh",

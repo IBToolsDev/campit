@@ -36,22 +36,27 @@
    "in_standard_filter": 1,
    "label": "Person",
    "options": "Cmp Person",
+   "read_only_depends_on": "eval:!doc.__islocal",
    "reqd": 1,
    "search_index": 1
   },
   {
+   "depends_on": "event",
    "fieldname": "event",
    "fieldtype": "Link",
    "in_standard_filter": 1,
    "label": "Session",
    "options": "Cmp Session",
+   "read_only": 1,
    "search_index": 1
   },
   {
+   "depends_on": "registration",
    "fieldname": "registration",
    "fieldtype": "Link",
    "label": "Registration",
    "options": "Cmp Registration",
+   "read_only": 1,
    "search_index": 1
   },
   {
@@ -175,7 +180,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-24 03:57:29.113798",
+ "modified": "2026-12-24 05:19:19.797422",
  "modified_by": "Administrator",
  "module": "Cmp Health",
  "name": "Cmp Health Visit",

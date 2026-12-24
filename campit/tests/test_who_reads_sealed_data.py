@@ -51,11 +51,14 @@ GUARDIAN, NURSE, OFFICE = "the guardian", "Camp Health", "Camp Manager"
 # The whitelisted methods whose answer has one of the words, and for whom.
 FACTS = {
 	"cmp_camp.doctype.cmp_pickup_restriction.cmp_pickup_restriction.CmpPickupRestriction.settle": {OFFICE},
+	"cmp_health.after_camp.get_still_open": {NURSE},
 	"cmp_health.arrivals.get_arrivals": {NURSE},
 	"cmp_health.as_needed.get_as_needed": {NURSE},
 	"cmp_health.as_needed.get_camper": {NURSE},
 	"cmp_health.med_pass.get_pass": {NURSE},
 	"cmp_health.records.compare_profiles": {NURSE},
+	"cmp_health.visits.get_person": {NURSE},
+	"cmp_health.visits.get_visits": {NURSE},
 	"health_form.get_health_form": {GUARDIAN},
 }
 # The others give nobody a health fact or the text of a restriction, and nobody a hint in a refusal. Only
@@ -102,6 +105,7 @@ NO_FACTS = {
 	"cmp_health.reports.download_report",
 	"cmp_health.reports.get_not_reviewed_card",
 	"cmp_health.review.review",
+	"cmp_health.visits.save_visit",
 	"cmp_staff.doctype.cmp_background_check_type.cmp_background_check_type.get_positions",
 	"cmp_staff.gate.let_work_at_gate",
 	"cmp_staff.gate.take_gate_away",
@@ -442,6 +446,8 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 		copy = make_copy(now, first_dose_on=add_days(now_datetime(), -1), at_breakfast=1)
 		as_needed = make_copy(now, at_dinner=0, is_prn=1, prn_instructions="Hives")
 		make_copy(weeks["Before"])
+		visit = {"doctype": "Cmp Health Visit", "person": self.ben, "complaint": FACT}
+		visit = frappe.get_doc(visit).insert()
 		now_on = {"dose_date": nowdate(), "given_on": now_datetime()}
 		dose = insert_dose(person=self.ben, medication_name=FACT, status="Given", **now_on)
 		place, key = {"registration": now.name}, frappe.generate_hash(length=20)
@@ -465,6 +471,11 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 			"record_as_needed": {"medication": as_needed.name, "dose_key": key},
 			"record_dose": {"medication": copy.name, "status": "Held", **self.find_pass(copy)},
 			"refuse_medicine": {**place, **row},
+			"save_visit": {
+				"visit": visit.name,
+				"values": {"outcome": "Other"},
+				"modified": str(visit.modified),
+			},
 			"stop": {"medication": copy.name},
 			"take_over": place,
 		}

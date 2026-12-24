@@ -13,14 +13,18 @@ from frappe import _
 from frappe.core.doctype.access_log.access_log import make_access_log
 from frappe.utils import escape_html
 
+from campit.cmp_camp.on_site import get_on_site
 from campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile import (
 	DOCUMENTS,
 	FAMILY_FIELDS,
+	YES,
 )
+from campit.cmp_health.doctype.cmp_medication.cmp_medication import get_medications
 from campit.orders import retry_when_busy
 from campit.sealed import sealed_request
 
 PROFILE, MEDICATION = "Cmp Health Profile", "Cmp Medication"
+DOSE, VISIT = "Cmp Medication Dose", "Cmp Health Visit"
 
 
 @frappe.whitelist(methods=["GET"])
@@ -49,8 +53,8 @@ def compare_profiles(profile: str, other: str) -> dict:
 @retry_when_busy
 @sealed_request
 def join_profiles(keep: str, remove: str, modified: str) -> None:
-	"""Give the medicines of the health form *remove* to the person of *keep*, and delete *remove*, which the
-	nurse read as of *modified*. The nurse has typed into *keep* what only *remove* said.
+	"""Give the medicines, the doses and the visits of the health form *remove* to the person of *keep*, and delete
+	*remove*, which the nurse read as of *modified*. The nurse has typed into *keep* what only *remove* said.
 	"""
 	if keep == remove:
 		frappe.throw(_("Choose two health forms."))
@@ -61,23 +65,39 @@ def join_profiles(keep: str, remove: str, modified: str) -> None:
 	kept, removed = docs[keep], docs[remove]
 	removed.check_is_seen(modified, is_stored=False)
 
-	for name in frappe.get_all(MEDICATION, filters={"person": removed.person}, pluck="name"):
-		frappe.get_doc(MEDICATION, name, for_update=True).update({"person": kept.person}).save()
+	move_records(removed.person, kept.person)
 	delete(PROFILE, remove)
+	if get_medications(kept.person):
+		kept.takes_medications = YES
 	# A new `modified`, for a family that has the form open without these medicines.
 	kept.save()
 	make_access_log(doctype=PROFILE, document=keep, method="Join Health Forms", filters={"deleted": remove})
+
+
+def move_records(old: str, new: str) -> None:
+	"""Nothing else about these records changes, and most of them stay as they are for ever. So this passes their
+	controllers, and the 24 hours before a dose are whole at once.
+	"""
+	name = frappe.db.get_value("Cmp Person", new, "full_name")
+	for doctype in (MEDICATION, DOSE, VISIT):
+		values = {"person": new, "person_name": name} if doctype == MEDICATION else {"person": new}
+		frappe.db.set_value(doctype, {"person": old}, values)
 
 
 @frappe.whitelist(methods=["POST"])
 @retry_when_busy
 @sealed_request
 def delete_health_records(person: str) -> None:
-	"""Delete the health form of *person* with its documents, and their medicines, for good."""
+	"""Delete the health form of *person* with its documents, and their medicines, doses and visits, for good.
+
+	Not while they are at camp, because their medicines would vanish from the Med Pass.
+	"""
 	frappe.only_for("Camp Health")
+	if any(row.person == person for row in get_on_site()):
+		frappe.throw(_("This camper is at camp."))
 	found = [
 		(doctype, name)
-		for doctype in (MEDICATION, PROFILE)
+		for doctype in (DOSE, VISIT, MEDICATION, PROFILE)
 		for name in frappe.get_all(doctype, filters={"person": person}, pluck="name")
 	]
 	for doctype, name in found:
