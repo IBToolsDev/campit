@@ -83,6 +83,15 @@ class CmpPayment(Document):
 		doctype, name = self.account
 		return frappe.db.get_value(doctype, name, frappe.get_meta(doctype).title_field)
 
+	@frappe.whitelist(methods=["POST"])
+	def record_refund(self, amount: float, reason: str, refunded_on: str | None = None) -> None:
+		"""Record that money went back to who paid it. Camp Finance."""
+		frappe.only_for("Camp Finance")
+		# Imported late, because it imports orders, which imports this module.
+		from campit.cmp_money import office_actions
+
+		office_actions.record_refund(self, amount, reason, refunded_on)
+
 	def check_form(self):
 		"""Take from the form only what someone may type: on a new payment, and later on a stored one."""
 		before = self.get_doc_before_save()

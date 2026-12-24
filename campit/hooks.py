@@ -40,9 +40,14 @@ add_to_apps_screen = [
 	}
 ]
 
-# The dialogs of the office, in the forms that open them.
+# The dialogs and money buttons of the office, in the forms that open them.
 doctype_js = {
-	name: "public/js/office_dialogs.js" for name in ("Cmp Household", "Cmp Registration", "Cmp Session")
+	**{
+		name: ["public/js/office_dialogs.js", "public/js/office_money.js"]
+		for name in ("Cmp Household", "Cmp Registration", "Cmp Session")
+	},
+	"Cmp Organization": "public/js/office_money.js",
+	"Cmp Payment": "public/js/office_money.js",
 }
 
 extend_bootinfo = ["campit.navigation.extend_bootinfo"]

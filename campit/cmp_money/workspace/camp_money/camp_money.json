@@ -1,6 +1,6 @@
 {
  "charts": [],
- "content": "[{\"id\": \"camp_money-intro\", \"type\": \"paragraph\", \"data\": {\"text\": \"What families and groups paid for camp.\", \"col\": 12}}, {\"id\": \"camp_money-payments\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Payments\", \"col\": 3}}]",
+ "content": "[{\"id\": \"camp_money-intro\", \"type\": \"paragraph\", \"data\": {\"text\": \"What families and groups paid for camp.\", \"col\": 12}}, {\"id\": \"camp_money-payments\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Payments\", \"col\": 3}}, {\"id\": \"camp_money-aid\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Asks for Help With the Cost\", \"col\": 4}}]",
  "creation": "2026-12-23 14:01:37.988997",
  "custom_blocks": [],
  "docstatus": 0,
@@ -13,7 +13,7 @@
  "is_hidden": 0,
  "label": "Camp Money",
  "links": [],
- "modified": "2026-12-23 20:31:06.873625",
+ "modified": "2026-12-24 00:33:02.330221",
  "modified_by": "Administrator",
  "module": "Cmp Money",
  "name": "Camp Money",
@@ -39,6 +39,14 @@
    "color": "Grey",
    "label": "Payments",
    "link_to": "Cmp Payment",
+   "type": "DocType"
+  },
+  {
+   "color": "Orange",
+   "format": "{} Waiting",
+   "label": "Asks for Help With the Cost",
+   "link_to": "Cmp Registration",
+   "stats_filter": "{\"aid_requested\": 1, \"aid_answered_on\": [\"is\", \"not set\"], \"status\": [\"!=\", \"Cancelled\"]}",
    "type": "DocType"
   }
  ],

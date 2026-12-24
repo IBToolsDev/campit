@@ -13,6 +13,12 @@ from campit.payment_mode import is_paid
 
 
 class CmpOrganization(Document):
+	def onload(self):
+		# Imported late, because it imports orders, which imports this module's neighbours.
+		from campit.cmp_money import office_actions
+
+		office_actions.add_account_onload(self, self.doctype, self.name)
+
 	def before_insert(self):
 		# A second import of one file must not add each church again.
 		if frappe.flags.in_import and frappe.db.exists(

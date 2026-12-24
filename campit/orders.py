@@ -266,6 +266,8 @@ def settle_order(
 		refuse(_("The price has changed. Please look at it again."))
 	if cart.aid:
 		share_request(registrations, cart.aid["amount"])
+		if any(registration.waits_for_help for registration in registrations):
+			notify_of_request(registrations[0])
 
 	owed = [registration for registration in registrations if get_share(registration, HOUSEHOLD)]
 	if owed and is_from_family and can_pay_online():
@@ -294,6 +296,12 @@ def share_request(registrations: list[Document], amount: float) -> None:
 		part = min(left, registration.amount_due)
 		left = round_money(left - part)
 		registration.db_set("aid_amount_requested", part, update_modified=False)
+
+
+def notify_of_request(registration: Document) -> None:
+	"""So that no family waits unseen for an answer about help with the cost."""
+	title = _("{0} asks for help with the cost.").format(escape_html(registration.registrant_name))
+	notify_finance("Cmp Registration", registration.name, title)
 
 
 def quote_registration(
