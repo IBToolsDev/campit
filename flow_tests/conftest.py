@@ -9,18 +9,37 @@ campit/tests/flow_users.py through a bench command.
 
 import json
 import os
+import re
 import secrets
 import shlex
 import subprocess
+from functools import partial
 from pathlib import Path
 from urllib.parse import urlsplit
 
 import pytest
-from playwright.sync_api import Page, sync_playwright
+from playwright.sync_api import BrowserContext, Page, sync_playwright
 
 PHONE = {"width": 390, "height": 844}
 AXE = Path(__file__).parents[1] / "frontend/node_modules/axe-core/axe.min.js"
 WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
+# A currency sign, or a word that only a camp with payments needs.
+MONEY = re.compile(
+	r"[$€£¥]|\b(?:prices?|pay|pays|paying|paid|unpaid|payments?|money|costs?|fees?|amounts?|balances?|deposits?"
+	r"|discounts?|refund(?:s|ed)?|checkout|invoices?|receipts?)\b",
+	re.IGNORECASE,
+)
+# Tells the test each text that a page shows, also one that is gone a moment later. The office pages have more
+# words, and test_free_mode.py walks over them.
+TELL_TEXT = """
+let told;
+new MutationObserver(() => {
+	const text = document.body?.innerText;
+	if (!text || text === told || window.location.pathname.startsWith("/desk")) return;
+	told = text;
+	window.tellText(text);
+}).observe(document, { subtree: true, childList: true, characterData: true, attributes: true });
+"""
 
 
 def pytest_addoption(parser):
@@ -76,6 +95,17 @@ def weeks(password, run_on_site):
 	run_on_site("campit.tests.flow_camp.remove")
 
 
+@pytest.fixture
+def season(password, run_on_site):
+	"""{title: name} of the camp weeks and {code, group} of the church group in campit/tests/flow_season.py, new for
+	each test. The test fails if it leaves a record of money.
+	"""
+	yield run_on_site("campit.tests.flow_season.make")
+	money = run_on_site("campit.tests.flow_season.get_money")
+	run_on_site("campit.tests.flow_season.remove")
+	assert not money, f"A free camp has {money}"
+
+
 @pytest.fixture(scope="session")
 def browser():
 	with sync_playwright() as playwright:
@@ -104,9 +134,9 @@ def sign_in(browser, site_url, password):
 @pytest.fixture
 def open_phone(browser, site_url, sign_in):
 	"""A phone on which a flow user is signed in, or a guest with None. The test fails if a page asks another host
-	for anything.
+	for anything, or shows money.
 	"""
-	contexts, elsewhere = [], []
+	contexts, elsewhere, money = [], [], []
 
 	def block_other_hosts(route):
 		if urlsplit(route.request.url).netloc == urlsplit(site_url).netloc:
@@ -126,37 +156,38 @@ def open_phone(browser, site_url, sign_in):
 		)
 		contexts.append(context)
 		context.route("**/*", block_other_hosts)
+		watch_money(context, money)
 		return context.new_page()
 
 	yield open_phone
 	for context in contexts:
 		context.close()
 	assert not elsewhere, f"Pages asked other hosts for: {elsewhere}"
+	assert not money, f"A free camp shows money: {set(money)}"
+
+
+@pytest.fixture
+def open_guest(open_phone):
+	"""A phone on which nobody is signed in."""
+	return partial(open_phone, None)
+
+
+def watch_money(context: BrowserContext, found: list[str]):
+	"""Add each word about money that a page of *context* shows to *found*, with the address of the page."""
+
+	def read(source: dict, text: str):
+		found.extend(f"{word} at {source['page'].url}" for word in find_money(text))
+
+	context.expose_binding("tellText", read)
+	context.add_init_script(TELL_TEXT)
+
+
+def find_money(text: str) -> list[str]:
+	return MONEY.findall(text)
 
 
 def get_email(name: str) -> str:
 	return f"flow-{name.lower().replace(' ', '-')}@example.com"
-
-
-@pytest.fixture
-def open_guest(browser, site_url):
-	"""A phone on which nobody is signed in."""
-	contexts = []
-
-	def open_guest(color_scheme: str = "light", width: int = PHONE["width"]) -> Page:
-		context = browser.new_context(
-			base_url=site_url,
-			viewport={**PHONE, "width": width},
-			is_mobile=True,
-			has_touch=True,
-			color_scheme=color_scheme,
-		)
-		contexts.append(context)
-		return context.new_page()
-
-	yield open_guest
-	for context in contexts:
-		context.close()
 
 
 def fits_the_screen(page: Page) -> bool:
