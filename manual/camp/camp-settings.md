@@ -30,14 +30,14 @@ Campit starts with **Payments** on **Free**, and then shows no money at all. "Fr
 | Switch | On | Off |
 | --- | --- | --- |
 | Payments | **Pay at Camp**: the office takes cash and checks. **Online**: families also pay by card. The Money part shows. | **Free**: no money fields and no Money part. |
-| Health Center | The times for medicine show in these settings. | They are hidden. |
+| Health Center | The nurse [gives medicines](../health/med-pass.md) and writes down visits in the staff app. | They do not, and the lists of doses and visits are hidden. |
 | Staff Applications | A page where people [apply to serve](../staff/applications.md) at camp. | The page says that you take no applications. |
 | Decisions | Counselors write down spiritual decisions. | They do not. |
 | Pickup Codes for Day Camps | The adult who picks up a camper shows a code of that day. | No codes. |
 | Families Make Their Own Accounts | The sign-in page offers **Create an account**. | Only the office adds families. |
 
 :::note
-Payments, health visits, decisions and pickup codes are not built yet. Their switches are ready for them.
+Payments, decisions and pickup codes are not built yet. Their switches are ready for them.
 :::
 
 ## People
@@ -60,7 +60,7 @@ This section shows only when **Payments** is not **Free**.
 
 ## Medicine times
 
-**Breakfast**, **Lunch**, **Dinner** and **Bedtime** are the times when the nurse gives medicine. They show while **Health Center** is on.
+**Breakfast**, **Lunch**, **Dinner** and **Bedtime** are the times when the nurse [gives medicines](../health/med-pass.md). They show while **Health Center** is on.
 
 ## Messages
 
