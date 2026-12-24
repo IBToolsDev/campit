@@ -641,6 +641,7 @@ def delete_logins() -> None:
 		delete_documents("Contact", {"user": user.name, "creation": (">=", user.creation)})
 	delete_documents("File", {"attached_to_doctype": "User", "attached_to_name": ("in", names)})
 	delete_documents("User", {"name": ("in", names)})
+	end_sessions(names)
 	for name in names:
 		frappe.defaults.clear_default(parent=name)
 
@@ -656,6 +657,15 @@ def delete_logins() -> None:
 		("Deleted Document", {"deleted_doctype": "User", "deleted_name": ("in", names)}),
 	):
 		delete_rows(doctype, filters)
+
+
+def end_sessions(users: list[str]) -> None:
+	"""Sign *users* out. Frappe would do it when a user of the same name is made again, and commit half of the
+	sample camp."""
+	signed_in = {"user": ("in", users)}
+	if sessions := frappe.db.get_values("Sessions", signed_in, "sid", order_by="sid", pluck=True):
+		frappe.db.delete("Sessions", signed_in)
+		frappe.cache.hdel("session", sessions)
 
 
 def delete_rows(doctype: str, filters: dict) -> None:
