@@ -21,6 +21,11 @@ NOT_PAID = "Your places are not paid yet"
 
 
 @pytest.fixture
+def may_show_money(request) -> bool:
+	return "camp" in request.fixturenames
+
+
+@pytest.fixture
 def camp(password, run_on_site):
 	"""Make the paid camp of campit/tests/flow_money.py with a payment mode. Gives its camp weeks and its group."""
 	yield lambda mode: run_on_site(f"{FLOW_MONEY}.make", mode=mode)
@@ -155,6 +160,49 @@ def test_a_family_pays_at_camp_with_a_code(open_family, camp, color_scheme):
 	assert get_amount(page, "Still to pay") == "$160.00"
 	check_screen(page)
 	assert errors == []
+
+
+def test_the_office_takes_a_check_and_the_balance_falls(open_family, open_phone, camp):
+	weeks = camp("Pay at Camp")
+	family = open_family()
+	page = family.page
+	page.goto(f"/camp/register?session={weeks['Flow Camp 1']}")
+	family.get_to_review("Anna")
+	family.tap("Register, pay at camp")
+	family.see(DONE)
+	expect(page.get_by_text("Confirmed", exact=True)).to_have_count(1)
+	# Today is no day "by" which to pay.
+	expect(page.locator("main")).to_contain_text("The deposit of $100.00 is due now.")
+	expect(page.locator("main")).not_to_contain_text("due by")
+	page.goto("/camp")
+	account = page.get_by_role("region", name="Your account")
+	expect(account).to_contain_text("Still to pay: $320.00")
+	expect(account).to_contain_text("The deposit of $100.00 is due now.")
+	check_screen(page)
+
+	office = open_phone("Camp Office", width=1300)
+	office.goto(f"/desk/cmp-registration?event={weeks['Flow Camp 1']}")
+	office.get_by_role("link", name="Anna Flowfamily").first.click()
+	expect(office.get_by_text("Still to pay: $ 320.00")).to_be_visible()
+	office.get_by_role("button", name="Money", exact=True).click()
+	office.get_by_role("menuitem", name="Record Payment").click()
+	office.wait_for_function("cur_frm?.doctype === 'Cmp Payment' && cur_frm.doc.amount === 320")
+	for fieldname, value in (("amount", "100"), ("transaction_reference", "1042")):
+		office.locator(f"[data-fieldname={fieldname}] input:visible").fill(value)
+	office.locator("[data-fieldname=payment_method] select:visible").select_option("Check")
+	# Frappe draws the button anew when it hears of the last field, and a click at that moment is lost.
+	office.keyboard.press("Tab")
+	office.get_by_role("button", name="Save", exact=True).click()
+	expect(office.locator(".page-indicator-pill:visible")).to_have_text("Paid")
+
+	page.reload()
+	expect(account).to_contain_text("Still to pay: $220.00")
+	expect(account).to_contain_text("Please pay by")
+	account.get_by_role("link", name="Your account").tap()
+	family.see("Your account")
+	payments = page.get_by_role("region", name="Payments")
+	expect(payments).to_contain_text("Check 1042")
+	expect(payments).to_contain_text("$100.00")
 
 
 def test_a_family_asks_for_help_and_pays_nothing_today(open_family, camp):
