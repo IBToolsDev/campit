@@ -174,8 +174,10 @@ Free hides all money, so Cmp Settings refuses the switch to Free while `account.
 the camp takes no cards any more, `account.confirm_held_places` confirms everyone who still had time to pay.
 
 What a family pays is for the office and Camp Finance. Camp Health reads registrations too, so each money field
-there has permission level 1. Of the family itself, only `household.get_account_readers` see it: not an Other
-Adult, a child, or an adult who is no longer the guardian of the children.
+there has permission level 1. Frappe sends the history of a form with every field in it, so a doctype with such a
+field and `track_changes` inherits from `history.PrivateHistory`. Of the family itself, only
+`household.get_account_readers` see the money: not an Other Adult, a child, or an adult who is no longer the
+guardian of the children.
 
 ## Sample data
 

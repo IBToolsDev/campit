@@ -29,6 +29,7 @@ from campit.cmp_camp.eligibility import (
 	get_misfit,
 	is_open_for_sign_up,
 )
+from campit.cmp_camp.history import PrivateHistory
 from campit.cmp_camp.questions import attach_files, check_answers
 from campit.cmp_camp.recipients import get_email_problems
 from campit.cmp_camp.seats import (
@@ -123,7 +124,7 @@ SETTLED_FIELDS = (
 )
 
 
-class CmpRegistration(SharedDocument):
+class CmpRegistration(PrivateHistory, SharedDocument):
 	def onload(self):
 		self.set_onload("email_problems", get_email_problems([get_subject(self)]))
 		# Imported late, here and below, because it imports orders, which imports this module.

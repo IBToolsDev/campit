@@ -8,6 +8,7 @@ from frappe.utils import cint, escape_html
 
 from campit.cmp_camp.data_import import refuse_second_household
 from campit.cmp_camp.derived import ADULT, CHILD
+from campit.cmp_camp.history import PrivateHistory
 from campit.cmp_camp.household import get_default_role, sync_people
 from campit.cmp_camp.recipients import Subject, get_email_problems
 from campit.cmp_camp.seats import SharedDocument
@@ -17,7 +18,7 @@ from campit.payment_mode import is_paid
 from campit.photos import refuse_public_photo
 
 
-class CmpHousehold(SharedDocument):
+class CmpHousehold(PrivateHistory, SharedDocument):
 	def onload(self):
 		self.set_onload("email_problems", get_email_problems([Subject(None, self.name)]))
 		# Imported late, because it imports orders, which imports this module's neighbours.
