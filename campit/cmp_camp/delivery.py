@@ -1,0 +1,233 @@
+# This source code is freely given for the sake of the gospel (Matthew 10:8)
+# and is licensed under MIT No Attribution (MIT-0).
+
+"""Delivering a Cmp Message in the background, a part at a time.
+
+Each part is stored together with the copies that say who got it. So a job that dies loses nothing and sends
+nothing twice: the next one goes on with the people who have no copy. The people are looked up again for each
+part, because someone can unsubscribe while a long message is on its way.
+"""
+
+import frappe
+from frappe import _
+from frappe.core.doctype.sms_settings.sms_settings import check_sms_permission, send_sms
+from frappe.model.document import Document
+from frappe.utils import add_to_date, now_datetime
+from requests.exceptions import HTTPError
+from rq.timeouts import JobTimeoutException
+
+from campit.cmp_camp.consent import is_always_allowed
+from campit.cmp_camp.doctype.cmp_communication_consent.cmp_communication_consent import EMAIL
+from campit.cmp_camp.placeholders import get_person_values, get_values, render
+from campit.cmp_camp.recipients import Recipient
+from campit.cmp_camp.sending import keep_copy, queue_email, send_email, send_now
+from campit.public_pages import can_send_email
+
+EMAIL_CHANNEL, TEXT_CHANNEL = "Email", "Text Message"
+DRAFT, SCHEDULED, SENDING, SENT = "Draft", "Scheduled", "Sending", "Sent"
+
+EMAILS_AT_ONCE = 100
+# After so many minutes without a new copy, the job that was sending is dead.
+STALLED_AFTER = 15
+# The gateway says that it does not take this number or this text. The next number can still work.
+REFUSED_STATUSES = (400, 422)
+UNSUBSCRIBE = "/camp/unsubscribe"
+
+
+def get_sending_problem(channel: str) -> str | None:
+	"""Why this user can't send on *channel* now, in words, or None."""
+	if channel == EMAIL_CHANNEL:
+		if can_send_email():
+			return None
+		return _("This site has no email account to send from. Ask your system manager to add one.")
+	if not (frappe.get_hooks("send_sms") or frappe.db.get_single_value("SMS Settings", "sms_gateway_url")):
+		return _("This site can't send texts yet. Ask your system manager to fill in SMS Settings.")
+	try:
+		check_sms_permission()
+	except frappe.PermissionError:
+		frappe.clear_last_message()
+		return _("You may not send texts. Ask your system manager to add your role to SMS Settings.")
+	return None
+
+
+def send_once(send_key: str, **values) -> str | None:
+	"""For a job: send the message *values*, unless one with *send_key* exists. Returns its name, or None.
+
+	*send_key* says what the message is and for when, such as "forms-CHSE-0001-2027-W14". It is taken before
+	the work, so a job that runs twice, even twice at once, sends one message.
+	"""
+	message = frappe.get_doc({"doctype": "Cmp Message", **values, "send_key": send_key, "status": SENDING})
+	message.flags.set_by_code = True
+	try:
+		message.insert(ignore_permissions=True)
+	except frappe.UniqueValidationError:
+		frappe.clear_last_message()
+		return None
+	frappe.db.commit()
+	queue(message.name)
+	return message.name
+
+
+def queue(message: str) -> None:
+	frappe.enqueue(
+		deliver,
+		queue="long",
+		job_id=f"campit_message_{message}",
+		deduplicate=True,
+		enqueue_after_commit=True,
+		message=message,
+	)
+
+
+def send_due_messages() -> None:
+	"""Every 5 minutes: start the messages whose time has come, and go on with those whose job died."""
+	channels = [channel for channel in (EMAIL_CHANNEL, TEXT_CHANNEL) if not get_sending_problem(channel)]
+	due = {"status": SCHEDULED, "channel": ("in", channels), "send_after": ("<=", now_datetime())}
+	for name in frappe.get_all("Cmp Message", filters=due, pluck="name", order_by="send_after asc"):
+		frappe.db.commit()
+		message = frappe.get_doc("Cmp Message", name, for_update=True)
+		if message.status == SCHEDULED:
+			message.save_by_code(status=SENDING)
+			queue(name)
+	frappe.db.commit()
+
+	long_ago = add_to_date(now_datetime(), minutes=-STALLED_AFTER)
+	for name in frappe.get_all(
+		"Cmp Message", filters={"status": SENDING, "modified": ("<", long_ago)}, pluck="name"
+	):
+		queue(name)
+
+
+def deliver(message: str) -> None:
+	"""Background job: send *message* to everyone who waits for a copy."""
+	try:
+		while deliver_part(message):
+			pass
+	except JobTimeoutException:
+		# The job of `send_due_messages` goes on with it.
+		raise
+	except Exception as error:
+		stop(message, error)
+
+
+def deliver_part(name: str) -> bool:
+	"""Send the next part of the message and store it. False when nobody waits any more."""
+	# After the lock, and not before it, comes the first plain read: it sees what another job stored.
+	frappe.db.commit()
+	message = frappe.get_doc("Cmp Message", name, for_update=True)
+	if message.status != SENDING:
+		return False
+	waiting = message.get_reach().waiting
+	if not waiting:
+		message.finish(SENT)
+		frappe.db.commit()
+		return False
+
+	if message.is_text:
+		send_text_copy(message, waiting[0])
+	else:
+		send_email_copies(message, waiting[:EMAILS_AT_ONCE])
+	message.db_set("recipients", message.count_copies())
+	frappe.db.commit()
+	return True
+
+
+def stop(name: str, error: Exception) -> None:
+	"""Give a message that can't go on back to the office. Once someone has a copy, nobody changes it any more."""
+	frappe.db.rollback()
+	frappe.log_error(f"CampIT message {name}")
+	message = frappe.get_doc("Cmp Message", name, for_update=True)
+	message.finish(SENT if message.count_copies() else DRAFT)
+	message.add_comment("Comment", _("Sending stopped: {0}").format(frappe.utils.escape_html(str(error))))
+	frappe.db.commit()
+
+
+def send_email_copies(message: Document, recipients: list[Recipient]) -> None:
+	attachments = message.get_attachments()
+	names = get_person_values([recipient.person for recipient in recipients])
+	for recipient in recipients:
+		values = names[recipient.person]
+		send_email(
+			recipient,
+			render(message.subject, values),
+			render(message.message, values, is_html=True),
+			[(message.doctype, message.name)],
+			template=message.email_template,
+			attachments=attachments,
+			**get_unsubscribe_options(message.purpose, recipient.person),
+		)
+
+
+def get_unsubscribe_options(purpose: str, person: str) -> dict:
+	"""The link that turns off *purpose* for *person*, and none for a purpose that nobody turns off."""
+	if is_always_allowed(EMAIL, purpose):
+		return {}
+	return {
+		"add_unsubscribe_link": 1,
+		"unsubscribe_method": UNSUBSCRIBE,
+		"unsubscribe_params": {"person": person, "purpose": purpose},
+		"unsubscribe_message": _("Stop emails about {0}").format(_(purpose)),
+	}
+
+
+def send_text_copy(message: Document, recipient: Recipient) -> None:
+	"""Text one person. The copy is stored before the gateway is asked, so that nobody gets a text twice, and no
+	lock waits for its answer.
+	"""
+	text = render(message.text_message, get_person_values([recipient.person])[recipient.person])
+	copy = keep_copy(
+		recipient,
+		[(message.doctype, message.name)],
+		communication_medium="SMS",
+		subject=message.subject,
+		content=text,
+		phone_no=recipient.address,
+		delivery_status="Sending",
+	)
+	frappe.db.commit()
+	try:
+		is_sent = send_text(recipient.address, text)
+	except Exception:
+		# The gateway is down or does not know us. This person waits, like all the others.
+		frappe.delete_doc("Communication", copy, force=True, ignore_permissions=True, delete_permanently=True)
+		frappe.db.commit()
+		raise
+	frappe.db.set_value("Communication", copy, "delivery_status", "Sent" if is_sent else "Error")
+
+
+def send_text(number: str, text: str) -> bool:
+	"""Text *number* with Frappe's SMS Settings. False when the gateway refuses the number or the text."""
+	try:
+		send_sms([number], text, success_msg=False)
+	except HTTPError as error:
+		if error.response is None or error.response.status_code not in REFUSED_STATUSES:
+			raise
+		return False
+	return True
+
+
+def send_test(message: Document) -> str:
+	"""Send *message* to the user alone, now, so that a problem shows. Returns the address or the number."""
+	user = frappe.db.get_value(
+		"User",
+		frappe.session.user,
+		["email", "mobile_no", "first_name", "last_name", "full_name"],
+		as_dict=True,
+	)
+	values = get_values(user)
+	if message.is_text:
+		if not user.mobile_no:
+			frappe.throw(_("First add your mobile number under My Settings."))
+		if not send_text(user.mobile_no, render(message.text_message, values)):
+			frappe.throw(_("The text service does not take {0}.").format(user.mobile_no))
+		return user.mobile_no
+
+	queued = queue_email(
+		user.email,
+		_("Test: {0}").format(render(message.subject, values)),
+		render(message.message, values, is_html=True),
+		(message.doctype, message.name),
+		attachments=message.get_attachments(),
+	)
+	send_now(queued)
+	return user.email

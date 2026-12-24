@@ -11,6 +11,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint
 
+from campit.cmp_camp.sending import send_now
 from campit.roles import APP_ROLES, DESK_ROLES
 
 OK, NOTE, WARNING, DANGER = "ok", "note", "warning", "danger"
@@ -45,12 +46,7 @@ def send_test_email() -> str:
 	queued = frappe.sendmail(
 		recipients=[address], subject=_("Test email from CampIT"), message=_("Your camp can send email.")
 	)
-	if queued:
-		# Not sendmail's own `now`: that sends after this request, when an error no longer reaches the user.
-		queued.send()
-	# Frappe says nothing when the email of the site is paused, or when the user has unsubscribed.
-	if not queued or frappe.db.get_value("Email Queue", queued.name, "status") != "Sent":
-		frappe.throw(_("This site sends you no email right now. Ask your system manager."))
+	send_now(queued)
 	return address
 
 

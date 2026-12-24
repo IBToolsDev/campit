@@ -221,17 +221,21 @@ def send_email(
 		recipients=recipient.address,
 		email_template=template,
 	)
-	queue_email(recipient.address, subject, message, about[0], communication=copy, **options)
+	if not queue_email(recipient.address, subject, message, about[0], communication=copy, **options):
+		frappe.throw(_("This site sends no email right now. Ask your system manager."))
 	return copy
 
 
 def queue_email(address: str, subject: str, message: str, about: tuple[str, str], **options):
-	"""Put *message* into the look of the camp and into Frappe's queue. Without *options* it has no unsubscribe link."""
+	"""Put *message* into the look of the camp and into Frappe's queue. Without *options* it has no unsubscribe link.
+
+	Returns the Email Queue record, or None when Frappe sends nothing to *address*.
+	"""
 	camp = get_camp()
 	# Gmail and Outlook show no SVG, and CampIT's own logo is one.
 	logo = get_url(camp["logo"]) if camp["logo"].lower().endswith(PICTURE_TYPES) else None
 	options = {"add_unsubscribe_link": 0, **options}
-	queued = frappe.sendmail(
+	return frappe.sendmail(
 		recipients=[address],
 		sender=get_sender(),
 		subject=subject,
@@ -245,9 +249,16 @@ def queue_email(address: str, subject: str, message: str, about: tuple[str, str]
 		redact_message_after_send=bool(options.get("communication")),
 		**options,
 	)
-	if not queued:
-		frappe.throw(_("The email to {0} could not be queued.").format(address))
-	return queued
+
+
+def send_now(queued) -> None:
+	"""Send an email that Frappe queued in this request, so that a problem shows to the user who waits."""
+	if queued:
+		# Not sendmail's own `now`: that sends after this request, when an error no longer reaches the user.
+		queued.send()
+	# Frappe says nothing when the email of the site is paused, or when the user has unsubscribed.
+	if not queued or frappe.db.get_value("Email Queue", queued.name, "status") != "Sent":
+		frappe.throw(_("This site sends you no email right now. Ask your system manager."))
 
 
 def get_text(message: str) -> str:

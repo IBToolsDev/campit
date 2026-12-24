@@ -146,9 +146,13 @@
   {
    "link_doctype": "Cmp Registration",
    "link_fieldname": "group_reservation"
+  },
+  {
+   "link_doctype": "Cmp Message",
+   "link_fieldname": "group_reservation"
   }
  ],
- "modified": "2026-12-23 15:29:18.906156",
+ "modified": "2026-12-23 19:18:12.399989",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Group Reservation",

@@ -90,10 +90,13 @@ def get_last_answers(people: set[str], channel: str, purpose: str) -> dict[str, 
 
 
 def is_globally_unsubscribed(email: str | None) -> bool:
-	"""True when Frappe sends no email at all to *email*, whatever they said to the camp."""
-	return bool(email) and bool(
-		frappe.db.exists("Email Unsubscribe", {"email": email, "global_unsubscribe": 1})
-	)
+	return bool(email) and bool(get_globally_unsubscribed([email]))
+
+
+def get_globally_unsubscribed(emails: Iterable[str]) -> set[str]:
+	"""Those of *emails*, in lower case, to which Frappe sends no email at all, whatever they said to the camp."""
+	filters = {"email": ("in", list(emails)), "global_unsubscribe": 1}
+	return {email.lower() for email in frappe.get_all("Email Unsubscribe", filters=filters, pluck="email")}
 
 
 def is_same_number(one: str | None, other: str | None) -> bool:

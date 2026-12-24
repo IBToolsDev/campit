@@ -3,7 +3,7 @@ title: Consent to messages
 emoji: 💬
 sidebar_position: 9
 ---
-CampIT keeps what each person said about messages from the camp: a yes, or a no. It leaves out the people who said no. This page says who gets what, and how the office writes down an answer.
+CampIT keeps what each person said about [messages](messages.md) from the camp: a yes, or a no. It leaves out the people who said no. This page says who gets what, and how the office writes down an answer.
 
 ## Who gets what
 
@@ -18,7 +18,7 @@ Each message has a purpose.
 A purpose that you add yourself in **Communication Purposes** works like Camp Promotions: it needs a yes.
 
 :::note
-A family always gets the email about its own registration. That is no news from the camp, but the answer to what they just did.
+A family always gets [the email about its own registration](registrations.md#the-emails-that-families-get). That is no news from the camp, but the answer to what they just did.
 :::
 
 ## Texts need a yes for each number
