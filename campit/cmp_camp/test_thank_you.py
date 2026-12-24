@@ -7,6 +7,7 @@ out."""
 from functools import partial
 
 import frappe
+from frappe.utils import strip_html
 
 from campit.cmp_camp.consent import record
 from campit.cmp_camp.doctype.cmp_communication_consent.cmp_communication_consent import (
@@ -55,7 +56,9 @@ class TestThankYou(ThankYouTestCase):
 			(message.send_to, message.purpose, message.status, message.owner),
 			("Everyone This Season", CAMP_UPDATES, "Draft", self.office),
 		)
-		self.assertEqual((message.subject, message.message), (template.subject, template.response_))
+		self.assertEqual(message.subject, template.subject)
+		# Frappe 17 adds an attribute to the link when the message is saved.
+		self.assertEqual(strip_html(message.message), strip_html(template.response_))
 		self.assertFalse(message.is_text)
 		self.queue.assert_not_called()
 
