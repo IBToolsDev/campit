@@ -119,7 +119,7 @@ class TestSessionPages(PageTestCase):
 		for spot, shown, hidden in (
 			({"left": 2, "is_few": True}, "Places left: 2", "Full: join"),
 			({"left": 0, "is_full": True}, "Full: join the waitlist", "Places left"),
-			({"left": 31}, "Register", "31"),
+			({"left": 314159}, "Register", "314159"),
 		):
 			with self.subTest(spot=spot), have_spots(**spot):
 				html = self.open_week(session)
