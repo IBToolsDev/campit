@@ -3,13 +3,20 @@
 
 """What the office does with money on a form, and who may do it."""
 
+import json
 from functools import partial
 from unittest.mock import patch
 
 import frappe
+from frappe import client
+from frappe.desk import reportview
 from frappe.desk.form.load import getdoc
+from frappe.desk.listview import get_group_by_count
+from frappe.desk.search import search_widget
+from frappe.handler import run_doc_method
 from frappe.model.document import Document
-from frappe.utils import add_days, getdate, nowdate
+from frappe.utils import add_days, getdate, nowdate, set_request
+from frappe.www.printview import get_html_and_style
 
 from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation import (
 	make_group,
@@ -18,6 +25,11 @@ from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation im
 from campit.tests.money import MoneyTestCase
 from campit.tests.people import make_user
 from campit.tests.test_orders import make_line
+
+REGISTRATION = "Cmp Registration"
+# In all that a family or the office wrote on a registration.
+NOTE = "Okapinote"
+WRITTEN = ("notes", "override_reason", "roommate_request", "cancel_reason")
 
 
 def get_stored(registration: Document | str) -> Document:
@@ -71,14 +83,17 @@ class TestPayAtCamp(OfficeMoneyTestCase):
 
 class TestWhatTheTreasurerReads(OfficeMoneyTestCase):
 	def test_money_and_names_and_not_what_a_form_or_a_family_says(self):
-		"""Which form is open, whether the pickup list is, and why a camper stays at home: only the office reads it."""
+		"""Which form is open, whether the pickup list is, why a camper stays at home, and what somebody wrote: only
+		the office reads it.
+		"""
 		registration = self.register(self.make_week(300))
 		registration.db_set({"forms_status": "Missing", "missing_items": "Health form"})
+		registration.db_set(dict.fromkeys(WRITTEN, NOTE))
 		self.register(self.make_week(300, 60)).cancel("Broke his leg")
 		self.household.db_set("pickup_confirmed_on", nowdate())
 		self.addCleanup(setattr, frappe.local, "response", frappe.local.response)
 		for doctype, fields in (
-			("Cmp Registration", ("forms_status", "missing_items", "cancel_reason")),
+			(REGISTRATION, ("forms_status", "missing_items", *WRITTEN)),
 			("Cmp Household", ("pickup_confirmed_on",)),
 		):
 			link = "name" if doctype == "Cmp Household" else "household"
@@ -105,6 +120,98 @@ class TestWhatTheTreasurerReads(OfficeMoneyTestCase):
 							self.assertTrue(find())
 						else:
 							self.assertRaises(frappe.PermissionError, find)
+
+	def make_written_registration(self) -> Document:
+		registration = self.register(self.make_week(300))
+		registration.db_set(dict.fromkeys(WRITTEN, NOTE))
+		row = {"doctype": "Cmp Answer", "parenttype": REGISTRATION, "parent": registration.name}
+		row = {
+			**row,
+			"parentfield": "answers",
+			"idx": 1,
+			"label": "Why camp?",
+			"question": "why",
+			"answer": NOTE,
+		}
+		frappe.get_doc(row).db_insert()
+		return registration.reload()
+
+	def test_no_way_of_frappe_leads_to_what_somebody_wrote(self):
+		name = self.make_written_registration().name
+		answers = "`tabCmp Answer`.`answer`"
+		like = ("like", f"%{NOTE}%")
+		for local in ("form_dict", "response"):
+			self.addCleanup(setattr, frappe.local, local, getattr(frappe.local, local, None))
+
+		def view(fields: list[str], **values):
+			fields = json.dumps(["`tabCmp Registration`.`name`", *fields])
+			frappe.local.form_dict = frappe._dict(doctype=REGISTRATION, fields=fields, **values)
+			return reportview.get()
+
+		reads = {
+			"the form": lambda: getdoc(REGISTRATION, name),
+			"the record": lambda: client.get(REGISTRATION, name),
+			"the print": lambda: get_html_and_style(REGISTRATION, name),
+			"the report view of the notes": lambda: view(["`tabCmp Registration`.`notes`"]),
+			"the report view of the answers": lambda: view([answers]),
+			"a list with the answers": lambda: client.get_list(
+				REGISTRATION, fields=[{"answers": ["answer"]}]
+			),
+			"the groups of a list": lambda: get_group_by_count(REGISTRATION, "[]", "notes"),
+		}
+		# Each finds the registration, and so tells what is in it.
+		finds = {
+			"a count": lambda: client.get_count(REGISTRATION, filters={"notes": like}),
+			"a list by an answer": lambda: client.get_list(
+				REGISTRATION, filters=[["Cmp Answer", "answer", *like]]
+			),
+			"the report view by an answer": lambda: view(
+				[], filters=json.dumps([["Cmp Answer", "answer", *like]])
+			),
+			"a search": lambda: search_widget(REGISTRATION, "", filters={"notes": like}),
+		}
+		# Frappe gives the text of a single row to nobody.
+		rows = partial(client.get_list, "Cmp Answer", parent=REGISTRATION, fields=["answer", "label"])
+
+		def ask(call) -> str:
+			frappe.local.response, frappe.local.message_log = frappe._dict(docs=[]), []
+			try:
+				answer = call()
+			except frappe.PermissionError as error:
+				answer = str(error)
+			return frappe.as_json([answer, frappe.local.response, frappe.local.message_log])
+
+		for user, is_read in ((self.finance, False), (make_user("Camp Nurse"), False), (self.manager, True)):
+			for way, call in reads.items():
+				with self.subTest(way, user=user), self.set_user(user):
+					self.assertEqual(NOTE in ask(call), is_read)
+			for way, call in finds.items():
+				with self.subTest(way, user=user), self.set_user(user):
+					if is_read:
+						self.assertTrue(call())
+					else:
+						self.assertRaises(frappe.PermissionError, call)
+			with self.subTest("the rows of the answers", user=user), self.set_user(user):
+				self.assertNotIn(NOTE, ask(rows))
+
+	def test_a_change_of_money_keeps_what_the_treasurer_does_not_read(self):
+		"""The form sends the registration as Camp Finance has it, so without the notes and the answers."""
+		registration = self.make_written_registration()
+		for name in ("request", "response"):
+			self.addCleanup(setattr, frappe.local, name, getattr(frappe.local, name, None))
+		set_request(path="/", method="POST")
+		with self.set_user(self.finance):
+			frappe.local.response = frappe._dict(docs=[])
+			getdoc(REGISTRATION, registration.name)
+			[shown] = frappe.local.response.docs
+			frappe.local.response = frappe._dict(docs=[])
+			run_doc_method("adjust", docs=frappe.as_json(shown), args={"amount": -20, "reason": "Two shirts"})
+			self.assertNotIn(NOTE, frappe.as_json(frappe.local.response))
+
+		stored = get_stored(registration)
+		self.assertEqual((stored.adjustment, stored.adjustment_reason), (-20, "Two shirts"))
+		self.assertEqual([stored.get(field) for field in WRITTEN], [NOTE] * len(WRITTEN))
+		self.assertEqual([row.answer for row in stored.answers], [NOTE])
 
 
 class TestOfferItFreely(OfficeMoneyTestCase):

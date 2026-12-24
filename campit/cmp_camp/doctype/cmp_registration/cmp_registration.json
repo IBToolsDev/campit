@@ -234,7 +234,8 @@
    "description": "Friends, as the family typed them.",
    "fieldname": "roommate_request",
    "fieldtype": "Small Text",
-   "label": "Would Like to Stay With"
+   "label": "Would Like to Stay With",
+   "permlevel": 2
   },
   {
    "fieldname": "column_break_camp",
@@ -271,7 +272,8 @@
    "description": "Families never see them.",
    "fieldname": "notes",
    "fieldtype": "Small Text",
-   "label": "Notes"
+   "label": "Notes",
+   "permlevel": 2
   },
   {
    "collapsible": 1,
@@ -300,6 +302,7 @@
    "fieldtype": "Table",
    "label": "Answers",
    "options": "Cmp Answer",
+   "permlevel": 2,
    "read_only": 1
   },
   {
@@ -313,7 +316,8 @@
    "description": "Type why, to register someone although the camp week is full or closed, or although they do not fit its ages.",
    "fieldname": "override_reason",
    "fieldtype": "Small Text",
-   "label": "Reason for an Exception"
+   "label": "Reason for an Exception",
+   "permlevel": 2
   },
   {
    "fieldname": "column_break_override",
@@ -609,7 +613,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-24 05:13:42.577227",
+ "modified": "2026-12-24 06:37:26.893465",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Registration",
@@ -643,7 +647,8 @@
   {
    "permlevel": 2,
    "read": 1,
-   "role": "Camp Manager"
+   "role": "Camp Manager",
+   "write": 1
   },
   {
    "permlevel": 1,

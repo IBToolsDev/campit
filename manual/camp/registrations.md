@@ -55,8 +55,8 @@ Open the registration. The buttons that fit its status are at the top.
 | Button | What it does |
 | --- | --- |
 | Approve | Gives a Pending registration its place |
-| Decline | Says no to a Pending registration. The family does not see your note |
-| Move to Another Camp Week | Puts the camper into another camp week. The old place goes to the waitlist. Extras and answers that the new camp week does not have are left out, and Campit names them |
+| Decline | Says no to a Pending registration. Your note goes into **Notes**, which the family does not see |
+| Move to Another Camp Week | Puts the camper into another camp week. The old place goes to the waitlist. Extras and answers that the new camp week does not have are left out, and Campit names them in **Notes** |
 | Cancel Registration | Frees the place for the waitlist. You give a reason |
 | Reinstate | Takes a cancelled registration back, if there is still a place. Without one, it goes on the waitlist |
 
@@ -68,7 +68,7 @@ To approve many at once, tick them in the list of registrations and choose **Act
 
 Open a person or a household. **Registrations** under **Connections** shows how many there are, with the earlier seasons too. Choose it to see the list, with the camp week and the status of each one.
 
-To keep a note about a family, type it as a comment on their page. Families never see comments.
+To keep a note about a family, type it as a comment on their page. Families never see comments, but the treasurer and the nurse do. A note that only the director and the office may read goes into **Notes** of a registration.
 
 ## The emails that families get
 

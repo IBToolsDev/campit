@@ -10,6 +10,7 @@ from frappe.utils import add_days, nowdate
 
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
 	RegistrationTestCase,
+	get_comments,
 	make_open_session,
 	make_registration,
 )
@@ -152,12 +153,20 @@ class TestMoving(OfficeTestCase):
 	def test_what_the_new_camp_week_offers_stays_and_the_rest_is_named(self):
 		items = [{"item": "Shirt", "my_quantity": 1}, {"item": "Canoe", "my_quantity": 2}]
 		registration = self.place(self.old, items=items)
+		answer = {"doctype": "Cmp Answer", "parenttype": registration.doctype, "parent": registration.name}
+		answer = {**answer, "parentfield": "answers", "idx": 1, "question": "why", "label": "Why camp?"}
+		frappe.get_doc({**answer, "answer": "He is lonely"}).db_insert()
 		left_out = self.move(registration)
 
 		moved = frappe.get_doc("Cmp Registration", registration.name)
 		self.assertEqual([row.item for row in moved.items], ["Shirt"])
-		self.assertIn("Canoe", left_out)
+		self.assertEqual(left_out, "Left out: Canoe, Why camp?: He is lonely.")
 		self.assertIn(self.new.title, moved.title)
+		# The answer goes on in the notes. Camp Finance reads the comments.
+		self.assertIn(left_out, moved.notes)
+		comments = get_comments(moved)
+		self.assertIn(self.new.title, comments)
+		self.assertNotIn("lonely", comments)
 
 	def test_a_cancelled_registration_and_a_stranger_move_nothing(self):
 		registration = self.place(self.old)

@@ -327,7 +327,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-24 00:09:14.767599",
+ "modified": "2026-12-24 06:38:13.145905",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Form Response",
@@ -340,6 +340,12 @@
    "print": 1,
    "read": 1,
    "report": 1,
+   "role": "Camp Manager",
+   "write": 1
+  },
+  {
+   "permlevel": 2,
+   "read": 1,
    "role": "Camp Manager",
    "write": 1
   }

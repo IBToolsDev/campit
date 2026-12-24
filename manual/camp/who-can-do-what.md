@@ -23,6 +23,8 @@ The narrow bar at the left has one icon for each part. A person sees only the pa
 
 The nurse can also find a person or a household with the search at the left, to read it. Only the director and the office can change them.
 
+The treasurer and the nurse see who is registered, but not what the family answered, whom a camper wants to stay with, your notes, which forms are missing, or why somebody cancelled or got an exception.
+
 ## Give this person a role profile
 
 A role profile is one job, with everything that the job needs.

@@ -418,13 +418,13 @@ class CmpRegistration(PrivateHistory, SharedDocument):
 	def decline(self, reason: str | None = None) -> None:
 		"""Say no to a registration that waits for the office. Sends messages.
 
-		*reason* is a note for the office, which the family does not see.
+		*reason* goes into the notes of the office, which the family does not see.
 		"""
 		lock_for_change(self)
 		self.refuse_unless_waiting_for_office()
-		self.release(DECLINED, "Declined")
 		if reason:
-			self.add_comment("Comment", _("Declined: {0}").format(reason))
+			self.add_note(_("Declined: {0}").format(reason))
+		self.release(DECLINED, "Declined")
 
 	@frappe.whitelist(methods=["POST"])
 	@retry_when_busy
@@ -461,7 +461,7 @@ class CmpRegistration(PrivateHistory, SharedDocument):
 		"""Move to the camp week *session*, and give the old place to the waitlist. Sends messages.
 
 		Answers and extras that the new camp week does not ask or offer are left out, and the returned sentence
-		names them. A reason passes its capacity, the dates of registration and the ages.
+		names them, as the notes do. A reason passes its capacity, the dates of registration and the ages.
 		"""
 		if not frappe.db.exists("Cmp Session", session):
 			frappe.throw(_("Choose a camp week."))
@@ -494,6 +494,10 @@ class CmpRegistration(PrivateHistory, SharedDocument):
 
 		if self.needs_approval(new) and (reason or self.status != PENDING):
 			self.approved_by = frappe.session.user
+		old_title, new_title = (frappe.db.get_value("Cmp Session", name, "title") for name in (old, session))
+		moved = _("Moved from {0} to {1}.").format(old_title, new_title)
+		if left_out:
+			self.add_note(f"{moved} {left_out}")
 		self.save_standing(
 			new,
 			taken,
@@ -502,14 +506,14 @@ class CmpRegistration(PrivateHistory, SharedDocument):
 			override_reason=reason,
 			overridden_by=frappe.session.user if reason else None,
 		)
-		old_title, new_title = (frappe.db.get_value("Cmp Session", name, "title") for name in (old, session))
-		note = _("Moved from {0} to {1}.").format(old_title, new_title)
-		if left_out:
-			note += f" {left_out}"
-		self.add_comment("Comment", escape_html(note))
+		self.add_comment("Comment", escape_html(moved))
 		queue_change(self.name, "Moved")
 		promote_waitlist(old)
 		return left_out
+
+	def add_note(self, note: str):
+		"""Add *note* to the notes, which only the office reads. Camp Finance and the nurse read the comments too."""
+		self.notes = f"{self.notes}\n{note}" if self.notes else note
 
 	def leave_out_what_is_not_asked(self, session: Document) -> str | None:
 		"""Drop the extras that *session* does not offer and the answers to what it does not ask."""
