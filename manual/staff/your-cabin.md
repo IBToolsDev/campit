@@ -40,7 +40,7 @@ The card never shows a diagnosis, a medicine, an address or a phone number. When
   <img src="../../campit/public/manual/staff/headcount-light.webp" alt="A headcount on a phone, with eight of ten campers tapped">
 </picture>
 
-Campers who are in the health center, who have left or who are not here yet stand below, under **Not in the Count**. Campit does not store a headcount.
+Campers who are in the health center, who have left or who are not here yet stand below, under **Not in the Count**. A camper comes into the count as soon as someone checks them in at arrival. Campit does not store a headcount.
 
 ## When a camper is missing
 
