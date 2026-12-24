@@ -21,6 +21,7 @@ from campit.cmp_staff.doctype.cmp_background_check.test_cmp_background_check imp
 from campit.cmp_staff.duty import COUNSELOR, DIRECTOR, GATE, JOBS, NURSE
 from campit.navigation import get_desktop_page
 from campit.tests.camp_day import FINANCE, CampDayTestCase
+from campit.tests.logs import empty_log, get_rows
 from campit.tests.shipped import get_app_source, get_call_name
 from campit.tests.test_who_prints import HEALTH_PRINTS, SAFEGUARDING, WEEK_PRINTS
 from campit.today import HEALTH_CARDS
@@ -159,6 +160,20 @@ class TestStaffAppAccess(CampDayTestCase):
 			}
 			with self.subTest(path):
 				self.assertEqual(answered, expected)
+
+	def test_each_read_of_the_nurse_is_written_down(self):
+		"""Who read, with which method and for which camp weeks. Never about whom."""
+		calls = self.get_calls()
+		reads = [path for path, jobs in METHODS.items() if jobs == {NURSE} and ".get_" in path]
+		self.assertGreater(len(reads), 5)
+		for path in reads:
+			empty_log("Access Log")
+			with self.subTest(path), self.set_user(self.jobs[NURSE]):
+				frappe.get_attr(path)(**calls[path])
+				[row] = get_rows("Access Log")
+				self.assertEqual((row.user, row.method), (self.jobs[NURSE], path))
+				weeks = set(filter(None, (row.filters or "").split(", ")))
+				self.assertLessEqual(weeks, {self.nights, self.days})
 
 	def end_checks(self, user: str) -> None:
 		person = {"person": frappe.db.get_value("Cmp Person", {"user": user})}

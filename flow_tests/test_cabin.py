@@ -62,7 +62,9 @@ def test_each_screen_fits_and_is_accessible(open_phone, cabin, run_on_site, colo
 def test_a_counselor_sees_at_a_glance_what_nobody_may_forget(phone, cabin, run_on_site):
 	run_on_site("campit.tests.flow_cabin.give_photo", registration=cabin["Caleb"])
 	run_on_site("campit.tests.flow_cabin.send_two_away")
-	phone.goto("/camp/staff/cabin")
+	with phone.expect_response("**/campit.staff_app.get_camper_photo?*") as photo:
+		phone.goto("/camp/staff/cabin")
+	assert "no-store" in photo.value.headers["cache-control"]
 	expect(phone.locator("main h1")).to_have_text("Eagle Cabin")
 	for name, words in {
 		"Ben Carter": ["Epinephrine", "Severe allergy", "Swimmer"],
