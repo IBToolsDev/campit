@@ -20,6 +20,7 @@ from campit.cmp_staff import expiry
 from campit.cmp_staff.doctype.cmp_background_check.test_cmp_background_check import CHECK, make_check
 from campit.cmp_staff.doctype.cmp_background_check_type.test_cmp_background_check_type import make_type
 from campit.cmp_staff.expiry import send_expiry_reminders
+from campit.tests.logs import get_rows
 from campit.tests.people import make_household, make_person
 from campit.tests.test_sample_data import make_email_account
 
@@ -192,7 +193,7 @@ class TestExpiryReminders(RegistrationTestCase):
 				raise RuntimeError(f"{self.type} of {self.person.full_name}")
 			return queue_email(address, *args, **options)
 
-		errors = set(frappe.get_all("Error Log", pluck="name", limit=0))
+		errors = {row.name for row in get_rows("Error Log")}
 		with (
 			patch.object(expiry, "queue_email", fail_once),
 			patch.object(frappe.db, "rollback") as rollback,
@@ -201,7 +202,7 @@ class TestExpiryReminders(RegistrationTestCase):
 
 		rollback.assert_called_once()
 		self.assertEqual(len(self.get_emails(other.primary_email)), 1)
-		rows = frappe.get_all("Error Log", filters={"name": ("not in", errors)}, fields=["*"], limit=0)
+		rows = [row for row in get_rows("Error Log") if row.name not in errors]
 		self.assertEqual(len(rows), 1)
 		for text in (self.type, self.person.full_name, self.person.name, self.address):
 			self.assertNotIn(text, frappe.as_json(rows))

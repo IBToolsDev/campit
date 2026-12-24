@@ -21,6 +21,7 @@ from campit.cmp_staff.doctype.cmp_background_check.cmp_background_check import C
 from campit.cmp_staff.doctype.cmp_background_check.test_cmp_background_check import CHECK, make_check
 from campit.cmp_staff.doctype.cmp_background_check_type.test_cmp_background_check_type import make_type
 from campit.connections import get_open_count
+from campit.tests.logs import log_error
 from campit.tests.people import make_household, make_person, make_user
 from campit.tests.reads import REFUSED, answer, get_chart, get_reads, request
 
@@ -174,6 +175,6 @@ class TestPrivacy(IntegrationTestCase):
 			f'File "document.py", line 10, in save\n{{"doctype": "{CHECK}", "notes": "{FACT}"}}',
 		):
 			with self.subTest(text[-60:]):
-				log = frappe.log_error(title=FACT, message=text).reload()
+				log = log_error(FACT, text)
 				self.assertNotIn(FACT, frappe.as_json(log.as_dict()))
 				self.assertIn("line", log.error)

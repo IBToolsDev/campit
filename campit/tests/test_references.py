@@ -23,6 +23,7 @@ from campit.cmp_camp.test_sending import get_queued, make_address
 from campit.public_pages import CALLS_FROM_ONE_PLACE
 from campit.references import answer_reference, ask_again, get_hash, send_reference_reminders
 from campit.staff_applications import get_staff_page, withdraw_application
+from campit.tests.logs import get_rows
 from campit.tests.people import forget_user, make_person, make_user
 from campit.tests.reads import REFUSED, answer, get_reads
 from campit.tests.test_staff_applications import RESPONSE, ApplicationTestCase
@@ -231,7 +232,7 @@ class TestWhoReadsAnAnswer(ReferenceTestCase):
 			self.addCleanup(setattr, frappe.local, name, getattr(frappe.local, name, None))
 
 	def test_no_other_record_holds_an_answer_or_a_key(self):
-		errors = frappe.db.count("Error Log")
+		errors = get_rows("Error Log")
 		saved = []
 		save = frappe.model.document.Document.save_version
 
@@ -251,7 +252,7 @@ class TestWhoReadsAnAnswer(ReferenceTestCase):
 		self.assertFalse(frappe.db.exists("Version", {"docname": self.reference.name}))
 		self.assertNotIn(SECRET, str(enqueue.call_args_list))
 		self.assertNotIn(self.key, str(enqueue.call_args_list))
-		self.assertEqual(frappe.db.count("Error Log"), errors)
+		self.assertEqual(get_rows("Error Log"), errors)
 		self.assertNotIn(self.key, str(self.reference.reload().as_dict()))
 		self.assertEqual(self.reference.key_hash, get_hash(self.key))
 

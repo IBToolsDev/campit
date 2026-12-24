@@ -9,11 +9,11 @@ from unittest.mock import patch
 
 import frappe
 from frappe.tests import IntegrationTestCase
-from frappe.utils.error import log_error_snapshot
 
 from campit.cmp_camp.seats import ATTEMPTS
 from campit.orders import make_order, retry_when_busy
 from campit.sealed import SEALED_MARKS, SealedError, sealed_request
+from campit.tests.logs import end_request, log_error
 from campit.tests.shipped import get_app_source, get_call_name, get_decorator, get_doctypes
 from campit.tests.test_orders import OrderTestCase, make_line
 
@@ -94,14 +94,12 @@ def get_private_doctypes() -> dict[str, set[str]]:
 
 class TestSealedRequest(IntegrationTestCase):
 	def test_an_unexpected_error_keeps_no_health_data(self):
-		errors = frappe.db.count("Error Log")
 		with patch.object(frappe, "logger") as logger, self.assertRaises(SealedError) as caught:
 			fail(KeyError(FACT))
-		log_error_snapshot(caught.exception)
 
+		self.assertEqual(end_request(caught.exception), [])
 		self.assertNotIn(FACT, str(caught.exception))
 		self.assertNotIn(FACT, frappe.get_traceback())
-		self.assertEqual(frappe.db.count("Error Log"), errors)
 		[line] = logger.return_value.error.call_args.args
 		self.assertRegex(line, r"^fail: KeyError in test_sealed_request\.py, line \d+$")
 
@@ -146,21 +144,21 @@ class TestSealedRequest(IntegrationTestCase):
 			),
 		):
 			with self.subTest(error):
-				log = frappe.log_error(title=title, message=error).reload()
+				log = log_error(title, error)
 				self.assertNotIn(FACT, frappe.as_json(log.as_dict()))
 				self.assertIn("line", log.error)
 				self.assertEqual(log.method, "An error with private data")
 
 		message = f'File "campit/orders.py", line 10, in make_order\n    cart = "{FACT}"\nKeyError: "{FACT}"'
 		# The title of Campit names the record, and a job or the gateway can fail in many places.
-		log = frappe.log_error(title="Campit payment CPAY-0001", message=message).reload()
+		log = log_error("Campit payment CPAY-0001", message)
 		self.assertEqual(
 			(log.method, log.error),
 			("Campit payment CPAY-0001", 'File "campit/orders.py", line 10, in make_order\nKeyError'),
 		)
 
 	def test_every_other_error_stays_as_it_is(self):
-		log = frappe.log_error(title="No printer", message="Traceback of the printer").reload()
+		log = log_error("No printer", "Traceback of the printer")
 		self.assertEqual((log.method, log.error), ("No printer", "Traceback of the printer"))
 
 	def get_traceback(self, error: Exception) -> str:
@@ -268,20 +266,19 @@ class TestSealedOrder(OrderTestCase):
 
 	def test_a_mistake_of_the_program_runs_once_and_leaves_nothing_behind(self):
 		line = make_line(self.anna, self.make_session(), answers={"why": FACT})
-		errors = frappe.db.count("Error Log")
 		with (
 			patch.object(frappe, "logger") as logger,
 			patch("campit.orders.make_order", side_effect=RuntimeError(FACT)) as run,
 		):
 			with self.assertRaises(SealedError) as caught:
 				self.order(line, aid={"amount": 100, "reason": FACT})
-			log_error_snapshot(caught.exception)
+			rows = end_request(caught.exception)
 
 		self.assertEqual(run.call_count, 1)
 		self.assertNotIn(FACT, str(caught.exception))
 		self.assertNotIn(FACT, frappe.as_json(frappe.get_message_log()))
 		self.assertNotIn(FACT, str(logger.mock_calls))
-		self.assertEqual(frappe.db.count("Error Log"), errors)
+		self.assertEqual(rows, [])
 
 	def test_only_the_outer_one_of_two_sealed_methods_starts_over(self):
 		"""As `approve_registrations` and the `approve` of a registration."""

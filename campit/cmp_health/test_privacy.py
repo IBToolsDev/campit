@@ -14,12 +14,12 @@ from frappe.desk.query_report import run
 from frappe.model.document import Document
 from frappe.tests import IntegrationTestCase
 from frappe.utils import set_request
-from frappe.utils.error import log_error_snapshot
 from frappe.utils.global_search import search
 
 from campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile import CmpHealthProfile
 from campit.cmp_health.doctype.cmp_health_profile.test_cmp_health_profile import make_medication, make_profile
 from campit.cmp_health.review import review
+from campit.tests.logs import end_request
 from campit.tests.people import make_household, make_person, make_user
 from campit.tests.reads import REFUSED, answer, get_chart, get_reads, request
 from campit.tests.shipped import get_app_source, get_decorator
@@ -198,14 +198,13 @@ class TestTraces(PrivacyTestCase):
 		self.enterContext(patch.object(CmpHealthProfile, "tidy_answers", self.fail))
 		for way, (save, form) in ways.items():
 			with self.subTest(way), self.set_user(self.nurse):
-				frappe.db.delete("Error Log")
 				set_request(method="POST", path=f"/api/method/{way}", data=form)
 				frappe.local.form_dict = frappe._dict(form)
 				with self.assertRaises(Exception) as caught:
 					save()
 				frappe.local.form_dict = frappe._dict(form)
-				self.log(caught.exception)
-				rows = frappe.get_all("Error Log", fields=["*"])
+				with patch.object(frappe, "logger"):
+					rows = end_request(caught.exception)
 				# Campit's own method leaves nothing, and what Frappe writes is emptied.
 				self.assertEqual(len(rows), 0 if way == "review" else 1)
 				self.assertNotIn(FACT, frappe.as_json(rows))
@@ -219,18 +218,6 @@ class TestTraces(PrivacyTestCase):
 		]
 		self.assertGreater(len(methods), 10)
 		self.assertEqual([name for name, decorator in methods if not decorator], [])
-
-	def log(self, error: Exception) -> None:
-		"""What Frappe does with an error that ends a request. It stores the row a little later."""
-
-		def store(log, *args, **kwargs):
-			return log.insert(ignore_permissions=True)
-
-		with patch.object(Document, "deferred_insert", store), patch.object(frappe, "logger"):
-			try:
-				raise error
-			except Exception:
-				log_error_snapshot(error)
 
 	def test_the_history_of_a_health_form_copies_nothing(self):
 		with self.set_user(self.nurse):

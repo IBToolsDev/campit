@@ -34,6 +34,7 @@ from campit.cmp_money.account import HOUSEHOLD
 from campit.home import CANCEL_REASONS
 from campit.roles import APP_ROLES, DESK_ROLES
 from campit.sealed import SEALED_DOCTYPES
+from campit.tests.logs import empty_log, get_rows
 from campit.tests.money import keep_currency, take_payments
 from campit.tests.payment_gateway import mock_gateway
 from campit.tests.shipped import get_app_source, get_decorator, get_doctypes, get_shipped
@@ -489,7 +490,7 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 		self.enterContext(patch("frappe.utils.print_utils.resolve_pdf_generator", return_value="wkhtmltopdf"))
 		self.enterContext(patch("frappe.utils.pdf.get_pdf", side_effect=lambda html, **_options: html))
 		for row in week.reload().selections:
-			row.price = 300
+			row.price = 0 if row.is_staff else 300
 		week.save()
 		self.order_key = make_key()
 		self.registration.db_set({"price": 50, "amount_due": 50})
@@ -562,7 +563,7 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 		self.work_and_fail()
 		for doctype in LOGS:
 			with self.subTest(doctype):
-				rows = to_text(frappe.get_all(doctype, fields=["*"], limit=0))
+				rows = to_text(get_rows(doctype))
 				self.assertNotIn(FACT, rows)
 				self.assertNotIn(REASON, rows)
 				self.assertNotIn(NOTE, rows)
@@ -587,7 +588,7 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 		"""The nurse and the office open and change the sealed records and a registration, and a mistake of the program
 		ends each save.
 		"""
-		frappe.db.delete("Error Log")
+		empty_log("Error Log")
 		breaks = {
 			self.profile: "campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile.refuse_public_files",
 			self.restriction: "campit.cmp_camp.pickup.get_names",
@@ -607,4 +608,4 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 						frappe.log_error(title=str(error))
 					else:
 						self.fail("The mistake did not come")
-		self.assertEqual(frappe.db.count("Error Log", {"method": "An error with private data"}), 3)
+		self.assertEqual(len(get_rows("Error Log", {"method": "An error with private data"})), 3)
