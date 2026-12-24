@@ -54,6 +54,7 @@ class CmpSession(Document):
 		self.refuse_impossible_places()
 		self.refuse_repeated_selections()
 		self.refuse_removing_a_selection_in_use()
+		self.check_schedule()
 		if self.publish and self.has_value_changed("publish"):
 			self.check_before_opening()
 
@@ -141,6 +142,18 @@ class CmpSession(Document):
 					)
 				)
 				frappe.throw(sentence.format(frappe.bold(escape_html(row.selection)), count))
+
+	def check_schedule(self):
+		"""A line without a start or a cabin that needs one would show to nobody."""
+		for row in self.schedule:
+			if row.audience != "Cabin":
+				row.cabin = None
+			elif not row.cabin:
+				frappe.throw(_("Schedule, row {0}: choose the cabin.").format(row.idx))
+			if not (row.start or row.is_header):
+				frappe.throw(_("Schedule, row {0}: enter when it starts.").format(row.idx))
+			if row.start and row.end and get_datetime(row.end) < get_datetime(row.start):
+				frappe.throw(_("Schedule, row {0}: the end is before the start.").format(row.idx))
 
 	def tell_whom_the_change_touches(self):
 		"""Nobody is told by themselves, so say whom new days, fewer places or unpublishing touch."""

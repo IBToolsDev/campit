@@ -114,9 +114,14 @@ class CmpRegistration(Document):
 
 	def validate(self):
 		self.restore_protected_fields()
-		if not self.is_new() and self.has_value_changed("event"):
+		has_moved = not self.is_new() and self.has_value_changed("event")
+		if has_moved:
 			# The group comes to the camp week that this registration left.
 			self.group_reservation = None
+		if has_moved or self.status in (CANCELLED, WAITLISTED):
+			self.cabin = None
+		if not self.cabin:
+			self.bed_label = None
 		self.set_names()
 		if self.has_value_changed("override_reason"):
 			self.overridden_by = frappe.session.user if self.override_reason else None

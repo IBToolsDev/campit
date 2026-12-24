@@ -9,6 +9,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, nowdate
 
+from campit.cmp_camp.doctype.cmp_cabin.test_cmp_cabin import make_cabin
 from campit.cmp_camp.doctype.cmp_session.cmp_session import CmpSession, get_new_session_defaults
 from campit.cmp_camp.test_questions import make_form
 from campit.tests.people import make_user
@@ -219,7 +220,7 @@ class TestCmpSession(IntegrationTestCase):
 			selections=[{"selection": "Camper", "price": 250, "capacity": 50}],
 			items=[{"item": "Shirt", "price": 10, "quantity_needed": 60, "is_limited": 1}],
 			discounts=[{"kind": "Code", "code": "EARLY", "percent": 10}],
-			schedule=[{"description": "Breakfast", "audience": "Everyone"}],
+			schedule=[{"description": "Breakfast", "audience": "Everyone", "start": f"{nowdate()} 08:00:00"}],
 		).insert()
 		original.db_set("copied_from", make_session().insert().name)
 
@@ -242,6 +243,27 @@ class TestCmpSession(IntegrationTestCase):
 		self.assertEqual(copy.selections[0].price, 250)
 		# A duplicate gets no preset rows on top of its own.
 		self.assertEqual(len(copy.selections), 1)
+
+	def test_a_line_of_the_schedule_says_when_and_for_whom(self):
+		cabin = make_cabin().name
+		day = add_days(nowdate(), 30)
+		start, end = f"{day} 10:00:00", f"{day} 11:00:00"
+		for values, words in (
+			({"start": start, "audience": "Cabin"}, "row 1: choose the cabin"),
+			({"audience": "Everyone"}, "row 1: enter when it starts"),
+			({"start": end, "end": start, "audience": "Everyone"}, "row 1"),
+		):
+			with self.subTest(words), self.assertRaises(frappe.ValidationError) as refusal:
+				make_session(schedule=[{"description": "Canoeing", **values}]).insert()
+			self.assertIn(words, str(refusal.exception))
+
+		schedule = [
+			{"description": "Monday", "is_header": 1},
+			{"description": "Canoeing", "start": start, "end": end, "audience": "Cabin", "cabin": cabin},
+			{"description": "Breakfast", "start": start, "audience": "Everyone", "cabin": cabin},
+		]
+		session = make_session(schedule=schedule).insert()
+		self.assertEqual([row.cabin for row in session.schedule], [None, cabin, None])
 
 	def test_money_shows_only_where_the_camp_takes_money(self):
 		for doctype in (

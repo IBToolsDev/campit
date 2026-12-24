@@ -23,3 +23,21 @@ class TestCabins(IntegrationTestCase):
 		with self.set_user(make_user("Camp Nurse")):
 			self.assertEqual(frappe.get_list("Cmp Cabin", {"name": cabin.name}, pluck="name"), [cabin.name])
 			self.assertFalse(frappe.has_permission("Cmp Cabin", "write", doc=cabin))
+
+	def test_ages_and_grades_go_from_the_lower_to_the_higher_one(self):
+		for values, words in (
+			({"min_age": 10, "max_age": 8}, "age"),
+			({"min_grade": "Grade 5", "max_grade": "Grade 3"}, "grade"),
+			({"min_grade": "Grade 1", "max_grade": "Kindergarten"}, "grade"),
+		):
+			with self.subTest(values), self.assertRaises(frappe.ValidationError) as refusal:
+				make_cabin(**values)
+			self.assertIn(words, str(refusal.exception).lower())
+		for values in (
+			{"min_age": 10},
+			{"max_age": 8},
+			{"min_grade": "Grade 5"},
+			{"max_grade": "Kindergarten"},
+		):
+			with self.subTest(values):
+				make_cabin(**values)

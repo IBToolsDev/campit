@@ -22,6 +22,7 @@ from frappe.utils import add_years, nowdate, set_request
 from frappe.utils.global_search import search
 from frappe.utils.response import download_private_file
 
+from campit.cmp_camp.doctype.cmp_cabin.test_cmp_cabin import make_cabin
 from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation import make_group
 from campit.cmp_camp.doctype.cmp_question_set.test_cmp_question_set import make_waiver
 from campit.cmp_camp.required_forms import add_response
@@ -53,6 +54,10 @@ NO_FACTS = {
 	"accounts.answer_invitation",
 	"accounts.create_account",
 	"accounts.save_about_you",
+	"cmp_camp.cabins.fill_rotation",
+	"cmp_camp.cabins.get_board",
+	"cmp_camp.cabins.get_schedule",
+	"cmp_camp.cabins.place",
 	"cmp_camp.doctype.cmp_form_response.cmp_form_response.CmpFormResponse.make_reservation",
 	"cmp_camp.doctype.cmp_message.cmp_message.CmpMessage.back_to_draft",
 	"cmp_camp.doctype.cmp_message.cmp_message.CmpMessage.send",
@@ -150,6 +155,7 @@ NOT_RUN = {"setup.sample_data.add_sample_data", "setup.sample_data.delete_data"}
 # the record. test_staff_applications.py and test_references.py say who reads an application.
 ALWAYS_REFUSED = {
 	"accounts.create_account",
+	"cmp_camp.cabins.get_schedule",
 	"cmp_camp.doctype.cmp_form_response.cmp_form_response.CmpFormResponse.make_reservation",
 	"cmp_camp.doctype.cmp_message.cmp_message.CmpMessage.back_to_draft",
 	"cmp_camp.doctype.cmp_message.cmp_message.CmpMessage.send",
@@ -313,6 +319,7 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 		group = make_group(self.session, 2, leader=self.ruth).name
 		self.registration.db_set("group_reservation", group)
 		waiver, paper = make_waiver(), make_waiver().name
+		cabin = make_cabin().name
 		signed = add_response(waiver, self.registration, person=self.anna, signer_name="Anna Smith")
 		pickup = add_pickup(self.home, "Rosa Diaz").name
 		message = {"doctype": "Cmp Message", "send_to": "Session", "event": self.session.name}
@@ -344,6 +351,7 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 			"consents": [],
 			"doctype": "Cmp Person",
 			"email": f"{make_key()}@example.com",
+			"day": str(self.session.start_date),
 			"family_name": "Smith",
 			"field": "insurance_card",
 			"first_name": "Olive",
@@ -377,6 +385,12 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 			"version": waiver.version,
 		}
 		clash = {"household": self.home, "person": self.dan, "choice": "person"}
+		rotation = {
+			"days": [str(self.session.start_date)],
+			"blocks": [{"start": "10:00", "end": "11:00"}],
+			"cabins": [cabin],
+			"activities": ["Canoeing"],
+		}
 		inquiry = {"organization": "Hill Chapel", "phone": "+1 555 010 0123", "group_size": "30"}
 		# His father, on the staff of the camp week that he comes to.
 		place = {"person": self.dan, "sessions": [self.session.name], "selection": "Cook"}
@@ -384,11 +398,13 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 		self.special = {
 			"add_staff": {**place, "confirmed": ["restriction"]},
 			"cancel_registration": {"reason": CANCEL_REASONS[0]},
+			"fill_rotation": rotation,
 			"get_staff_warnings": place,
 			"invite_families": {"emails": ["olive@example.com"]},
 			"join_profiles": {"modified": lilys.version},
 			"let_work_at_gate": {"person": self.anna},
 			"move": {"session": later.name},
+			"place": {"registrations": {self.registration.name: None}, "cabin": cabin},
 			"receive_on_paper": {"form": paper},
 			"register_camper": {"session": later.name},
 			"save_medication": {"values": {"dose": "2 tablets"}},
