@@ -22,6 +22,8 @@ field, a hook, an endpoint or a page.
 | `campit/public_pages.py`, `accounts.py` | The pages under `/camp` for a guest, family accounts, and which person a login belongs to. |
 | `campit/register.py`, `home.py` | What Register and Home of the web app show, and how a family cancels. |
 | `campit/family.py`, `photos.py` | What a family changes in the web app, and the photos of people. |
+| `campit/cmp_camp/required_forms.py` | Which forms and waivers someone needs for a camp week, and whether they are done. |
+| `campit/form_page.py` | A form in the web app, and the only code that makes a signature. |
 | `campit/uploads.py` | The photos and PDFs that a family adds to a form. `save_upload` checks them and makes photos small. |
 | `campit/cmp_camp/consent.py` | Who may get which message, by email and by text. |
 | `campit/cmp_camp/recipients.py`, `sending.py` | Who reads what is about a child. Emails in the look of the camp. |
@@ -92,6 +94,15 @@ that this is their family (`accounts.is_invitation`).
 A photo stays a private file. `photos.get_photo` shows it to those who may change the person. A file that a
 family adds goes through `uploads.save_upload`, never through Frappe's own upload, which takes more kinds of
 files and keeps the place where a photo was taken.
+
+## Forms and signatures
+
+What a family signed may matter in court, so nothing changes a stored Cmp Form Response. Each of its fields is Set
+Only Once, except the few that the office uses. The response keeps the text itself, because the form can change.
+Only `form_page.send_form` and `required_forms.receive_on_paper` make a response that counts, and they set
+`flags.set_by_code`: a response from the desk, an import or the API is emptied of every proof.
+
+The newest response decides, and it counts for the season of its camp week, never of today.
 
 ## Messages
 
