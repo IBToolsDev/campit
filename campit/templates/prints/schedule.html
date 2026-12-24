@@ -1,0 +1,83 @@
+{#- This source code is freely given for the sake of the gospel (Matthew 10:8)
+and is licensed under MIT No Attribution (MIT-0). -#}
+
+{#- One page for each day, for Camp Daily Schedule and the packet. A day with many lines gets smaller words, so that it
+still fits its page. -#}
+{%- from "campit/templates/prints/parts.html" import clock, head, week_line -%}
+
+{%- macro schedule_pages(week, days) -%}
+<style>
+	.camp-print .camp-dense {
+		font-size: 8.5pt;
+		line-height: 1.2;
+	}
+	.camp-print .camp-dense td,
+	.camp-print .camp-dense th {
+		padding: 0.6mm 1.5mm !important;
+	}
+	.camp-print .camp-time {
+		width: 32mm;
+		white-space: nowrap;
+	}
+	.camp-print .camp-turns td + td {
+		border-inline-start: 1px solid #a3a3a3;
+	}
+</style>
+{% for day in days %}
+{%- set ns = namespace(rows=day.lines | length) -%}
+{%- for table in day.tables %}{% set ns.rows = ns.rows + table.cabins | length + 2 %}{% endfor -%}
+<div{% if not loop.first %} class="camp-next-page"{% endif %}>
+	{{ head(frappe.utils.format_date(day.day, "EEEE, d MMMM") if frappe.lang != "en" else frappe.utils.format_date(day.day, "EEEE, MMMM d"), [week_line(week)], is_private=False) }}
+	<div{% if ns.rows > 24 %} class="camp-dense"{% endif %}>
+	{% if day.lines %}
+	<table class="camp-lines">
+		<tbody>
+			{% for line in day.lines %}
+			<tr>
+				<td class="camp-time">{{ clock(line.start) }}{% if line.end %} {{ _("to") }} {{ clock(line.end) }}{% endif %}</td>
+				<td>
+					{% if line.is_header %}<div class="camp-name">{{ line.description | e }}</div>{% else %}<b>{{ line.description | e }}</b>{% endif %}
+					{% if line.notes %}<div class="camp-small camp-words">{{ line.notes | e }}</div>{% endif %}
+				</td>
+				<td style="width: 24%">{{ (line.place or "") | e }}</td>
+				<td style="width: 20mm">{% if line.audience != "Everyone" %}{{ _(line.audience) }}{% endif %}</td>
+			</tr>
+			{% endfor %}
+		</tbody>
+	</table>
+	{% endif %}
+	{% for table in day.tables %}
+	<h2>{{ _("Each Cabin") }}</h2>
+	<table class="camp-lines camp-turns">
+		<thead>
+			<tr>
+				<th></th>
+				{% for moment in table.times %}<th>{{ clock(moment.start) }}{% if moment.end %} {{ _("to") }} {{ clock(moment.end) }}{% endif %}</th>{% endfor %}
+			</tr>
+		</thead>
+		<tbody>
+			{% for cabin in table.cabins %}
+			<tr>
+				<td><b>{{ cabin.cabin | e }}</b></td>
+				{% for cell in cabin.cells %}
+				<td>
+					{% for line in cell %}
+					<div>{{ line.description | e }}{% if line.place %}, {{ line.place | e }}{% endif %}</div>
+					{% if line.notes %}<div class="camp-small camp-words">{{ line.notes | e }}</div>{% endif %}
+					{% endfor %}
+				</td>
+				{% endfor %}
+			</tr>
+			{% endfor %}
+		</tbody>
+	</table>
+	{% endfor %}
+	</div>
+</div>
+{% else %}
+<div>
+	{{ head(_("Daily Schedule"), [week_line(week)], is_private=False) }}
+	<p>{{ _("This camp week has no schedule yet.") }}</p>
+</div>
+{% endfor %}
+{%- endmacro -%}

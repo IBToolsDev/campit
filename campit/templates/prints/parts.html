@@ -73,6 +73,11 @@ black and white printer must do, so a badge is words in a frame. -#}
 		font-size: 8.5pt;
 		border-bottom: 1px solid #525252;
 	}
+	.camp-print .camp-lines thead th.camp-again {
+		padding-bottom: 2mm !important;
+		border-bottom: 0;
+		text-align: end;
+	}
 	.camp-print td.camp-number,
 	.camp-print th.camp-number {
 		text-align: end;
@@ -99,18 +104,18 @@ black and white printer must do, so a badge is words in a frame. -#}
 		white-space: pre-line;
 	}
 	.camp-print .camp-photo {
-		width: 18mm;
+		width: 16.5mm;
 	}
 	.camp-print .camp-photo div {
-		width: 15mm;
-		height: 15mm;
+		width: 13.5mm;
+		height: 13.5mm;
 		overflow: hidden;
 		border: 1px solid #d4d4d4;
 		text-align: center;
 	}
 	.camp-print .camp-photo img {
-		max-width: 15mm;
-		max-height: 15mm;
+		max-width: 13.5mm;
+		max-height: 13.5mm;
 	}
 	.camp-print .camp-name {
 		font-size: 11pt;
@@ -156,6 +161,19 @@ black and white printer must do, so a badge is words in a frame. -#}
 		{% endif %}
 	</tr>
 </table>
+{%- endmacro -%}
+
+{#- The first row of a table that can go on on the next page, where nobody sees the title. A `thead` comes again there. -#}
+{%- macro again(what, columns) -%}
+<tr><th class="camp-again" colspan="{{ columns }}">{{ what | e }}. {{ _("For staff of this camp week. Please shred it after camp.") }}</th></tr>
+{%- endmacro -%}
+
+{%- macro week_line(week) -%}
+	{{ week.title }}, {{ _("{0} to {1}").format(frappe.format_date(week.start_date), frappe.format_date(week.end_date)) if week.start_date != week.end_date else frappe.format_date(week.start_date) }}
+{%- endmacro -%}
+
+{%- macro clock(moment) -%}
+	{{ frappe.utils.format_time(moment, "short") }}
 {%- endmacro -%}
 
 {#- A photo that `photos.embed_photos` made, or an empty frame. -#}

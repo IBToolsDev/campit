@@ -63,6 +63,10 @@ jinja = {
 	"methods": [
 		"campit.cmp_money.statements.get_camp_statement",
 		"campit.cmp_camp.kitchen.get_kitchen",
+		"campit.cmp_camp.prints.get_camp_packet",
+		"campit.cmp_camp.prints.get_camp_pickup_sheet",
+		"campit.cmp_camp.prints.get_camp_roster",
+		"campit.cmp_camp.prints.get_camp_schedule",
 	]
 }
 

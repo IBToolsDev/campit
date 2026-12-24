@@ -1,0 +1,7 @@
+{%- from "campit/templates/prints/parts.html" import styles -%}
+{%- from "campit/templates/prints/schedule.html" import schedule_pages -%}
+{%- set schedule = get_camp_schedule(doc.doctype, doc.name) -%}
+{{ styles() }}
+<div class="camp-print">
+	{{ schedule_pages(schedule.week, schedule.days) }}
+</div>

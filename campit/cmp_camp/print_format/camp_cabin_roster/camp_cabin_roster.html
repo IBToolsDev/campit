@@ -1,0 +1,7 @@
+{%- from "campit/templates/prints/parts.html" import styles -%}
+{%- from "campit/templates/prints/roster.html" import roster_pages -%}
+{%- set roster = get_camp_roster(doc.doctype, doc.name) -%}
+{{ styles() }}
+<div class="camp-print">
+	{{ roster_pages(roster) }}
+</div>

@@ -1,0 +1,109 @@
+{#- This source code is freely given for the sake of the gospel (Matthew 10:8)
+and is licensed under MIT No Attribution (MIT-0). -#}
+
+{#- With whom each child may leave, for Camp Pickup Sheet and the packet. The red stop has the words of the gate
+(frontend/src/pages/staff/gate/RedStop.vue): never a name, and never why. -#}
+{%- from "campit/templates/prints/parts.html" import again, clock, head, photo, week_line -%}
+
+{%- macro stop_of(camper) -%}
+<div class="camp-stop">
+	<div class="camp-stop-title">{{ _("STOP. Look at this first.") }}</div>
+	{% for stop in camper.stops %}
+	<table>
+		<tr>
+			{% if stop.photo %}<td class="camp-photo">{{ photo(stop.photo) }}</td>{% endif %}
+			<td>
+				<b>{{ _("This person must not take {0}").format(camper.name) | e }}</b>
+				<div class="camp-words">{{ stop.description | e }}</div>
+			</td>
+		</tr>
+	</table>
+	{% endfor %}
+	<div>{{ _("Does this fit the adult in front of you? Keep the child, and call the director.") }}</div>
+	<b>{{ _("Don't show this to the adult.") }}</b>
+</div>
+{%- endmacro -%}
+
+{%- macro adult_of(adult) -%}
+<div class="camp-adult">
+	<table>
+		<tr>
+			<td class="camp-photo">{{ photo(adult.photo) }}</td>
+			<td>
+				<b>{{ adult.person_name | e }}</b>
+				{% if adult.relationship %}<div>{{ _(adult.relationship) | e }}</div>{% endif %}
+				{% if adult.notes %}<div class="camp-small camp-words">{{ adult.notes | e }}</div>{% endif %}
+			</td>
+		</tr>
+	</table>
+</div>
+{%- endmacro -%}
+
+{%- macro pickup_pages(sheet) -%}
+<style>
+	.camp-print .camp-stop {
+		margin-bottom: 2mm;
+		padding: 2mm;
+		border: 2px solid #b91c1c;
+		color: #b91c1c;
+	}
+	.camp-print .camp-stop-title {
+		font-size: 12pt;
+		font-weight: 700;
+	}
+	.camp-print .camp-adult {
+		display: inline-block;
+		width: 48%;
+		vertical-align: top;
+	}
+	.camp-print .camp-adult td,
+	.camp-print .camp-stop td {
+		padding: 0 1mm 1.5mm 0 !important;
+		border: 0;
+	}
+	.camp-print .camp-line {
+		margin-top: 5mm;
+		border-bottom: 1px solid #525252;
+	}
+</style>
+{{ head(_("Pickup Sheet"), [
+	week_line(sheet.week),
+	_("As of {0} at {1}. Ask the director what has changed since then.").format(frappe.format_date(sheet.at), clock(sheet.at)),
+], is_private=False) }}
+{% if sheet.campers %}
+<p>{{ _("A child leaves only with an adult who stands here. Is it somebody else? Keep the child, and call the director.") }}</p>
+<table class="camp-lines">
+	<thead>
+		{{ again("{0}, {1}".format(_("Pickup Sheet"), sheet.week.title), 4) }}
+		<tr>
+			<th class="camp-photo"></th>
+			<th style="width: 24%">{{ _("Camper") }}</th>
+			<th>{{ _("Who takes them home?") }}</th>
+			<th style="width: 34mm">{{ _("Left With, and When") }}</th>
+		</tr>
+	</thead>
+	<tbody>
+		{% for camper in sheet.campers %}
+		<tr>
+			<td class="camp-photo">{{ photo(camper.photo) }}</td>
+			<td>
+				<div class="camp-name">{{ camper.name | e }}</div>
+				{% if camper.cabin %}<div>{{ camper.cabin | e }}</div>{% endif %}
+				{% if camper.travels_with %}<div>{{ _("Goes home with {0}").format(camper.travels_with) | e }}</div>{% endif %}
+			</td>
+			<td>
+				{% if camper.stops %}{{ stop_of(camper) }}{% endif %}
+				{% for adult in camper.adults %}{{ adult_of(adult) }}{% else %}{{ _("Nobody is on the pickup list. Call the director.") }}{% endfor %}
+			</td>
+			<td><div class="camp-line"></div><div class="camp-line"></div></td>
+		</tr>
+		{% endfor %}
+	</tbody>
+</table>
+{% else %}
+<p>{{ _("No child of this camp week needs an adult to go home.") }}</p>
+{% endif %}
+{% if sheet.on_their_own %}
+<p class="camp-small">{{ _("Adults who go home by themselves are not on this sheet: {0}").format(sheet.on_their_own) }}</p>
+{% endif %}
+{%- endmacro -%}

@@ -66,6 +66,7 @@ SEALED_MARKS = (
 	"campit/depart.py",
 	"campit/cmp_camp/on_site.py",
 	"campit/cmp_camp/kitchen.py",
+	"campit/cmp_camp/prints.py",
 	"campit/cmp_camp/stays.py",
 	"campit/cmp_camp/gate_search.py",
 	"campit/cabin_life.py",
