@@ -119,7 +119,16 @@ class TestEligibility(IntegrationTestCase):
 			(True, {"sign_ups_open_on": add_to_date(now, hours=-1)}),
 			(False, {"sign_ups_close_on": add_to_date(now, hours=-1)}),
 			(True, {"sign_ups_close_on": add_to_date(now, hours=1)}),
-			(True, {"start_date": add_days(nowdate(), -3), "end_date": nowdate()}),
+			# A camp week that runs takes late arrivals only until a Registration Closes that the camp typed.
+			(False, {"start_date": add_days(nowdate(), -3), "end_date": nowdate()}),
+			(
+				True,
+				{
+					"start_date": add_days(nowdate(), -3),
+					"end_date": nowdate(),
+					"sign_ups_close_on": add_to_date(now, hours=1),
+				},
+			),
 			(False, {"start_date": add_days(nowdate(), -3), "end_date": add_days(nowdate(), -1)}),
 		):
 			with self.subTest(values=values):

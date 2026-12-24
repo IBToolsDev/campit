@@ -43,7 +43,7 @@ The list shows where each one stands.
 | --- | --- |
 | Draft | Not published |
 | Open | Published and taking registrations |
-| Closed | Published, but **Take Registrations** is off, or today is before **Registration Opens** or after **Registration Closes** |
+| Closed | Published, but **Take Registrations** is off, or today is before **Registration Opens** or after **Registration Closes**. With no **Registration Closes**, it closes when the camp week starts |
 | Over | Its last day has passed |
 
 Choose **Calendar** at the top of the list to see the camp weeks on a calendar. To change a date, open the camp week.
