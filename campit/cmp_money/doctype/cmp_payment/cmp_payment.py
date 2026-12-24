@@ -61,7 +61,7 @@ class CmpPayment(Document):
 		had_money = bool(before) and before.status in RECEIVED
 		if had_money or self.status in RECEIVED:
 			allocate(*self.account)
-		if self.status == PAID and not had_money:
+		if self.status == PAID and not had_money and not frappe.flags.campit_sample:
 			frappe.enqueue(
 				"campit.cmp_money.reminders.send_receipt", payment=self.name, enqueue_after_commit=True
 			)
