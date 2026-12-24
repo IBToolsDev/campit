@@ -15,8 +15,9 @@ from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
 	make_open_session,
 	make_registration,
 )
+from campit.cmp_camp.seats import ATTEMPTS
 from campit.cmp_camp.test_questions import make_form
-from campit.orders import ATTEMPTS, MOST_LINES, make_order, place_order, retry_when_busy
+from campit.orders import MOST_LINES, make_order, place_order, retry_when_busy
 from campit.tests.people import make_household, make_person, make_user
 from campit.tests.test_navigation import set_payment_mode
 

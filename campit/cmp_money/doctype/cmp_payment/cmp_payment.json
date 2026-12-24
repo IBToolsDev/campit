@@ -36,6 +36,7 @@
   "currency",
   "payment_gateway",
   "order_key",
+  "is_due_only",
   "integration_request",
   "fee_amount",
   "title"
@@ -273,6 +274,16 @@
    "search_index": 1
   },
   {
+   "default": "0",
+   "description": "The family chose to pay only what the camp needs now, such as the deposits.",
+   "fieldname": "is_due_only",
+   "fieldtype": "Check",
+   "hidden": 1,
+   "label": "Only What Is Due Now",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
    "description": "The Integration Request of the charge that paid it.",
    "fieldname": "integration_request",
    "fieldtype": "Data",
@@ -303,7 +314,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-23 20:31:06.873625",
+ "modified": "2026-12-24 00:35:48.784923",
  "modified_by": "Administrator",
  "module": "Cmp Money",
  "name": "Cmp Payment",

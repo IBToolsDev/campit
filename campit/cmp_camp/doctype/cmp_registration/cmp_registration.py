@@ -67,6 +67,7 @@ from campit.payment_mode import can_pay_online, is_paid
 CAMP_APP, DESK = "Camp App", "Desk"
 DECLINED = N_("Declined by the camp")
 HOLD_OVER = N_("The time to pay ran out")
+GAVE_UP = N_("The family stopped before paying")
 PASS_KEY_LENGTH = 20
 # How long a place waits for the payment of a family that is registering, and of one that nobody asked just now.
 HOLD_HOURS = 1
@@ -487,6 +488,15 @@ class CmpRegistration(Document):
 
 	def promote(self, session: Document, taken: Counter) -> bool:
 		"""Give a waitlisted registration its place in *session*, of which the others take *taken*. False: it waits."""
+		standing = self.find_place(session, taken)
+		if not standing:
+			return False
+		self.save_by_code(**standing)
+		queue_change(self.name, "Promoted")
+		return True
+
+	def find_place(self, session: Document, taken: Counter) -> dict | None:
+		"""What `get_standing` gives when *session* has a place for this registration now, or None."""
 		standing = self.get_standing(session, taken)
 		if (
 			standing["status"] == WAITLISTED
@@ -494,10 +504,8 @@ class CmpRegistration(Document):
 			# The office can have changed the days of a camp week.
 			or get_double_booking(self.attendee, session, exclude=self.name, for_update=True)
 		):
-			return False
-		self.save_by_code(**standing)
-		queue_change(self.name, "Promoted")
-		return True
+			return None
+		return standing
 
 	def release_expired_hold(self):
 		"""Cancel when the time to pay is over, for `seats.refresh_waitlists`, which has locked the session."""
@@ -509,8 +517,11 @@ class CmpRegistration(Document):
 		if not self.is_waiting_for_office:
 			frappe.throw(_("This registration is not waiting for the office."))
 
-	def release(self, reason: str, kind: str, fee: float = 0):
-		"""Cancel under the lock of the session, and give the place to the waitlist. The camp keeps *fee*."""
+	def release(self, reason: str, kind: str | None, fee: float = 0):
+		"""Cancel under the lock of the session, and give the place to the waitlist. The camp keeps *fee*.
+
+		*kind* is that of `queue_change`. Without it the family gets no email.
+		"""
 		self.save_by_code(
 			status=CANCELLED,
 			cancel_reason=reason,
@@ -518,7 +529,8 @@ class CmpRegistration(Document):
 			hold_expires_on=None,
 			cancellation_fee=fee,
 		)
-		queue_change(self.name, kind)
+		if kind:
+			queue_change(self.name, kind)
 		promote_waitlist(self.event)
 
 	def save_by_code(self, **values):
