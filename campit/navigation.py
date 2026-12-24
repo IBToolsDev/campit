@@ -9,6 +9,7 @@ that workspace is.
 """
 
 import frappe
+from frappe.desk import desktop
 from frappe.desk.doctype.dock.dock import permitted_workspaces
 from frappe.translate import get_translations_from_apps
 
@@ -19,10 +20,27 @@ from campit.roles import DESK_ROLES
 # Gone while camp is free. The dock entry and the sidebar of a module go with its workspace.
 MONEY_WORKSPACES = ("Camp Money", "Camp Manual: Money")
 MONEY_DOCTYPES = ("Cmp Payment",)
-# Gone from the sidebars while the switch of Cmp Settings is off: doctypes, reports and pages.
+# Gone from the sidebars, the workspaces and the search while the switch of Cmp Settings is off: doctypes, reports and
+# pages.
 SWITCHED_LINKS = {
 	"enable_decisions": ("Cmp Decision", "Camp Decisions"),
-	"enable_health_center": ("Cmp Medication Dose", "Cmp Health Visit"),
+	"enable_health_center": (
+		"Cmp Medication Dose",
+		"Cmp Health Visit",
+		"Camp Health Log",
+		"Camp Medications by Pass Time",
+		"Camp Missed Doses",
+	),
+}
+# The number cards that go with them. The health forms and the allergies stay, because a camp without a health center
+# has them too.
+SWITCHED_CARDS = {
+	"enable_health_center": (
+		"Camp In Health Center",
+		"Camp Missed Doses",
+		"Camp Open Health Visits",
+		"Camp Medications Pending",
+	),
 }
 
 
@@ -48,7 +66,7 @@ def extend_bootinfo(bootinfo) -> None:
 		user = bootinfo.user
 		user.can_import = [doctype for doctype in user.can_import if not doctype.startswith("Cmp ")]
 
-	hide_switched_links(bootinfo.get("module_sidebars", {}))
+	hide_switched_links(bootinfo)
 	bootinfo.campit_health_center = is_health_center_on()
 
 	paid = bootinfo.campit_paid = is_paid()
@@ -74,11 +92,37 @@ def extend_bootinfo(bootinfo) -> None:
 			row["hidden"] = 1
 
 
-def hide_switched_links(sidebars: dict[str, dict]) -> None:
-	settings = frappe.get_cached_doc("Cmp Settings")
-	hidden = {link for switch, links in SWITCHED_LINKS.items() if not settings.get(switch) for link in links}
-	for sidebar in sidebars.values():
+def hide_switched_links(bootinfo) -> None:
+	hidden = get_switched_off(SWITCHED_LINKS)
+	for sidebar in bootinfo.get("module_sidebars", {}).values():
 		sidebar["items"] = [item for item in sidebar["items"] if item["link_to"] not in hidden]
+	# A new dictionary, because Frappe may still use this one in the same request.
+	reports = bootinfo.get("allowed_reports") or {}
+	bootinfo.allowed_reports = {name: report for name, report in reports.items() if name not in hidden}
+
+
+def get_switched_off(tools: dict[str, tuple[str, ...]]) -> set[str]:
+	"""The names in *tools*, SWITCHED_LINKS or SWITCHED_CARDS, whose switch is off."""
+	settings = frappe.get_cached_doc("Cmp Settings")
+	return {name for switch, names in tools.items() if not settings.get(switch) for name in names}
+
+
+@frappe.whitelist(methods=["GET", "POST"])
+@frappe.read_only()
+def get_desktop_page(page: str) -> dict:
+	"""What a workspace shows its reader, without the tools whose switch is off.
+
+	It replaces Frappe's `get_desktop_page` (override_whitelisted_methods), which shows a number card and a report to
+	everyone who may read their records.
+	"""
+	found = desktop.get_desktop_page(page)
+	# Frappe answers {} for a workspace that is gone.
+	if found:
+		links, cards = get_switched_off(SWITCHED_LINKS), get_switched_off(SWITCHED_CARDS)
+		shortcuts, numbers = found["shortcuts"], found["number_cards"]
+		shortcuts["items"] = [row for row in shortcuts["items"] if row.get("link_to") not in links]
+		numbers["items"] = [row for row in numbers["items"] if row.get("number_card_name") not in cards]
+	return found
 
 
 def add_english_names(messages: dict) -> None:

@@ -146,6 +146,8 @@ NO_FACTS = {
 	"cmp_health.records.delete_health_records",
 	"cmp_health.records.join_profiles",
 	"cmp_health.reports.download_report",
+	"cmp_health.reports.get_in_health_center_card",
+	"cmp_health.reports.get_missed_card",
 	"cmp_health.reports.get_not_reviewed_card",
 	"cmp_health.reports.get_to_accept_card",
 	"cmp_health.review.review",
@@ -188,6 +190,7 @@ NO_FACTS = {
 	"home.get_pass",
 	"incidents.report_incident",
 	"inquiries.send_inquiry",
+	"navigation.get_desktop_page",
 	"office.approve_registrations",
 	"office.get_exceptions",
 	"office.register_camper",
@@ -273,8 +276,9 @@ ALWAYS_REFUSED = {
 	"unsubscribe.unsubscribe",
 }
 
-# Each report, and who opens it. Only the one of the nurse is about health.
+# Each report, and who opens it. Those of the nurse are about health.
 REPORTS = {
+	"Camp Allergies by Cabin": {NURSE},
 	"Camp Attendance": {OFFICE},
 	"Camp Balances Due": {FINANCE},
 	"Camp Birthdays at Camp": {OFFICE},
@@ -282,9 +286,12 @@ REPORTS = {
 	"Camp Decisions": {OFFICE},
 	"Camp Enrollment": {OFFICE},
 	"Camp Forms Status": {OFFICE},
+	"Camp Health Log": {NURSE},
 	"Camp Health Profiles Not Reviewed": {NURSE},
 	"Camp Household Account": {FINANCE},
 	"Camp Ledger Export": {FINANCE},
+	"Camp Medications by Pass Time": {NURSE},
+	"Camp Missed Doses": {NURSE},
 	"Camp Missing Items": {OFFICE},
 	"Camp Payments by Day": {FINANCE},
 	"Camp Revenue by Session": {FINANCE},
@@ -292,6 +299,8 @@ REPORTS = {
 	"Camp Staff Clearance": {OFFICE},
 	"Camp Swim Levels": {OFFICE},
 }
+# It says whose form waits, and nothing of what the form says.
+NOT_REVIEWED = "Camp Health Profiles Not Reviewed"
 # The office puts friends into one cabin with it.
 NOTE_REPORTS = {"Camp Session Roster"}
 # The page of a child names its restriction to the office. No other record leads to a sealed one.
@@ -506,7 +515,7 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 			"referees": [],
 			"refunded_on": nowdate(),
 			"registration": self.registration.name,
-			"report": "Camp Health Profiles Not Reviewed",
+			"report": NOT_REVIEWED,
 			"response": signed,
 			"selection": "Camper",
 			"source": self.lily,
@@ -542,6 +551,7 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 			},
 			"cancel_registration": {"reason": CANCEL_REASONS[0]},
 			"fill_rotation": rotation,
+			"get_desktop_page": {"page": frappe.as_json({"name": "Camp Health", "title": "Camp Health"})},
 			"get_placed_order": {"order_key": self.order_key},
 			"get_schedule": {"day": str(self.session.start_date)},
 			"get_staff_warnings": place,
@@ -705,15 +715,18 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 		reports = {report["name"] for report in get_shipped("Report")}
 		self.assertEqual(reports, REPORTS.keys(), "Write each new report into REPORTS")
 		frappe.db.set_value(PROFILE, self.profile.name, "review_status", "Not Reviewed")
-		filters = {"session": self.session.name}
+		self.make_camp_day()
+		now = frappe.db.get_value("Cmp Check In", self.stay, "event")
 		for name, readers in REPORTS.items():
+			has_facts = NURSE in readers and name != NOT_REVIEWED
+			filters = {"session": now if has_facts else self.session.name}
 			with self.subTest(name):
 				answered, read, noted = self.ask_all(lambda: run(name, filters=filters))
-				self.assertEqual((answered, read), (readers, set()))
+				self.assertEqual((answered, read), (readers, readers if has_facts else set()))
 				self.assertEqual(noted, readers if name in NOTE_REPORTS else set())
 				with self.set_user(self.users[next(iter(readers))]):
-					is_about_health = self.profile.name in to_text(run(name, filters=filters))
-				self.assertEqual(is_about_health, NURSE in readers)
+					has_form = self.profile.name in to_text(run(name, filters=filters))
+				self.assertEqual(has_form, name == NOT_REVIEWED)
 
 	def test_each_file(self):
 		readers = {

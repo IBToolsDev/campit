@@ -33,6 +33,7 @@ DOSE = "Cmp Medication Dose"
 FIELDS = (
 	"name",
 	"person",
+	"registration",
 	"medication",
 	"standing_order",
 	"medication_name",
@@ -46,6 +47,7 @@ FIELDS = (
 	"given_by",
 	"count_used",
 	"reason",
+	"parent_called",
 	"notes",
 	"corrects",
 	"correction_reason",
@@ -56,7 +58,7 @@ FIELDS = (
 )
 
 
-def get_last(filters: dict, for_update: bool = False) -> list[frappe._dict]:
+def get_last(filters: dict | list, for_update: bool = False) -> list[frappe._dict]:
 	"""The doses that count, the first one first: each that no other row corrects.
 
 	*filters* go by what a correction takes over from the row before it: the person, the medicine, the visit, the day

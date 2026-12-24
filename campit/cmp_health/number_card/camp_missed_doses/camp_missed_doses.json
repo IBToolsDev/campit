@@ -1,0 +1,20 @@
+{
+ "creation": "2026-12-24 11:12:18.301206",
+ "docstatus": 0,
+ "doctype": "Number Card",
+ "document_type": "Cmp Medication Dose",
+ "dynamic_filters_json": "[]",
+ "filters_json": "[]",
+ "idx": 0,
+ "is_public": 1,
+ "is_standard": 1,
+ "label": "Missed Doses Since Yesterday",
+ "method": "campit.cmp_health.reports.get_missed_card",
+ "modified": "2026-12-24 11:12:18.301206",
+ "modified_by": "Administrator",
+ "module": "Cmp Health",
+ "name": "Camp Missed Doses",
+ "owner": "Administrator",
+ "show_percentage_stats": 0,
+ "type": "Custom"
+}

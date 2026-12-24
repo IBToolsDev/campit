@@ -18,7 +18,14 @@ from frappe.tests import IntegrationTestCase
 from campit.cmp_camp.test_sending import make_address
 from campit.tests.people import make_user
 
-SEALED_REPORTS = ("Camp Staff Clearance", "Camp Health Profiles Not Reviewed")
+SEALED_REPORTS = (
+	"Camp Staff Clearance",
+	"Camp Health Profiles Not Reviewed",
+	"Camp Health Log",
+	"Camp Allergies by Cabin",
+	"Camp Medications by Pass Time",
+	"Camp Missed Doses",
+)
 # The office may take these out of Campit, and no email has them.
 QUIET_REPORTS = ("Camp Attendance", "Camp Decisions")
 

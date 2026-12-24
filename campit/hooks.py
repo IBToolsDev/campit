@@ -111,6 +111,8 @@ override_whitelisted_methods = {
 	# Frappe counts the Connections of a form without the reader's permissions.
 	"frappe.desk.notifications.get_open_count": "campit.connections.get_open_count",
 	"frappe.desk.doctype.dashboard_chart.dashboard_chart.get": "campit.charts.get_chart",
+	# Without the tools whose switch in Cmp Settings is off.
+	"frappe.desk.desktop.get_desktop_page": "campit.navigation.get_desktop_page",
 }
 
 scheduler_events = {

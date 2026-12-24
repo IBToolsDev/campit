@@ -1,26 +1,41 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""Which health forms and medicines the nurse still has to look at, and the one way in which a report about health
-leaves Campit.
+"""The number cards of the health center: which health forms and medicines the nurse still has to look at, who is with
+her and which doses nobody gave. And the one way in which a report about health leaves Campit.
 
 No role may print or export a sealed record, so Frappe offers neither on these reports. The download keeps no file,
 and Frappe's Access Log says who took which report.
 """
+
+from datetime import datetime, time
 
 import frappe
 from frappe import _
 from frappe.core.doctype.access_log.access_log import make_access_log
 from frappe.desk.query_report import run
 from frappe.desk.utils import provide_binary_file
+from frappe.utils import add_days, getdate, now_datetime
 from frappe.utils.xlsxutils import make_xlsx
 
 from campit.cmp_camp.reports import get_registrations, get_sessions
 from campit.cmp_camp.seats import CONFIRMED
+from campit.cmp_health.counts import get_people_in_health_center
 from campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile import REVIEWED
+from campit.cmp_health.passes import get_missed
+from campit.cmp_staff.duty import get_running_weeks, require_health_center
 from campit.sealed import sealed_request
 
 NOT_REVIEWED_REPORT = "Camp Health Profiles Not Reviewed"
+MISSED_REPORT = "Camp Missed Doses"
+
+
+def make_columns(columns: list[tuple]) -> list[dict]:
+	"""The columns of a report from (fieldname, label, fieldtype, options, width). Each starts on the left, because Frappe
+	moves one to the right when it is empty in the first row.
+	"""
+	keys = ("fieldname", "label", "fieldtype", "options", "width")
+	return [{**dict(zip(keys, column, strict=True)), "align": "left"} for column in columns]
 
 
 def get_not_reviewed(session: str | None = None) -> list[dict]:
@@ -107,6 +122,36 @@ def get_to_accept() -> list[str]:
 		for row in rows
 		if not row.registration and any((place, row.name) not in answered for place in places[row.person])
 	]
+
+
+@frappe.whitelist(methods=["POST"])
+@sealed_request
+def get_in_health_center_card(filters: str | list | dict | None = None) -> dict:
+	"""How many of those who are at camp have an open visit. POST like the other cards. Nothing is written."""
+	frappe.only_for("Camp Health")
+	require_health_center()
+	weeks = [week.name for week in get_running_weeks()]
+	return {
+		"value": len(get_people_in_health_center(weeks)),
+		"fieldtype": "Int",
+		"route": ["List", "Cmp Health Visit"],
+		"route_options": {"status": "Open", "event": ["in", weeks]},
+	}
+
+
+@frappe.whitelist(methods=["POST"])
+@sealed_request
+def get_missed_card(filters: str | list | dict | None = None) -> dict:
+	"""How many doses nobody gave since yesterday morning. POST like the other cards. Nothing is written."""
+	frappe.only_for("Camp Health")
+	require_health_center()
+	yesterday = add_days(getdate(), -1)
+	return {
+		"value": len(get_missed(datetime.combine(yesterday, time.min), now_datetime())),
+		"fieldtype": "Int",
+		"route": ["query-report", MISSED_REPORT],
+		"route_options": {"from_date": str(yesterday)},
+	}
 
 
 @frappe.whitelist(methods=["POST"])

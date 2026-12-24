@@ -404,7 +404,9 @@ a test for each refusal that it touches.
   themselves, and no family, email or export hears of a decision.
 - `orders.insert_once` stores a record once for each `send_key`, also when two taps come at the same moment. What stores
   something else checks its key with `orders.check_key`.
-- `navigation.SWITCHED_LINKS` takes the links of a tool out of the sidebars while its switch is off.
+- `navigation.SWITCHED_LINKS` takes the links of a tool out of the sidebars, the workspaces and the search while its switch
+  is off, and `SWITCHED_CARDS` its number cards. Hiding protects nothing: the method or report refuses by itself, as with
+  `duty.require_health_center`.
 
 ## The payment switch
 

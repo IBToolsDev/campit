@@ -1,0 +1,26 @@
+{
+ "add_total_row": 0,
+ "columns": [],
+ "creation": "2026-12-24 11:11:38.794538",
+ "disable_prepared_report_automation": 1,
+ "disabled": 0,
+ "docstatus": 0,
+ "doctype": "Report",
+ "filters": [],
+ "idx": 0,
+ "is_standard": "Yes",
+ "modified": "2026-12-24 11:11:38.794538",
+ "modified_by": "Administrator",
+ "module": "Cmp Health",
+ "name": "Camp Missed Doses",
+ "owner": "Administrator",
+ "prepared_report": 0,
+ "ref_doctype": "Cmp Medication Dose",
+ "report_name": "Camp Missed Doses",
+ "report_type": "Script Report",
+ "roles": [
+  {
+   "role": "Camp Health"
+  }
+ ]
+}

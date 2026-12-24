@@ -88,6 +88,15 @@ def get_due(
 	return sorted(due, key=lambda slot: slot.due_on)
 
 
+def get_missed(since: datetime, until: datetime, sessions: list[str] | None = None) -> list[frappe._dict]:
+	"""The doses of `get_due` that nobody gave: the last row says Missed, or an hour went by without a row."""
+	return [
+		slot
+		for slot in get_due(since, until, sessions)
+		if (slot.dose.status == MISSED if slot.dose else is_late(slot))
+	]
+
+
 def get_medicines(sessions: list[str] | None, medication: str | None) -> list[frappe._dict]:
 	"""The copies of the camp that belong to a pass. What a camper carries does not."""
 	filters = {
