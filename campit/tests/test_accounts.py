@@ -228,7 +228,7 @@ class TestSignIn(AccountTestCase):
 		with self.change_settings("System Settings", enable_two_factor_auth=1, two_factor_method="Email"):
 			set_request(path="/api/method/login", method="POST")
 			with self.set_user("Guest"):
-				frappe.local.form_dict = frappe._dict(usr=nurse, pwd="a long pass-phrase 7")
+				frappe.local.form_dict = frappe._dict(usr=get_address(nurse), pwd="a long pass-phrase 7")
 				HTTPRequest()
 		self.assertEqual(frappe.local.response.verification["method"], "Email")
 		self.assertTrue(frappe.local.response.tmp_id)

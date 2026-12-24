@@ -63,6 +63,14 @@ class TestSampleData(IntegrationTestCase):
 		self.assertEqual(get_series(), series)
 		self.assertEqual(make_person("Anna").name, "CPER-0001")
 
+	def test_a_long_log_is_deleted_to_its_end(self):
+		for _ in range(25):
+			frappe.get_doc(doctype="Access Log", export_from="Cmp Person").insert(ignore_permissions=True)
+
+		sample_data.delete_all_data()
+
+		self.assertEqual(frappe.get_all("Access Log", filters={"export_from": "Cmp Person"}), [])
+
 	def test_a_second_create_adds_nothing(self):
 		sample_data.create_sample_data()
 		before = get_row_counts()
