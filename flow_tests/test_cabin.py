@@ -270,3 +270,19 @@ def test_a_gate_volunteer_reports_from_me(open_phone, cabin, run_on_site):
 	expect(page.get_by_text("Thank you. The camp has your report.")).to_be_visible()
 	incident = run_on_site("campit.tests.flow_cabin.get_incident")
 	assert (incident["is_confidential"], incident["people"]) == (1, ["Ben Carter"])
+
+
+def test_whoever_types_a_confidential_report_in_the_office_reads_it_no_more(open_phone, cabin):
+	office = open_phone("Camp Office", width=1280)
+	office.goto("/desk/cmp-incident/new")
+	office.wait_for_function("window.cur_frm?.doctype === 'Cmp Incident' && !!cur_frm.fields_dict.narrative")
+	office.evaluate(
+		"story => cur_frm.set_value({incident_type: 'Behavior', severity: 'Serious', narrative: story,"
+		" is_confidential: 1, occurred_on: frappe.datetime.now_datetime()})",
+		STORY,
+	)
+	office.get_by_role("button", name="Save", exact=True).click()
+	expect(office.get_by_text("Camp Safeguarding has the report.")).to_be_visible()
+	office.wait_for_url(re.compile("/cmp-incident$"))
+	expect(office.get_by_text("Not permitted")).to_have_count(0)
+	expect(office.locator(".list-row")).to_have_count(0)

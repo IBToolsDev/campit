@@ -19,7 +19,7 @@ from campit.cmp_health.doctype.cmp_health_profile.test_cmp_health_profile import
 from campit.tests import flow_staff_app
 from campit.tests.flow_camp import delete_where
 from campit.tests.flow_staff_app import COUNSELOR, WEEK
-from campit.tests.flow_users import delete, get_user
+from campit.tests.flow_users import delete, get_user, get_users
 from campit.tests.people import make_person
 
 CABIN = "Eagle Cabin"
@@ -134,7 +134,8 @@ def remove() -> None:
 def remove_all() -> None:
 	"""Remove the boys with all that was written down about them, before the camp week goes."""
 	in_week = {"event.title": WEEK}
-	for doctype in (INCIDENT, DECISION, "Cmp Health Visit", CHECK_IN):
+	delete_where(INCIDENT, {"reported_by": ("in", get_users())})
+	for doctype in (DECISION, "Cmp Health Visit", CHECK_IN):
 		delete_where(doctype, in_week)
 	registrations = frappe.get_all(REGISTRATION, filters=in_week, fields=["name", "attendee", "is_staff"])
 	for registration in registrations:
