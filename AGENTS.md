@@ -29,7 +29,9 @@ name one of its functions. Connect to another IBTools app only through a hook th
 Churchit and other apps may share the site, and Frappe lets one app overwrite another's record of the same
 name. So each name that CampIT ships starts with "Cmp ", "Camp " or "camp-": doctypes and modules "Cmp ",
 desk pages "camp-", roles, workspaces, reports and the rest "Camp ". A doctype label drops "Cmp " through
-`campit/translations/en.csv`. Only the dock and the Apps tile carry the name of the app.
+`campit/translations/en.csv`. Frappe reads that file for English only, so `navigation.add_english_names` also
+gives the labels to a desk in a language without its own translation. Only the dock and the Apps tile carry the
+name of the app.
 
 ## Roles
 
@@ -95,6 +97,8 @@ a sample record. On a demo site (`demo.is_demo_site()`), take no real payment.
 - Give each doctype a `description`, and each field that isn't obvious one too.
 - Turn `track_changes` on for people, registrations and money. Attachments stay private, except the logo in
   Cmp Settings.
+- A new field with a default in Cmp Settings also needs a patch that writes the default. Frappe fills in the
+  defaults of a settings page only when it was never saved, so a camp that runs already would get 0 or nothing.
 - Only the title field goes in global search.
 
 ## Code and tests
