@@ -80,9 +80,10 @@ class TodayTestCase(HealthTestCase):
 
 	def visit(self, person: str, **values) -> None:
 		visit = {"doctype": "Cmp Health Visit", "person": person, "event": self.week.name}
-		frappe.get_doc(
-			{**visit, "complaint": "Zebrafish", "visit_on": self.moment("08:30"), **values}
-		).insert()
+		with at(self.moment("09:30")):
+			frappe.get_doc(
+				{**visit, "complaint": "Zebrafish", "visit_on": self.moment("08:30"), **values}
+			).insert()
 
 
 class TestNumbers(TodayTestCase):
