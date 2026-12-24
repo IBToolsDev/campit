@@ -294,6 +294,23 @@ class TestMedications(HealthFormTestCase):
 		self.assertFalse(frappe.db.exists("Cmp Medication", added["medication"]))
 		self.assertFalse(frappe.db.exists("Deleted Document", {"deleted_name": added["medication"]}))
 
+	def test_an_open_form_takes_back_nothing_that_the_nurse_corrected(self):
+		"""Of a medicine or of another one: the form shows them all again."""
+		added = self.add()
+		medicine = frappe.get_doc("Cmp Medication", added["medication"])
+		seen, nurse = added["modified"], make_user("Camp Nurse")
+		self.call(nurse, medicine.update({"dose": "Half a tablet"}).save)
+		old = (save_medication, self.ben, added["medication"], {"dose": "1 tablet", "at_lunch": 1})
+		self.refuse_meanwhile(*old, seen)
+		self.refuse_meanwhile(remove_medication, self.ben, added["medication"], seen)
+		self.assertEqual(medicine.reload().dose, "Half a tablet")
+
+		seen = self.get()["modified"]
+		self.call(nurse, make_medication, self.ben)
+		self.refuse_meanwhile(*old, seen)
+		self.call(self.parent, *old, self.get()["modified"])
+		self.assertEqual(medicine.reload().at_lunch, 1)
+
 	def test_a_medicine_that_the_camp_has_stays(self):
 		added = self.add()
 		for values in ({"status": "Accepted"}, {"status": "Pending", "event": "x"}):

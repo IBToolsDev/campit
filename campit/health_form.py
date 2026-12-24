@@ -145,6 +145,7 @@ def save_medication(person: str, medication: str | None, values: dict, modified:
 	profile.check_is_seen(modified, is_stored=bool(found))
 	if found:
 		return {"medication": found, "modified": profile.version}
+	doc.flags.with_health_form = True
 	doc.save(ignore_permissions=True)
 	profile.takes_medications = YES
 	return {"medication": doc.name, "modified": save(profile)}

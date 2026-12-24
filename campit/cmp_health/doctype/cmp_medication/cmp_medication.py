@@ -14,7 +14,10 @@ exclude_from_linked_with = True
 
 class CmpMedication(Document):
 	"""A medicine that someone takes at camp. One that a family adds belongs to the person and to no camp week,
-	and waits as Pending until the nurse has it in hand."""
+	and waits as Pending until the nurse has it in hand.
+
+	Code that saves the health form of the person after this sets `flags.with_health_form`.
+	"""
 
 	def validate(self):
 		if not self.is_prn:
@@ -26,6 +29,14 @@ class CmpMedication(Document):
 	def after_insert(self):
 		profile = {"person": self.person}
 		frappe.db.set_value("Cmp Health Profile", profile, "takes_medications", "Yes", update_modified=False)
+
+	def on_update(self):
+		"""Give the health form a new `modified`: a family that has it open reads this medicine again before they
+		change it.
+		"""
+		name = frappe.db.get_value("Cmp Health Profile", {"person": self.person}, "name")
+		if name and not self.flags.with_health_form:
+			frappe.get_doc("Cmp Health Profile", name).db_set("person", self.person, notify=True)
 
 
 def get_medications(person: str, fields: list[str] | None = None) -> list[frappe._dict]:
