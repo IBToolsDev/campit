@@ -9,7 +9,7 @@ This page is for everyone who welcomes the families at the gate. The tab **Arriv
 
 1. **The director gives you the gate.** See [Give someone the gate](staff-app.md#give-someone-the-gate). Sign in once before the day, and open **Arrive**.
 2. **Charge the phone**, and look at how strong the network is at the place where the cars stop.
-3. **Print a list** for the case that the network fails. The report **Camp Session Roster** has everyone of a camp week.
+3. **Print the packet** for the case that the network fails. The office opens the camp week and chooses **Session Packet** under **Print**. See [Paper for the camp days](../camp/prints.md#a-morning-without-a-network).
 
 Several people can work at the gate at the same time, each on their own phone. Nobody is checked in twice.
 

@@ -30,7 +30,7 @@ Campit starts with **Payments** on **Free**, and then shows no money at all. "Fr
 | Switch | On | Off |
 | --- | --- | --- |
 | Payments | **Pay at Camp**: the office takes cash and checks. **Online**: families also pay by card. The Money part shows. | **Free**: no money fields and no Money part. |
-| Health Center | The nurse [gives medicines](../health/med-pass.md) and writes down visits in the staff app. | They do not, and the lists of doses and visits are hidden. |
+| Health Center | The nurse [gives medicines](../health/med-pass.md) and writes down visits in the staff app. | They do not, and the lists and [reports](../health/reports.md) of doses and visits are hidden. |
 | Staff Applications | A page where people [apply to serve](../staff/applications.md) at camp. | The page says that you take no applications. |
 | Decisions | Counselors write down [decisions for Christ](decisions.md). | They do not. |
 | Pickup Codes for Day Camps | Each family gets [a new code each day](../staff/arrival-day.md#the-pickup-code-of-a-day-camp), and the gate finds the family with it. | No codes. |

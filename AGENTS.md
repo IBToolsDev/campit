@@ -42,7 +42,8 @@ field, a hook, an endpoint or a page.
 | `campit/cmp_health/passes.py`, `med_pass.py`, `as_needed.py` | Whose medicine is due and when. The doses of a pass, and those as needed. |
 | `campit/cmp_health/doses.py`, `campers.py` | The only code that writes a dose. Whom the nurse has in front of her, with the allergies. |
 | `campit/cmp_health/visits.py`, `after_camp.py` | The visits to the health center. What the nurse still has to finish after a camp week. |
-| `campit/cmp_health/records.py`, `reports.py` | Joining and deleting health records. The reports of the nurse and their download. |
+| `campit/cmp_health/records.py`, `reports.py` | Joining and deleting health records. The number cards of the nurse, and the download of her reports. |
+| `campit/cmp_camp/prints.py`, `kitchen.py`, `campit/cmp_health/sheets.py`, `campit/templates/prints/` | What the prints of a camp week and of the nurse say, and how they look. `public/js/prints.js` has their buttons. |
 | `campit/cmp_staff/clearance.py`, `expiry.py` | Who may serve in a camp week, by the staff checks that the camp has of them. The daily job and the email about a check that ends. |
 | `campit/cmp_staff/reports.py` | What the office reads about the checks: the report Camp Staff Clearance, its number, and the words of Add Staff. |
 | `campit/staff_app.py`, `frontend/src/pages/staff/` | The staff app at `/camp/staff`: the jobs of a user, their tabs, and the photo of a camper. |
@@ -147,6 +148,18 @@ is safe.
 
 No report of Cmp Health offers a print or an export. It leaves only through `reports.download_report`, which keeps no
 file and writes an Access Log row.
+
+## Prints
+
+- Frappe prints a format for whoever reads the record, and takes any format with any record. So the function that a format
+  calls asks for the role and the doctype by itself. `campit/tests/test_who_prints.py` has a table of who prints what, and a
+  new print needs a line in it.
+- No role has the print right on a sealed doctype, because it prints whole lists too. The nurse prints with the buttons of
+  `public/js/prints.js`.
+- Each page with names on it begins with `head` of `parts.html`, which says who may read it. A roster has the flags that a
+  counselor reads, never a diagnosis or a medicine. The pickup sheet and the packet are for Camp Manager alone.
+- Photos go in with `photos.embed_photos`, which makes them small. Text of a family needs `| e`: a template of a print does
+  not escape by itself.
 
 ## Medicines at camp
 

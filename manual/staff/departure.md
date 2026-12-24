@@ -90,7 +90,7 @@ Search for the child again and tap **Undo**. The child is then here again. You c
 
 ## When there is no network
 
-A tap says that it did not work, and nothing is saved. You also cannot see who may take a child. Keep the child until the network is back, or until the director has called a parent. Write down on paper who took the child and when, and release the child in the app as soon as you can.
+A tap says that it did not work, and nothing is saved. You also cannot see who may take a child. The [pickup sheet](../camp/prints.md#a-morning-without-a-network) that the office printed shows the adults, and in red who must not take a child. When somebody else comes, or when there is no sheet, keep the child until the network is back or until the director has called a parent. Write down on paper who took the child and when, and release the child in the app as soon as you can.
 
 ## Look at it later
 

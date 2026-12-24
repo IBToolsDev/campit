@@ -52,7 +52,7 @@ The office pages show every child, and so do the pages of the nurse. So the dire
 
 ## When there is no network
 
-The top of the page says **No connection**. What is on the screen stays, but nothing new loads and nothing is saved. Keep a list of the camp week on paper at the gate and at the health center.
+The top of the page says **No connection**. What is on the screen stays, but nothing new loads and nothing is saved. Keep the [session packet](../camp/prints.md#a-morning-without-a-network) on paper at the gate, and the [MAR sheets](../health/reports.md#print-the-sheets) at the health center.
 
 ## Phones
 

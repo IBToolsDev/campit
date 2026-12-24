@@ -62,5 +62,5 @@ Choose **Count Again** in the menu of the medicine at any time. If your number i
 A medicine of the camp follows the answer of the family. With **Call Me First**, call a parent, tick **I called a parent** and write down what they said. With **No**, or without an answer, the medicines of the camp do not show for a child. When a dose is more than the camp doctor allows in 24 hours, Campit asks for the reason.
 
 :::caution[Without a network]
-Campit writes nothing down while there is no connection. Write the doses on paper, with the time, and type them in later with **Something Else**.
+Campit writes nothing down while there is no connection. Write the doses on the [MAR sheet](reports.md#print-the-sheets), with the time, and type them in later with **Something Else**.
 :::
