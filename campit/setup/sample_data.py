@@ -1,7 +1,7 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""A made-up camp to try CampIT with, and Delete All Data, which empties the camp.
+"""A made-up camp to try Campit with, and Delete All Data, which empties the camp.
 
 A later item adds its sample records with one function that create_sample_data calls, and its doctype with
 one line in RECORD_TYPES. Don't backdate the `creation` of a sample record: it tells the sample from the
@@ -146,6 +146,11 @@ HOUSEHOLDS = (
 	),
 )
 
+# Who else may collect the children of a household: its name, theirs, the relation, and how many days that counts.
+PICKUPS = (("Miller", "Helen Brooks", "Grandmother", None), ("Carter", "Victor Lane", "Neighbor", 60))
+# The child, and who must not collect them.
+RESTRICTION = (("Noah", "Nguyen"), "Leo Nguyen", "Tall, with a gray beard. Call the director.")
+
 # Camp weeks: title, type, days from today, nights, the first and the last grade, places.
 SESSIONS = (
 	("Junior Week", "Resident Week", 30, 5, "Grade 3", "Grade 5", 60),
@@ -217,6 +222,7 @@ def create_sample_data() -> None:
 	add_logins()
 	show_progress(40, _("Adding the sample camp"))
 	children = add_households()
+	add_pickups()
 	add_consents()
 	staff = add_staff()
 	sessions = add_sessions()
@@ -292,6 +298,36 @@ def add_households() -> list[str]:
 	return children
 
 
+def add_pickups() -> None:
+	"""Two people who may collect the children of others, and one who must not collect a child."""
+	relations = set(frappe.get_all("Cmp Relation Type", pluck="name"))
+
+	def get_newest(doctype: str, **filters: str) -> str:
+		"""The one that was just made, also when the camp has its own with this name."""
+		return frappe.db.get_value(doctype, filters, order_by="creation desc")
+
+	for family_name, person_name, relation, days in PICKUPS:
+		pickup = {
+			"doctype": "Cmp Authorized Pickup",
+			"family": get_newest("Cmp Household", family_name=family_name),
+			"person_name": person_name,
+			"relationship": relation if relation in relations else None,
+			"phone": "555-0180",
+			"valid_until": days and add_days(getdate(), days),
+		}
+		frappe.get_doc(pickup).insert(ignore_permissions=True)
+
+	(first_name, last_name), restricted_name, description = RESTRICTION
+	restriction = {
+		"doctype": "Cmp Pickup Restriction",
+		"child": get_newest("Cmp Person", first_name=first_name, last_name=last_name),
+		"restricted_name": restricted_name,
+		"description": description,
+		"reason": _("A made-up court order, to try Campit with."),
+	}
+	frappe.get_doc(restriction).insert(ignore_permissions=True)
+
+
 def add_consents() -> None:
 	"""The parent with a login wants texts, but no email about offers."""
 	parent = get_person(get_login_users()["parent"])
@@ -309,7 +345,7 @@ def add_sessions() -> list[str]:
 		session = {
 			"doctype": "Cmp Session",
 			"title": title,
-			"description": _("A made-up camp week to try CampIT with. Nobody really goes."),
+			"description": _("A made-up camp week to try Campit with. Nobody really goes."),
 			"session_type": session_type,
 			"start_date": start,
 			"end_date": add_days(start, nights),
