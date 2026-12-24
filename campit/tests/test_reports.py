@@ -22,6 +22,7 @@ from campit.cmp_camp.numbers import (
 from campit.cmp_camp.readiness import save_summaries
 from campit.cmp_camp.required_forms import add_response, mark_for_correction
 from campit.cmp_camp.test_questions import make_form
+from campit.cmp_staff.doctype.cmp_background_check_type.test_cmp_background_check_type import make_type
 from campit.tests.people import make_person, make_user
 from campit.tests.shipped import get_shipped
 
@@ -70,6 +71,27 @@ class TestReports(RegistrationTestCase):
 		self.assertEqual(rows[0]["_attendee_link_title"], self.camper.full_name)
 		rows = self.run_report("Camp Session Roster", status="Waitlisted")
 		self.assertEqual([row["attendee"] for row in rows], [self.waiting.name])
+
+	def test_staff_are_on_the_roster_with_their_position_and_in_no_list_or_count_of_campers(self):
+		self.session.reload().append("selections", {"selection": "Cook", "is_staff": 1})
+		self.session.save()
+		frappe.set_user(self.office)
+		before = get_confirmed_card()["value"]
+		frappe.set_user("Administrator")
+		# In the alphabet before the camper, and with a birthday on the same day.
+		cook = make_person("Aaron", birth_date=add_years(self.camper.birth_date, -20), gender="Male")
+		make_registration(self.session, cook, selection="Cook")
+
+		rows = self.run_report("Camp Session Roster")
+		self.assertEqual(
+			[(row["attendee"], row["selection"]) for row in rows],
+			[(self.camper.name, "Camper"), (cook.name, "Cook")],
+		)
+		self.assertEqual(self.run_report("Camp Enrollment")[-1][-1], 2)
+		[birthday] = self.run_report("Camp Birthdays at Camp")
+		self.assertEqual(birthday["attendee"], self.camper.name)
+		card = get_confirmed_card()
+		self.assertEqual((card["value"], card["route_options"]["is_staff"]), (before, 0))
 
 	def test_the_roster_has_the_phone_number_of_today(self):
 		mother = make_person("Ruth", 40, primary_phone="555-0100", primary_email="old@example.com")
@@ -124,6 +146,7 @@ class TestReports(RegistrationTestCase):
 			{
 				"Health form": {
 					"item": "Health form",
+					"group": "Campers",
 					"needed": 1,
 					"done": 0,
 					"missing": 1,
@@ -132,6 +155,7 @@ class TestReports(RegistrationTestCase):
 				},
 				"Release Waiver": {
 					"item": "Release Waiver",
+					"group": "Campers",
 					"needed": 1,
 					"done": 1,
 					"missing": 0,
@@ -143,6 +167,43 @@ class TestReports(RegistrationTestCase):
 		frappe.set_user("Administrator")
 		mark_for_correction(response, "Please type your full name.")
 		self.assertEqual(get_counts()["Release Waiver"]["needs_correction"], 1)
+
+	def test_the_staff_are_a_group_of_their_own_and_on_no_card_of_campers(self):
+		"""Whose first due day is before that of every camper. Their staff checks are in neither report."""
+		self.use_forms()
+		make_form(title="Agreement", needed_for="Every Staff Member", due_days_before=60)
+		make_type()
+		self.session.reload().append("selections", {"selection": "Cook", "is_staff": 1})
+		self.session.save()
+		frappe.set_user(self.office)
+		before = get_missing_card()["value"]
+		frappe.set_user("Administrator")
+		cook = make_registration(self.session, make_person("Aaron", 30), selection="Cook")
+		self.assertEqual(
+			(cook.forms_status, cook.missing_items), ("Missing", "Health form\nAgreement\nStaff checks")
+		)
+
+		rows = self.run_report("Camp Missing Items")
+		self.assertEqual(
+			[(row["selection"], row["item"]) for row in rows],
+			[
+				("Camper", "Release Waiver"),
+				("Camper", "Health form"),
+				("Cook", "Agreement"),
+				("Cook", "Health form"),
+			],
+		)
+		rows = self.run_report("Camp Forms Status")
+		self.assertEqual(
+			[(row["group"], row["item"], row["needed"]) for row in rows],
+			[
+				("Campers", "Health form", 1),
+				("Campers", "Release Waiver", 1),
+				("Staff", "Agreement", 1),
+				("Staff", "Health form", 1),
+			],
+		)
+		self.assertEqual(get_missing_card()["value"], before)
 
 	def test_the_card_counts_who_still_misses_something(self):
 		self.use_forms()

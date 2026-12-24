@@ -18,7 +18,7 @@ from frappe.utils.user import get_users_with_role
 from campit.cmp_camp.consent import allow_texts, get_text_terms
 from campit.cmp_camp.derived import ADULT, CHILD
 from campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation import get_led_groups
-from campit.cmp_camp.household import OTHER_ADULT, get_person, members
+from campit.cmp_camp.household import OTHER_ADULT, get_forgotten_users, get_person, members
 from campit.cmp_camp.pickup import get_restricted_children
 from campit.cmp_camp.sending import queue_email
 from campit.public_pages import (
@@ -361,3 +361,13 @@ def let_in(user: str) -> None:
 	"""Give *user* the role of a family, unless they have it."""
 	if "Camp User" not in frappe.get_roles(user):
 		grant_camp_access(user, "Camp Family")
+
+
+def forget_address(request: Document, method: str | None = None) -> None:
+	"""on_change of Frappe's request to delete personal data: Frappe puts an address and a number that nobody has in
+	place of those of the person. Without any, the camp reads that it cannot write to them.
+	"""
+	if request.status == "Deleted":
+		forgotten = {"user": ("in", get_forgotten_users(request))}
+		nothing = {"primary_email": None, "primary_phone": None}
+		frappe.db.set_value("Cmp Person", forgotten, nothing, update_modified=False)

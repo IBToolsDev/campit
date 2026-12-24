@@ -105,7 +105,7 @@ function offer_it_freely(frm, to_free) {
 
 frappe.ui.form.on("Cmp Registration", {
 	refresh(frm) {
-		if (frm.is_new() || !frappe.boot.campit_paid) return;
+		if (frm.is_new() || frm.doc.is_staff || !frappe.boot.campit_paid) return;
 		campit.show_account(frm);
 		if (!frappe.user.has_role("Camp Finance")) return;
 

@@ -13,7 +13,7 @@ The narrow bar at the left has one icon for each part. A person sees only the pa
 | --- | --- | --- |
 | Camp | People, households, settings | Director, office, safeguarding lead |
 | Camp Health | [Health forms](../health/health-forms.md) and medicines | Director, nurse |
-| Camp Staff | Staff, when it is built | Director, office |
+| Camp Staff | [Applications](../staff/applications.md), [staff checks](../staff/staff-checks.md) and [who is cleared](../staff/who-is-ready.md) | Director, office |
 | Camp Money | What families owe and what they paid. Hidden while camp is free. | Director, office, treasurer |
 
 <picture>
@@ -46,12 +46,14 @@ When a user has a role profile, each save keeps only the roles of their profiles
 :::
 
 :::note
-The camp app has no screens for counselors and gate volunteers yet.
+Counselors find their camp weeks and what they still need under **Staff** in the camp app. It shows them no campers yet, and it has no screens for gate volunteers yet.
 :::
 
 You can change what a role profile holds: open **Role Profile**, choose it and add or remove a role. Everyone who has it gets the change, and an update of Campit keeps it.
 
 ## Add someone who works at the camp
+
+Someone who [applies to serve](../staff/applications.md) makes their own account, and gets **Camp Counselor** when you move them to **Hired**. For everyone else you add a user.
 
 Only a person with the System Manager role can add users. It is the same for the office, the nurse and a counselor: only the role profile differs.
 

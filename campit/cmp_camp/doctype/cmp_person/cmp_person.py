@@ -9,6 +9,7 @@ from campit.accounts import get_address
 from campit.cmp_camp.data_import import check_imported_person, join_households
 from campit.cmp_camp.derived import CHILD, get_derived_values
 from campit.cmp_camp.doctype.cmp_registration.cmp_registration import refresh_titles
+from campit.cmp_camp.hiring import follow_login, settle_access
 from campit.cmp_camp.household import role_of
 from campit.cmp_camp.pickup import (
 	RESTRICTION,
@@ -18,6 +19,7 @@ from campit.cmp_camp.pickup import (
 	report_clashes,
 	report_second_records,
 )
+from campit.cmp_camp.readiness import refresh_people
 from campit.cmp_camp.seats import SharedDocument
 from campit.cmp_health import records
 from campit.photos import refuse_public_photo
@@ -73,6 +75,10 @@ class CmpPerson(SharedDocument):
 			keep_restricted(before, self)
 		if any(self.has_value_changed(field) for field in ("full_name", "primary_email", "primary_phone")):
 			self.refresh_names()
+		if self.has_value_changed("birth_date") or self.has_value_changed("life_stage"):
+			refresh_people(self.name)
+		if self.has_value_changed("user"):
+			follow_login(self, before.user)
 
 	def refresh_names(self):
 		"""Write the full name where another record shows it, and the address and phone where they registered."""
@@ -80,6 +86,10 @@ class CmpPerson(SharedDocument):
 		refresh_titles(person=self.name)
 		filters = {"child": self.name}
 		frappe.db.set_value(RESTRICTION, filters, "child_name", self.full_name, update_modified=False)
+		filters = {"person": self.name}
+		frappe.db.set_value(
+			"Cmp Background Check", filters, "person_name", self.full_name, update_modified=False
+		)
 		records.refresh_names(self.name)
 
 	def move_household(self):
@@ -161,3 +171,6 @@ class CmpPerson(SharedDocument):
 			report_clashes(home, {new})
 		keep_restricted(doubled, self)
 		self.refresh_names()
+		# The forms, the staff checks and the applications of both are theirs now.
+		refresh_people(new)
+		settle_access(self)

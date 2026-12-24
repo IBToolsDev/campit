@@ -142,8 +142,11 @@ class TestSampleCamp(SwitchTestCase):
 		self.assertEqual(self.get_rows("Miller"), (310, 0))
 		self.assertEqual(self.get_rows("Kim"), (0, 50))
 		self.assertEqual(self.get_rows("Bennett"), (0, 0))
-		statuses = frappe.get_all("Cmp Registration", {"status": "Confirmed"}, pluck="payment_status")
-		self.assertEqual(set(statuses), {"Unpaid", "Paid"})
+		filters = {"status": "Confirmed"}
+		rows = frappe.get_all("Cmp Registration", filters, ["is_staff", "payment_status"], as_list=True)
+		self.assertEqual(
+			{(is_staff, status or "") for is_staff, status in rows}, {(0, "Unpaid"), (0, "Paid"), (1, "")}
+		)
 
 	def assert_forms_and_money(self):
 		"""Each deposit is paid, and the sample parent finds something to pay and something to fill in."""

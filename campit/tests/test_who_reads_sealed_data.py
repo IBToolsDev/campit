@@ -58,7 +58,8 @@ FACTS = {
 	"cmp_health.records.compare_profiles": {NURSE},
 	"health_form.get_health_form": {GUARDIAN},
 }
-# The others give nobody a health fact or a restriction, and nobody a hint in a refusal.
+# The others give nobody a health fact or the text of a restriction, and nobody a hint in a refusal. Only
+# get_staff_warnings says to a Camp Manager that there is one.
 NO_FACTS = {
 	"account_page.get_account",
 	"account_page.get_placed_order",
@@ -98,11 +99,15 @@ NO_FACTS = {
 	"cmp_camp.required_forms.delete_response",
 	"cmp_camp.required_forms.mark_for_correction",
 	"cmp_camp.required_forms.receive_on_paper",
+	"cmp_camp.staff.add_staff",
+	"cmp_camp.staff.get_staff_warnings",
 	"cmp_health.records.delete_health_records",
 	"cmp_health.records.join_profiles",
 	"cmp_health.reports.download_report",
 	"cmp_health.reports.get_not_reviewed_card",
 	"cmp_health.review.review",
+	"cmp_staff.doctype.cmp_background_check_type.cmp_background_check_type.get_positions",
+	"cmp_staff.reports.get_not_cleared_card",
 	"cmp_money.doctype.cmp_payment.cmp_payment.CmpPayment.record_refund",
 	"cmp_money.numbers.get_month_card",
 	"cmp_money.numbers.get_open_card",
@@ -147,6 +152,8 @@ NO_FACTS = {
 	"pickup_list.save_pickup",
 	"pickup_list.save_pickup_photo",
 	"public_sessions.get_picture",
+	"references.answer_reference",
+	"references.ask_again",
 	"register.get_register",
 	"setup.demo.sign_in",
 	"setup.sample_data.add_sample_data",
@@ -157,6 +164,10 @@ NO_FACTS = {
 	"setup.wizard.become_camp_manager",
 	"setup.wizard.get_setup",
 	"setup.wizard.save_setup",
+	"staff_applications.get_application_form",
+	"staff_applications.get_staff_page",
+	"staff_applications.send_application",
+	"staff_applications.withdraw_application",
 	"unsubscribe.unsubscribe",
 	"uploads.add_file",
 }
@@ -169,7 +180,8 @@ NOTES = {
 }
 # They commit, and answer nothing about a person.
 NOT_RUN = {"setup.sample_data.add_sample_data", "setup.sample_data.delete_data"}
-# Here they refuse everyone, for want of an email account, a demo site, a picture or another state of the record.
+# Here they refuse everyone, for want of an email account, a demo site, a picture, an application or another state of
+# the record. test_staff_applications.py and test_references.py say who reads an application.
 ALWAYS_REFUSED = {
 	"accounts.create_account",
 	"cmp_camp.doctype.cmp_form_response.cmp_form_response.CmpFormResponse.make_reservation",
@@ -185,8 +197,12 @@ ALWAYS_REFUSED = {
 	"photos.get_photo",
 	"pickup_list.get_pickup_photo",
 	"public_sessions.get_picture",
+	"references.answer_reference",
+	"references.ask_again",
 	"setup.demo.sign_in",
 	"setup.security.send_test_email",
+	"staff_applications.send_application",
+	"staff_applications.withdraw_application",
 	"unsubscribe.unsubscribe",
 }
 
@@ -204,6 +220,7 @@ REPORTS = {
 	"Camp Payments by Day": {FINANCE},
 	"Camp Revenue by Session": {FINANCE},
 	"Camp Session Roster": {OFFICE},
+	"Camp Staff Clearance": {OFFICE},
 }
 # The office puts friends into one cabin with it.
 NOTE_REPORTS = {"Camp Session Roster"}
@@ -350,7 +367,8 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 		self.picture = get_picture((60, 60))
 		self.addCleanup(frappe.clear_document_cache, "Cmp Settings")
 		frappe.db.set_single_value("Cmp Settings", "is_set_up", 0)
-		self.session.reload().update({"capacity": 0}).save()
+		self.session.reload().append("selections", {"selection": "Cook", "is_staff": 1})
+		self.session.update({"capacity": 0}).save()
 		later = self.make_later_week()
 		group = make_group(self.session, 2, leader=self.ruth, cabin_notes=NOTE).name
 		self.registration.db_set("group_reservation", group)
@@ -383,6 +401,7 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 			**dict.fromkeys(("reason", "override_reason", "note", "staff_note"), "The director said yes"),
 			"agreed": True,
 			"amount": 10,
+			"application": signed,
 			"answers": {},
 			"birth_date": add_years(nowdate(), -8),
 			"cabin_notes": "Near the lake",
@@ -398,6 +417,7 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 			"group": group,
 			"household": self.home,
 			"is_my_family": True,
+			"key": "0" * 40,
 			"last_name": "Hale",
 			"login": "director",
 			"medication": self.medicine.name,
@@ -410,6 +430,8 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 			"primary_phone": "+1 555 010 0123",
 			"query": "email=olive@example.com",
 			"received_on": nowdate(),
+			"reference": signed,
+			"referees": [],
 			"refunded_on": nowdate(),
 			"registration": self.registration.name,
 			"report": "Camp Health Profiles Not Reviewed",
@@ -425,8 +447,11 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 		}
 		clash = {"household": self.home, "person": self.dan, "choice": "person"}
 		inquiry = {"organization": "Hill Chapel", "phone": "+1 555 010 0123", "group_size": "30"}
+		# His father, on the staff of the camp week that he comes to.
+		place = {"person": self.dan, "sessions": [self.session.name], "selection": "Cook"}
 		# By the name of the method.
 		self.special = {
+			"add_staff": {**place, "confirmed": ["restriction"]},
 			"get_chart": {
 				"chart": {
 					"document_type": "Cmp Registration",
@@ -439,6 +464,7 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 			},
 			"cancel_registration": {"reason": CANCEL_REASONS[0]},
 			"get_placed_order": {"order_key": self.order_key},
+			"get_staff_warnings": place,
 			"invite_families": {"emails": ["olive@example.com"]},
 			"join_profiles": {"modified": lilys.version},
 			"move": {"session": later.name},
@@ -464,7 +490,7 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 		self.enterContext(patch("frappe.utils.print_utils.resolve_pdf_generator", return_value="wkhtmltopdf"))
 		self.enterContext(patch("frappe.utils.pdf.get_pdf", side_effect=lambda html, **_options: html))
 		for row in week.reload().selections:
-			row.price = 300
+			row.price = 0 if row.is_staff else 300
 		week.save()
 		self.order_key = make_key()
 		self.registration.db_set({"price": 50, "amount_due": 50})

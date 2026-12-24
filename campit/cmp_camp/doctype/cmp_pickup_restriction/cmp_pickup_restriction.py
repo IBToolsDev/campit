@@ -22,11 +22,13 @@ from campit.cmp_camp.pickup import (
 	get_homes,
 	is_restricted,
 	report_alike_adults,
+	report_meetings,
 	report_pickup,
 	report_second_records,
 	tell_managers,
 )
-from campit.cmp_camp.recipients import Subject, get_readers
+from campit.cmp_camp.recipients import get_readers, get_subject
+from campit.cmp_camp.seats import CANCELLED
 from campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile import check_contacts
 from campit.orders import retry_when_busy
 from campit.photos import refuse_public_files
@@ -78,12 +80,14 @@ class CmpPickupRestriction(Document):
 		pickups = frappe.get_all(
 			PICKUP,
 			filters={"family": ("in", get_homes(self.child)), "camper": ("in", ("", None, self.child))},
-			fields=["person", "person_name", "phone"],
+			fields=["name", "person", "person_name", "phone"],
 		)
 		for pickup in pickups:
 			report_pickup(pickup, [self.child])
 		report_alike_adults(self.child)
 		check_contacts(self.child)
+		coming = {"attendee": self.child, "status": ("!=", CANCELLED), "event.end_date": (">=", nowdate())}
+		report_meetings(self.child, frappe.get_all("Cmp Registration", filters=coming, pluck="event"))
 		report_second_records(self.child)
 
 	def means_someone_new(self) -> bool:
@@ -201,6 +205,6 @@ def move_registrations(child: str) -> None:
 		elif not is_restricted(child, registration.person, None, None):
 			continue
 		if registration.person != child:
-			[readers] = get_readers([Subject(child, registration.household)]).values()
+			[readers] = get_readers([get_subject(registration)]).values()
 			registration.person = next(iter(readers), child)
 		registration.save(ignore_permissions=True)

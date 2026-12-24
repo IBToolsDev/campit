@@ -10,6 +10,7 @@
   "kind",
   "column_break_1",
   "is_active",
+  "references_needed",
   "version",
   "is_sample",
   "description",
@@ -61,6 +62,14 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Active"
+  },
+  {
+   "depends_on": "eval:doc.kind === \"Application\"",
+   "description": "How many people the applicant names who know them, up to 5. The camp writes to each one and asks for a reference.",
+   "fieldname": "references_needed",
+   "fieldtype": "Int",
+   "label": "References Needed",
+   "non_negative": 1
   },
   {
    "default": "1",
@@ -207,7 +216,7 @@
    "link_fieldname": "question_set"
   }
  ],
- "modified": "2026-12-24 01:19:19.000000",
+ "modified": "2026-12-24 01:46:36.728300",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Question Set",

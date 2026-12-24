@@ -80,8 +80,15 @@
 				</p>
 			</div>
 			<template v-if="person || !isAdult">
+				<div v-if="person && whoChangesAge">
+					<p data-slot="label">{{ __("Birth date") }}</p>
+					<p v-if="person.birth_date" class="mt-1 text-lg text-ink-gray-9">
+						{{ formatDay(person.birth_date) }}
+					</p>
+					<p data-slot="description" class="mt-1 text-ink-gray-6">{{ whoChangesAge }}</p>
+				</div>
 				<TextInput
-					v-if="!needsGuardian"
+					v-else
 					v-model="values.birth_date"
 					type="date"
 					:required="!isAdult"
@@ -96,11 +103,8 @@
 					:error="errors.gender"
 				/>
 			</template>
-			<p v-if="needsGuardian" class="text-p-base text-ink-gray-6">
-				{{ __("A parent or guardian changes your birth date and your grade.") }}
-			</p>
 			<Select
-				v-else-if="!isAdult"
+				v-if="!isAdult && !needsGuardian"
 				size="lg"
 				variant="outline"
 				class="w-full"
@@ -143,6 +147,7 @@ import { computed, nextTick, reactive, ref, watch } from "vue";
 import { getErrorText, useChange } from "@/api";
 import AppSheet from "@/components/AppSheet.vue";
 import ChoiceField from "@/components/ChoiceField.vue";
+import { formatDay } from "@/dates";
 import { savePhoto } from "@/photo";
 import { __ } from "@/translate";
 
@@ -189,6 +194,15 @@ const NOT_IN_SCHOOL = "0";
 const title = computed(() => {
 	if (props.person) return props.person.is_you ? __("Your details") : props.person.full_name;
 	return props.isAdult ? __("Add an adult") : __("Add a child");
+});
+
+/** What the user reads in place of the field for a birth date that they do not change. */
+const whoChangesAge = computed(() => {
+	if (props.needsGuardian)
+		return __("A parent or guardian changes your birth date and your grade.");
+	return props.person?.is_birth_date_kept
+		? __("To change this birth date, please call the camp.")
+		: "";
 });
 
 const values = reactive({

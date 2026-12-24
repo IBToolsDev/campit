@@ -14,6 +14,7 @@ field, a hook, an endpoint or a page.
 | `campit/cmp_camp/seats.py`, `eligibility.py` | The places of a camp week and its waitlist. Who may register. |
 | `campit/orders.py` | Registering several campers for several camp weeks at once. |
 | `campit/office.py`, `connections.py` | Registering a camper for a family that calls, and approving several at once. What Connections counts on a person. |
+| `campit/cmp_camp/staff.py` | Placing one person of the staff in several camp weeks at once, and who is placed. |
 | `campit/charts.py` | The numbers of a dashboard chart. A chart of camp records is never kept for the next reader, and has no Heatmap. |
 | `campit/office_notices.py` | The notices in the app when registrations or inquiries wait for the office. |
 | `campit/cmp_camp/reports.py`, `numbers.py` | What the reports share. The number cards of the office. |
@@ -32,11 +33,15 @@ field, a hook, an endpoint or a page.
 | `campit/family.py`, `photos.py` | What a family changes in the web app, and the photos of people. |
 | `campit/cmp_camp/required_forms.py` | Which forms and waivers someone needs for a camp week, and whether they are done. |
 | `campit/cmp_camp/readiness.py`, `forms_reminder.py` | All that someone still needs before camp, and its summary on the registration. The weekly email about it. |
-| `campit/forms_page.py` | The Forms screen of the web app: what each one of a family still needs. |
+| `campit/forms_page.py` | The Forms screen of the web app: what each one of a family still needs. The Staff screen lists the same items. |
 | `campit/form_page.py` | A form in the web app, and the only code that makes a signature. |
 | `campit/health_form.py` | The health form in the web app, step by step, and the medicines on it. |
 | `campit/cmp_health/flags.py`, `review.py` | What staff may know about someone's health. The nurse's review. |
 | `campit/cmp_health/records.py`, `reports.py` | Joining and deleting health records. The reports of the nurse and their download. |
+| `campit/cmp_staff/clearance.py`, `expiry.py` | Who may serve in a camp week, by the staff checks that the camp has of them. The daily job and the email about a check that ends. |
+| `campit/cmp_staff/reports.py` | What the office reads about the checks: the report Camp Staff Clearance, its number, and the words of Add Staff. |
+| `campit/staff_applications.py`, `references.py` | Applying to serve at camp and the Staff screen of the web app. The referees, who answer by a key without an account. |
+| `campit/cmp_camp/hiring.py` | The stages of an application, what a move does, and what the office is told before it hires someone. |
 | `campit/uploads.py` | The photos and PDFs that a family adds to a form. `save_upload` checks them and makes photos small. |
 | `campit/pickup_list.py` | The pickup list that a guardian keeps on the Family screen. |
 | `campit/cmp_camp/pickup.py` | Who may collect a child, and what a pickup restriction keeps from whom. |
@@ -46,7 +51,7 @@ field, a hook, an endpoint or a page.
 | `campit/unsubscribe.py` | The signed link at the end of a message, and the page that it opens. |
 | `campit/web_app.py`, `campit/www/`, `frontend/` | The web app at `/camp` (Vue and frappe-ui). |
 | `manual/`, `docs/build_manuals.py` | The user manual. The build writes the manual workspaces from it. |
-| `campit/tests/` | Tests that cover more than one doctype. The hygiene tests hold the rules below. |
+| `campit/tests/` | Tests that cover more than one doctype. The hygiene tests hold the rules below. `reads.py` holds the ways of Frappe to read a sealed record. |
 
 ## Campit works on its own
 
@@ -101,6 +106,9 @@ A sealed doctype has `exclude_from_linked_with = True` in its controller, or Fra
 the person how many hidden records link to them. Its files go into `sealed.SEALED_MARKS`, by which
 `empty_error_log` knows an error from them.
 
+A report leaves by scheduled email only past `sealed.CheckedReportEmail`: never one about a sealed doctype, and of the
+other data of Campit only what whoever set the email up may export.
+
 `campit/tests/test_who_reads_sealed_data.py` has tables of who reads a health fact, a restriction, or what somebody
 wrote on a registration. A new method or report needs a line in it, and it tries each one as every role.
 
@@ -126,6 +134,27 @@ is safe.
 No report of Cmp Health offers a print or an export. It leaves only through `reports.download_report`, which keeps no
 file and writes an Access Log row.
 
+## Staff checks
+
+Whoever is not known to be cleared is not cleared. So other code asks `clearance.is_cleared`, or `get_cleared` for many
+registrations, with the last day of the camp week, and never reads the status of a Cmp Background Check itself. The
+daily job in `expiry.py` that writes Expired is for the list of the office only: `clearance.py` compares the days.
+
+Only a Camp Manager may read a result, a type or a day. Anyone else learns from a method at most that the camp still
+needs a check, that it is working on it, or that they should call the camp. Nobody reads "Not Cleared" about
+themselves, and no email says so.
+
+The age decides who needs a check for adults only. So `family.check_new_birth_date` leaves the birth date of whoever
+applied or serves to the camp, and any other method with which a family changes one asks it too. `staff.add_staff`
+locks the person before it reads their age. A child with a login changes none of `family.GUARDIAN_FIELDS` about
+themselves, whether they serve or not: a parent or guardian does, or the camp.
+
+A result stays one, because the newest result decides: a new request is a new check.
+
+Track Changes is off here too, so `note_changes` writes a comment on the check when a user changes what counts. The
+reminder goes through `sending.queue_email`, because `send_email` keeps a copy on the timeline of the person, which
+more people read. Its subject names no check: the Email Queue keeps the subject.
+
 ## Who must not collect a child
 
 A pickup restriction keeps a person, who can be a guardian, from a child. So code that shows or changes something
@@ -140,6 +169,8 @@ of a child for a family never trusts the Guardian tick alone:
 Nothing tells a family that there is a restriction: a refusal uses the words that everyone gets. Only
 `pickup.tell_managers` writes about one, to the Camp Managers, and without the reason. A job about a restriction or
 someone's health gets the ID of the record and no name, because every System Manager reads what a job was given.
+Only a Camp Manager reads in Add Staff that someone of the staff would meet a child whom they must not collect.
+`pickup.report_meetings` gives the notice when the two come into the same camp week later.
 
 ## What a family changes
 
@@ -175,9 +206,10 @@ look for the owner of a file to learn who added it: ask `questions.get_own_file`
 
 What a family signed may matter in court, so nothing changes a stored Cmp Form Response. Each of its fields is Set
 Only Once, except the few that the office uses. The response keeps the text itself, because the form can change.
-Only `form_page.send_form` and `required_forms.receive_on_paper` make a response that counts, and they set
-`flags.set_by_code`: a response from the desk, an import or the API is emptied of every proof. No role may delete
-one, and a data request of the site leaves a signature whole. `required_forms.delete_response` deletes one for good.
+Only `form_page.send_form`, `required_forms.receive_on_paper`, `staff_applications.send_application` and
+`references.request_reference` make a response that counts, and they set `flags.set_by_code`: a response from the desk,
+an import or the API is emptied of every proof. No role may delete one, and a data request of the site leaves a
+signature whole. `required_forms.delete_response` deletes one for good.
 
 `form_page.can_read_answers` says who sees the answers of a form that the office sends back. Everyone else starts
 empty. Forms shows the registrations that Home shows, both from `home.get_own_registrations`.
@@ -187,12 +219,33 @@ The newest response decides, and it counts for the season of its camp week, neve
 `readiness.get_items` says what a registration still needs, and it is always right. A new kind of item is one more
 function in `readiness.KINDS`: the web app, the registration, the reports and the weekly email then have it. Lists
 and group pages read the summary, `forms_status` and `missing_items`, which only `readiness` sets. What changes an
-item also needs its refresh in `doc_events`. `missing_items` never names a confidential form, because group leaders
-read it.
+item also needs its refresh in `doc_events`, and so does what changes who is a child. `missing_items` never names a
+confidential form, because group leaders read it.
+
+The camp does a staff check, so the weekly email and Home don't count an item of the kind Check, and the reports for
+the forms leave it out. But no screen says that everything is done while a check is missing.
 
 The deposit is an item too, but it is money and no form. Only who sees the account that pays it, and a Camp Manager,
 may read it. A list, a count or an email about what is still to fill in asks `readiness.is_to_fill_in`, and a page of
 the web app takes `get_family_items`, which leaves out what the user may not know.
+
+## Applications and references
+
+Both are a Cmp Form Response. So code that reads responses asks for the kind.
+
+- An application has a `person` and a `stage`. The board, the list, the form and the API all save the stage, so
+  `hiring.check_stage` and `follow_stage` run in the controller. Hired gives the profile Camp Counselor, and leaving it
+  takes that away through `roles.take_camp_access`. The newest application of a person decides, also after a merge, and
+  the access goes with their Login (`hiring.follow_login`). Being Hired is no right over a child: ask for a place in
+  the camp week and `clearance.is_cleared`.
+- A reference is stored before it is answered, with the status Requested. Until then only `save_by_code` changes it,
+  after the caller has locked it and checked the right. It keeps the answer out of Version, which more people read.
+- The key of a reference is in the email and nowhere else. Campit keeps its hash. Opening the link changes nothing,
+  because mail programs open links. An unknown, an ended and a replaced key read the same.
+- A request to delete personal data blanks what an applicant wrote and what the referees wrote, unless the camp Hired
+  the applicant (`hiring.forget_answers`). Deleting an application deletes its references.
+- Only a Camp Manager reads an answer. The applicant learns whether there is one. The referee reads the name of the
+  applicant and the questions, and no error or notice says more.
 
 ## Messages
 
@@ -239,6 +292,18 @@ Only `approve`, `decline`, `cancel`, `reinstate`, `move` and `promote_waitlist` 
 registration, and for a place that waits for a payment `account.allocate` and `follow_camper`, which confirm it,
 and `checkout.py`. Each of them gives a freed place to the waitlist and queues the message to the family.
 
+## Staff in camp weeks
+
+A counselor or a volunteer has a Cmp Registration too, with `is_staff`. Only `staff.add_staff` makes one, and nothing
+turns a camper into staff or back. No method for a family offers or takes a staff selection.
+
+So code that reads registrations decides about the staff: a list or a count of campers has `is_staff: 0` in its filters.
+An adult on the staff reads what is about their place alone, also when their household calls them a child, and no
+guardian sees that they serve. `recipients.get_subject` therefore needs `is_staff` in each row, and stops without it.
+
+Staff pay nothing. `amounts.set_due` writes no amount on their registration, and `account.get_lines` leaves it out. So
+it is on no account and in no report, receipt or reminder about money, and the prices of a camp week say nothing of it.
+
 ## The payment switch
 
 Camp is free unless the camp turns payments on. Free mode shows no money at all. A money field has a
@@ -271,11 +336,11 @@ What a family pays is for the office and Camp Finance. Camp Health reads registr
 there has permission level 1. Frappe sends the history of a form with every field in it, so a doctype with such a
 field and `track_changes` inherits from `history.PrivateHistory`. What Camp Finance may not read either has level 2
 and is in no history: which forms are missing, why someone cancelled or is an exception, the answers, the notes and
-the friends to stay with. Each field of a table with a level needs that level too. Camp Finance and Camp Health read
-the comments, so a reason or an answer goes into the notes with `add_note`. Of the family itself, only
-`household.get_account_readers` see the money: not an Other Adult, a child, an adult who is no longer the
-guardian of the children, or one whom a pickup restriction keeps from a child on the account. A total also tells
-who is there: ask `pickup.is_kept_from` before you show what an order or a group costs.
+the friends to stay with. What nobody reads, such as `key_hash`, has level 3. Each field of a table with a level needs
+that level too. Camp Finance and Camp Health read the comments, so a reason or an answer goes into the notes with
+`add_note`. Of the family itself, only `household.get_account_readers` see the money: not an Other Adult, a child, an
+adult who is no longer the guardian of the children, or one whom a pickup restriction keeps from a child on the
+account. A total also tells who is there: ask `pickup.is_kept_from` before you show what an order or a group costs.
 
 ## Sample data
 

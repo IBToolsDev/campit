@@ -7,17 +7,20 @@ from unittest.mock import patch
 
 import frappe
 from frappe.client import insert, set_value
+from frappe.desk.form.load import getdoc
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, now_datetime
 
 from campit.cmp_camp.doctype.cmp_registration.cmp_registration import (
 	CAMP_APP,
 	DECLINED,
+	DESK,
 	FIXED_FIELDS,
 	PROTECTED_FIELDS,
 )
 from campit.cmp_camp.doctype.cmp_session.cmp_session import CmpSession
 from campit.cmp_camp.doctype.cmp_session.test_cmp_session import make_session
+from campit.cmp_camp.seats import is_staff_selection
 from campit.cmp_camp.test_questions import make_form
 from campit.tests.people import make_household, make_person, make_user
 
@@ -38,7 +41,9 @@ def get_comments(registration) -> str:
 
 
 def make_registration(session, attendee, by_code: bool = True, **values):
-	"""A registration of the web app, or with *by_code* False one that the office types in."""
+	"""A registration of the web app, or with *by_code* False one that the office types in. For a staff selection one
+	of Add Staff.
+	"""
 	registration = {
 		"doctype": "Cmp Registration",
 		"event": session.name,
@@ -48,6 +53,8 @@ def make_registration(session, attendee, by_code: bool = True, **values):
 		**values,
 	}
 	registration = frappe.get_doc(registration)
+	if by_code and is_staff_selection(session, registration.selection):
+		registration.update({"source": DESK, "is_staff": 1})
 	registration.flags.set_by_code = by_code
 	registration.insert(ignore_permissions=by_code or None)
 	registration.flags.clear()
@@ -169,6 +176,19 @@ class TestSaving(RegistrationTestCase):
 				guess = {"pass_key": ("like", f"{registration.pass_key[0]}%"), "name": registration.name}
 				if not is_shown:
 					self.assertRaises(frappe.PermissionError, frappe.get_list, "Cmp Registration", guess)
+
+	def test_who_only_reads_it_opens_it_without_a_message(self):
+		self.addCleanup(setattr, frappe.local, "response", frappe.local.response)
+		registration = make_registration(make_open_session(), make_person("Anna", 10))
+		for profile, has_items in (("Camp Office", True), ("Camp Treasurer", False), ("Camp Nurse", False)):
+			user = make_user(profile)
+			frappe.clear_messages()
+			frappe.local.response = frappe._dict(docs=[])
+			with self.subTest(profile), self.set_user(user):
+				getdoc(registration.doctype, registration.name)
+				[shown] = frappe.local.response.docs
+				self.assertEqual("items" in shown.get("__onload"), has_items)
+				self.assertEqual(frappe.local.message_log, [])
 
 	def test_a_new_name_reaches_the_title(self):
 		child, session = make_person("Ana", 10), make_open_session(title="Junior Week")

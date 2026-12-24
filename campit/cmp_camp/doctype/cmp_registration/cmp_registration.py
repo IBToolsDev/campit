@@ -6,12 +6,16 @@
 Pending waits for the office, or with `hold_expires_on` for a payment. Waitlisted waits for a free place. A
 registration that the camp declines is Cancelled too, with DECLINED as its reason.
 
-Who waits for the office: everyone where the camp week asks for it, everyone in a staff selection, and a camper
-of unknown gender where the camp week counts girls and boys. What the office enters itself is approved, and a
-reason for an exception lets someone in past the capacity, the dates of registration and the ages.
+Who waits for the office: everyone where the camp week asks for it, and a camper of unknown gender where the camp
+week counts girls and boys. What the office enters itself is approved, and a reason for an exception lets someone
+in past the capacity, the dates of registration and the ages.
 
 Who waits for a payment: whoever registers in the web app, when families pay by card and something is due today.
 The allocation of the payment (`account.allocate`) then confirms them.
+
+Only campit/cmp_camp/staff.py makes a registration with `is_staff`. It is Confirmed at once and never waits, it costs
+nothing and is on no account, and nobody goes from a camper to the staff or back: that takes a new registration, with
+its own questions and readers.
 """
 
 from collections import Counter
@@ -27,13 +31,16 @@ from campit.cmp_camp.eligibility import (
 	get_double_booking,
 	get_gender_misfit,
 	get_misfit,
+	get_offered,
+	get_staff_refusal,
 	is_open_for_sign_up,
 )
 from campit.cmp_camp.history import PrivateHistory
 from campit.cmp_camp.household import speaks_for_themselves
+from campit.cmp_camp.pickup import report_meetings
 from campit.cmp_camp.questions import attach_files, check_answers
-from campit.cmp_camp.readiness import get_items, get_summary, is_to_fill_in
-from campit.cmp_camp.recipients import get_email_problems, replace_restricted
+from campit.cmp_camp.readiness import CHECK, get_items, get_summary, is_to_fill_in
+from campit.cmp_camp.recipients import get_email_problems, get_subject, replace_restricted
 from campit.cmp_camp.seats import (
 	CANCELLED,
 	CONFIRMED,
@@ -56,7 +63,7 @@ from campit.cmp_camp.seats import (
 	promote_waitlist,
 	retry_when_busy,
 )
-from campit.cmp_camp.sending import get_subject, send_again
+from campit.cmp_camp.sending import send_again
 from campit.cmp_money.account import HOUSEHOLD, is_held, settle
 from campit.cmp_money.amounts import (
 	PRICED_FIELDS,
@@ -82,6 +89,7 @@ HOLD_HOURS = 1
 LATER_HOLD_DAYS = 2
 # Only code sets these. A save from the form puts the stored value back.
 PROTECTED_FIELDS = (
+	"is_staff",
 	"status",
 	"hold_expires_on",
 	"owed_since",
@@ -135,13 +143,15 @@ class CmpRegistration(PrivateHistory, SharedDocument):
 		from campit.cmp_money import office_actions
 
 		office_actions.add_registration_onload(self)
-		if self.has_permission("write"):
+		# Its own `has_permission` would tell everyone who only reads it that they have no access.
+		if frappe.has_permission(self.doctype, "write", doc=self):
 			self.add_items_onload()
 
 	def add_items_onload(self):
 		items = get_items(self.name)
-		self.set_onload("items", items)
-		is_open = any(is_to_fill_in(item) for item in items)
+		can_read_checks = frappe.has_permission("Cmp Background Check", "read")
+		self.set_onload("items", [item for item in items if can_read_checks or item["kind"] != CHECK])
+		is_open = any(is_to_fill_in(item) and item["kind"] != CHECK for item in items)
 		user = frappe.db.get_value("Cmp Person", self.attendee, "user")
 		self.set_onload("needs_account", is_open and not user and speaks_for_themselves(self.attendee))
 
@@ -177,10 +187,22 @@ class CmpRegistration(PrivateHistory, SharedDocument):
 			attach_files(self, frappe.db.get_value("Cmp Session", self.event, "question_set"))
 
 	def on_update(self):
-		if is_paid() and not self.flags.is_settled:
+		self.tell_of_meetings()
+		if is_paid() and not (self.is_staff or self.flags.is_settled):
 			settle(self)
 			self.tell_of_money_left_behind()
 			self.update(frappe.db.get_value(self.doctype, self.name, SETTLED_FIELDS, as_dict=True))
+
+	def tell_of_meetings(self):
+		"""Tell the Camp Managers when someone of the staff now meets a child whom they must not collect."""
+		# An order tells about all its registrations at once, when none was refused.
+		if self.flags.is_in_order or self.status == CANCELLED:
+			return
+		before = self.get_doc_before_save()
+		# Who goes from Pending or Waitlisted to Confirmed was told about already.
+		is_back = before and before.status == CANCELLED
+		if is_back or any(self.has_value_changed(field) for field in ("event", "selection")):
+			report_meetings(self.attendee, [self.event])
 
 	def tell_of_money_left_behind(self):
 		"""Tell Camp Finance when another household owes this now than the one that has paid for it."""
@@ -209,22 +231,25 @@ class CmpRegistration(PrivateHistory, SharedDocument):
 			self.set(fieldname, before.get(fieldname) if before else self.meta.get_field(fieldname).default)
 
 	def set_names(self):
-		# Who must not collect a camper neither reads nor signs for them.
-		self.person = replace_restricted(self.person or self.attendee, self.attendee, self.household)
+		if self.is_staff and speaks_for_themselves(self.attendee):
+			self.person = self.attendee
+		else:
+			# Who must not collect a camper neither reads nor signs for them.
+			self.person = replace_restricted(self.person or self.attendee, self.attendee, self.household)
 		self.update(get_names(self))
 
 	def register(self):
 		"""Check a new registration under the lock of its session, and decide its status."""
 		session = lock_session(self.event)
-		if not self.override_reason and not is_open_for_sign_up(session):
+		if not (self.override_reason or self.is_staff or is_open_for_sign_up(session)):
 			refuse(_("This camp week is not open for registration."))
 		self.check_choices(session)
-		refuse(get_double_booking(self.attendee, session, for_update=True))
+		taken = self.get_taken(session)
+		self.check_place(session, taken)
 		if not self.override_reason:
 			refuse(get_misfit(get_camper(self.attendee), session, self.selection))
 		self.set_answers(session.question_set)
 
-		taken = self.get_taken(session)
 		refuse(get_item_refusal(session, self.item_claims, taken))
 		if self.source == DESK and self.needs_approval(session):
 			self.approved_by = frappe.session.user
@@ -274,11 +299,7 @@ class CmpRegistration(PrivateHistory, SharedDocument):
 
 	def check_choices(self, session: Document):
 		"""Refuse a selection, an extra or a group that *session* does not have."""
-		selections = [row.selection for row in session.selections]
-		if not selections:
-			self.selection = None
-		elif self.selection not in selections:
-			refuse(_("Choose one of these for {0}: {1}.").format(self.attendee_name, ", ".join(selections)))
+		self.check_selection(session)
 		offered = {row.item for row in session.items}
 		for row in self.items:
 			if row.item not in offered:
@@ -289,6 +310,42 @@ class CmpRegistration(PrivateHistory, SharedDocument):
 			"Cmp Group Reservation", {"name": self.group_reservation, "event": session.name}
 		):
 			refuse(_("This group comes to another camp week."))
+
+	def check_selection(self, session: Document):
+		"""Refuse a selection that *session* does not have, and one for staff on the registration of a camper."""
+		is_position = is_staff_selection(session, self.selection)
+		if is_position and not self.is_staff and self.source == DESK:
+			refuse(
+				_("{0} is a position on the staff. Open the camp week and choose Add Staff.").format(
+					self.selection
+				)
+			)
+		offered = get_offered(session, self.is_staff)
+		if offered and self.selection not in offered:
+			refuse(_("Choose one of these for {0}: {1}.").format(self.attendee_name, ", ".join(offered)))
+		if not offered and (self.is_staff or is_position):
+			refuse(_("This camp week has no place for {0}.").format(self.selection))
+		if not offered:
+			self.selection = None
+
+	def check_place(self, session: Document, taken: Counter):
+		"""Refuse someone who is there already, and on the staff what else the office cannot do."""
+		if self.is_staff:
+			refuse(
+				get_staff_refusal(
+					self.attendee, session, self.selection, taken, exclude=self.name, for_update=True
+				)
+			)
+		else:
+			refuse(
+				get_double_booking(
+					self.attendee,
+					session,
+					exclude=self.name,
+					for_update=True,
+					for_family=self.is_new() and self.source == CAMP_APP,
+				)
+			)
 
 	@property
 	def item_claims(self) -> Counter:
@@ -382,7 +439,7 @@ class CmpRegistration(PrivateHistory, SharedDocument):
 		return is_full(session, claims, taken)
 
 	def needs_approval(self, session: Document) -> bool:
-		return bool(session.sign_up_requires_approval or is_staff_selection(session, self.selection))
+		return bool(session.sign_up_requires_approval and not self.is_staff)
 
 	def needs_gender(self, session: Document) -> bool:
 		"""True while the office has to find out whether the camper takes a girls' or a boys' place."""
@@ -452,8 +509,10 @@ class CmpRegistration(PrivateHistory, SharedDocument):
 		session = lock_for_change(self)
 		if self.status != CANCELLED:
 			frappe.throw(_("This registration is not cancelled."))
-		refuse(get_double_booking(self.attendee, session, for_update=True))
+		# A camp can have made a selection one for staff since then.
+		self.check_selection(session)
 		taken = self.get_taken(session)
+		self.check_place(session, taken)
 		refuse(get_item_refusal(session, self.item_claims, taken))
 		self.save_standing(session, taken, cancel_reason=None, cancelled_on=None, cancellation_fee=0)
 		queue_change(self.name, "Reinstated")
@@ -467,7 +526,7 @@ class CmpRegistration(PrivateHistory, SharedDocument):
 		"""Move to the camp week *session*, and give the old place to the waitlist. Sends messages.
 
 		Answers and extras that the new camp week does not ask or offer are left out, and the returned sentence
-		names them, as the notes do. A reason passes its capacity, the dates of registration and the ages.
+		names them, as the notes do. A reason passes its capacity, the dates of registration and the ages of campers.
 		"""
 		if not frappe.db.exists("Cmp Session", session):
 			frappe.throw(_("Choose a camp week."))
@@ -477,23 +536,20 @@ class CmpRegistration(PrivateHistory, SharedDocument):
 		if session == old:
 			frappe.throw(_("This registration is in that camp week already."))
 		new = lock_session(session)
-		refuse(get_double_booking(self.attendee, new, exclude=self.name, for_update=True))
+		taken = self.get_taken(new)
+		self.selection = selection or self.selection
+		self.check_selection(new)
+		self.check_place(new, taken)
 
 		reason = cstr(override_reason).strip() or None
-		offered = [row.selection for row in new.selections]
-		self.selection = (selection or self.selection) if offered else None
-		if offered and self.selection not in offered:
-			refuse(_("Choose one of these for {0}: {1}.").format(self.attendee_name, ", ".join(offered)))
-		camper = get_camper(self.attendee)
-		if not reason:
+		if not (reason or self.is_staff):
 			if not is_open_for_sign_up(new):
 				refuse(
 					_("Families cannot register for that camp week now. Give a reason to move them anyway.")
 				)
-			refuse(get_misfit(camper, new, self.selection))
+			refuse(get_misfit(get_camper(self.attendee), new, self.selection))
 
 		left_out = self.leave_out_what_is_not_asked(new)
-		taken = self.get_taken(new)
 		refuse(get_item_refusal(new, self.item_claims, taken))
 		if not reason and self.has_no_place(new, taken):
 			refuse(_("There is no free place in that camp week. Give a reason to move them anyway."))

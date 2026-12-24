@@ -31,13 +31,13 @@ Campit starts with **Payments** on **Free**, and then shows no money at all. "Fr
 | --- | --- | --- |
 | Payments | **Pay at Camp**: the office takes cash and checks. **Online**: families also pay by card. The Money part shows. | **Free**: no money fields and no Money part. |
 | Health Center | The times for medicine show in these settings. | They are hidden. |
-| Staff Applications | A page where people apply to serve at camp. | No such page. |
+| Staff Applications | A page where people [apply to serve](../staff/applications.md) at camp. | The page says that you take no applications. |
 | Decisions | Counselors write down spiritual decisions. | They do not. |
 | Pickup Codes for Day Camps | The adult who picks up a camper shows a code of that day. | No codes. |
 | Families Make Their Own Accounts | The sign-in page offers **Create an account**. | Only the office adds families. |
 
 :::note
-Health visits, staff applications, decisions and pickup codes are not built yet. Their switches are ready for them.
+Health visits, decisions and pickup codes are not built yet. Their switches are ready for them.
 :::
 
 ## People

@@ -35,7 +35,11 @@ def execute(filters: dict | None = None) -> tuple[list[dict], list[dict]]:
 
 	# Each registration once, also one without a household.
 	fields = ["name", "event", "status", "hold_expires_on", "price", "discount", "adjustment", "aid_amount"]
-	filters_of_lines = {"status": ("!=", CANCELLED), **({"event": session} if session else {})}
+	filters_of_lines = {
+		"is_staff": 0,
+		"status": ("!=", CANCELLED),
+		**({"event": session} if session else {}),
+	}
 	rows = frappe.get_all("Cmp Registration", filters=filters_of_lines, fields=fields)
 	sessions = frappe.get_all("Cmp Session", fields=["name", "title", "start_date"])
 	keys = {row.name: (row.start_date, row.title, row.name) for row in sessions}

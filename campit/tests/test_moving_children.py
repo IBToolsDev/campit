@@ -13,8 +13,7 @@ from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
 	make_registration,
 )
 from campit.cmp_camp.household import get_editable_children
-from campit.cmp_camp.recipients import get_readers
-from campit.cmp_camp.sending import get_subject
+from campit.cmp_camp.recipients import get_readers, get_subject
 from campit.cmp_camp.test_pickup import restrict
 from campit.tests.people import make_household, make_person, make_user
 

@@ -49,6 +49,17 @@ class TestSessionChanges(IntegrationTestCase):
 		self.assertNotIn(self.ben.full_name, said)
 		self.assertIn(f"/desk/cmp-message/new?send_to=Session&amp;event={self.week.name}", said)
 
+	def test_staff_have_a_message_of_their_own(self):
+		staff = {"selection": "Cook", "is_staff": 1}
+		self.change(selections=[{"selection": "Camper"}, {"selection": "Commuter"}, staff])
+		make_registration(self.week.reload(), make_person("Micah", 30), selection="Cook")
+		said = self.change(**on(41, 46))
+		self.assertIn("Registered for this camp week: 2", said)
+		self.assertIn("On the staff of this camp week: 1", said)
+		for audience in ("Session", "Staff%20of%20a%20Session"):
+			link = f"/desk/cmp-message/new?send_to={audience}&amp;event={self.week.name}"
+			self.assertEqual(said.count(link), 1)
+
 	def test_fewer_places_than_campers_and_unpublishing_are_said(self):
 		self.assertIn("more than the Capacity of 1", self.change(capacity=1))
 		self.assertIn("no longer shows", self.change(publish=0))
@@ -63,3 +74,19 @@ class TestSessionChanges(IntegrationTestCase):
 		rows = frappe.get_doc("Cmp Session", self.week.name).selections
 		self.assertRaisesRegex(frappe.ValidationError, "as <strong>Camper", self.change, selections=rows[1:])
 		self.change(selections=rows[:1])
+
+	def test_a_selection_in_use_stays_one_for_campers_or_for_staff(self):
+		"""Without the tick the counselors would count as campers, and their parents would read about them."""
+		cook = {"selection": "Cook", "is_staff": 1}
+		self.change(selections=[{"selection": "Camper"}, cook])
+		micah = make_registration(self.week.reload(), make_person("Micah", 30), selection="Cook")
+		for changed in (
+			[{"selection": "Camper", "is_staff": 1}, cook],
+			[{"selection": "Camper"}, {**cook, "is_staff": 0}],
+		):
+			with self.subTest(changed):
+				self.assertRaisesRegex(
+					frappe.ValidationError, "the tick Staff", self.change, selections=changed
+				)
+		micah.reload().cancel("Sick")
+		self.change(selections=[{"selection": "Camper"}, {**cook, "is_staff": 0}])

@@ -94,10 +94,10 @@ def apply_payment_mode(doc=None, method: str | None = None) -> None:
 
 
 def hide_money_in_print(doc, method: str | None = None, settings=None) -> None:
-	"""before_print: leave the money fields out while camp is free. Frappe prints a field, and "$ 0.00" too,
-	without reading its depends_on.
+	"""before_print: leave the money fields out while camp is free, and for someone on the staff, who pays nothing.
+	Frappe prints a field, and "$ 0.00" too, without reading its depends_on.
 	"""
-	hidden = not is_paid()
+	hidden = not is_paid() or bool(doc.get("is_staff"))
 	metas = [doc.meta, *(frappe.get_meta(table.options) for table in doc.meta.get_table_fields())]
 	for field in (field for meta in metas for field in meta.fields):
 		if "campit_paid" in (field.depends_on or ""):

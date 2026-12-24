@@ -22,6 +22,7 @@ from campit.cmp_camp.eligibility import (
 	get_camper,
 	get_double_booking,
 	get_misfit,
+	get_offered,
 	get_times,
 	is_open_for_sign_up,
 )
@@ -109,24 +110,22 @@ def get_open_sessions() -> list[Document]:
 	filters = {"publish": 1, "allow_sign_ups": 1, "end_date": (">=", nowdate())}
 	names = frappe.get_all("Cmp Session", filters=filters, order_by="start_date, title", pluck="name")
 	sessions = (frappe.get_cached_doc("Cmp Session", name) for name in names)
-	return [session for session in sessions if is_open_for_sign_up(session) and get_selections(session)]
+	return [session for session in sessions if is_open_for_sign_up(session)]
 
 
 def get_selections(session: Document) -> list[str | None]:
-	"""What a camper can come as; [None] for a camp week without selections.
+	"""What a camper can come as; [None] for a camp week without selections for campers.
 
 	Nobody makes themselves a counselor: the office places the staff.
 	"""
-	if not session.selections:
-		return [None]
-	return [row.selection for row in session.selections if not row.is_staff]
+	return get_offered(session) or [None]
 
 
 def get_choices(people: Iterable[str], sessions: list[Document], spots: dict) -> dict[str, dict[str, dict]]:
-	"""{person: {session: what this person can do about it}}."""
+	"""{person: {session: what this person can do about it}}. Never that the person is on the staff of one."""
 	rows = frappe.get_all(
 		"Cmp Registration",
-		filters={"attendee": ("in", list(people)), "status": ("!=", CANCELLED)},
+		filters={"attendee": ("in", list(people)), "is_staff": 0, "status": ("!=", CANCELLED)},
 		fields=["attendee", "event", "status"],
 	)
 	registered = {(row.attendee, row.event): row.status for row in rows}
@@ -151,7 +150,7 @@ def get_choice(person: str, camper: frappe._dict, session: Document, spots: frap
 	"""What *person* can do about *session*, of which *spots* are left."""
 	misfits = {selection: get_misfit(camper, session, selection) for selection in get_selections(session)}
 	fitting = [selection for selection, misfit in misfits.items() if not misfit]
-	clash = get_double_booking(person, session)
+	clash = get_double_booking(person, session, for_family=True)
 	reason = clash or (None if fitting else next(iter(misfits.values())))
 	if reason:
 		# A week that only the days rule out stays on the screen, so that the family reads why.

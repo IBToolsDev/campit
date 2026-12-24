@@ -1,5 +1,7 @@
 Cmp Answer,Answer
 Cmp Authorized Pickup,Authorized Pickup
+Cmp Background Check Type,Staff Check Type
+Cmp Background Check,Staff Check
 Cmp Camp,Camp
 Cmp Communication Consent,Communication Consent
 Cmp Communication Purpose,Communication Purpose

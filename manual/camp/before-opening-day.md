@@ -96,3 +96,5 @@ Then the site does not do its work in the background. Ask the person who looks a
 Then ask a parent who has never seen Campit to do the same, and watch without helping. Correct what they stumble over.
 
 When all of this works, set **Registration Opens** if everyone should start at the same time, and share the link. You are open.
+
+Before the first camp week starts, open **Staff Clearance** in the **Camp Staff** part, and see that nobody is left under **Not Cleared Only**. [Who is ready to serve](../staff/who-is-ready.md) says how.

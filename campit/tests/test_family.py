@@ -223,6 +223,26 @@ class TestSavePerson(FamilyTestCase):
 			with self.subTest(change), self.assertRaises(frappe.ValidationError):
 				self.call(self.parent, save_person, person, **change)
 
+	def test_an_adult_does_not_become_a_child(self):
+		"""Nor in two steps. Those without a household, and those whom it calls a child, are adults by their age."""
+		lone, grown = make_user("Camp Family"), make_user("Camp Family")
+		micah = make_person("Micah", 35, user=lone).name
+		emma = make_person("Emma", 20, user=grown, gender="Female").name
+		household = frappe.get_doc("Cmp Household", self.home)
+		household.append("members", {"member": emma, "household_role": CHILD}).insert()
+		for user, person in ((lone, micah), (grown, emma)):
+			for birth_date in (add_years(nowdate(), -16), ""):
+				with self.subTest(person, birth_date=birth_date), self.assertRaises(frappe.ValidationError):
+					self.call(user, save_person, person, birth_date=birth_date)
+			self.call(
+				user,
+				save_person,
+				person,
+				birth_date=add_years(nowdate(), -25),
+				graduation_year=getdate().year + 1,
+			)
+			self.assertEqual(self.get(person, "age"), 25)
+
 	def test_a_child_with_a_login_leaves_their_age_and_the_photos_to_a_parent(self):
 		"""With the birth date of an adult they would sign their own forms."""
 		child = make_user("Camp Family")

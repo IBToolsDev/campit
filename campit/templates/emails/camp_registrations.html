@@ -23,4 +23,4 @@ all of them. -#}
 {% for sentence in money %}
 <p style="margin: 0 0 8px">{{ sentence }}</p>
 {% endfor %}
-<p><a href="{{ link | e }}">{{ _("See your registrations") }}</a></p>
+<p><a href="{{ link | e }}">{{ link_text | e }}</a></p>

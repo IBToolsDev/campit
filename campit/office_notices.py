@@ -28,7 +28,25 @@ def tell_of_new_inquiry() -> None:
 		"inquiries_wait",
 		_("A church or group asks for places. Open the request and answer them."),
 		"Cmp Form Response",
-		"/desk/cmp-form-response?status=New",
+		"/desk/cmp-form-response?kind=Inquiry&status=New",
+	)
+
+
+def tell_of_new_application() -> None:
+	tell(
+		"applications_wait",
+		_("Someone applied to serve at camp. Open the application and read it."),
+		"Cmp Form Response",
+		"/desk/cmp-form-response?kind=Application&status=New",
+	)
+
+
+def tell_of_new_reference() -> None:
+	tell(
+		"references_wait",
+		_("A referee answered. Open the reference and read it."),
+		"Cmp Form Response",
+		"/desk/cmp-form-response?kind=Reference&status=New",
 	)
 
 

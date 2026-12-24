@@ -4,8 +4,9 @@
 """The account of a household or an organization: what it owes, what it paid, and which registrations that covers.
 
 An account is a doctype and a name. A household owes the family's share of its registrations, an organization
-the share of those that it sponsors. Nothing is stored about an account but these registrations and its
-payments. After each change of one of them, `allocate` shares the money out again from nothing.
+the share of those that it sponsors. A place on the staff costs nothing and is on no account. Nothing is stored about
+an account but these registrations and its payments. After each change of one of them, `allocate` shares the money out
+again from nothing.
 
 Each registration of an account is a line here. Its `share` is what the account owes for it now, and its
 `first_part` what of that is due at once.
@@ -45,6 +46,7 @@ LINE_FIELDS = (
 	"creation",
 	"attendee",
 	"event",
+	"is_staff",
 	"status",
 	"hold_expires_on",
 	"owed_since",
@@ -172,7 +174,7 @@ def is_held(line: frappe._dict) -> bool:
 
 def get_lines(doctype: str, name: str | tuple | None, for_update: bool = False) -> list[frappe._dict]:
 	"""The registrations of an account, or of EVERY one, in the order in which money pays them: by the start of
-	the camp week. Someone without a household has none.
+	the camp week. Someone without a household has none, and nobody reads here who serves.
 
 	Each has `account`, `share`, `first_part`, its camp week as `week`, and in `stored` its values as they are.
 	*for_update* is for a read under `lock_account`.
@@ -182,7 +184,7 @@ def get_lines(doctype: str, name: str | tuple | None, for_update: bool = False) 
 	link = LINE_LINKS[doctype]
 	rows = frappe.db.get_values(
 		"Cmp Registration",
-		{link: name},
+		{link: name, "is_staff": 0},
 		LINE_FIELDS,
 		order_by="name asc",
 		for_update=for_update,
@@ -463,11 +465,11 @@ def has_deposit(line: frappe._dict) -> bool:
 
 def get_deposit_days(registrations: Iterable[str]) -> dict[str, date | None]:
 	"""{registration: until when the family pays its deposit, or None once that is paid}, for those of
-	*registrations*, which are confirmed, that have a deposit. As in `get_due`, it is due at once.
+	*registrations*, which are confirmed, that have a deposit. As in `get_due`, it is due at once. Never for staff.
 	"""
 	rows = frappe.get_all(
 		"Cmp Registration",
-		filters={"name": ("in", list(registrations))},
+		filters={"name": ("in", list(registrations)), "is_staff": 0},
 		fields=["name", "amount_due", "amount_paid", "event.deposit_amount as deposit_amount"],
 	)
 	return {

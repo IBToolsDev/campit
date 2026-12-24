@@ -9,14 +9,16 @@ A camp week, a day, a weekend, a family camp or a retreat is one **Session**. Th
 
 In the search bar, open **Session** and choose **Add Session**. Give it a title that families will know, such as Junior Week 1, and set the **First Day**. Leave **Last Day** empty for a camp of one day.
 
-The **Type** starts as your camp's type, and it brings the selections that go with it. A selection is who can register, such as Camper or Counselor. Change them, remove them or add your own before you save.
+The **Type** starts as your camp's type, and it brings the selections that go with it. A selection is what someone comes as, such as Camper or Counselor. Change them, remove them or add your own before you save.
 
 | Type | Selections | Extras |
 | --- | --- | --- |
 | Resident Week and Day | Camper, Counselor, Volunteer | None |
 | Day Camp Week | Camper, Counselor, Volunteer | Before Care, After Care |
-| Family Camp | Adult, Child, Infant | None |
-| Weekend and Retreat | None | None |
+| Family Camp | Adult, Child, Infant, Volunteer | None |
+| Weekend and Retreat | Volunteer | None |
+
+Counselor and Volunteer have a tick at **Staff**. Families cannot choose them: you [add the staff](../staff/staff-in-camp-weeks.md) yourself. A camp week that has only selections for staff, such as a retreat, still takes campers, and they choose no selection.
 
 ## Places, ages and grades
 
@@ -28,7 +30,7 @@ Under **Ages and Grades**, set the youngest and oldest age, or the lowest and hi
 
 A free camp sees none of this. When **Payments** in [Camp Settings](camp-settings.md) is **Pay at Camp** or **Online**, a camp week has a few more fields:
 
-- **Price**, for each selection and each extra. Empty means free. A new price counts for those who register from then on.
+- **Price**, for each selection and each extra. Empty means free. A new price counts for those who register from then on. Staff pay nothing, so a row with a tick at **Staff** takes no price. If your camp week has only such rows, such as a retreat, add a row **Camper** and give it the price.
 - **Deposit**: what a family pays at once to hold the place. Without one, a family that pays by card pays everything at once, and the others pay by the last day to pay.
 - **Cancellation Fee**: what the camp keeps when a family cancels.
 - **Discounts**. See [Discounts and free weeks](../money/discounts-and-free-weeks.md).
@@ -61,7 +63,7 @@ Choose **Calendar** at the top of the list to see the camp weeks on a calendar. 
 
 ## Change a camp week that families registered for
 
-Campit saves your change and says whom it touches: how many registered, who is then in two camp weeks on the same days, and whether more places are taken than the new **Capacity**. It does not write to the families by itself, so choose **Write them a Message** there. A selection that someone registered as cannot be removed or renamed.
+Campit saves your change and says whom it touches: how many registered, who is then in two camp weeks on the same days, and whether more places are taken than the new **Capacity**. It does not write to anyone by itself, so choose **Write the campers a Message** or **Write the staff a Message** there. A selection that someone registered as cannot be removed or renamed, and keeps its tick at **Staff**.
 
 ## Copy a camp week
 

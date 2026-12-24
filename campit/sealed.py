@@ -23,6 +23,7 @@ from pathlib import Path
 
 import frappe
 from frappe import _
+from frappe.desk.query_report import get_reference_report
 from frappe.model.document import Document
 
 SEALED_DOCTYPES: dict[str, tuple[str, ...]] = {
@@ -39,7 +40,8 @@ SEALED_DOCTYPES: dict[str, tuple[str, ...]] = {
 PRINTABLE_DOCTYPES = ("Cmp Health Profile", "Cmp Medication")
 
 # What an error about sealed data, an answer, a note or a reason has in its text: the doctype, its file, code that
-# reads the data, or the name of a field.
+# reads the data, the name of a field, or a row that such code holds, such as an item of readiness.py. The answers to a
+# form, of an applicant and of a referee are in a Cmp Form Response, which is not sealed itself.
 SEALED_MARKS = (
 	*SEALED_DOCTYPES,
 	*(frappe.scrub(doctype) for doctype in SEALED_DOCTYPES),
@@ -47,10 +49,15 @@ SEALED_MARKS = (
 	"campit/cmp_camp/pickup.py",
 	"campit/cmp_health/",
 	"campit/health_form.py",
+	"campit/cmp_staff/",
 	"campit/cmp_camp/readiness.py",
+	"'kind': 'Check'",
 	"campit/cmp_camp/required_forms.py",
+	"campit/cmp_camp/hiring.py",
 	"campit/form_page.py",
 	"campit/forms_page.py",
+	"campit/references.py",
+	"campit/staff_applications.py",
 	"Cmp Form Response",
 	"cmp_form_response",
 	"restricted_person",
@@ -68,6 +75,9 @@ SEALED_MARKS = (
 	"cabin_notes",
 	"roommate_request",
 )
+
+# Nobody gets a scheduled email with these. A Comment can be about a sealed record.
+NEVER_EMAILED = (*SEALED_DOCTYPES, "Comment")
 
 # What a traceback says without a value: each place, and the type of the error.
 PLACE = re.compile(r'File ".*", line \d+, in \w+|^[\w.]+(?:Error|Exception)(?=:|$)', re.MULTILINE)
@@ -121,3 +131,34 @@ def empty_error_log(log: Document, method: str | None = None) -> None:
 		log.method = "An error with private data"
 	log.error = "\n".join(PLACE.findall(log.error or ""))
 	log.metadata = None
+
+
+class CheckedReportEmail:
+	"""Added to Auto Email Report, which sends a report on a schedule to any address. Of the data of Campit it takes only
+	what whoever set it up may export, and nothing about health or safety. Reports of other apps stay as they are.
+	"""
+
+	def validate(self):
+		super().validate()
+		self.refuse_kept_data()
+
+	def get_report_content(self):
+		# Someone can change the report after they set up the email.
+		self.refuse_kept_data()
+		return super().get_report_content()
+
+	def refuse_kept_data(self) -> None:
+		report = frappe.get_doc("Report", self.report)
+		for doctype in {report.ref_doctype, get_reference_report(report).ref_doctype}:
+			if doctype in NEVER_EMAILED:
+				frappe.throw(
+					_("Campit sends no email with this report, because it can hold health or safety data."),
+					frappe.PermissionError,
+				)
+			if doctype.startswith("Cmp ") and not frappe.has_permission(
+				doctype, "export", user=self.modified_by
+			):
+				frappe.throw(
+					_("You need the right to export this data before Campit sends it by email."),
+					frappe.PermissionError,
+				)

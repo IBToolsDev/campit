@@ -29,6 +29,7 @@ PRIVATE_DOCTYPES = (
 	"Cmp Pickup Restriction",
 	"Cmp Health Profile",
 	"Cmp Medication",
+	"Cmp Background Check",
 )
 # Who owns them, so that nobody opens one because they uploaded it.
 CAMP = "Administrator"

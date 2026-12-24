@@ -1,6 +1,6 @@
 {
  "charts": [],
- "content": "[{\"id\": \"camp_staff-intro\", \"type\": \"paragraph\", \"data\": {\"text\": \"Staff applications, background checks and staff assignments will be here.\", \"col\": 12}}]",
+ "content": "[{\"id\": \"camp_staff-intro\", \"type\": \"paragraph\", \"data\": {\"text\": \"Who applies to serve at camp, and the background checks, certificates and training of the people who do.\", \"col\": 12}}, {\"id\": \"camp_staff-card-0\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Staff Not Cleared\", \"col\": 12}}, {\"id\": \"camp_staff-checks\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Staff Checks\", \"col\": 6}}, {\"id\": \"camp_staff-clearance\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Staff Clearance\", \"col\": 6}}, {\"id\": \"camp_staff-applications\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Staff Applications\", \"col\": 6}}, {\"id\": \"camp_staff-types\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Staff Check Types\", \"col\": 6}}]",
  "creation": "2026-12-23 14:01:37.988997",
  "custom_blocks": [],
  "docstatus": 0,
@@ -13,11 +13,16 @@
  "is_hidden": 0,
  "label": "Camp Staff",
  "links": [],
- "modified": "2026-12-23 14:01:37.988997",
+ "modified": "2026-12-24 04:27:10.371020",
  "modified_by": "Administrator",
  "module": "Cmp Staff",
  "name": "Camp Staff",
- "number_cards": [],
+ "number_cards": [
+  {
+   "label": "Staff Not Cleared",
+   "number_card_name": "Camp Staff Not Cleared"
+  }
+ ],
  "owner": "Administrator",
  "parent_page": "",
  "public": 1,
@@ -31,7 +36,36 @@
   }
  ],
  "sequence_id": 3.0,
- "shortcuts": [],
+ "shortcuts": [
+  {
+   "color": "Grey",
+   "label": "Staff Checks",
+   "link_to": "Cmp Background Check",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "label": "Staff Clearance",
+   "link_to": "Camp Staff Clearance",
+   "type": "Report"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "Kanban",
+   "format": "{} Open",
+   "kanban_board": "Camp Staff Applications",
+   "label": "Staff Applications",
+   "link_to": "Cmp Form Response",
+   "stats_filter": "[[\"Cmp Form Response\", \"stage\", \"in\", [\"Applied\", \"Interview\", \"Offered\"]]]",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "label": "Staff Check Types",
+   "link_to": "Cmp Background Check Type",
+   "type": "DocType"
+  }
+ ],
  "standard": 1,
  "title": "Camp Staff",
  "type": "Workspace"

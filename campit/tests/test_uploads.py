@@ -15,6 +15,8 @@ from campit import uploads
 from campit.cmp_camp.questions import check_answers
 from campit.cmp_camp.test_pickup import restrict
 from campit.cmp_camp.test_questions import insert_as_camp, make_form
+from campit.cmp_staff.doctype.cmp_background_check.test_cmp_background_check import make_check
+from campit.cmp_staff.doctype.cmp_background_check_type.test_cmp_background_check_type import make_type
 from campit.health_form import upload_document
 from campit.hooks import doc_events
 from campit.photos import CAMP, PRIVATE_DOCTYPES, keep_all_files, save_photo
@@ -147,18 +149,29 @@ class TestWhoOwnsAFile(UploadTestCase):
 		)
 
 	def test_what_the_office_adds_stays_with_the_office(self):
-		"""Someone who stops helping in the office does not keep a court order."""
-		user = make_user("Camp Office")
-		order = {"doctype": "File", "file_name": "order.pdf", "content": get_pdf(), "is_private": 1}
-		order = self.call(user, lambda: frappe.get_doc(order).insert())
-		self.call(user, restrict, self.ben, restricted_name="Dan Hale", court_order=order.file_url)
-		self.assertEqual(frappe.db.get_value("File", order.name, "attached_to_field"), "court_order")
-		with self.set_user(user):
-			self.assertTrue(order.reload().is_downloadable())
-		frappe.get_doc("User", user).update({"role_profiles": []}).save()
-		frappe.db.delete("Has Role", {"parent": user})
-		frappe.clear_cache(user=user)
-		self.assert_kept(user, order.name)
+		"""Someone who stops helping in the office keeps neither a court order nor the report of a staff check."""
+		check_type = make_type().name
+		for field, add in {
+			"court_order": lambda file: restrict(self.ben, restricted_name="Dan Hale", court_order=file),
+			"report": lambda file: make_check(self.anna, check_type, report=file),
+		}.items():
+			with self.subTest(field):
+				user = make_user("Camp Office")
+				file = {
+					"doctype": "File",
+					"file_name": "paper.pdf",
+					"content": get_pdf(),
+					"is_private": 1,
+				}
+				file = self.call(user, frappe.get_doc(file).insert)
+				self.call(user, add, file.file_url)
+				self.assertEqual(frappe.db.get_value("File", file.name, "attached_to_field"), field)
+				with self.set_user(user):
+					self.assertTrue(file.reload().is_downloadable())
+				frappe.get_doc("User", user).update({"role_profiles": []}).save()
+				frappe.db.delete("Has Role", {"parent": user})
+				frappe.clear_cache(user=user)
+				self.assert_kept(user, file.name)
 
 	def test_the_files_from_before_are_the_camps_too(self):
 		file = uploads.save_upload(get_pdf(), None, frappe.get_doc("Cmp Person", self.ben), "photo")

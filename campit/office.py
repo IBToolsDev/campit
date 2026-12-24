@@ -1,7 +1,8 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""What the office does with registrations: register a camper, and approve several at once.
+"""What the office does with registrations: register a camper, and approve several at once. It adds the staff through
+campit/cmp_camp/staff.py.
 
 Buttons on a registration call the methods of the document. A camper is registered through
 `orders.make_order`, as a family does it, and a reason passes what a family cannot.
@@ -12,7 +13,14 @@ from frappe import _
 from frappe.utils import cstr
 
 from campit.cmp_camp.doctype.cmp_registration.cmp_registration import DESK
-from campit.cmp_camp.eligibility import get_camper, get_double_booking, get_misfit, is_open_for_sign_up
+from campit.cmp_camp.eligibility import (
+	get_camper,
+	get_double_booking,
+	get_misfit,
+	get_offered,
+	get_staff_refusal,
+	is_open_for_sign_up,
+)
 from campit.cmp_camp.household import get_guardians, members
 from campit.cmp_camp.recipients import replace_restricted
 from campit.cmp_camp.seats import get_claims, get_taken, is_full, lock_orders, lock_sessions
@@ -29,11 +37,16 @@ def get_exceptions(
 	"""What the office passes when it puts *attendee* into *session*, each as a sentence.
 
 	Returns {refusal, passes, is_reason_required}. No reason passes a refusal. Without a reason, a full camp
-	week puts a new camper on the waitlist and refuses a move, which is when *registration* is given.
+	week puts a new camper on the waitlist and refuses a move, which is when *registration* is given. For a
+	registration of the staff there is nothing to pass.
 	"""
 	frappe.has_permission("Cmp Registration", "write", throw=True)
 	camp_week = frappe.get_doc("Cmp Session", session, check_permission=True)
 	frappe.has_permission("Cmp Person", "read", doc=attendee, throw=True)
+	taken = get_taken([camp_week], exclude=registration)[camp_week.name]
+	if registration and frappe.db.get_value("Cmp Registration", registration, "is_staff"):
+		refusal = get_staff_refusal(attendee, camp_week, selection, taken, exclude=registration)
+		return {"refusal": refusal, "passes": [], "is_reason_required": False}
 	camper = get_camper(attendee)
 	if refusal := get_double_booking(attendee, camp_week, exclude=registration):
 		return {"refusal": refusal, "passes": [], "is_reason_required": False}
@@ -41,7 +54,7 @@ def get_exceptions(
 	passes = []
 	if not is_open_for_sign_up(camp_week):
 		passes.append(_("Families cannot register for this camp week now."))
-	offered = [row.selection for row in camp_week.selections]
+	offered = get_offered(camp_week)
 	if selection not in offered:
 		selection = None
 	if (selection or not offered) and (misfit := get_misfit(camper, camp_week, selection)):
@@ -49,7 +62,6 @@ def get_exceptions(
 
 	# A reason is a must for these, and for a full camp week only when someone is moved into it.
 	is_reason_required = bool(passes)
-	taken = get_taken([camp_week], exclude=registration)[camp_week.name]
 	if (selection or not offered) and is_full(
 		camp_week, get_claims(camp_week, selection, camper.gender), taken
 	):

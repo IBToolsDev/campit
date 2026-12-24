@@ -1,0 +1,20 @@
+{
+ "creation": "2026-12-24 04:03:06.517037",
+ "docstatus": 0,
+ "doctype": "Number Card",
+ "document_type": "Cmp Background Check",
+ "dynamic_filters_json": "[]",
+ "filters_json": "[]",
+ "idx": 0,
+ "is_public": 1,
+ "is_standard": 1,
+ "label": "Staff Not Cleared",
+ "method": "campit.cmp_staff.reports.get_not_cleared_card",
+ "modified": "2026-12-24 04:03:06.517037",
+ "modified_by": "Administrator",
+ "module": "Cmp Staff",
+ "name": "Camp Staff Not Cleared",
+ "owner": "Administrator",
+ "show_percentage_stats": 0,
+ "type": "Custom"
+}

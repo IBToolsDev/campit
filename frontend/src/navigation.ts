@@ -2,14 +2,28 @@ import { toast, type DropdownOption } from "frappe-ui";
 
 import { boot } from "./boot";
 import { emptyCart } from "./pages/register/cart";
+import { emptyDraft } from "./pages/serve/draft";
 import { __ } from "./translate";
 
-/** The pages of the phone's tab bar and the side bar. */
-export const pages = [
+const everyone = [
 	{ label: __("Home"), icon: "lucide-house", route: "/" },
 	{ label: __("Register"), icon: "lucide-calendar-plus", route: "/register" },
 	{ label: __("Forms"), icon: "lucide-clipboard-list", route: "/forms" },
+];
+/** Only for those who have such a page. */
+export const extras = [
+	...(boot.has_staff_page ? [{ label: __("Staff"), icon: "lucide-id-card", route: "/serve" }] : []),
 	...(boot.leads_group ? [{ label: __("Group"), icon: "lucide-users-round", route: "/group" }] : []),
+];
+
+/** The side bar. */
+export const pages = [...everyone, ...extras];
+
+/** The phone's tab bar. Two extras share one tab, so that there are never more than five. */
+export const sharesTab = extras.length > 1;
+export const tabs = [
+	...everyone,
+	...(sharesTab ? [{ ...extras[0], label: __("Serving"), icon: "lucide-hand-heart" }] : extras),
 ];
 
 /** The menu under the user's name. */
@@ -46,6 +60,7 @@ async function signOut(): Promise<void> {
 	}).catch(() => null);
 	if (answer?.ok) {
 		emptyCart();
+		emptyDraft();
 		window.location.assign("/camp");
 	} else if (answer)
 		toast.error(__("You are still signed in. Load this page again, and then sign out."), SIGN_OUT_FAILED);

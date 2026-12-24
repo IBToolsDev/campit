@@ -10,6 +10,7 @@ import frappe
 from frappe.desk.form.load import get_docinfo, getdoc
 from frappe.model.document import get_controller
 
+from campit.cmp_camp.doctype.cmp_question_set.test_cmp_question_set import make_waiver
 from campit.cmp_camp.history import PrivateHistory
 from campit.home import CANCEL_REASONS, cancel_registration
 from campit.tests.money import MoneyTestCase
@@ -53,6 +54,18 @@ class TestPrivateHistory(MoneyTestCase):
 			for history in self.get_history(user, registration.doctype, registration.name):
 				with self.subTest(profile):
 					self.assertEqual([word in history for word in words], [is_shown] * 2)
+
+	def test_a_form_without_money_sends_its_history_but_no_key(self):
+		self.addCleanup(setattr, frappe.local, "response", frappe.local.response)
+		waiver = make_waiver()
+		answer = {"doctype": "Cmp Form Response", "question_set": waiver.name, "subject": self.anna.name}
+		answer = frappe.get_doc(answer).insert().reload()
+		answer.update({"status": "Processed", "key_hash": NOTE})
+		with patch.object(frappe, "in_test", False), patch.object(type(answer), "validate"):
+			answer.save()
+		for history in self.get_history(make_user("Camp Office"), answer.doctype, answer.name):
+			self.assertIn("Processed", history)
+			self.assertNotIn(NOTE, history)
 
 	def test_each_form_with_private_fields_keeps_its_history_private(self):
 		for name, data in get_doctypes().items():

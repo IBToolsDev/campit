@@ -24,6 +24,8 @@ A child with an account of their own changes their name and their photo. Their b
 
 From the 18th birthday on, only the child and the office change the child's details. The guardians still register them, see the registration and get the emails, as long as the household has them as a **Child**. A parent can also add a child of 18 who is still in school.
 
+Some birth dates only you can change. An adult doesn't become a child in the camp app, and [someone who serves at camp](../staff/staff-in-camp-weeks.md#the-birth-date-of-staff) keeps their birth date. They read that they should call you.
+
 ## Add a child
 
 A parent chooses **Add a child** and gives the name, the birth date and whether it is a girl or a boy. Campit works out the grade from the birth date, and the parent changes it when the child is in another one.

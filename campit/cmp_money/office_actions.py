@@ -32,6 +32,7 @@ from campit.cmp_money.amounts import (
 	get_earlier,
 	get_total,
 	is_freely_given,
+	refuse_staff,
 	round_money,
 	set_amounts,
 )
@@ -50,7 +51,7 @@ def offer_it_freely(session: str) -> int:
 	row.update({"percent": 100, "amount": 0, "valid_until": None})
 	week.save(ignore_permissions=True)
 
-	filters = {"event": session, "status": ("!=", CANCELLED)}
+	filters = {"event": session, "status": ("!=", CANCELLED), "is_staff": 0}
 	names = frappe.db.get_values(
 		"Cmp Registration", filters, "name", order_by="name asc", for_update=True, pluck=True
 	)
@@ -212,6 +213,7 @@ def lock_registration(registration: Document) -> None:
 	"""`lock_for_change` for Camp Finance, who has no right to write on the form. The method checked the role."""
 	registration.flags.ignore_permissions = True
 	lock_for_change(registration)
+	refuse_staff(registration)
 
 
 def save_and_allocate(registration: Document, **values) -> None:
@@ -260,7 +262,7 @@ def add_payment_onload(payment: Document) -> None:
 
 
 def add_registration_onload(registration: Document) -> None:
-	if not shows_money():
+	if registration.is_staff or not shows_money():
 		return
 	# A registration that a sponsor pays in full has its money on their account.
 	if registration.sponsor and not flt(registration.amount_due):

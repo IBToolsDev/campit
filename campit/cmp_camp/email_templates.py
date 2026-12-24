@@ -15,9 +15,13 @@ CONFIRMED = "Camp Registration Confirmed"
 WAITLISTED = "Camp Waitlisted"
 PROMOTED = "Camp Promoted"
 CHANGED = "Camp Registration Changed"
+STAFF_PLACED = "Camp Staff Placed"
 JOIN_LINK = "Camp Group Join Link"
 INQUIRY = "Camp Inquiry Received"
 HEALTH_QUESTION = "Camp Health Follow-Up"
+CHECK_EXPIRING = "Camp Check Expiring"
+REFERENCE_REQUEST = "Camp Reference Request"
+STAFF_WELCOME = "Camp Staff Welcome"
 FORMS_REMINDER = "Camp Forms Reminder"
 BALANCE_DUE = "Camp Balance Due"
 RECEIPT = "Camp Payment Receipt"
@@ -60,6 +64,16 @@ TEMPLATES = {
 		GREETING + "<p>{{ change }}</p>" + "{{ registrations }}" + CLOSING,
 		(*REGISTRATION_PLACEHOLDERS, "change"),
 	),
+	# To the staff member, or to the guardian of a junior counselor, so `change` says who is on the staff and where.
+	STAFF_PLACED: (
+		"On the staff of {{ camp_name }}",
+		GREETING
+		+ "<p>{{ change }}</p>"
+		+ "{{ registrations }}"
+		+ "<p>Thank you for helping at camp. If these days don't work, please tell us soon.</p>"
+		+ CLOSING,
+		(*REGISTRATION_PLACEHOLDERS, "change"),
+	),
 	# To the leader, and to addresses that the leader typed, whose names the camp does not know.
 	JOIN_LINK: (
 		"{{ organization }}: register for {{ camp_week }}",
@@ -94,6 +108,38 @@ TEMPLATES = {
 		+ '<p><a href="{{ forms_link }}">See what is missing</a></p>'
 		+ "<p>You sign in first, so that nobody else sees it. If you have a question, answer this email.</p>",
 		("forms_link",),
+	),
+	# The queue of emails keeps the subject for some weeks, so only the message names the check.
+	CHECK_EXPIRING: (
+		"{{ camp_name }}: something ends soon",
+		GREETING
+		+ "<p>{{ staff_check }} of {{ staff_member }} is good until {{ last_day }}. After that day the camp needs a"
+		+ " new one.</p>"
+		+ "<p>If you have it already, please send it to us. If you don't, answer this email, and we tell you what"
+		+ " to do.</p>",
+		("staff_check", "staff_member", "last_day"),
+	),
+	# An applicant can type any address, so of what they typed only the two names are in here.
+	REFERENCE_REQUEST: (
+		"{{ camp_name }} asks you for a reference",
+		"<p>Hello {{ full_name }},</p>"
+		+ "<p>{{ applicant }} would like to serve at {{ camp_name }} and named you as someone who knows them. We want"
+		+ " to be sure about each person who works with children, so please answer a few questions.</p>"
+		+ '<p><a href="{{ reference_link }}">Answer the questions</a></p>'
+		+ "<p>The link is only for you. It works until {{ last_day }}, and you can send one answer. Only the camp"
+		+ " reads what you write.</p>"
+		+ "<p>If you do not know {{ applicant }}, you don't need to do anything.</p>",
+		("applicant", "reference_link", "last_day"),
+	),
+	STAFF_WELCOME: (
+		"You are on the staff of {{ camp_name }}",
+		GREETING
+		+ "<p>We are glad that you want to serve at {{ camp_name }}. Next, we place you in a camp week. Then the"
+		+ " Staff screen of the camp app shows what you still need, such as the staff agreement, the health form and"
+		+ " the staff checks.</p>"
+		+ '<p><a href="{{ staff_link }}">Open the Staff screen</a></p>'
+		+ CLOSING,
+		("staff_link",),
 	),
 	BALANCE_DUE: (
 		"{{ camp_name }}: still to pay for camp",

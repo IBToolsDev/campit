@@ -18,6 +18,7 @@
 				<h2 class="text-lg-semibold text-ink-gray-9">{{ card.attendee_name }}</h2>
 				<p>{{ card.session_title }}</p>
 				<p>{{ formatDays(card.start_date, card.end_date) }}</p>
+				<p v-if="card.position">{{ __("Serves as {0}", [card.position]) }}</p>
 				<StatusText
 					class="mt-1.5"
 					v-bind="STATUSES[card.hold_expires_on ? 'Held' : card.status]"

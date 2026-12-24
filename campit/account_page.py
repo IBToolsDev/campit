@@ -196,7 +196,7 @@ def get_own_order(order_key: str) -> tuple[str, str | None, list[frappe._dict]]:
 	household = get_account_household(person)
 	rows = frappe.get_all(
 		"Cmp Registration",
-		filters={"order_key": order_key},
+		filters={"order_key": order_key, "is_staff": 0},
 		or_filters={"person": person, **({"household": household} if household else {})},
 		fields=[
 			"name",

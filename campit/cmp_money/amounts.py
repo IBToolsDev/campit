@@ -7,6 +7,8 @@ The price of the selection and of each extra is the one of the day on which it w
 camp week changes nothing for those who come already. One discount comes off, the largest that applies. Then
 comes what Camp Finance added or took off, and its help with the cost. A sponsor pays a part of that total or
 all of it, and `amount_due` is what is left for the family.
+
+Someone on the staff costs nothing: `set_due` sees to that, and `refuse_staff` keeps the office from changing it.
 """
 
 from datetime import date
@@ -18,7 +20,7 @@ from frappe.model.meta import get_field_precision
 from frappe.utils import cint, cstr, flt, fmt_money, formatdate, getdate, now_datetime, nowdate
 
 from campit.cmp_camp.derived import get_year_start
-from campit.cmp_camp.seats import CANCELLED, CONFIRMED, is_staff_selection
+from campit.cmp_camp.seats import CANCELLED, CONFIRMED
 from campit.payment_mode import is_paid
 
 CODE, EARLY_BIRD, GROUP, FREELY_GIVEN, SIBLING, MULTI_SESSION = (
@@ -88,7 +90,7 @@ def set_amounts(
 
 def clear_amounts(registration: Document) -> None:
 	"""Make *registration* cost nothing, also when the camp takes payments again. Free does it for a place that it
-	gives to someone who registered while there was a price.
+	gives to someone who registered while there was a price, and each camp for its staff.
 	"""
 	for row in (registration, *registration.items):
 		row.price = 0
@@ -103,8 +105,20 @@ def end_request_for_help(registration: Document) -> None:
 		registration.aid_answered_on = now_datetime()
 
 
+def refuse_staff(registration: Document) -> None:
+	if registration.is_staff:
+		frappe.throw(_("Someone on the staff pays nothing for camp."))
+
+
 def set_due(registration: Document, before: Document | None = None) -> None:
-	"""Share the total between the sponsor and the family. A sponsor pays all of it, or up to `sponsor_limit`."""
+	"""Share the total between the sponsor and the family. A sponsor pays all of it, or up to `sponsor_limit`.
+
+	A place on the staff has neither.
+	"""
+	if registration.is_staff:
+		registration.sponsor = registration.discount_code = None
+		clear_amounts(registration)
+		return
 	total = get_total(registration)
 	set_group_sponsor(registration, before)
 	if not registration.sponsor:
@@ -262,11 +276,11 @@ def get_code_rows(sessions: list[Document], code: str) -> list[Document]:
 
 
 def get_earlier(registration: Document, session: Document, for_update: bool = True) -> list[frappe._dict]:
-	"""{attendee, household, event, selection} of what counts for the Sibling and the Multi-Session discount of *registration*.
+	"""{attendee, household, event, is_staff} of what counts for the Sibling and the Multi-Session discount of *registration*.
 
 	That is each camper of the same household, and the same camper, who was confirmed for a camp week of the
-	season before this registration was made, or who stands above it in the same order. *for_update* is for a
-	registration under `seats.lock_orders`.
+	season before this registration was made, or who stands above it in the same order. Nobody pays less because
+	someone serves. *for_update* is for a registration under `seats.lock_orders`.
 	"""
 	if not {SIBLING, MULTI_SESSION}.intersection(row.kind for row in session.discounts):
 		return []
@@ -280,7 +294,7 @@ def get_earlier(registration: Document, session: Document, for_update: bool = Tr
 		counts |= (Registration.order_key == registration.order_key) & (Registration.status != CANCELLED)
 	query = (
 		frappe.qb.from_(Registration)
-		.select(Registration.attendee, Registration.household, Registration.event, Registration.selection)
+		.select(Registration.attendee, Registration.household, Registration.event, Registration.is_staff)
 		.where((Registration.name != (registration.name or "")) & is_related & counts)
 	)
 	if not registration.is_new():
@@ -290,8 +304,8 @@ def get_earlier(registration: Document, session: Document, for_update: bool = Tr
 
 
 def is_camper_of_season(row: Document | frappe._dict, session: Document) -> bool:
-	"""True when *row* is for a camp week in the season of *session*, and not for someone who serves there."""
+	"""True when *row* is for a camp week in the season of *session*, and not for a place on the staff."""
 	other = frappe.get_cached_doc("Cmp Session", row.event)
 	month = frappe.get_cached_doc("Cmp Settings").season_start_month
 	seasons = {get_year_start(month, getdate(week.start_date)) for week in (session, other)}
-	return len(seasons) == 1 and not is_staff_selection(other, row.selection)
+	return len(seasons) == 1 and not row.is_staff

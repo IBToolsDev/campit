@@ -23,7 +23,7 @@ Forms has a card for each camper, with everything that this camper needs before 
 | Not paid yet, or Paid | How the deposit stands, see below |
 | Opens on | It is for a camp week of a later season. The parent can do it from that day on |
 
-A tap opens the form, the [health form](../health/family-health-form.md) or the [pickup list](pickup.md#for-families-your-pickup-list). **Home** and the pass say how much is left, such as "Forms to do: 2". When all of it is done, the card says **Ready for camp**. While something opens later, the card gives the first day for it instead.
+A tap opens the form, the [health form](../health/family-health-form.md) or the [pickup list](pickup.md#for-families-your-pickup-list). **Home** and the pass say how much is left, such as "Forms to do: 2". When all of it is done, the card says **Ready for camp**. While something opens later, such as the health form for a camp week of the next season, the card gives the first day for it instead. A child with their own account, whose parents still have to confirm the pickup list, reads **Nothing to do now**.
 
 When families pay and a camp week has a deposit, the card has a line **Deposit** too. Only those who see the [account of the family](../money/what-families-see.md#the-account-of-a-family) find it, and a tap opens that account. The pass says **Pay the deposit** until it is paid. The card says **Ready for camp** once it is paid too.
 

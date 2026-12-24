@@ -1,7 +1,7 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""How many need each form, and how many have done it. Without the confidential forms."""
+"""How many need each form, and how many have done it: the campers, and then the staff. Without the confidential forms."""
 
 from collections import Counter
 
@@ -17,26 +17,32 @@ STATES = (DONE, MISSING, EXPIRED, NEEDS_CORRECTION)
 
 def execute(filters: dict | None = None):
 	sessions = get_sessions((filters or {}).get("session"))
-	items = get_all_items(get_registrations(sessions, ["household"], CONFIRMED))
-	counts, labels = {}, {}
-	for item in [item for found in items.values() for item in found if not item["is_confidential"]]:
-		# Two forms can have the same title.
-		key = (item["kind"], item["form"])
-		labels[key] = item["label"]
-		counts.setdefault(key, Counter())[item["state"]] += 1
+	registrations = get_registrations(sessions, ["household", "is_staff"], CONFIRMED)
+	items = get_all_items(registrations)
+	counts = {}
+	for row in registrations:
+		for item in items[row.name]:
+			if not item["is_confidential"]:
+				# Two forms can have the same title.
+				key = (row.is_staff, item["label"], item["kind"], item["form"] or "")
+				counts.setdefault(key, Counter())[item["state"]] += 1
 	data = [
 		{
-			"item": labels[key],
-			"needed": counts[key].total(),
-			**{scrub(state): counts[key][state] for state in STATES},
+			"item": label,
+			"group": _("Staff") if is_staff else _("Campers"),
+			"needed": count.total(),
+			**{scrub(state): count[state] for state in STATES},
 		}
-		for key in sorted(counts, key=labels.get)
+		for (is_staff, label, _kind, _form), count in sorted(counts.items())
 	]
 	return get_columns(), data
 
 
 def get_columns() -> list[dict]:
-	columns = [{"fieldname": "item", "label": _("Item"), "fieldtype": "Data", "width": 200}]
+	columns = [
+		{"fieldname": "item", "label": _("Item"), "fieldtype": "Data", "width": 200},
+		{"fieldname": "group", "label": _("Who"), "fieldtype": "Data", "width": 100},
+	]
 	counts = [("needed", _("Needed")), *((scrub(state), _(state)) for state in STATES)]
 	return columns + [
 		{"fieldname": name, "label": label, "fieldtype": "Int", "width": 150} for name, label in counts

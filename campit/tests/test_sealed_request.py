@@ -39,7 +39,13 @@ PRIVATE_FIELDS = {
 PRIVATE_ARGUMENTS = PRIVATE_FIELDS | {"cart", "values"}
 # A file is an answer too. The first two read what is missing.
 SEALED_BY_NAME = {"campit.home.get_home", "campit.home.get_pass", "campit.uploads.add_file"}
-FORM_MODULES = ("campit.form_page", "campit.forms_page", "campit.cmp_camp.required_forms")
+FORM_MODULES = (
+	"campit.form_page",
+	"campit.forms_page",
+	"campit.cmp_camp.required_forms",
+	"campit.references",
+	"campit.staff_applications",
+)
 # Methods that have one of the names, and nothing that somebody wrote about a person.
 NOT_PRIVATE = {
 	"campit.accounts.save_about_you": "the notes of a consent, which Campit writes",
@@ -119,6 +125,11 @@ class TestSealedRequest(IntegrationTestCase):
 			),
 			(f'File "campit/form_page.py", line 10, in send_form\nanswers = "{FACT}"', "x"),
 			(f'File "campit/cmp_camp/readiness.py", line 10, in make_item\nnote = "{FACT}"', "x"),
+			# An item of readiness.py that other code holds.
+			(
+				f"File \"home.py\", line 10, in get_card\nitems = [{{'kind': 'Check', 'label': '{FACT}'}}]",
+				"x",
+			),
 			# What somebody wrote on a registration, a group or an inquiry, and for a refund.
 			(
 				f'File "document.py", line 10, in save\n{{"doctype": "Cmp Registration", "notes": "{FACT}"}}',

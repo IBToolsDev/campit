@@ -36,7 +36,7 @@ from campit.cmp_camp.household import (
 	get_person,
 	speaks_for_themselves,
 )
-from campit.cmp_camp.pickup import get_restricted_children
+from campit.cmp_camp.pickup import get_restricted_children, report_meetings
 from campit.cmp_camp.seats import (
 	CANCELLED,
 	CONFIRMED,
@@ -172,7 +172,7 @@ def make_order(
 	person: str,
 	household: str | None,
 	people: set[str] | None = None,
-	**values: str | None,
+	**values: str | int | None,
 ) -> dict:
 	"""Register every line of *cart* for *person*, the guardian, and return what `place_order` returns.
 
@@ -196,8 +196,10 @@ def make_order(
 		refuse(_(NO_OPEN_GROUP))
 
 	values.update(source=source, person=person, household=household, order_key=order_key)
-	credit, code = 0, cart.discount_code if is_paid() else None
-	if is_paid():
+	# Staff pay nothing.
+	has_money = is_paid() and not values.get("is_staff")
+	credit, code = 0, cart.discount_code if has_money else None
+	if has_money:
 		refuse(get_code_refusal(code, list(sessions.values())))
 		if cart.aid:
 			values.update(aid_requested=1, aid_reason=cart.aid.get("reason"))
@@ -211,7 +213,9 @@ def make_order(
 		try:
 			check_line(line, people, sessions)
 			registration = read_registration(line, sessions[line.session], values, group, code)
-			registration.flags.update(set_by_code=True, is_settled=True, ordered_at=ordered_at)
+			registration.flags.update(
+				set_by_code=True, is_in_order=True, is_settled=True, ordered_at=ordered_at
+			)
 			registrations.append(registration.insert(ignore_permissions=True))
 		except frappe.ValidationError as error:
 			frappe.local.message_log = messages
@@ -223,8 +227,10 @@ def make_order(
 		frappe.local.response["order_errors"] = errors
 		sentences = dict.fromkeys(escape_html(error["message"]) for error in errors)
 		frappe.throw("<br>".join(sentences), title=_("Please check your registration"))
-	if is_paid():
+	if has_money:
 		settle_order(registrations, cart, sessions, credit)
+	for attendee in dict.fromkeys(line.attendee for line in cart.lines):
+		report_meetings(attendee, [line.session for line in cart.lines if line.attendee == attendee])
 	frappe.enqueue("campit.cmp_camp.sending.send_order", order_key=order_key, enqueue_after_commit=True)
 	return get_order(order_key, person)
 

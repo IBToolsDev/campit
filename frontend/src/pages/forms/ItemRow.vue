@@ -20,7 +20,7 @@
 				{{ __("Opens on {0}", [formatDay(item.opens_on)]) }}
 			</span>
 			<span v-else class="flex flex-wrap items-center gap-x-3">
-				<StateText :state="item.state" :is-payment="isPayment" />
+				<StateText :state="item.state" :kind="item.kind" />
 				<span v-if="item.due_on && item.state !== 'Done'">
 					{{ isPayment ? __("Due now") : __("Due {0}", [formatDay(item.due_on)]) }}
 				</span>

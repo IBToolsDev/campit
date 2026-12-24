@@ -19,6 +19,7 @@ after_install = [
 	"campit.cmp_camp.doctype.cmp_settings.cmp_settings.save_defaults",
 	"campit.cmp_camp.doctype.cmp_relation_type.cmp_relation_type.insert_starter_list",
 	"campit.cmp_camp.doctype.cmp_communication_purpose.cmp_communication_purpose.insert_starter_purposes",
+	"campit.cmp_staff.doctype.cmp_background_check_type.cmp_background_check_type.insert_starter_types",
 	"campit.cmp_camp.email_templates.insert_starter_templates",
 	"campit.navigation.apply_payment_mode",
 ]
@@ -51,7 +52,10 @@ doctype_js = {
 }
 
 extend_bootinfo = ["campit.navigation.extend_bootinfo"]
-extend_doctype_class = {"Module Onboarding": "campit.navigation.ListedRolesOnly"}
+extend_doctype_class = {
+	"Auto Email Report": "campit.sealed.CheckedReportEmail",
+	"Module Onboarding": "campit.navigation.ListedRolesOnly",
+}
 
 # What the statements of an account print (campit/cmp_money/statements.py).
 jinja = {"methods": ["campit.cmp_money.statements.get_camp_statement"]}
@@ -60,14 +64,14 @@ setup_wizard_requires = "/assets/campit/js/setup_wizard.js"
 setup_wizard_complete = "campit.setup.wizard.setup_wizard_complete"
 
 website_route_rules = [
-	# The pages that need no sign-in (campit/public_pages.py). A signpost stands where a page is still to come.
+	# The pages that need no sign-in (campit/public_pages.py).
 	{"from_route": "/camp/sign-in", "to_route": "camp_sign_in"},
 	{"from_route": "/camp/sessions", "to_route": "camp_sessions"},
 	{"from_route": "/camp/sessions/<name>", "to_route": "camp_session"},
 	{"from_route": "/camp/join/<code>", "to_route": "camp_join"},
 	{"from_route": "/camp/inquire", "to_route": "camp_inquire"},
-	{"from_route": "/camp/apply", "to_route": "camp_signpost"},
-	{"from_route": "/camp/reference/<key>", "to_route": "camp_signpost"},
+	{"from_route": "/camp/apply", "to_route": "camp_apply"},
+	{"from_route": "/camp/reference/<key>", "to_route": "camp_reference"},
 	{"from_route": "/camp/unsubscribe", "to_route": "camp_unsubscribe"},
 	# The web app (frontend/) at /camp and every other path under it.
 	{"from_route": "/camp", "to_route": "camp_app"},
@@ -92,6 +96,9 @@ scheduler_events = {
 	"daily": [
 		"campit.cmp_camp.derived.refresh_people",
 		"campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation.close_due_groups",
+		"campit.cmp_staff.expiry.expire_checks",
+		"campit.cmp_staff.expiry.send_expiry_reminders",
+		"campit.references.send_reference_reminders",
 		"campit.cmp_camp.readiness.refresh_open",
 		"campit.setup.demo.reload_demo",
 		"campit.cmp_money.reminders.send_balance_reminders",
@@ -119,6 +126,7 @@ doc_events = {
 	# in on_update.
 	(
 		"Cmp Authorized Pickup",
+		"Cmp Background Check",
 		"Cmp Form Response",
 		"Cmp Health Profile",
 		"Cmp Household",
@@ -130,17 +138,25 @@ doc_events = {
 		"on_update": "campit.cmp_camp.readiness.refresh_subject",
 		"after_delete": "campit.cmp_camp.readiness.refresh_subject",
 	},
-	"Cmp Health Profile": {
+	("Cmp Background Check", "Cmp Health Profile"): {
 		"on_update": "campit.cmp_camp.readiness.refresh_person",
 		"after_delete": "campit.cmp_camp.readiness.refresh_person",
 	},
-	"Cmp Household": {"on_update": "campit.cmp_camp.readiness.refresh_household"},
-	("Cmp Question Set", "Cmp Session"): {
+	"Cmp Household": {
+		"on_update": "campit.cmp_camp.readiness.refresh_household",
+		"after_delete": "campit.cmp_camp.readiness.refresh_household",
+	},
+	("Cmp Background Check Type", "Cmp Question Set", "Cmp Session"): {
 		"on_update": "campit.cmp_camp.readiness.queue_refresh",
 		"after_delete": "campit.cmp_camp.readiness.queue_refresh",
 	},
 	"Personal Data Deletion Request": {
-		"on_change": ["campit.inquiries.forget_phone", "campit.cmp_camp.required_forms.forget_names"]
+		"on_change": [
+			"campit.accounts.forget_address",
+			"campit.inquiries.forget_phone",
+			"campit.cmp_camp.required_forms.forget_names",
+			"campit.cmp_camp.hiring.forget_answers",
+		]
 	},
 	# Each doctype outside Camp Money that has money fields.
 	("Cmp Group Reservation", "Cmp Household", "Cmp Registration", "Cmp Session"): {

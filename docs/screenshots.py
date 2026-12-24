@@ -22,7 +22,8 @@ The users of MANUAL_SHOTS are sample logins, which have no password: set --passw
 Administrator first. Guest signs in as nobody.
 
 In every picture the camp is Pine Lake Camp with the phone number +1 555 010 0100: set both in the camp settings.
-Onboarding is on in the System Settings for camp/get-ready, and off for camp/office-pages.
+Onboarding is on in the System Settings for camp/get-ready, and off for camp/office-pages. Staff Applications is on
+in the camp settings for staff/apply.
 
 The pictures go to campit/public/manual/<folder>/<picture>-<light|dark>.webp. A picture keeps its file
 name when it is taken again: the wiki and the desk notice that its content changed. --stale names the
@@ -53,10 +54,13 @@ PUBLIC_PAGES = ("/camp/sign-in", "/camp/inquire", "/camp_offline")
 DIRECTOR = "rebecca.hale@campit.example.com"
 NURSE = "joanna.price@campit.example.com"
 PARENT = "sarah.miller@campit.example.com"
+COUNSELOR = "micah.turner@campit.example.com"
 MILLER_HOUSEHOLD = "/desk/cmp-household/CHH-0001"
 OWEN = "/desk/cmp-person/CPER-0028"  # a child in two households
+JUNIOR_WEEK = "/desk/cmp-session/CSES-0001"
 ETHANS_REGISTRATION = "/desk/cmp-registration/CREG-000001"  # must sign one waiver again
 NOAHS_HEALTH_FORM = "/desk/cmp-health-profile/CHPR-0004"  # waits for the nurse
+SOFIAS_APPLICATION = "/desk/cmp-form-response/CFRM-00004"  # one of two referees has answered
 
 # The desk opens its Getting Started panel for a new login, and a form has a side panel that the text
 # does not talk about.
@@ -120,6 +124,17 @@ def open_review(page) -> None:
 	note = page.locator(".modal.show [data-fieldname='staff_note'] textarea")
 	note.fill("Keep him away from the flower beds. After a sting, call the nurse at once.")
 	note.blur()
+
+
+def choose_staff(page) -> None:
+	"""Choose a junior counselor and three camp weeks, without adding her."""
+	page.get_by_role("button", name="Add Staff", exact=True).click()
+	dialog = page.locator(".modal.show")
+	dialog.locator("[data-fieldname='person'] input").press_sequentially("Hannah Bennett", delay=50)
+	dialog.get_by_role("option", name="Hannah Bennett").click()
+	for week in ("Middle School Week", "Day Camp 1"):
+		dialog.get_by_role("checkbox", name=week).check()
+	dialog.get_by_text("Take Hannah anyway").wait_for()
 
 
 def choose_weeks(page) -> None:
@@ -262,6 +277,36 @@ MANUAL_SHOTS = [
 		prepare=open_review,
 		user=NURSE,
 		height=760,
+	),
+	ManualShot(
+		"staff/check-type",
+		"/desk/cmp-background-check-type/First%20Aid%20and%20CPR",
+		(".form-section:has([data-fieldname='positions'])",),
+		user=DIRECTOR,
+	),
+	ManualShot("staff/screen", "/camp/serve", ("body",), user=COUNSELOR, width=PHONE, height=680),
+	ManualShot(
+		"staff/clearance",
+		"/desk/query-report/Camp%20Staff%20Clearance",
+		(".report-wrapper",),
+		user=DIRECTOR,
+		height=500,
+	),
+	ManualShot(
+		"staff/referees",
+		SOFIAS_APPLICATION,
+		(".form-dashboard-section:has(.campit-referees)",),
+		user=DIRECTOR,
+	),
+	ManualShot("staff/apply", "/camp/serve/apply", ("body",), user=PARENT, width=PHONE, height=700),
+	ManualShot(
+		"staff/add-staff",
+		JUNIOR_WEEK,
+		("body",),
+		prepare=choose_staff,
+		user=DIRECTOR,
+		width=1024,
+		height=680,
 	),
 ]
 

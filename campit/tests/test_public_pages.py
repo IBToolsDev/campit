@@ -17,11 +17,6 @@ from campit.public_pages import CALLS_FOR_ONE_EMAIL, get_camp_path, get_contact,
 from campit.tests.people import fill_system_settings
 from campit.www import camp_sign_in
 
-SIGNPOSTS = (
-	"camp/apply",
-	"camp/reference/abc123",
-)
-
 
 class PageTestCase(IntegrationTestCase):
 	def setUp(self):
@@ -48,18 +43,9 @@ class TestPublicPages(PageTestCase):
 		self.assertEqual(resolve_path("camp/sign-in"), "camp_sign_in")
 		self.assertEqual(resolve_path("camp/sessions"), "camp_sessions")
 		self.assertEqual(resolve_path("camp/sessions/CSES-0001"), "camp_session")
-		for path in SIGNPOSTS:
-			with self.subTest(path=path):
-				self.assertEqual(resolve_path(path), "camp_signpost")
+		self.assertEqual(resolve_path("camp/apply"), "camp_apply")
+		self.assertEqual(resolve_path("camp/reference/abc123"), "camp_reference")
 		self.assertEqual(resolve_path("camp/sessions/CSES-0001/pay"), "camp_app")
-
-	def test_a_page_that_is_still_to_come_shows_the_signpost(self):
-		for path in SIGNPOSTS:
-			with self.subTest(path=path):
-				status, html = self.open_as_guest(path)
-				self.assertEqual(status, 404)
-				self.assertIn("This page is not here", html)
-				self.assertNotIn('id="app"', html)
 
 	def test_nothing_of_another_app_reaches_the_pages(self):
 		"""Another app on the site puts its own manifest, scripts and colors on every page of Frappe."""

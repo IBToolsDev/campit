@@ -6,6 +6,9 @@
 What shows a child to a family asks `get_restricted_children`, and what hands a child over asks
 `get_allowed_adults`. The words for everyone stay the same: nothing tells a family that there is a restriction.
 
+When the camp places someone on the staff of a camp week to which a child comes whom they must not collect, only the
+Camp Managers read it (`report_meetings`): no registration, email or page tells about it.
+
 A restriction counts while Valid Until is empty or not over. It means the Restricted Person and everyone else
 with that name, because families type names and someone can be in Campit twice. `namesake` is the one person who
 the office said is somebody else. A phone number counts only for a name that a family typed, because a couple
@@ -20,10 +23,11 @@ import frappe
 from frappe import _
 from frappe.desk.doctype.notification_log.notification_log import make_notification_logs
 from frappe.model.document import Document
-from frappe.utils import escape_html, get_fullname, getdate, nowdate
+from frappe.utils import comma_and, escape_html, get_fullname, getdate, nowdate
 from frappe.utils.user import get_users_with_role
 
 from campit.cmp_camp.derived import ADULT, CHILD, get_renewal_day
+from campit.cmp_camp.seats import CANCELLED
 
 RESTRICTION, PICKUP = "Cmp Pickup Restriction", "Cmp Authorized Pickup"
 # A shorter number reaches nobody, and says too little about whose it is.
@@ -248,6 +252,73 @@ def report_pickup(pickup: frappe._dict | Document, children: Iterable[str]) -> N
 			tell_managers(row.name, sentence, pickup.person_name, child_name, row.restricted_name)
 
 
+def find_meetings(someone: str, sessions: Iterable[str], as_staff: bool = False) -> list[frappe._dict]:
+	"""Whom *someone* meets in the camp weeks *sessions* against a restriction: one of the two is on the staff there and
+	must not collect the other. With *as_staff*, *someone* counts as staff there before the camp has placed them.
+
+	Each is {restriction, restricted_name, person_name, child_name, camp_weeks, is_alike}. With `is_alike`, the name is
+	only written much like that of who must not collect the child, so it may be somebody else.
+	"""
+	restrictions = get_active_restrictions()
+	if not restrictions:
+		return []
+	there = frappe.get_all(
+		"Cmp Registration",
+		filters={"event": ("in", list(sessions)), "status": ("!=", CANCELLED)},
+		or_filters={"is_staff": 1, "attendee": ("in", [row.child for row in restrictions])},
+		fields=["attendee", "is_staff", "event", "event.title as title"],
+		order_by="event.start_date, name",
+	)
+	if as_staff:
+		titles = {row.event: row.title for row in there}
+		there += [
+			frappe._dict(attendee=someone, is_staff=1, event=event, title=title)
+			for event, title in titles.items()
+		]
+	people = get_details(row.attendee for row in there)
+	meetings = {}
+	for restriction in restrictions:
+		for child in there:
+			if child.attendee != restriction.child:
+				continue
+			for staff in there:
+				if not (
+					staff.is_staff
+					and staff.event == child.event
+					and someone in (staff.attendee, child.attendee)
+				):
+					continue
+				person = people[staff.attendee]
+				is_sure = is_meant(restriction, person.name, get_names(person))
+				if is_sure or is_alike(restriction, person.name, person.full_name):
+					meeting = frappe._dict(
+						restriction=restriction.name,
+						restricted_name=restriction.restricted_name,
+						person_name=person.full_name,
+						child_name=people[child.attendee].full_name,
+						is_alike=not is_sure,
+						titles={},
+					)
+					meeting = meetings.setdefault((restriction.name, person.name), meeting)
+					meeting.titles[child.event] = child.title
+	for meeting in meetings.values():
+		meeting.camp_weeks = comma_and(list(meeting.pop("titles").values()), add_quotes=False)
+	return list(meetings.values())
+
+
+def report_meetings(someone: str, sessions: Iterable[str]) -> None:
+	"""Tell the Camp Managers about each of `find_meetings`, after *someone* was registered or got a restriction."""
+	for meeting in find_meetings(someone, sessions):
+		sentence = _("{0} is on the staff of {1} and must not collect {2}, who comes there too.")
+		names = [meeting.person_name, meeting.camp_weeks, meeting.child_name]
+		if meeting.is_alike:
+			sentence = _(
+				"{0} is on the staff of {1}, and {2} comes there too. Look whether this is {3}, who must not collect them."
+			)
+			names.append(meeting.restricted_name)
+		tell_managers(meeting.restriction, sentence, *names)
+
+
 def report_alike_adults(child: str) -> None:
 	"""Tell the Camp Managers which adults at home with *child* have a name much like the one that the office typed
 	into a restriction: they may be the person, and it does not mean them.
@@ -270,11 +341,7 @@ def find_alike(
 	"""
 	meant = find_restrictions(child, person, name, phone)
 	return [
-		row
-		for row in get_active_restrictions(child)
-		if row.name not in meant
-		and not (person and person == row.namesake)
-		and any(is_name_alike(name, spelling) for spelling in row.spellings)
+		row for row in get_active_restrictions(child) if row.name not in meant and is_alike(row, person, name)
 	]
 
 
@@ -370,6 +437,13 @@ def is_meant(row: frappe._dict, person: str | None, names: set[str], phone: str 
 	return bool(names & row.names) or (
 		bool(phone) and any(is_same_phone(phone, other) for other in row.phones)
 	)
+
+
+def is_alike(row: frappe._dict, person: str | None, name: str | None) -> bool:
+	"""True when *name* is written much like that of whom the restriction *row* means, and may be the same person."""
+	if person and person in (row.child, row.namesake):
+		return False
+	return any(is_name_alike(name, spelling) for spelling in row.spellings)
 
 
 def get_details(people: Iterable[str]) -> dict[str, frappe._dict]:

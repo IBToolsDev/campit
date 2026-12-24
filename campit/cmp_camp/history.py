@@ -21,7 +21,7 @@ PRIVATE_LEVEL = 1
 
 
 class PrivateHistory(Document):
-	"""A document that sends its history only to who may read its fields of PRIVATE_LEVEL.
+	"""A document that sends its history only to who may read its fields of PRIVATE_LEVEL, if it has any.
 
 	Frappe asks the meta of the document whether there is a history to send.
 	"""
@@ -29,7 +29,8 @@ class PrivateHistory(Document):
 	@cached_property
 	def meta(self):
 		meta = frappe.get_meta(self.doctype)
-		if PRIVATE_LEVEL in meta.get_permlevel_access("read"):
+		has_private_fields = any(cint(field.permlevel) == PRIVATE_LEVEL for field in meta.fields)
+		if not has_private_fields or PRIVATE_LEVEL in meta.get_permlevel_access("read"):
 			return meta
 		meta = copy(meta)
 		meta.track_changes = 0

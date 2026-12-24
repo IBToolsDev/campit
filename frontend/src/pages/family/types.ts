@@ -43,6 +43,8 @@ export interface Person {
 	last_name?: string | null;
 	nickname?: string | null;
 	birth_date?: string | null;
+	/** Whether only the camp changes the birth date, because this person applied or serves. */
+	is_birth_date_kept?: boolean;
 	age?: number | null;
 	gender?: string | null;
 	graduation_year?: number | null;

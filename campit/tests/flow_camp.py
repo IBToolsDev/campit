@@ -14,6 +14,7 @@ from frappe.utils import add_days, nowdate
 from campit.cmp_camp.derived import ADULT, CHILD
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import make_registration
 from campit.cmp_camp.household import OTHER_ADULT
+from campit.cmp_camp.staff import add_staff
 from campit.tests.flow_household import LODGER, PARENT
 from campit.tests.flow_users import (
 	NEW_FAMILY,
@@ -85,6 +86,12 @@ def make_week(title: str, days: int, **values) -> Document:
 		**values,
 	}
 	return frappe.get_doc(week).insert()
+
+
+def place_paul(session: str) -> None:
+	"""Paul serves as a counselor in *session*."""
+	paul = frappe.db.get_value("Cmp Person", {"user": get_user(LODGER).name})
+	add_staff(paul, [session], "Counselor", frappe.generate_hash(length=32), confirmed=[])
 
 
 def remove() -> None:

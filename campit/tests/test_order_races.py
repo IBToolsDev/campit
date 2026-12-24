@@ -23,10 +23,12 @@ from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
 	make_registration,
 )
 from campit.cmp_camp.seats import promote_waitlist, refresh_waitlists
+from campit.cmp_camp.staff import add_staff
 from campit.home import CANCEL_REASONS, cancel_registration
 from campit.orders import place_order, retry_when_busy
 from campit.setup.sample_data import delete_documents
 from campit.tests.people import make_household, make_person, make_user
+from campit.tests.test_orders import make_key
 
 # Since version 11.6, MariaDB refuses a locking read of a row that changed after the first read of the request. A
 # server can turn this off, so a test sets the mode that it means.
@@ -134,6 +136,34 @@ class RaceTestCase(IntegrationTestCase):
 		for refusal in refusals:
 			self.assertIsInstance(refusal, frappe.ValidationError)
 			self.assertIn(words, str(refusal))
+
+
+class TestAddingStaff(RaceTestCase):
+	def add_at_once(self, *people, **values) -> tuple[list, str]:
+		"""What two office users read who each place one of *people* as a counselor in one camp week."""
+		counselor = {"selection": "Counselor", "is_staff": 1, **values}
+		session = self.make_session(selections=[{"selection": "Camper"}, counselor])
+		frappe.db.commit()
+		calls = (
+			partial(add_staff, person.name, [session.name], "Counselor", make_key(), []) for person in people
+		)
+		return run_at_once(*calls), session.name
+
+	def test_the_last_place_of_a_position_goes_to_one(self):
+		people = [make_person(first_name, 30) for first_name in ("Micah", "Omar")]
+		self.people += [person.name for person in people]
+		results, session = self.add_at_once(*people, capacity=1)
+		[refusal] = [result for result in results if isinstance(result, Exception)]
+		self.assertIn("no free place for Counselor", str(refusal))
+		self.assertEqual(frappe.db.count("Cmp Registration", {"event": session}), 1)
+
+	def test_two_users_place_one_person_once(self):
+		person = make_person("Micah", 30)
+		self.people.append(person.name)
+		results, session = self.add_at_once(person, person)
+		[refusal] = [result for result in results if isinstance(result, Exception)]
+		self.assertIn("is registered for", str(refusal))
+		self.assertEqual(frappe.db.count("Cmp Registration", {"event": session}), 1)
 
 
 class TestLastPlace(RaceTestCase):

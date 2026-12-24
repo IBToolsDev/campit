@@ -104,17 +104,22 @@ def get_group_account(group: str, organization: str, for_update: bool = False) -
 def count_places(group: str, people: set[str]) -> int:
 	"""How many places of *group* the registrations of *people* take."""
 	statuses = ("in", (CONFIRMED, PENDING))
-	filters = {"group_reservation": group, "attendee": ("in", list(people)), "status": statuses}
+	filters = {
+		"group_reservation": group,
+		"attendee": ("in", list(people)),
+		"is_staff": 0,
+		"status": statuses,
+	}
 	return frappe.db.count("Cmp Registration", filters) if people else 0
 
 
 def get_campers(group: str, kept: set[str]) -> list[dict]:
-	"""Who comes with *group*, without those who are *kept* from the leader by a pickup restriction. Never more than
-	this: the leader is not their guardian. "All forms" leaves out a confidential one, of which the leader hears
-	nothing.
+	"""Who comes with *group*, without its counselors and without those who are *kept* from the leader by a pickup
+	restriction. Never more than this: the leader is not their guardian. "All forms" leaves out a confidential one, of
+	which the leader hears nothing.
 	"""
 	fields = ["attendee", "attendee_name", "selection", "status", "forms_status", "missing_items"]
-	filters = {"group_reservation": group, "status": ("!=", CANCELLED)}
+	filters = {"group_reservation": group, "is_staff": 0, "status": ("!=", CANCELLED)}
 	rows = frappe.get_all("Cmp Registration", filters=filters, fields=fields, order_by="attendee_name, name")
 	return [
 		{

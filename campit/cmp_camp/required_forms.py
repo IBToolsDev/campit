@@ -32,6 +32,7 @@ from campit.cmp_camp.doctype.cmp_question_set.cmp_question_set import (
 	NOT_REQUIRED,
 	PER_SESSION,
 )
+from campit.cmp_camp.household import get_forgotten_users
 from campit.cmp_camp.questions import is_own_private_file
 from campit.cmp_camp.seats import CONFIRMED, is_staff_selection
 from campit.sealed import sealed_request
@@ -244,14 +245,15 @@ def mark_for_correction(response: str, note: str) -> None:
 @frappe.whitelist(methods=["POST"])
 @sealed_request
 def delete_response(response: str) -> None:
-	"""Delete *response* with its files for good, such as an old waiver that the camp need not show any more.
+	"""Delete *response* with its files for good, such as an old waiver that the camp need not show any more, or an
+	application with its references.
 
 	No role may delete one, because Frappe would keep a copy in Deleted Document.
 	"""
 	frappe.only_for("Camp Manager")
 	doc = frappe.get_doc("Cmp Form Response", response)
 	frappe.delete_doc(doc.doctype, doc.name, ignore_permissions=True, delete_permanently=True)
-	filters = {"question_set": doc.question_set, "subject": doc.subject}
+	filters = {"question_set": doc.question_set, "subject": doc.subject or doc.person}
 	make_access_log(doctype=doc.doctype, document=doc.name, method="Delete Form", filters=filters)
 
 
@@ -260,8 +262,6 @@ def forget_names(request: Document, method: str | None = None) -> None:
 	signature. `user_data_fields` cannot tell the two apart."""
 	if request.status != "Deleted":
 		return
-	# Frappe has put the name of the request in place of the user's. Frappe 17 keeps a random user ID.
-	users = [user for user in (request.name, request.get("user")) if user]
-	filters = {"person.user": ("in", users), "signed_on": ("is", "not set")}
+	filters = {"person.user": ("in", get_forgotten_users(request)), "signed_on": ("is", "not set")}
 	for name in frappe.get_all("Cmp Form Response", filters=filters, pluck="name"):
 		frappe.db.set_value("Cmp Form Response", name, "full_name", None, update_modified=False)

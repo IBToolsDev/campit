@@ -9,17 +9,18 @@ from campit.navigation import MONEY_DOCTYPES
 from campit.sealed import SEALED_DOCTYPES
 from campit.tests.shipped import APP_DIR, get_doctypes, get_shipped
 
-HEALTH = "Cmp Health"
+# The modules whose every report is about health data or staff checks.
+SEALED_MODULES = ("Cmp Health", "Cmp Staff")
 
 
 def get_problems(report: dict, doctypes: dict[str, dict]) -> list[str]:
 	reference = report["ref_doctype"]
 	rows = doctypes.get(reference, {}).get("permissions", [])
 	problems = []
-	if report["module"] == HEALTH:
-		if reference not in SEALED_DOCTYPES:
-			problems.append(f"{reference} is not sealed")
-		# These rights offer Print, PDF and Export on the report. A print copies health data into an Access Log.
+	if report["module"] in SEALED_MODULES and reference not in SEALED_DOCTYPES:
+		problems.append(f"{reference} is not sealed")
+	if reference in SEALED_DOCTYPES:
+		# These rights offer Print, PDF and Export on the report. A print copies sealed data into an Access Log.
 		problems += [
 			f"{row['role']} may {right} {reference}, so base the report on another sealed doctype"
 			for row in rows
@@ -27,7 +28,7 @@ def get_problems(report: dict, doctypes: dict[str, dict]) -> list[str]:
 			if row.get(right)
 		]
 		if report.get("prepared_report") or not report.get("disable_prepared_report_automation"):
-			problems.append("a prepared report would keep health data in a file")
+			problems.append("a prepared report would keep sealed data in a file")
 	# Frappe refuses a role that the report names and that has no report right on the doctype.
 	if reference in doctypes:
 		reporting = {row["role"] for row in rows if row.get("report")}
@@ -71,7 +72,7 @@ class TestReports(UnitTestCase):
 			get_problems(report, doctypes),
 			[
 				"Camp Health may print Cmp Medication, so base the report on another sealed doctype",
-				"a prepared report would keep health data in a file",
+				"a prepared report would keep sealed data in a file",
 				"Camp Manager has no report right on Cmp Medication",
 			],
 		)

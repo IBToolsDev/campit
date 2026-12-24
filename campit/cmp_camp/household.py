@@ -37,6 +37,13 @@ from campit.cmp_camp.seats import CANCELLED
 OTHER_ADULT = "Other Adult"
 
 
+def get_forgotten_users(request: Document) -> list[str]:
+	"""The user IDs that a Cmp Person can still have after Frappe's *request* to delete personal data. Frappe 16 puts the
+	name of the request in place of the user's, and Frappe 17 keeps a random user ID.
+	"""
+	return [user for user in (request.name, request.get("user")) if user]
+
+
 def get_person(user: str) -> str | None:
 	"""The person who signs in as *user*, or None."""
 	return user and frappe.db.get_value("Cmp Person", {"user": user}, "name")
@@ -202,10 +209,15 @@ def get_editable_children(user: str) -> list[str]:
 	return [child.name for child in born if get_life_stage(None, get_age(child.birth_date)) != ADULT]
 
 
-def speaks_for_themselves(person: str) -> bool:
-	"""True for everyone but a child: an adult by their role, and a Child of adult age."""
+def speaks_for_themselves(person: str, on_date=None) -> bool:
+	"""True for everyone but a child: an adult by their role, and a Child of adult age on *on_date*, today by default."""
 	life_stage, birth_date = frappe.db.get_value("Cmp Person", person, ["life_stage", "birth_date"])
-	return life_stage != CHILD or get_life_stage(None, get_age(birth_date)) == ADULT
+	return is_grown(life_stage, birth_date, on_date)
+
+
+def is_grown(life_stage: str | None, birth_date, on_date=None) -> bool:
+	"""`speaks_for_themselves` for code that has read the fields of many people at once."""
+	return life_stage != CHILD or get_life_stage(None, get_age(birth_date, on_date)) == ADULT
 
 
 def signs_for(person: str) -> bool:

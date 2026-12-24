@@ -3,18 +3,20 @@ title: Camp numbers and reports
 emoji: 📊
 sidebar_position: 10
 ---
-The **Camp** page shows what waits for you: registrations to approve, and campers with **Forms Missing**. Below that you see how the camp weeks to come are filling up: the confirmed registrations, the places left and the campers on a waitlist. Choose a number to see the list behind it. The chart shows each camp week.
+The **Camp** page shows what waits for you: registrations to approve, and campers with **Forms Missing**. Below that you see how the camp weeks to come are filling up: the confirmed campers, the places left and the campers on a waitlist. Choose a number to see the list behind it. The chart shows each camp week.
 
 The reports are under **Reports** in the sidebar. Each one starts with the next camp week. Choose another in **Camp Week**, or empty it to see all camp weeks to come.
 
 | Report | What it shows |
 | --- | --- |
-| Enrollment | How many come, by camp week, selection, gender and grade |
-| Roster | Who comes to one camp week, with the parent or guardian, their phone number and what is still missing. Choose a **Status** to see the waitlist instead |
-| Missing Items | What each camper still needs, with the day by which it is due and the phone number of the parent. See [What is still missing](missing-forms.md) |
-| Forms Status | How many need each form, and how many have done it |
-| Birthdays at Camp | Who has a birthday while at camp, and the age they turn |
+| Enrollment | How many campers come, by camp week, selection, gender and grade |
+| Roster | Who comes to one camp week, the campers first and then the staff, with the parent or guardian, their phone number and what is still missing. Choose a **Status** to see the waitlist instead |
+| Missing Items | What each camper still needs, and after them the staff, with the day by which it is due and the phone number to call. See [What is still missing](missing-forms.md) |
+| Forms Status | How many need each form, and how many have done it, the staff after the campers |
+| Birthdays at Camp | Which campers have a birthday while at camp, and the age they turn |
 
 To save a report as a spreadsheet, open its **...** menu and choose **Export**. To print it, choose **Print**.
+
+**Staff Clearance** is in the **Camp Staff** part, and shows who may serve. See [Who is ready to serve](../staff/who-is-ready.md).
 
 The grade is the one the camper counts in for that camp week, which in a summer camp is the grade that starts after the summer.

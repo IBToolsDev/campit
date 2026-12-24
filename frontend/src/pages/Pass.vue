@@ -95,11 +95,12 @@ const getMoment = (day: string, time: string | null) =>
 	time ? __("{0}, {1}", [formatDay(day), formatTime(time)]) : formatDay(day);
 
 const facts = computed(() => {
-	const { start_date, start_time, end_date, end_time, selection, items } = camper.value!;
+	const { start_date, start_time, end_date, end_time, selection, position, items } =
+		camper.value!;
 	return [
 		[__("Arrive"), getMoment(start_date, start_time)],
 		[__("Leave"), getMoment(end_date, end_time)],
-		[__("Comes as"), selection],
+		[position ? __("Position") : __("Comes as"), selection],
 		[__("Extras"), items.join(", ")],
 	].filter(([, value]) => value) as [string, string][];
 });

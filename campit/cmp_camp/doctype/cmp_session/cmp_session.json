@@ -282,7 +282,7 @@
   },
   {
    "default": "Every Camper",
-   "description": "Who fills in the health form before camp. Each other form says for itself who needs it.",
+   "description": "Who fills in the health form before camp. Every Camper means the staff too. Each other form says for itself who needs it.",
    "fieldname": "health_form_needed",
    "fieldtype": "Select",
    "label": "Health Form",
@@ -411,7 +411,7 @@
    "link_fieldname": "event"
   }
  ],
- "modified": "2026-12-24 01:51:48.537405",
+ "modified": "2026-12-24 04:09:59.782508",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Session",

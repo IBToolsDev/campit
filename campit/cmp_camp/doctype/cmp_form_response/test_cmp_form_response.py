@@ -15,7 +15,7 @@ from frappe.website.doctype.personal_data_download_request.personal_data_downloa
 	get_user_data,
 )
 
-from campit.cmp_camp.doctype.cmp_form_response.cmp_form_response import PROOF_FIELDS
+from campit.cmp_camp.doctype.cmp_form_response.cmp_form_response import FIELDS_OF_A_REQUEST, PROOF_FIELDS
 from campit.cmp_camp.doctype.cmp_question_set.test_cmp_question_set import make_waiver
 from campit.cmp_camp.required_forms import (
 	add_response,
@@ -58,6 +58,11 @@ CHANGES = {
 	"received_on_paper": 1,
 	"received_by": "Administrator",
 	"send_key": "another-key-of-the-form",
+	"application": None,
+	"relationship": "Brother",
+	"requested_on": "2020-01-01 10:00:00",
+	"reminded_on": "2020-01-01",
+	"status": "Requested",
 }
 
 
@@ -110,7 +115,11 @@ class TestSignedResponse(ResponseTestCase):
 		fields = frappe.get_meta("Cmp Form Response").fields
 		self.assertEqual(
 			{field.fieldname for field in fields if not (field.set_only_once or field.fieldtype in LAYOUT)},
-			{"status", "correction_note", "received_on", "paper_scan", "group_reservation"},
+			{
+				*("status", "correction_note", "received_on", "paper_scan", "group_reservation"),
+				# The controller guards these (`check_changes`): see test_hiring.py and test_references.py.
+				*("stage", *FIELDS_OF_A_REQUEST),
+			},
 		)
 
 	def test_no_field_can_be_changed_in_the_office_or_through_the_api(self):
@@ -128,6 +137,8 @@ class TestSignedResponse(ResponseTestCase):
 			return make_waiver().name
 		if field in ("subject", "person"):
 			return self.ruth
+		if field == "application":
+			return self.signed.name
 		return self.later.name if field == "registration" else self.later.event
 
 	def test_no_answer_can_be_changed_added_or_taken_out(self):
@@ -172,6 +183,11 @@ class TestSignedResponse(ResponseTestCase):
 		# The day of a paper stays empty, because this one came through the camp app.
 		self.call(self.office, set_value, "Cmp Form Response", self.signed.name, "received_on", nowdate())
 		self.assertEqual(self.get_stored(), before)
+
+		# Only an application has a stage.
+		for value in ("Hired", "Withdrawn"):
+			with self.subTest(value), self.assertRaisesRegex(frappe.ValidationError, "sent in the camp app"):
+				self.call(self.office, set_value, "Cmp Form Response", self.signed.name, "stage", value)
 
 	def test_an_import_changes_nothing(self):
 		"""Frappe imports no responses, and refuses the same changes where a site allows it."""

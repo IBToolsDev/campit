@@ -21,13 +21,12 @@ from campit.cmp_camp.consent import is_globally_unsubscribed
 from campit.cmp_camp.doctype.cmp_communication_purpose.cmp_communication_purpose import CAMP_UPDATES
 from campit.cmp_camp.household import get_account_readers
 from campit.cmp_camp.placeholders import get_person_values, get_values, render
-from campit.cmp_camp.recipients import Recipient, get_readers, leave_out_shared
+from campit.cmp_camp.recipients import Recipient, get_readers, get_subject, leave_out_shared
 from campit.cmp_camp.seats import CANCELLED, CONFIRMED
 from campit.cmp_camp.sending import (
 	get_copies,
 	get_how_to_pay,
 	get_registrations,
-	get_subject,
 	queue_email,
 	render_registrations,
 	send_email,

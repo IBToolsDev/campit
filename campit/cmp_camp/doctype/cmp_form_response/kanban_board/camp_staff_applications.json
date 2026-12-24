@@ -1,0 +1,103 @@
+{
+ "card_fields": [
+  {
+   "doctype": "Kanban Board Field",
+   "fieldname": "email",
+   "icon": "mail",
+   "idx": 1,
+   "name": "camp-card_fields-1",
+   "parent": "Camp Staff Applications",
+   "parentfield": "card_fields",
+   "parenttype": "Kanban Board"
+  }
+ ],
+ "columns": [
+  {
+   "column_name": "Applied",
+   "doctype": "Kanban Board Column",
+   "idx": 1,
+   "indicator": "Orange",
+   "name": "camp-columns-1",
+   "parent": "Camp Staff Applications",
+   "parentfield": "columns",
+   "parenttype": "Kanban Board",
+   "status": "Active"
+  },
+  {
+   "column_name": "Interview",
+   "doctype": "Kanban Board Column",
+   "idx": 2,
+   "indicator": "Blue",
+   "name": "camp-columns-2",
+   "parent": "Camp Staff Applications",
+   "parentfield": "columns",
+   "parenttype": "Kanban Board",
+   "status": "Active"
+  },
+  {
+   "column_name": "Offered",
+   "doctype": "Kanban Board Column",
+   "idx": 3,
+   "indicator": "Purple",
+   "name": "camp-columns-3",
+   "parent": "Camp Staff Applications",
+   "parentfield": "columns",
+   "parenttype": "Kanban Board",
+   "status": "Active"
+  },
+  {
+   "column_name": "Hired",
+   "doctype": "Kanban Board Column",
+   "idx": 4,
+   "indicator": "Green",
+   "name": "camp-columns-4",
+   "parent": "Camp Staff Applications",
+   "parentfield": "columns",
+   "parenttype": "Kanban Board",
+   "status": "Active"
+  },
+  {
+   "column_name": "Not Hired",
+   "doctype": "Kanban Board Column",
+   "idx": 5,
+   "indicator": "Red",
+   "name": "camp-columns-5",
+   "parent": "Camp Staff Applications",
+   "parentfield": "columns",
+   "parenttype": "Kanban Board",
+   "status": "Active"
+  },
+  {
+   "column_name": "Withdrawn",
+   "doctype": "Kanban Board Column",
+   "idx": 6,
+   "indicator": "Gray",
+   "name": "camp-columns-6",
+   "parent": "Camp Staff Applications",
+   "parentfield": "columns",
+   "parenttype": "Kanban Board",
+   "status": "Active"
+  }
+ ],
+ "creation": "2026-12-24 01:51:29.785919",
+ "docstatus": 0,
+ "doctype": "Kanban Board",
+ "field_name": "stage",
+ "filters": "[[\"Cmp Form Response\", \"kind\", \"=\", \"Application\"]]",
+ "group_by_fields": [],
+ "idx": 0,
+ "is_standard": "Yes",
+ "kanban_board_name": "Camp Staff Applications",
+ "modified": "2026-12-24 02:14:45.365959",
+ "modified_by": "Administrator",
+ "module": "Cmp Camp",
+ "name": "Camp Staff Applications",
+ "owner": "Administrator",
+ "private": 0,
+ "reference_doctype": "Cmp Form Response",
+ "show_assigned_to": 0,
+ "show_labels": 0,
+ "show_tags_on_card": 0,
+ "title_field": "full_name",
+ "use_kanban_v2": 1
+}

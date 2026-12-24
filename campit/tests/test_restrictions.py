@@ -19,6 +19,7 @@ from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
 	make_registration,
 )
 from campit.cmp_camp.household import OTHER_ADULT, can_edit, get_editable_children
+from campit.cmp_camp.pickup import report_refusal
 from campit.cmp_camp.recipients import Subject, get_email_problems, get_reach, get_readers
 from campit.cmp_camp.test_pickup import restrict
 from campit.family import add_person, get_family, save_household, save_person
@@ -277,19 +278,6 @@ class TestSecondRecord(RestrictionTestCase):
 		self.assertIn("tried to add <strong>Ben Testfamily</strong>", " ".join(self.get_notices()))
 		self.assertNotIn("court", " ".join(self.get_notices()))
 
-	def test_no_job_of_the_site_is_given_a_name(self):
-		"""Every System Manager reads the arguments of a job."""
-		with patch.object(frappe, "enqueue") as enqueue:
-			self.assert_refused(self.neighbor, add_person, **self.child)
-			jobs = [call.kwargs for call in enqueue.call_args_list]
-			enqueue.reset_mock()
-			self.call(self.neighbor, add_person, **self.child | {"last_name": "Miller"})
-			self.call(self.parent, add_pickup, "Dan Testfamily")
-			enqueue.assert_not_called()
-		restriction = frappe.db.get_value("Cmp Pickup Restriction", {"child": self.ben})
-		self.assertEqual(jobs, [{"restriction": restriction, "now": True}])
-		self.assertEqual(len(self.get_notices()), 2)
-
 	def test_nobody_renames_another_child_into_them(self):
 		for change in (
 			{"first_name": "Ben", "birth_date": self.child["birth_date"]},
@@ -360,6 +348,69 @@ class TestSecondRecord(RestrictionTestCase):
 		frappe.db.set_value("Cmp Pickup Restriction", {"child": self.ben}, "valid_until", "2020-01-01")
 		self.assertTrue(self.call(self.neighbor, add_person, **self.child)["name"])
 		self.assertEqual(self.get_notices(), [])
+
+
+class TestNoticesAndJobs(RestrictionTestCase):
+	"""Every System Manager reads the arguments of a job, so a notice is written without one."""
+
+	def setUp(self):
+		super().setUp()
+		self.restriction = restrict(self.ben, self.dan, restricted_name="Omar Testfamily").name
+		frappe.db.delete("Notification Log")
+		self.child = {
+			"first_name": "Ben",
+			"last_name": "Testfamily",
+			"birth_date": str(frappe.db.get_value("Cmp Person", self.ben, "birth_date")),
+			"gender": "Male",
+		}
+
+	def serve(self):
+		week = self.make_later_week()
+		week.append("selections", {"selection": "Cook", "is_staff": 1})
+		week.save()
+		self.register(self.ben, week)
+		self.register(self.dan, week, selection="Cook")
+
+	def bring_together(self):
+		home = frappe.get_doc("Cmp Household", self.home)
+		home.append("members", {"member": make_person("Omar", 45).name, "household_role": OTHER_ADULT})
+		home.save()
+
+	def rename(self):
+		omar = make_person("Omar", 50)
+		omar.first_name = "Peter"
+		omar.save()
+
+	def test_no_job_is_given_a_name(self):
+		other = self.child | {"last_name": "Miller"}
+		for words, call in {
+			"to their household": lambda: self.call(self.neighbor, add_person, **other),
+			"emergency contact": lambda: self.call(
+				self.parent, save_health_form, self.ben, DAN_AS_CONTACT, None
+			),
+			"must not collect them. The camp": lambda: self.call(self.parent, add_pickup, "Dan Testfamily"),
+			"who must not collect them.": lambda: self.call(self.parent, add_pickup, "Omari K. Testfamily"),
+			"has the new name": self.rename,
+			"is on the staff of": self.serve,
+			"are in one household": self.bring_together,
+			"in Campit twice": lambda: make_person("Ben", birth_date=self.child["birth_date"]),
+		}.items():
+			with self.subTest(words), patch.object(frappe, "enqueue") as enqueue:
+				frappe.db.delete("Notification Log")
+				call()
+				self.assertIn(words, " ".join(self.get_notices()))
+				for job in enqueue.call_args_list:
+					for name in ("Ben", "Dan", "Omar", "Peter", "Testfamily", "Canoe"):
+						self.assertNotIn(name, str(job))
+
+	def test_the_job_of_a_refusal_gets_the_restriction_alone(self):
+		"""The refusal takes back what the request stores, so here a job writes the notice."""
+		with patch.object(frappe, "enqueue") as enqueue:
+			self.assert_refused(self.neighbor, add_person, **self.child)
+		[job] = enqueue.call_args_list
+		self.assertEqual(
+			(job.args, job.kwargs), ((report_refusal,), {"restriction": self.restriction, "now": True})
+		)
 
 
 class TestInvitation(RestrictionTestCase):

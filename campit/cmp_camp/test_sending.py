@@ -15,8 +15,8 @@ from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
 	make_registration,
 )
 from campit.cmp_camp.email_templates import insert_starter_templates
-from campit.cmp_camp.recipients import get_email_problems
-from campit.cmp_camp.sending import get_subject, send_change, send_order
+from campit.cmp_camp.recipients import get_email_problems, get_subject
+from campit.cmp_camp.sending import send_change, send_order
 from campit.tests.people import make_household, make_person, make_user
 from campit.tests.test_sample_data import make_email_account
 
@@ -68,9 +68,9 @@ class SendingTestCase(RegistrationTestCase):
 		days = {"start_date": add_days(nowdate(), first), "end_date": add_days(nowdate(), first + 5)}
 		return make_open_session(title=title, **days, **values)
 
-	def add_adult(self, first_name: str = "Peter", **values) -> object:
+	def add_adult(self, first_name: str = "Peter", age: int = 41, **values) -> object:
 		role = values.pop("household_role", "Adult")
-		adult = make_person(first_name, 41, **values)
+		adult = make_person(first_name, age, **values)
 		self.household.append("members", {"member": adult.name, "household_role": role})
 		self.household.save()
 		return adult
