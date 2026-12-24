@@ -355,6 +355,9 @@ Only `approve`, `decline`, `cancel`, `reinstate`, `move` and `promote_waitlist` 
 registration, and for a place that waits for a payment `account.allocate` and `follow_camper`, which confirm it,
 and `checkout.py`. Each of them gives a freed place to the waitlist and queues the message to the family.
 
+A camp week can be deleted only while no family ever saw it and nothing belongs to it (`CmpSession.on_trash`). The
+refusal doesn't say what belongs to it, because a Camp Manager may not know of a confidential incident.
+
 ## Cabins and the schedule
 
 - `cabins.place` is the only way into a cabin, because `cabin` is a protected field of a registration. It locks the camp

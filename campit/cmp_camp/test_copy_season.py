@@ -6,6 +6,7 @@
 from functools import partial
 
 import frappe
+from frappe import client
 from frappe.utils import add_days, add_years, getdate, nowdate
 
 from campit.cmp_camp.copy_season import copy_season, get_new_title, get_season_to_copy
@@ -246,6 +247,16 @@ class TestCopy(CopyTestCase):
 			self.assertEqual(names[0], first[0].name)
 			self.assertEqual([copy.name for copy in self.copy(*weeks)], names)
 			self.assertEqual(frappe.db.count("Cmp Session"), 4)
+
+	def test_a_copy_that_the_office_deleted_is_offered_again(self):
+		week = self.make("2026-07-05", title="Summer 2026")
+		with at("2026-08-10 12:00:00"):
+			[wrong] = self.copy(week)
+			with self.set_user(make_user("Camp Office")):
+				client.delete("Cmp Session", wrong.name)
+			self.assertEqual(self.get_offered(), [("Summer 2027", "2027-07-04", False)])
+			[copy] = self.copy(week)
+		self.assertEqual((copy.start_date, copy.copied_from), (wrong.start_date, week.name))
 
 	def test_a_waiver_for_one_camp_week_is_needed_for_its_copies(self):
 		frappe.db.set_value("Cmp Question Set", {"is_active": 1}, "is_active", 0)

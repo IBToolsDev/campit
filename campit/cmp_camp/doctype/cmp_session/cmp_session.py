@@ -1,10 +1,11 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""A camp week: its rules, the selections and extras that a new one starts with, and publishing."""
+"""A camp week: its rules, the selections and extras that a new one starts with, publishing and deleting."""
 
 import frappe
 from frappe import _
+from frappe.model.delete_doc import get_linked_docs
 from frappe.utils import cint, escape_html, flt, get_datetime, get_link_to_form, get_time, getdate, nowdate
 from frappe.utils.data import get_url_to_list, quote
 
@@ -81,6 +82,40 @@ class CmpSession(SharedDocument):
 		if self.get_doc_before_save() and self.has_value_changed("title"):
 			cmp_registration.refresh_titles(event=self.name)
 			cmp_group_reservation.refresh_titles(event=self.name)
+
+	def on_trash(self):
+		"""Only a camp week that somebody made by mistake goes: no family ever saw it, and nothing belongs to it."""
+		# Delete All Data. No request of a browser can say this.
+		if self.flags.ignore_permissions:
+			return
+		title = frappe.bold(escape_html(self.title))
+		if self.has_been_published:
+			refusal = _("{0} cannot be deleted, because families could see it.").format(title)
+			if self.publish:
+				refusal += " " + _("Take out the tick Publish, and nobody can choose it any more.")
+			frappe.throw(refusal)
+
+		# Only a locking read sees a registration that was made at this moment.
+		is_booked = frappe.db.get_value("Cmp Registration", {"event": self.name}, for_update=True)
+		# Frappe's own check would name what it finds, also what the user may not know of.
+		if is_booked or get_linked_docs(self):
+			frappe.throw(
+				_(
+					"{0} cannot be deleted, because something belongs to it already, such as a registration, also a cancelled one, a message or a copy. No family can choose it while it is not published."
+				).format(title)
+			)
+
+	@property
+	def has_been_published(self) -> bool:
+		"""Whether it is published now or was before. Each change of the tick Publish is in the history."""
+		if self.publish:
+			return True
+		history = frappe.get_all("Version", {"ref_doctype": self.doctype, "docname": self.name}, pluck="data")
+		return any(
+			fieldname == "publish"
+			for data in history
+			for fieldname, _before, _after in frappe.parse_json(data).get("changed") or []
+		)
 
 	def refuse_backward_pairs(self):
 		"""Refuse an end before its start, and a minimum above its maximum."""
