@@ -17,6 +17,7 @@ from campit.roles import DESK_ROLES
 
 # Gone while camp is free. The dock entry and the sidebar of a module go with its workspace.
 MONEY_WORKSPACES = ("Camp Money", "Camp Manual: Money")
+MONEY_DOCTYPES = ("Cmp Payment",)
 
 
 def has_app_permission() -> bool:
@@ -41,6 +42,17 @@ def extend_bootinfo(bootinfo) -> None:
 		user.can_import = [doctype for doctype in user.can_import if not doctype.startswith("Cmp ")]
 
 	paid = bootinfo.campit_paid = is_paid()
+	if not paid:
+		# No form then shows its connection to them, and the search bar finds no list and no report.
+		rights = bootinfo.get("user") or {}
+		for right in [right for right in rights if right.startswith("can_")]:
+			rights[right] = [doctype for doctype in rights[right] if doctype not in MONEY_DOCTYPES]
+		# A new dictionary, because Frappe may still use this one in the same request.
+		bootinfo.allowed_reports = {
+			name: report
+			for name, report in (bootinfo.get("allowed_reports") or {}).items()
+			if report.get("ref_doctype") not in MONEY_DOCTYPES
+		}
 	rows = bootinfo.get("dock", {}).get("campit", [])
 	if not rows:
 		return
@@ -62,7 +74,7 @@ def add_english_names(messages: dict) -> None:
 
 
 def apply_payment_mode(doc=None, method: str | None = None) -> None:
-	"""Hide the money workspaces while camp is free, and show them when it is not.
+	"""Hide the money workspaces and the statements to print while camp is free, and show them when it is not.
 
 	Runs when Cmp Settings is saved, after install and after each migrate, which can add a money workspace.
 	"""
@@ -71,6 +83,11 @@ def apply_payment_mode(doc=None, method: str | None = None) -> None:
 		if frappe.db.exists("Workspace", name):
 			# Leaves `modified`, so that migrate still imports a newer shipped file.
 			frappe.db.set_value("Workspace", name, "is_hidden", hidden, update_modified=False)
+
+	statements = {"module": "Cmp Money", "standard": "Yes", "disabled": not hidden}
+	for row in frappe.get_all("Print Format", filters=statements, fields=["name", "doc_type"]):
+		frappe.db.set_value("Print Format", row.name, "disabled", hidden, update_modified=False)
+		frappe.clear_cache(doctype=row.doc_type)
 
 	# The desk keeps each user's boot, so that one reload shows the change.
 	frappe.cache.delete_key("bootinfo")

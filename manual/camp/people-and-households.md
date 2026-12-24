@@ -31,7 +31,7 @@ A **guardian** may look after the children's details and the address. Untick **G
 
 Add the child on the page of the second household too, with the role **Child**. The guardians of both may then look after the child. Do not change **Household** on the child's own page: that moves them.
 
-A registration belongs to the household that made it. When the child leaves that household, each registration for a camp week that is not over goes along to the household where the child is now. Its guardians then see it in the camp app and get the emails, and the others no longer do.
+A registration belongs to the household that made it. When the child leaves that household, each registration for a camp week that is not over goes along to the household where the child is now. Its guardians then see it in the camp app and get the emails, and the others no longer do. When families pay for camp, [the money has its own rule](../money/refunds.md#when-a-camper-moves-to-another-household).
 
 An adult can be in one household only. To move an adult, choose the other **Household** on their own page.
 

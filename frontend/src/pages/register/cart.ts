@@ -27,6 +27,11 @@ interface Cart {
 	/** By person and form: sessions with the same form ask its questions once. */
 	answers: Record<string, Record<string, Answers>>;
 	roommates: Record<string, string>;
+	/** Only when families pay for camp. */
+	discount_code: string | null;
+	pay: "Deposit" | "Full";
+	/** What the family asks the camp for, as it typed it. */
+	aid: { amount: string; reason: string } | null;
 	/** What went to the server last, and its key: the same order sent twice registers nobody twice. */
 	order: { key: string; lines: string } | null;
 	/** The answer to the order, while Done shows it. */
@@ -59,6 +64,9 @@ const getEmpty = (): Cart => ({
 	lines: [],
 	answers: {},
 	roommates: {},
+	discount_code: null,
+	pay: "Deposit",
+	aid: null,
 	order: null,
 	registrations: null,
 });

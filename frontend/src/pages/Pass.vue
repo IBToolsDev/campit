@@ -16,8 +16,14 @@
 				/>
 			</template>
 			<p class="mt-1 text-xl-medium text-ink-gray-8">{{ camper.session_title }}</p>
-			<StatusText class="mt-2" v-bind="STATUSES[camper.status]" />
-			<p v-if="NEXT[camper.status]" class="mt-1 text-p-lg text-ink-gray-7">
+			<StatusText
+				class="mt-2"
+				v-bind="STATUSES[camper.hold_expires_on ? 'Held' : camper.status]"
+			/>
+			<p
+				v-if="NEXT[camper.status] && !camper.hold_expires_on"
+				class="mt-1 text-p-lg text-ink-gray-7"
+			>
 				{{ NEXT[camper.status] }}
 			</p>
 

@@ -10,6 +10,8 @@ Cmp Household,Household
 Cmp Message,Message
 Cmp Money,Money
 Cmp Organization,Organization
+Cmp Payment Refund,Payment Refund
+Cmp Payment,Payment
 Cmp Person,Person
 Cmp Question Set,Form
 Cmp Question,Question

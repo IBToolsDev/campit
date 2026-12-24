@@ -154,9 +154,13 @@
   {
    "link_doctype": "Cmp Message",
    "link_fieldname": "group_reservation"
+  },
+  {
+   "link_doctype": "Cmp Payment",
+   "link_fieldname": "group_reservation"
   }
  ],
- "modified": "2026-12-24 00:09:17.733651",
+ "modified": "2026-12-24 01:42:00.000000",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Group Reservation",
@@ -171,6 +175,10 @@
    "report": 1,
    "role": "Camp Manager",
    "write": 1
+  },
+  {
+   "role": "Camp Finance",
+   "select": 1
   }
  ],
  "row_format": "Dynamic",

@@ -19,8 +19,9 @@ from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
 from campit.cmp_camp.test_questions import make_form
 from campit.groups import save_cabin_notes
 from campit.inquiries import make_reservation, send_inquiry
-from campit.plain_text import keep_plain
+from campit.plain_text import TEXT_FIELDS, keep_plain
 from campit.tests.people import make_household, make_person, make_user
+from campit.tests.shipped import get_doctypes
 
 SCRIPT = "<img src=x onerror=alert(1)>"
 # {what somebody types: what the print shows}
@@ -67,7 +68,12 @@ class TestPlainText(RegistrationTestCase):
 		consent = frappe.get_doc(
 			{**consent, "status": "Given", "method": "Paper Form", "notes": text}
 		).insert()
-		return [mother, child, household, registration, church, group, consent]
+		payment = frappe.new_doc("Cmp Payment")
+		texts = dict.fromkeys(("payer_name", "transaction_reference", "notes"), text)
+		payment.save_by_code(
+			household=household.name, amount=300, payment_method="Check", status="Paid", **texts
+		)
+		return [mother, child, household, registration, church, group, consent, payment]
 
 	def test_no_print_holds_a_script(self):
 		for text, shown in ATTACKS.items():
@@ -101,6 +107,16 @@ class TestPlainText(RegistrationTestCase):
 					rows = frappe.get_doc(doc.doctype, doc.name).as_dict()
 					self.assertIn(text, [*rows.values(), *(row.answer for row in rows.get("answers", []))])
 					self.assert_shown(doc, text)
+
+	def test_every_doctype_of_campit_is_covered(self):
+		self.assertIn("campit.plain_text.keep_plain", frappe.get_hooks("doc_events")["*"]["validate"])
+		for doctype in get_doctypes():
+			with self.subTest(doctype):
+				doc = frappe.new_doc(doctype)
+				fields = [field.fieldname for field in doc.meta.fields if field.fieldtype in TEXT_FIELDS]
+				doc.update(dict.fromkeys(fields, SCRIPT))
+				keep_plain(doc)
+				self.assertEqual([field for field in fields if doc.get(field) == SCRIPT], [])
 
 	def test_a_second_save_changes_nothing(self):
 		doc = frappe.new_doc("Cmp Household", family_name="<b>Smith</b> & <3")

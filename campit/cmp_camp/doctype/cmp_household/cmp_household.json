@@ -23,7 +23,9 @@
   "column_break_2",
   "state",
   "pincode",
-  "country"
+  "country",
+  "money_section",
+  "payment_plan"
  ],
  "fields": [
   {
@@ -117,6 +119,23 @@
    "fieldtype": "Link",
    "label": "Country",
    "options": "Country"
+  },
+  {
+   "depends_on": "eval:frappe.boot.campit_paid",
+   "fieldname": "money_section",
+   "fieldtype": "Section Break",
+   "label": "Money",
+   "permlevel": 1
+  },
+  {
+   "default": "Pay in Full",
+   "depends_on": "eval:frappe.boot.campit_paid",
+   "description": "Monthly: the balance in equal parts, one each month until it is due.",
+   "fieldname": "payment_plan",
+   "fieldtype": "Select",
+   "label": "Payment Plan",
+   "options": "Pay in Full\nMonthly",
+   "permlevel": 1
   }
  ],
  "image_field": "photo",
@@ -131,9 +150,14 @@
    "group": "Camp",
    "link_doctype": "Cmp Message",
    "link_fieldname": "household"
+  },
+  {
+   "group": "Money",
+   "link_doctype": "Cmp Payment",
+   "link_fieldname": "household"
   }
  ],
- "modified": "2026-12-23 20:16:00.000000",
+ "modified": "2026-12-23 20:54:40.439520",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Household",
@@ -158,6 +182,17 @@
   {
    "read": 1,
    "role": "Camp Health"
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Camp Manager",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Camp Finance"
   }
  ],
  "row_format": "Dynamic",

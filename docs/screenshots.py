@@ -10,6 +10,7 @@
 Each ManualShot is one picture in manual/, cropped to the part of the screen that the text talks about.
 Every picture is taken in both themes, and the reader sees the one that matches theirs. The wiki makes
 every picture public, so run this only on a site that holds just the sample data, never on a real camp.
+The pictures of money/ need Payments on Online there, and a gateway, which can be one without keys.
 
     uvx --from playwright==1.63.0 playwright install chromium     # once
     uv run docs/screenshots.py --url http://<site>:8000 --password <password>
@@ -115,6 +116,23 @@ def choose_weeks(page) -> None:
 	page.get_by_role("checkbox", name="Day Camp 1").check()
 
 
+def go_to_review(page) -> None:
+	"""Go on with two children to the last step, where the price of a day camp and a discount are added up."""
+	children = ("Ethan", "Lily")
+	for child in children:
+		page.get_by_role("checkbox", name=child).check()
+	page.get_by_role("button", name="Continue").click()
+	for child in children:
+		page.get_by_role("group", name=child).get_by_role("checkbox", name="Day Camp 1").check()
+	page.get_by_role("button", name="Continue").click()
+	for child in children:
+		page.get_by_role("heading", name=f"Questions for {child}").wait_for()
+		page.get_by_role("combobox", name="Shirt size").click()
+		page.get_by_role("option", name="Youth Medium").click()
+		page.get_by_role("button", name="Continue").click()
+	page.get_by_text("Total", exact=True).scroll_into_view_if_needed()
+
+
 def show_pass(page) -> None:
 	page.get_by_role("link", name="Show pass").first.click()
 	page.get_by_role("img", name="The pass of").wait_for()
@@ -163,6 +181,16 @@ MANUAL_SHOTS = [
 		width=PHONE,
 		height=760,
 	),
+	ManualShot(
+		"money/review",
+		"/camp/register",
+		("body",),
+		prepare=go_to_review,
+		user=PARENT,
+		width=PHONE,
+		height=760,
+	),
+	ManualShot("money/account", "/camp/account", ("body",), user=PARENT, width=PHONE, height=700),
 	ManualShot("camp/inquire", "/camp/inquire", ("body",), user="Guest", width=PHONE, height=700),
 	ManualShot("camp/sign-in", "/camp/sign-in", ("body",), user="Guest", width=PHONE, height=640),
 	ManualShot("camp/no-connection", "/camp_offline", ("body",), user="Guest", width=PHONE, height=560),

@@ -4,16 +4,18 @@
 """The Group screen of the web app, for the leader of a church group, and the emails with the link to join.
 
 The camp names the leader on the group reservation. A leader reads about the children of other families, so
-`get_groups` gives no more than who comes, how each one stands, and the names of the forms that are missing.
+`get_groups` gives no more than who comes, how each one stands, and the names of the forms that are missing. The
+leader of a group that pays also reads what all of it costs together.
 """
 
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import escape_html, get_url, nowdate
+from frappe.utils import escape_html, get_url, getdate, nowdate
 from markupsafe import Markup
 
 from campit.accounts import DAY, is_email_address
+from campit.checkout import is_on_its_way
 from campit.cmp_camp import email_templates
 from campit.cmp_camp.consent import is_globally_unsubscribed
 from campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation import (
@@ -26,7 +28,10 @@ from campit.cmp_camp.placeholders import get_person_values, get_values, render
 from campit.cmp_camp.recipients import Recipient, get_details
 from campit.cmp_camp.seats import CANCELLED, GROUP, HELD, get_taken, lock_orders
 from campit.cmp_camp.sending import queue_email, send_email
+from campit.cmp_money.account import ORGANIZATION, get_due, get_lines
+from campit.cmp_money.amounts import get_paying_organization, round_money
 from campit.orders import retry_when_busy
+from campit.payment_mode import can_pay_online, is_paid
 from campit.public_pages import can_send_email
 from campit.public_sessions import get_dates
 
@@ -46,6 +51,9 @@ def describe_group(name: str) -> dict:
 	session = frappe.get_cached_doc("Cmp Session", group.event)
 	taken = get_taken([session])[session.name]
 	is_open = group.status == OPEN
+	money = {}
+	if is_paid() and get_paying_organization(name):
+		money["account"] = get_group_account(name, group.organization)
 	return {
 		"name": group.name,
 		"organization": frappe.db.get_value("Cmp Organization", group.organization, "organization_name"),
@@ -60,6 +68,28 @@ def describe_group(name: str) -> dict:
 		"spots_free": taken[HELD, name],
 		"cabin_notes": group.cabin_notes,
 		"campers": get_campers(name),
+		**money,
+	}
+
+
+def get_group_account(group: str, organization: str, for_update: bool = False) -> dict:
+	"""What *organization* pays for the campers of *group*, and never for whom: {total, paid, still_to_pay, due_on,
+	is_due_now, can_pay_online, is_on_its_way}.
+	"""
+	lines = [
+		line for line in get_lines(ORGANIZATION, organization, for_update) if line.group_reservation == group
+	]
+	total = round_money(sum(line.share for line in lines))
+	paid = round_money(sum(line.sponsor_paid for line in lines))
+	due_on = get_due(ORGANIZATION, organization, for_update).due_on if paid < total else None
+	return {
+		"total": total,
+		"paid": paid,
+		"still_to_pay": round_money(total - paid),
+		"due_on": str(due_on) if due_on else None,
+		"is_due_now": due_on == getdate(),
+		"can_pay_online": can_pay_online(),
+		"is_on_its_way": is_on_its_way(group_reservation=group),
 	}
 
 

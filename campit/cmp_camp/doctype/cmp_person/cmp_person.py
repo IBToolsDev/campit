@@ -3,7 +3,6 @@
 
 import frappe
 from frappe import _
-from frappe.model.document import Document
 from frappe.utils import escape_html, getdate
 
 from campit.accounts import get_address
@@ -11,10 +10,11 @@ from campit.cmp_camp.data_import import check_imported_person, join_households
 from campit.cmp_camp.derived import CHILD, get_derived_values
 from campit.cmp_camp.doctype.cmp_registration.cmp_registration import refresh_titles
 from campit.cmp_camp.household import role_of
+from campit.cmp_camp.seats import SharedDocument
 from campit.photos import refuse_public_photo
 
 
-class CmpPerson(Document):
+class CmpPerson(SharedDocument):
 	def validate(self):
 		refuse_public_photo(self)
 		if frappe.flags.in_import:

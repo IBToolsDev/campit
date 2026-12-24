@@ -22,6 +22,7 @@
 				/>
 			</EmptyState>
 			<template v-else>
+				<AccountStrip v-if="home.data!.account" :account="home.data!.account" />
 				<ul class="mt-5 space-y-4">
 					<li v-for="card in home.data!.cards" :key="card.registration">
 						<CampCard :card="card" @cancel="ask(card)" />
@@ -57,6 +58,7 @@ import EmptyState from "@/components/EmptyState.vue";
 import LoadState from "@/components/LoadState.vue";
 import PageBody from "@/components/PageBody.vue";
 
+import AccountStrip from "./home/AccountStrip.vue";
 import CampCard from "./home/CampCard.vue";
 import CancelSheet from "./home/CancelSheet.vue";
 import type { Card, Home } from "./home/types";

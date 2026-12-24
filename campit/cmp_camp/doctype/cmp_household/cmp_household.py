@@ -8,14 +8,23 @@ from frappe.utils import cint, escape_html
 
 from campit.cmp_camp.data_import import refuse_second_household
 from campit.cmp_camp.derived import ADULT, CHILD
+from campit.cmp_camp.history import PrivateHistory
 from campit.cmp_camp.household import get_default_role, sync_people
 from campit.cmp_camp.recipients import Subject, get_email_problems
+from campit.cmp_camp.seats import SharedDocument
+from campit.cmp_money.account import allocate, lock_account
+from campit.cmp_money.doctype.cmp_payment.cmp_payment import refresh_titles
+from campit.payment_mode import is_paid
 from campit.photos import refuse_public_photo
 
 
-class CmpHousehold(Document):
+class CmpHousehold(PrivateHistory, SharedDocument):
 	def onload(self):
 		self.set_onload("email_problems", get_email_problems([Subject(None, self.name)]))
+		# Imported late, because it imports orders, which imports this module's neighbours.
+		from campit.cmp_money import office_actions
+
+		office_actions.add_account_onload(self, self.doctype, self.name)
 
 	def validate(self):
 		refuse_public_photo(self)
@@ -38,14 +47,20 @@ class CmpHousehold(Document):
 	def on_update(self):
 		before = self.get_doc_before_save()
 		roles, old_roles = get_roles(self), get_roles(before) if before else {}
-		sync_people({*roles, *old_roles}, is_moved=roles != old_roles)
+		sync_people({*roles, *old_roles}, self.name, is_moved=roles != old_roles)
+		if before and self.has_value_changed("family_name"):
+			refresh_titles(self.doctype, self.name)
 
 	def on_trash(self):
 		# Frappe refuses to delete a household that a person still links to.
 		frappe.db.set_value("Cmp Person", {"family": self.name}, "family", None, update_modified=False)
 
 	def after_delete(self):
-		sync_people(row.member for row in self.members)
+		sync_people((row.member for row in self.members), self.name)
+
+	def before_rename(self, old: str, new: str, merge: bool = False):
+		if merge and is_paid():
+			lock_account(self.doctype, new)
 
 	def after_rename(self, old: str, new: str, merge: bool = False):
 		"""A merge: take in the people of *old* who are not here yet. The others keep the role that they have here."""
@@ -63,6 +78,10 @@ class CmpHousehold(Document):
 				self.append("members", values)
 		self.primary_contact = self.primary_contact or doubled.primary_contact
 		self.save(ignore_permissions=True)
+		if is_paid():
+			# Frappe has given it the registrations and the payments of *old*.
+			refresh_titles(self.doctype, new)
+			allocate(self.doctype, new)
 
 	@property
 	def adults(self) -> list[str]:

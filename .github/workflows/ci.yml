@@ -127,6 +127,8 @@ jobs:
         working-directory: /home/runner/frappe-bench
         run: |
           bench --site test_site set-config allow_tests true
+          # Frappe allows 60 new users an hour, and some test cases make more. It needs a number, so --parse.
+          bench --site test_site set-config --parse throttle_user_limit 100000
           bench --site test_site run-tests --app campit
         env:
           TYPE: server
