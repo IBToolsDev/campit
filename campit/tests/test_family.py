@@ -278,6 +278,10 @@ class TestSavePreferences(FamilyTestCase):
 
 	def test_an_address_that_the_site_never_writes_to_says_so(self):
 		self.assertFalse(self.call(self.parent, get_family)["messages"]["is_email_blocked"])
-		unsubscribe = {"doctype": "Email Unsubscribe", "email": self.parent, "global_unsubscribe": 1}
+		unsubscribe = {
+			"doctype": "Email Unsubscribe",
+			"email": get_address(self.parent),
+			"global_unsubscribe": 1,
+		}
 		frappe.get_doc(unsubscribe).insert(ignore_permissions=True)
 		self.assertTrue(self.call(self.parent, get_family)["messages"]["is_email_blocked"])

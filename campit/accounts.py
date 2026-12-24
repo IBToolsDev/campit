@@ -294,7 +294,7 @@ def answer_invitation(person: str, is_my_family: bool) -> None:
 	"""Become the *person* whom someone added with the user's address, or take the address off them. The app then
 	loads again."""
 	user = frappe.session.user
-	invitations = [row.name for row in get_people_with_address(user) if is_invitation(row, user)]
+	invitations = [row.name for row in get_people_with_address(get_address(user)) if is_invitation(row, user)]
 	if get_person(user) or person not in invitations:
 		# A second tap, or the office was faster.
 		return

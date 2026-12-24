@@ -292,7 +292,7 @@ def add_households() -> list[str]:
 
 def add_consents() -> None:
 	"""The parent with a login wants texts, but no email about offers."""
-	parent = get_person(get_login_emails()["parent"])
+	parent = get_person(get_login_users()["parent"])
 	allow_texts(parent)
 	record(parent, EMAIL, CAMP_PROMOTIONS, WITHDRAWN, CAMP_APP)
 
@@ -339,7 +339,7 @@ def add_group(session: str) -> str:
 		"doctype": "Cmp Group Reservation",
 		"organization": frappe.get_doc(organization).insert(ignore_permissions=True).name,
 		"event": session,
-		"leader": get_person(get_login_emails()["parent"]),
+		"leader": get_person(get_login_users()["parent"]),
 		"spots_held": GROUP[1],
 	}
 	return frappe.get_doc(group).insert(ignore_permissions=True).name

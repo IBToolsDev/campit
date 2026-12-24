@@ -12,6 +12,7 @@ from frappe.utils import add_days, add_to_date, getdate, now_datetime
 from requests.exceptions import HTTPError
 from rq.timeouts import JobTimeoutException
 
+from campit.accounts import get_address
 from campit.cmp_camp import delivery, recipients
 from campit.cmp_camp.consent import record
 from campit.cmp_camp.delivery import deliver, send_due_messages, send_once
@@ -285,9 +286,10 @@ class TestSend(MessageTestCase):
 		message = self.make_message()
 		office = make_user("Camp Office")
 		with self.set_user(office), patch.object(delivery, "send_now") as send_now:
-			self.assertEqual(message.send_test(), office)
+			address = message.send_test()
+		self.assertEqual(address, get_address(office))
 		send_now.assert_called_once()
-		self.assertEqual([email["subject"] for email in get_queued(office)], ["Test: Hello Ruth"])
+		self.assertEqual([email["subject"] for email in get_queued(address)], ["Test: Hello Ruth"])
 		self.assertEqual(get_queued(self.address), [])
 		self.assertEqual(message.reload().get_copies(), [])
 
