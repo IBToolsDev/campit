@@ -32,6 +32,12 @@ OPEN_CARD_FIELDS = ("notes",)
 
 
 class CmpPayment(SharedDocument):
+	def onload(self):
+		# Imported late, here and below, because it imports orders, which imports this module.
+		from campit.cmp_money import office_actions
+
+		office_actions.add_payment_onload(self)
+
 	def before_insert(self):
 		lock_orders()
 
@@ -86,7 +92,6 @@ class CmpPayment(SharedDocument):
 	def record_refund(self, amount: float, reason: str, refunded_on: str | None = None) -> None:
 		"""Record that money went back to who paid it. Camp Finance."""
 		frappe.only_for("Camp Finance")
-		# Imported late, because it imports orders, which imports this module.
 		from campit.cmp_money import office_actions
 
 		office_actions.record_refund(self, amount, reason, refunded_on)

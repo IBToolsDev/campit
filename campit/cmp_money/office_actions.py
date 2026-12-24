@@ -247,6 +247,16 @@ def add_account_onload(document: Document, doctype: str, name: str | None) -> No
 		document.set_onload("account", {"doctype": doctype, "name": name, **balance})
 
 
+def add_payment_onload(payment: Document) -> None:
+	"""What Record Refund proposes: the credit of the account, or what is left of *payment* when that is less.
+
+	The rest pays for something, such as the fee that the camp keeps of a cancelled registration.
+	"""
+	if payment.status in RECEIVED and shows_money():
+		left = round_money(payment.amount - payment.refund_amount)
+		payment.set_onload("refundable", min(left, get_balance(*payment.account).credit))
+
+
 def add_registration_onload(registration: Document) -> None:
 	if not shows_money():
 		return

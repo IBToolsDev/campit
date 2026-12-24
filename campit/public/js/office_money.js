@@ -209,19 +209,27 @@ frappe.ui.form.on("Cmp Payment", {
 });
 
 function record_refund(frm) {
-	const description =
+	const how =
 		frm.doc.payment_method === "Online"
 			? __("Refund it in the dashboard of your card payments first. Then record it here.")
 			: __("Give the money back first. Then record it here.");
+	const refundable = frm.doc.__onload?.refundable;
+	const credit = refundable
+		? __("Credit that you can give back from this payment: {0}.", [
+				format_currency(refundable, frm.doc.currency),
+		  ])
+		: __(
+				"The account has no credit. This money pays for camp, or for a fee that the camp keeps."
+		  );
 	frappe.prompt(
 		[
 			{
 				fieldname: "amount",
 				fieldtype: "Currency",
 				label: __("Refunded"),
-				description,
+				description: `${credit} ${how}`,
 				reqd: 1,
-				default: flt(frm.doc.amount) - flt(frm.doc.refund_amount),
+				default: refundable,
 			},
 			{
 				fieldname: "refunded_on",

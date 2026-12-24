@@ -160,6 +160,24 @@ class TestRefunds(OfficeMoneyTestCase):
 			[(getdate(yesterday), 100, "Sick"), (getdate(), 50, "Sick again")],
 		)
 
+	def test_the_dialog_proposes_what_the_account_has_as_credit(self):
+		"""And not what the camp keeps as its fee, or what pays for someone else."""
+
+		def get_proposed(payment) -> float:
+			document = frappe.get_doc("Cmp Payment", payment.name)
+			document.run_method("onload")
+			return document.get_onload("refundable")
+
+		week = self.make_week(300, cancellation_fee=50)
+		registration, first, second = self.register(week), self.pay(100), self.pay(220)
+		with self.set_user(self.finance):
+			self.assertEqual([get_proposed(first), get_proposed(second)], [20, 20])
+		registration.cancel("Sick")
+		with self.set_user(self.finance):
+			self.assertEqual([get_proposed(first), get_proposed(second)], [100, 220])
+			frappe.get_doc("Cmp Payment", first.name).record_refund(100, "Sick")
+			self.assertEqual([get_proposed(first), get_proposed(second)], [0, 170])
+
 	def test_a_camp_manager_records_no_refund_and_nobody_more_than_was_paid(self):
 		payment = self.pay(100)
 		with self.set_user(self.manager):
