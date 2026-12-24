@@ -358,9 +358,10 @@ def delete_rows(doctype: str, filters: dict) -> None:
 	if not frappe.get_meta(doctype).is_virtual:
 		frappe.db.delete(doctype, filters)
 		return
-	# Frappe 17 keeps its logs in a database of their own.
-	for name in frappe.get_all(doctype, filters=filters, pluck="name"):
-		frappe.get_doc(doctype, name).delete()
+	# Frappe 17 keeps its logs in a database of their own, and lists 20 of them at a time.
+	while names := frappe.get_all(doctype, filters=filters, pluck="name"):
+		for name in names:
+			frappe.get_doc(doctype, name).delete()
 
 
 def delete_traces() -> None:
