@@ -33,9 +33,10 @@ from campit.cmp_staff.clearance import (
 	is_cleared,
 )
 from campit.cmp_staff.doctype.cmp_background_check_type.cmp_background_check_type import BACKGROUND_CHECK
+from campit.roles import GATE_ROLE
 
 COUNSELOR, GATE, NURSE, DIRECTOR = JOBS = ("Counselor", "Gate", "Nurse", "Director")
-MANAGER_ROLE, HEALTH_ROLE, GATE_ROLE = "Camp Manager", "Camp Health", "Camp Gate"
+MANAGER_ROLE, HEALTH_ROLE = "Camp Manager", "Camp Health"
 ROLES = {GATE: {GATE_ROLE, MANAGER_ROLE}, NURSE: {HEALTH_ROLE}, DIRECTOR: {MANAGER_ROLE}}
 # The office pages show them every child, and a nurse who misses one without a word is the greater danger.
 SEE_EVERYONE = {MANAGER_ROLE, HEALTH_ROLE, "Camp Safeguarding"}

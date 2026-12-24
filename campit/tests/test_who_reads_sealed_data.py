@@ -82,6 +82,8 @@ NO_FACTS = {
 	"cmp_health.reports.get_not_reviewed_card",
 	"cmp_health.review.review",
 	"cmp_staff.doctype.cmp_background_check_type.cmp_background_check_type.get_positions",
+	"cmp_staff.gate.let_work_at_gate",
+	"cmp_staff.gate.take_gate_away",
 	"connections.get_open_count",
 	"family.add_person",
 	"family.get_family",
@@ -385,6 +387,7 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 			"get_staff_warnings": place,
 			"invite_families": {"emails": ["olive@example.com"]},
 			"join_profiles": {"modified": lilys.version},
+			"let_work_at_gate": {"person": self.anna},
 			"move": {"session": later.name},
 			"receive_on_paper": {"form": paper},
 			"register_camper": {"session": later.name},
@@ -392,6 +395,7 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 			"save_setup": {"answers": {"camp_name": "Pine Hollow", "camp_type": "Day Camp"}},
 			"send_inquiry": {"answers": inquiry},
 			"settle": {"answers": [clash]},
+			"take_gate_away": {"person": self.anna},
 		}
 
 	def test_each_record(self):

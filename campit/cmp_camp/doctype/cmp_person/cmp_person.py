@@ -20,6 +20,7 @@ from campit.cmp_camp.pickup import (
 )
 from campit.cmp_health import records
 from campit.photos import refuse_public_photo
+from campit.roles import GATE_ROLE
 
 NAME_FIELDS = ("first_name", "middle_name", "last_name", "nickname")
 
@@ -29,6 +30,9 @@ class CmpPerson(Document):
 		if frappe.has_permission(RESTRICTION, "read"):
 			names = [row.name for row in get_active_restrictions(self.name)]
 			self.set_onload("pickup_restrictions", names)
+		if "Camp Manager" in frappe.get_roles():
+			has_gate = {"parenttype": "User", "parent": self.user, "role": GATE_ROLE}
+			self.set_onload("has_gate", bool(self.user and frappe.db.exists("Has Role", has_gate)))
 
 	def validate(self):
 		refuse_public_photo(self)
