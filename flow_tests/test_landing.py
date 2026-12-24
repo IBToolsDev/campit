@@ -3,6 +3,8 @@
 
 """Where each Camp role and role profile lands after sign-in, and who gets the office pages."""
 
+import re
+
 import pytest
 from playwright.sync_api import expect
 
@@ -45,7 +47,7 @@ def test_a_user_of_the_web_app_lands_there_and_gets_no_office_pages(sign_in, ope
 
 	page = open_phone(name)
 	page.goto("/camp")
-	expect(page.locator("main h1")).to_be_visible()
+	expect(page.locator("main h1")).to_have_text(re.compile("^Welcome"))
 
 	response = page.goto("/desk")
 	assert response.status == 403 or "/desk" not in page.url

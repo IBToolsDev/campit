@@ -1,7 +1,7 @@
 ---
 title: Import families from a spreadsheet
 emoji: 📥
-sidebar_position: 4
+sidebar_position: 6
 ---
 You can bring in families that you already have in a spreadsheet. You need the Camp Office or the Camp Director role profile. Use two files, in this order: first the households, then the people.
 
@@ -22,7 +22,12 @@ Type the address of your camp's site, then one of these after it. Your browser s
 
 One row is one household. Give each household its own **Household Name**, because the file of people finds it by that name. For two families with the same surname, write for example Miller (Oak Street) and Miller (Lake Road).
 
-In the search bar, open **Data Import** and add one. Choose **Household** as the **Document Type** and **Insert New Records** as the **Import Type**, and save. Upload your file, press **Next**, check the rows that it shows, and start the import.
+Search for **Data Import**, open it and add one. Choose **Household** as the **Document Type** and **Insert New Records** as the **Import Type**, and save. Upload your file, press **Next**, check the rows that it shows, and start the import.
+
+<picture>
+  <source srcset="../../campit/public/manual/camp/households-dark.webp" media="(prefers-color-scheme: dark)">
+  <img src="../../campit/public/manual/camp/households-light.webp" alt="The list of households, with each family's primary contact and number of people">
+</picture>
 
 ## Import the people
 

@@ -9,9 +9,13 @@ import pytest
 from conftest import get_accessibility_faults
 from playwright.sync_api import Page, expect
 
-# A user whom the web app asks nothing about themselves first.
-USER = "Camp Staff"
 TABS = {"Home": "/camp", "Register": "/camp/register", "Forms": "/camp/forms"}
+TITLES = {
+	"Home": re.compile("^Welcome"),
+	# The second one when a camp week is open on this site.
+	"Register": re.compile("^(Register|Who is going to camp[?])$"),
+	"Forms": "Forms",
+}
 # Every text at twice its size. A larger browser font would not do: many of frappe-ui's sizes are in pixels.
 DOUBLE_THE_TEXT = """() => {
 	const sizes = [...document.querySelectorAll("body, body *")]
@@ -27,9 +31,13 @@ def watch_errors(page: Page) -> list[str]:
 	return errors
 
 
-def open_tab(page: Page, path: str):
-	page.goto(path)
-	expect(page.locator("main h1")).to_be_visible()
+def expect_title(page: Page, tab: str):
+	expect(page.locator("main h1")).to_have_text(TITLES[tab])
+
+
+def open_tab(page: Page, tab: str):
+	page.goto(TABS[tab])
+	expect_title(page, tab)
 
 
 def assert_no_sideways_scroll(page: Page):
@@ -50,11 +58,11 @@ def check_screen(page: Page):
 
 
 @pytest.mark.parametrize("color_scheme", ["light", "dark"])
-@pytest.mark.parametrize("path", TABS.values(), ids=TABS.keys())
-def test_a_tab_is_accessible_and_logs_no_error(open_phone, path, color_scheme):
-	page = open_phone(USER, color_scheme)
+@pytest.mark.parametrize("tab", TABS)
+def test_a_tab_is_accessible_and_logs_no_error(open_phone, tab, color_scheme):
+	page = open_phone("Camp User", color_scheme)
 	errors = watch_errors(page)
-	open_tab(page, path)
+	open_tab(page, tab)
 
 	expect(page.locator("html")).to_have_attribute("data-theme", color_scheme)
 	assert get_accessibility_faults(page) == []
@@ -62,31 +70,44 @@ def test_a_tab_is_accessible_and_logs_no_error(open_phone, path, color_scheme):
 
 
 def test_the_tab_bar_opens_each_tab(open_phone):
-	page = open_phone(USER)
+	page = open_phone("Camp User")
 	errors = watch_errors(page)
-	open_tab(page, "/camp")
+	open_tab(page, "Home")
 
 	for name in reversed(TABS):
 		page.get_by_role("navigation").get_by_text(name, exact=True).tap()
-		expect(page).to_have_title(re.compile(f"^{name} "))
-		expect(page.locator("main h1")).to_be_visible()
+		expect_title(page, name)
+	assert errors == []
+
+
+def test_a_new_family_says_who_they_are_and_then_gets_the_app(open_phone):
+	page = open_phone("New Family")
+	errors = watch_errors(page)
+	page.goto("/camp")
+	expect(page.locator("main h1")).to_have_text("About you")
+	expect(page.get_by_role("navigation")).to_have_count(0)
+	assert get_accessibility_faults(page) == []
+
+	page.get_by_label("Mobile phone").fill("+1 555 010 0199")
+	page.get_by_role("button", name="Continue").tap()
+	expect_title(page, "Home")
 	assert errors == []
 
 
 @pytest.mark.parametrize("width", [390, 320])
-@pytest.mark.parametrize("path", TABS.values(), ids=TABS.keys())
-def test_a_tab_fits_the_screen(open_phone, path, width):
-	page = open_phone(USER, width=width)
-	open_tab(page, path)
+@pytest.mark.parametrize("tab", TABS)
+def test_a_tab_fits_the_screen(open_phone, tab, width):
+	page = open_phone("Camp User", width=width)
+	open_tab(page, tab)
 
 	assert_no_sideways_scroll(page)
 
 
 @pytest.mark.parametrize("width", [390, 320])
-@pytest.mark.parametrize("path", TABS.values(), ids=TABS.keys())
-def test_a_tab_fits_the_screen_with_text_at_200_percent(open_phone, path, width):
-	page = open_phone(USER, width=width)
-	open_tab(page, path)
+@pytest.mark.parametrize("tab", TABS)
+def test_a_tab_fits_the_screen_with_text_at_200_percent(open_phone, tab, width):
+	page = open_phone("Camp User", width=width)
+	open_tab(page, tab)
 	title = "parseFloat(getComputedStyle(document.querySelector('main h1')).fontSize)"
 	before = page.evaluate(title)
 	page.evaluate(DOUBLE_THE_TEXT)

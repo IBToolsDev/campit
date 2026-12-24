@@ -8,7 +8,7 @@ import re
 import pytest
 from conftest import get_email
 from playwright.sync_api import Page, expect
-from test_camp_app import check_screen, open_tab, watch_errors
+from test_camp_app import check_screen, watch_errors
 
 WHO, WEEKS, REVIEW, DONE = (
 	"Who is going to camp?",
@@ -81,7 +81,7 @@ def test_a_new_family_registers_two_children_for_two_weeks(open_phone, link, pas
 	family, errors = Family(page), watch_errors(page)
 	page.goto(link)
 	family.see("Sign in")
-	family.sign_in("Camp User", password)
+	family.sign_in("New Family", password)
 
 	family.see("About you")
 	page.get_by_label("Last name").fill("Flowfamily")
@@ -263,7 +263,7 @@ def test_a_parent_registers_with_the_keyboard_alone(open_phone, link):
 			page.keyboard.press("Tab")
 		pytest.fail(f"Tab does not reach {name}")
 
-	open_tab(page, link)
+	page.goto(link)
 	family.see(WHO)
 	press("Space", "checkbox", "Anna Flowfamily")
 	press("Enter", "button", "Continue")

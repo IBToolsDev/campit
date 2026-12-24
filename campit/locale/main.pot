@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CampIT VERSION\n"
 "Report-Msgid-Bugs-To: church@meichthys.com\n"
-"POT-Creation-Date: 2026-12-23 13:51-0504\n"
-"PO-Revision-Date: 2026-12-23 13:51-0504\n"
+"POT-Creation-Date: 2026-12-23 14:44-0504\n"
+"PO-Revision-Date: 2026-12-23 14:44-0504\n"
 "Last-Translator: church@meichthys.com\n"
 "Language-Team: church@meichthys.com\n"
 "MIME-Version: 1.0\n"
@@ -18,7 +18,22 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "1. If they are in two households that are really one, start with the <b>Household</b>. Else start at step 3.<br>2. Open the household that you do not need. In the menu with the three dots choose <b>Rename</b>, type the number of the household that stays, such as CHH-0012 (it is under the name, at the side of its page), tick <b>Merge with existing</b>, and confirm.<br>3. Open the <b>Person</b> whom you do not need, and do the same with the number of the person who stays, such as CPER-0034."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "1. Open <b>Camp Setup</b> and choose <b>Delete All Data</b>.<br>2. Read the list of what you added after the sample data.<br>3. Type the name of your camp, and confirm."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
 msgid "1. Set up an outgoing <b>Email Account</b>, as in Getting started, and check that an email reaches you (<b>Forgot Password?</b> on the sign-in page sends one to your own user). Without email, nobody can finish their first two-factor sign-in.<br>2. Open <b>System Settings</b>, go to the <b>Login</b> tab, tick <b>Enable Two Factor Auth</b>, and save. Keep <b>OTP App</b> as the method, so that people use an authenticator app on their phone.<br>3. On the same tab, untick <b>Login with email link</b> and save. That link signs a person in without a code.<br>4. Open <b>Role</b>, open <b>All</b>, untick <b>Two Factor Authentication</b>, and save. Frappe ticks it when you turn two-factor on, and then every family would need a code too.<br>5. Open <b>Role</b>, open <b>System Manager</b>, tick <b>Two Factor Authentication</b>, and save. The camp's desk roles have it ticked already."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"camp-manual-callout camp-manual-callout-caution\">A merge cannot be undone</span><br>The details of the household or person that goes are not copied. First copy what you need, such as a phone number."
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -28,7 +43,22 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"camp-manual-callout camp-manual-callout-caution\">Caution</span><br><b>Delete All Data</b> deletes every household and person, the ones that you added too. You cannot undo it. Back up your site first when it holds anything that you want to keep."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
 msgid "<span class=\"camp-manual-callout camp-manual-callout-caution\">Caution</span><br>Stay signed in while you test. Sign in as yourself in another browser and finish the code steps before you close your first window."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"camp-manual-callout camp-manual-callout-caution\">Import a new file only once</span><br>A person with no email and no birth date cannot be told from another with the same name, so a second import adds them again."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"camp-manual-callout camp-manual-callout-caution\">Look twice before you link</span><br>A login gives a guardian the say over the children of their household. Make sure that the account belongs to this parent."
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -39,6 +69,11 @@ msgstr ""
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
 msgid "<span class=\"camp-manual-callout camp-manual-callout-danger\">Health data</span><br>An AI app that a nurse, or anyone else with the Camp Health role, connects can see children's health data. Treat it like handing the health forms to the company that runs the app."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"camp-manual-callout camp-manual-callout-note\">Note</span><br>Accounts need email. While your site has no outgoing <b>Email Account</b>, the sign-in page asks parents to call the camp."
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -68,6 +103,11 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"camp-manual-callout camp-manual-callout-tip\">Try a small file first</span><br>Import two or three rows, look at them in CampIT, and then import the rest."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
 msgid "<span class=\"h1\">⛺Camp Manual</span>"
 msgstr ""
 
@@ -88,6 +128,16 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"h2\">👪Family accounts</span>"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"h2\">📥Import families from a spreadsheet</span>"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
 msgid "<span class=\"h2\">🔐Sign-in and two-factor</span>"
 msgstr ""
 
@@ -103,6 +153,16 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"h2\">🧪Sample data</span>"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"h3\">Add the sample camp</span>"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
 msgid "<span class=\"h3\">Add your families</span>"
 msgstr ""
 
@@ -113,7 +173,22 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"h3\">Change many people at once</span>"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"h3\">Delete all data</span>"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
 msgid "<span class=\"h3\">Families and two-factor</span>"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"h3\">Get the two templates</span>"
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -128,12 +203,32 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"h3\">How a parent signs in</span>"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
 msgid "<span class=\"h3\">If something looks wrong</span>"
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"h3\">Import the households</span>"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"h3\">Import the people</span>"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
 msgid "<span class=\"h3\">Open a camp week</span>"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"h3\">Run a public demo</span>"
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -153,6 +248,11 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"h3\">Try a role</span>"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
 msgid "<span class=\"h3\">Turn it on in this order</span>"
 msgstr ""
 
@@ -168,7 +268,32 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"h3\">When a row does not come in</span>"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"h3\">When only the office adds families</span>"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"h3\">When someone is in CampIT twice</span>"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
 msgid "<span class=\"h3\">Where to check</span>"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<span class=\"h3\">Who a new account belongs to</span>"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<table class=\"camp-manual-table\"><tr><th>Column</th><th>What to write</th></tr><tr><td>First Name</td><td>Needed.</td></tr><tr><td>Gender</td><td>Female, Male or Unverified, or nothing.</td></tr><tr><td>Birth Date</td><td>Year, month and day, such as 2016-04-09.</td></tr><tr><td>Grade</td><td>Kindergarten, or a number from 1 to 12. CampIT moves it up each school year.</td></tr><tr><td>Household Name</td><td>The name in your households file, written the same way.</td></tr><tr><td>Household Role</td><td>Adult for a parent or guardian, Child, or Other Adult for someone who lives there and has no say over the children. Always write Adult for a parent: an empty cell gives them no say.</td></tr><tr><td>Second Household Name</td><td>For a child who lives in two households: the other one.</td></tr></table>"
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -178,7 +303,220 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<table class=\"camp-manual-table\"><tr><th>Template</th><th>Add to your site's address</th></tr><tr><td>Households</td><td><code>/assets/campit/templates/camp-households.csv</code></td></tr><tr><td>People</td><td><code>/assets/campit/templates/camp-people.csv</code></td></tr></table>"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<table class=\"camp-manual-table\"><tr><th>What CampIT finds</th><th>What happens</th></tr><tr><td>One adult with this <b>Email</b> and no <b>Login</b></td><td>The account is linked to this person.</td></tr><tr><td>Nobody</td><td>The parent fills in <b>About you</b>: their name and mobile phone. CampIT makes a person and a household for them.</td></tr><tr><td>Two or more people, or one who may be a child</td><td>The parent reads \"The office will link your account\", with your phone number and email address.</td></tr></table>"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "<table class=\"camp-manual-table\"><tr><th>What it says</th><th>What to do</th></tr><tr><td>Is in CampIT already</td><td>A person with the same full name and the same email or birth date exists. Take the row out.</td></tr><tr><td>There is no household called</td><td>Import the households first, or correct the spelling.</td></tr><tr><td>Is not a grade</td><td>Write Kindergarten or a number from 1 to 12. For someone who has finished school, add a <b>Graduation Year</b> column.</td></tr></table>"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
 msgid "A <b>Household</b> is one family and its address. A <b>Person</b> is each parent, child or staff member in it. A child can belong to two households, and the adults marked as guardians in both can look after the child."
+msgstr ""
+
+#: campit/setup/sample_data.py:151
+msgid "A family has paid online, so CampIT deletes nothing."
+msgstr ""
+
+#. Description of the 'Guardian' (Check) field in DocType 'Cmp Household
+#. Member'
+#: campit/cmp_camp/doctype/cmp_household_member/cmp_household_member.json:47
+msgid "A guardian can change the children and the address in the camp app. Only an Adult can be one."
+msgstr ""
+
+#: campit/cmp_camp/data_import.py:116
+#, python-brace-format
+msgid "A household called {0} is in CampIT already. If this is another family, give it its own name, such as {0} (Oak Street)."
+msgstr ""
+
+#. Description of the Onboarding Step 'Add your first household'
+#: campit/cmp_camp/onboarding_step/camp_first_household/camp_first_household.json:5
+msgid "A household is one family: its adults, its children and their address. Start with a family that you know well, such as your own."
+msgstr ""
+
+#: campit/setup/security.py:133
+#, python-brace-format
+msgid "A key opens every app on this site as its user, without a code. These users have one: {0}."
+msgstr ""
+
+#: campit/cmp_camp/page/camp_setup/camp_setup.js:132
+msgid "A made-up camp with families, staff and five sample logins, to try CampIT with."
+msgstr ""
+
+#. Description of the 'Staff Applications' (Check) field in DocType 'Cmp
+#. Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:110
+msgid "A page where people apply to serve at camp, with references. Staff checks stay on without it."
+msgstr ""
+
+#. Description of the 'Link for Gifts' (Data) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:265
+msgid "A page where people can give so that another camper can come. Families of a free camp see the link. Without one, they see nothing."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "A parent makes their own account for the camp app, with an email address and a password. This page says how CampIT finds out who they are, and what the office does when it cannot."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "A parent opens your site's address with <code>/camp</code> after it. On the sign-in page they choose <b>Create an account</b> and type their name and email address. CampIT sends an email with a link, and there they choose a password. <b>Forgot password</b> on the same page sends a new link."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "A parent who used another email address, or a child whom two people added, can be in CampIT twice. Make one out of two:"
+msgstr ""
+
+#. Description of a DocType
+#: campit/cmp_camp/doctype/cmp_household_member/cmp_household_member.json:4
+msgid "A person in a household."
+msgstr ""
+
+#. Description of the 'Adult Age' (Int) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:147
+msgid "A person who is in no household is an adult from this age."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "A sample login has no password, so nobody can sign in with a known one. To see CampIT as one of them, open that <b>User</b> from the <b>Sample Data</b> card and choose <b>Impersonate</b>."
+msgstr ""
+
+#. Description of a DocType
+#: campit/cmp_camp/doctype/cmp_relation_type/cmp_relation_type.json:6
+msgid "A word for what one person is to another, such as Mother or Neighbor."
+msgstr ""
+
+#. Description of the 'Season Starts In' (Select) field in DocType 'Cmp
+#. Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:169
+msgid "A yearly form, such as a waiver, is good until the first day of this month. Choose a month after your last camp week."
+msgstr ""
+
+#: campit/setup/security.py:105
+msgid "AI apps (Enable MCP)"
+msgstr ""
+
+#: campit/setup/security.py:128
+msgid "API keys of camp users"
+msgstr ""
+
+#: frontend/src/pages/AboutYou.vue:9 frontend/src/pages/AboutYou.vue:59
+msgid "About you"
+msgstr ""
+
+#. Label of the gl_code_registration (Data) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:206
+msgid "Account Number for Camp Fees"
+msgstr ""
+
+#. Label of an action in the Onboarding Step 'Add your first household'
+#: campit/cmp_camp/onboarding_step/camp_first_household/camp_first_household.json:3
+msgid "Add a Household"
+msgstr ""
+
+#: campit/cmp_camp/page/camp_setup/camp_setup.js:156
+msgid "Add a Sample Camp"
+msgstr ""
+
+#: campit/public/js/setup_wizard.js:80
+msgid "Add a sample camp so I can try CampIT"
+msgstr ""
+
+#. Title of an Onboarding Step
+#: campit/cmp_camp/onboarding_step/camp_first_household/camp_first_household.json:19
+msgid "Add your first household"
+msgstr ""
+
+#. Description of the Onboarding Step 'Check your camp settings'
+#: campit/cmp_camp/onboarding_step/camp_settings/camp_settings.json:5
+msgid "Add your logo and color, which families see in the camp app. Check your word for a cabin and the other choices, then save."
+msgstr ""
+
+#: campit/cmp_camp/page/camp_setup/camp_setup.js:180
+msgid "Added after the sample data, and deleted too:"
+msgstr ""
+
+#: campit/setup/sample_data.py:160 campit/setup/sample_data.py:162
+#: campit/setup/sample_data.py:167
+msgid "Adding the sample camp"
+msgstr ""
+
+#. Label of the address_section (Section Break) field in DocType 'Cmp
+#. Household'
+#: campit/cmp_camp/doctype/cmp_household/cmp_household.json:82
+msgid "Address"
+msgstr ""
+
+#. Label of the address_line1 (Data) field in DocType 'Cmp Household'
+#: campit/cmp_camp/doctype/cmp_household/cmp_household.json:87
+msgid "Address Line 1"
+msgstr ""
+
+#. Label of the address_line2 (Data) field in DocType 'Cmp Household'
+#: campit/cmp_camp/doctype/cmp_household/cmp_household.json:92
+msgid "Address Line 2"
+msgstr ""
+
+#. Option for the 'Household Role' (Select) field in DocType 'Cmp Household
+#. Member'
+#. Option for the 'Life Stage' (Select) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_household_member/cmp_household_member.json:32
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:116
+msgid "Adult"
+msgstr ""
+
+#. Option for the 'Shirt Size' (Select) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:201
+msgid "Adult 2XL"
+msgstr ""
+
+#. Option for the 'Shirt Size' (Select) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:201
+msgid "Adult 3XL"
+msgstr ""
+
+#. Label of the adult_age (Int) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:150
+msgid "Adult Age"
+msgstr ""
+
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.py:30
+#, python-brace-format
+msgid "Adult Age must be from {0} to {1}."
+msgstr ""
+
+#. Option for the 'Shirt Size' (Select) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:201
+msgid "Adult Extra Large"
+msgstr ""
+
+#. Option for the 'Shirt Size' (Select) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:201
+msgid "Adult Large"
+msgstr ""
+
+#. Option for the 'Shirt Size' (Select) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:201
+msgid "Adult Medium"
+msgstr ""
+
+#. Option for the 'Shirt Size' (Select) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:201
+msgid "Adult Small"
+msgstr ""
+
+#: campit/public/js/setup_wizard.js:71
+msgid "After setup, a system manager adds your Stripe or PayPal account. Then choose it in Camp Settings under Card Payments."
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -190,9 +528,127 @@ msgstr ""
 msgid "After you sign up a camper, the forms that the camp needs show here, such as the health form."
 msgstr ""
 
+#. Label of the age (Int) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:106
+msgid "Age"
+msgstr ""
+
+#. Option for the 'Photos of This Person' (Select) field in DocType 'Cmp
+#. Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:212
+msgid "Allowed"
+msgstr ""
+
+#: campit/setup/security.py:110
+msgid "An AI app sees what the person who connects it sees, in every app on this site. A nurse's AI app sees children's health data. Turn it off unless your camp needs it."
+msgstr ""
+
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
 msgid "An API key lets a program act as one user without their password, and without two-factor. Only a System Manager can make one: open the <b>User</b>, go to the <b>Settings</b> tab, and use <b>Generate Keys</b> under <b>API Access</b>. Give a key only to a person who needs one. To end it, make new keys for the same user, which stops the old ones, or disable the user."
+msgstr ""
+
+#. Description of the 'Household Role' (Select) field in DocType 'Cmp Household
+#. Member'
+#: campit/cmp_camp/doctype/cmp_household_member/cmp_household_member.json:27
+msgid "An Adult is responsible for the household. An Other Adult lives here but has no say over the children, such as a lodger."
+msgstr ""
+
+#: campit/www/camp_sign_in.html:109
+#, python-brace-format
+msgid "An email to {0} is on its way. Open the link in it to go on."
+msgstr ""
+
+#: campit/setup/security.py:122
+msgid "Any app can add itself, then ask users for access to every app on this site. Turn it off unless an app must add itself."
+msgstr ""
+
+#: campit/setup/security.py:117
+msgid "Apps that add themselves (OAuth)"
+msgstr ""
+
+#. Option for the 'School Year Starts In' (Select) field in DocType 'Cmp
+#. Settings'
+#. Option for the 'Season Starts In' (Select) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:164
+msgid "April"
+msgstr ""
+
+#: campit/cmp_camp/page/camp_setup/camp_setup.js:111
+msgid "Ask your system manager"
+msgstr ""
+
+#. Option for the 'School Year Starts In' (Select) field in DocType 'Cmp
+#. Settings'
+#. Option for the 'Season Starts In' (Select) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:164
+msgid "August"
+msgstr ""
+
+#: campit/www/camp_sign_in.html:81 campit/www/camp_sign_in.html:91
+#: campit/www/camp_sign_in.html:103
+msgid "Back to sign in"
+msgstr ""
+
+#. Label of the balance_due_days_before (Int) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:195
+msgid "Balance Is Due (Days Before)"
+msgstr ""
+
+#. Label of the bedtime_time (Time) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:245
+msgid "Bedtime"
+msgstr ""
+
+#. Label of the birth_date (Date) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:100
+msgid "Birth Date"
+msgstr ""
+
+#. Label of the breakfast_time (Time) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:220
+msgid "Breakfast"
+msgstr ""
+
+#: campit/setup/wizard.py:23 campit/setup/wizard.py:27
+msgid "Cabin"
+msgstr ""
+
+#. Label of the camp_section (Section Break) field in DocType 'Cmp Person'
+#. Label of the camp_section (Section Break) field in DocType 'Cmp Settings'
+#. Title of a Sidebar
+#. Name of a Workspace
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:195
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:49
+#: campit/cmp_camp/sidebar/camp/camp.json:140
+#: campit/cmp_camp/workspace/camp/camp.json:14
+msgid "Camp"
+msgstr ""
+
+#. Name of a role
+#: campit/cmp_camp/doctype/cmp_household/cmp_household.json:145
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:271
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:298
+msgid "Camp Finance"
+msgstr ""
+
+#. Name of a role
+#. Title of a Sidebar
+#. Name of a Workspace
+#: campit/cmp_camp/doctype/cmp_household/cmp_household.json:149
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:275
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:302
+#: campit/cmp_health/sidebar/camp_health/camp_health.json:48
+#: campit/cmp_health/workspace/camp_health/camp_health.json:14
+msgid "Camp Health"
+msgstr ""
+
+#. Name of a role
+#: campit/cmp_camp/doctype/cmp_household/cmp_household.json:139
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:265
+#: campit/cmp_camp/doctype/cmp_relation_type/cmp_relation_type.json:41
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:293
+msgid "Camp Manager"
 msgstr ""
 
 #. Name of a Workspace
@@ -215,6 +671,51 @@ msgstr ""
 msgid "Camp Manual: Staff"
 msgstr ""
 
+#. Title of a Sidebar
+#. Name of a Workspace
+#: campit/cmp_money/sidebar/camp_money/camp_money.json:48
+#: campit/cmp_money/workspace/camp_money/camp_money.json:14
+msgid "Camp Money"
+msgstr ""
+
+#. Label of the camp_name (Data) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:55
+#: campit/public/js/setup_wizard.js:13
+msgid "Camp Name"
+msgstr ""
+
+#. Name of a role
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:279
+msgid "Camp Safeguarding"
+msgstr ""
+
+#. Label of a Sidebar Item
+#: campit/cmp_camp/sidebar/camp/camp.json:111
+msgid "Camp Settings"
+msgstr ""
+
+#. Label of a Sidebar Item
+#: campit/cmp_camp/page/camp_setup/camp_setup.js:12
+#: campit/cmp_camp/sidebar/camp/camp.json:126
+msgid "Camp Setup"
+msgstr ""
+
+#. Title of a Sidebar
+#. Name of a Workspace
+#: campit/cmp_staff/sidebar/camp_staff/camp_staff.json:48
+#: campit/cmp_staff/workspace/camp_staff/camp_staff.json:14
+msgid "Camp Staff"
+msgstr ""
+
+#. Label of the camp_type (Select) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:61
+msgid "Camp Type"
+msgstr ""
+
+#: campit/payment_mode.py:30
+msgid "Camp is free, so there is no money here. A camp manager can turn payments on."
+msgstr ""
+
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
 msgid "Camp weeks are not in CampIT yet. This page will say how to add the first one when they are."
@@ -225,9 +726,27 @@ msgstr ""
 msgid "CampIT holds facts about children. An AI app or another program that a person connects to your site acts with that person's own permissions: it can read what they can read, and change what they can change. CampIT adds no extra guard against it, so look after who may connect."
 msgstr ""
 
+#: campit/setup/sample_data.py:404
+msgid "CampIT is busy with the sample data. Please wait until it is done."
+msgstr ""
+
+#: campit/cmp_camp/page/camp_setup/camp_setup.js:136
+msgid "CampIT is working on it."
+msgstr ""
+
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "CampIT sends email, and two-factor sign-in needs it. In the search bar, open <b>Email Account</b>, add your camp's account, tick <b>Enable Outgoing</b> and <b>Default Outgoing</b>, and save. Frappe tries to connect when you save, and says so if it cannot."
+msgid "CampIT sends email, and two-factor sign-in needs it. In the search bar, open <b>Email Account</b>, add your camp's account, tick <b>Enable Outgoing</b> and <b>Default Outgoing</b>, and save. Frappe tries to connect when you save, and says so if it cannot. Then open <b>Camp Setup</b> and choose <b>Send a Test Email</b>, which sends one to your own address."
+msgstr ""
+
+#: campit/public/js/setup_wizard.js:43
+msgid "CampIT starts with the words and tools that fit."
+msgstr ""
+
+#. Label of the payment_gateway (Link) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:187
+#: campit/public/js/setup_wizard.js:62
+msgid "Card Payments"
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -235,14 +754,302 @@ msgstr ""
 msgid "Change the person's password, make new API keys or disable their user, and tell your camp director. A person with the System Manager role can also end an AI app's sign-in: open the <b>OAuth Bearer Token</b> list and delete that person's tokens."
 msgstr ""
 
+#. Title of an Onboarding Step
+#: campit/cmp_camp/onboarding_step/camp_settings/camp_settings.json:20
+msgid "Check your camp settings"
+msgstr ""
+
+#: campit/www/camp_sign_in.html:100
+msgid "Check your email"
+msgstr ""
+
+#. Option for the 'Household Role' (Select) field in DocType 'Cmp Household
+#. Member'
+#. Option for the 'Life Stage' (Select) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_household_member/cmp_household_member.json:32
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:116
+msgid "Child"
+msgstr ""
+
+#. Description of the 'Household' (Link) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:68
+msgid "Choose another one to move this person. To put a child in a second household too, add them on the page of that household."
+msgstr ""
+
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.py:23
+#, python-brace-format
+msgid "Choose the color again. {0} is not a color."
+msgstr ""
+
+#: campit/setup/wizard.py:42
+msgid "Choose the type of your camp."
+msgstr ""
+
+#. Label of the city (Data) field in DocType 'Cmp Household'
+#: campit/cmp_camp/doctype/cmp_household/cmp_household.json:99
+msgid "City"
+msgstr ""
+
+#. Name of a DocType
+#: campit/cmp_camp/doctype/cmp_household/cmp_household.json:128
+msgid "Cmp Household"
+msgstr ""
+
+#. Name of a DocType
+#: campit/cmp_camp/doctype/cmp_household_member/cmp_household_member.json:60
+msgid "Cmp Household Member"
+msgstr ""
+
+#. Name of a DocType
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:254
+msgid "Cmp Person"
+msgstr ""
+
+#. Name of a DocType
+#: campit/cmp_camp/doctype/cmp_relation_type/cmp_relation_type.json:33
+msgid "Cmp Relation Type"
+msgstr ""
+
+#. Name of a DocType
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:288
+msgid "Cmp Settings"
+msgstr ""
+
+#: campit/www/camp_sign_in.html:88
+msgid "Code"
+msgstr ""
+
+#. Label of the brand_color (Color) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:85
+msgid "Color"
+msgstr ""
+
+#. Label of the contact_section (Section Break) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:127
+msgid "Contact"
+msgstr ""
+
+#: frontend/src/pages/AboutYou.vue:46
+msgid "Continue"
+msgstr ""
+
+#. Description of the 'Decisions' (Check) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:121
+msgid "Counselors write down spiritual decisions, so that someone can follow up."
+msgstr ""
+
+#. Label of the country (Link) field in DocType 'Cmp Household'
+#: campit/cmp_camp/doctype/cmp_household/cmp_household.json:118
+msgid "Country"
+msgstr ""
+
+#: campit/www/camp_sign_in.html:46 campit/www/camp_sign_in.html:55
+#: campit/www/camp_sign_in.html:61
+msgid "Create an account"
+msgstr ""
+
+#. Option for the 'Camp Type' (Select) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:62
+msgid "Day Camp"
+msgstr ""
+
+#: campit/public/js/setup_wizard.js:29
+msgid "Day camp: campers sleep at home"
+msgstr ""
+
+#. Option for the 'School Year Starts In' (Select) field in DocType 'Cmp
+#. Settings'
+#. Option for the 'Season Starts In' (Select) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:164
+msgid "December"
+msgstr ""
+
+#. Label of the enable_decisions (Check) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:124
+msgid "Decisions"
+msgstr ""
+
+#: campit/cmp_camp/page/camp_setup/camp_setup.js:167
+#: campit/cmp_camp/page/camp_setup/camp_setup.js:186
+#: campit/cmp_camp/page/camp_setup/camp_setup.js:201
+msgid "Delete All Data"
+msgstr ""
+
+#: campit/setup/sample_data.py:262
+msgid "Deleting all data"
+msgstr ""
+
+#. Label of the description (Small Text) field in DocType 'Cmp Relation Type'
+#: campit/cmp_camp/doctype/cmp_relation_type/cmp_relation_type.json:25
+msgid "Description"
+msgstr ""
+
+#. Label of the dinner_time (Time) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:238
+msgid "Dinner"
+msgstr ""
+
+#: campit/public/js/setup_wizard.js:47
+msgid "Do you charge for camp?"
+msgstr ""
+
+#. Description of the 'Pickup Codes for Day Camps' (Check) field in DocType
+#. 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:128
+msgid "Each camper of a day camp gets a code each day, and the adult who picks them up shows it."
+msgstr ""
+
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "Families sign in with their email address and a password. They need no code while the role <b>All</b> is unticked and they have no role that has two-factor ticked. A person who forgot a password uses <b>Forgot Password?</b> on the sign-in page."
+msgid "Each night, CampIT then deletes the sample camp with all that visitors changed, resets Camp Settings and adds the camp again. The first time, it does this only on a site with no records of its own. After that first night, the sign-in page offers the sample logins, and the site sends no email."
+msgstr ""
+
+#: campit/setup/security.py:83
+msgid "Each user needs a code in every app on this site, families too. Untick Two Factor Authentication on the role All."
+msgstr ""
+
+#. Label of the primary_email (Data) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:134
+#: campit/www/camp_sign_in.html:36 campit/www/camp_sign_in.html:60
+#: campit/www/camp_sign_in.html:75
+msgid "Email"
+msgstr ""
+
+#: campit/setup/security.py:62
+msgid "Email account"
+msgstr ""
+
+#: frontend/src/pages/AboutYou.vue:96
+msgid "Enter a phone number, such as +1 555 010 0199."
+msgstr ""
+
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.py:31
+#, python-brace-format
+msgid "Enter the Graduation Year with four digits, such as {0}."
+msgstr ""
+
+#: campit/www/camp_sign_in.html:121
+msgid "Enter the code that your authenticator app shows."
+msgstr ""
+
+#: campit/www/camp_sign_in.html:115
+msgid "Enter the code."
+msgstr ""
+
+#: campit/setup/wizard.py:38
+msgid "Enter the name of your camp."
+msgstr ""
+
+#: campit/www/camp_sign_in.html:85
+msgid "Enter your code"
+msgstr ""
+
+#: campit/accounts.py:115 campit/www/camp_sign_in.html:113
+msgid "Enter your email address, such as anna@example.com."
+msgstr ""
+
+#: campit/accounts.py:169 frontend/src/pages/AboutYou.vue:74
+msgid "Enter your first name."
+msgstr ""
+
+#: campit/accounts.py:171 frontend/src/pages/AboutYou.vue:77
+msgid "Enter your mobile phone number."
+msgstr ""
+
+#: campit/accounts.py:128 campit/www/camp_sign_in.html:112
+msgid "Enter your name."
+msgstr ""
+
+#: campit/www/camp_sign_in.html:114
+msgid "Enter your password."
+msgstr ""
+
+#: campit/setup/security.py:68
+msgid "Every app on this site needs one to send email. Add it first, because the first two-factor sign-in sends an email."
+msgstr ""
+
+#: campit/setup/security.py:65
+msgid "Every app on this site sends its email from it. Send yourself a test email."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "Every sample person has an address that ends in campit.example.com. CampIT never sends email to these addresses."
+msgstr ""
+
+#. Description of the 'Logo' (Attach Image) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:76
+msgid "Everyone who opens the camp app sees it, before they sign in too."
+msgstr ""
+
+#. Label of the allow_family_accounts (Check) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:138
+msgid "Families Make Their Own Accounts"
+msgstr ""
+
+#. Description of the Onboarding Step 'Send a test email'
+#: campit/cmp_camp/onboarding_step/camp_test_email/camp_test_email.json:5
+msgid "Families and staff get their news by email. Under Security on Camp Setup, see whether this site has an email account, then send yourself a test email."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "Families sign in with their email address and a password. They need no code while the role <b>All</b> is unticked and they have no role that has two-factor ticked. A parent who forgot a password uses <b>Forgot password</b> on the camp's sign-in page. Family accounts says how they get an account."
+msgstr ""
+
+#. Option for the 'Camp Type' (Select) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:62
+msgid "Family Camp"
+msgstr ""
+
+#: campit/public/js/setup_wizard.js:33
+msgid "Family camp: families stay together"
+msgstr ""
+
+#. Option for the 'School Year Starts In' (Select) field in DocType 'Cmp
+#. Settings'
+#. Option for the 'Season Starts In' (Select) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:164
+msgid "February"
+msgstr ""
+
+#. Option for the 'Gender' (Select) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:94
+msgid "Female"
+msgstr ""
+
+#. Label of the first_name (Data) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:46
+msgid "First Name"
+msgstr ""
+
+#: frontend/src/pages/AboutYou.vue:20
+msgid "First name"
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
 msgid "Follow Sign-in and two-factor, in that order. Then read Security and AI apps."
+msgstr ""
+
+#. Description of the 'Household Role' (Data) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:223
+msgid "For a file of people that you import: Adult, Other Adult or Child in that household."
+msgstr ""
+
+#. Description of the 'Household Name' (Data) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:215
+msgid "For a file of people that you import: the name of the household that this person is in. Import the households first."
+msgstr ""
+
+#. Description of the 'Second Household Name' (Data) field in DocType 'Cmp
+#. Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:231
+msgid "For a file of people that you import: the other household of a child who lives in two."
+msgstr ""
+
+#: campit/www/camp_sign_in.html:40 campit/www/camp_sign_in.html:71
+msgid "Forgot password"
 msgstr ""
 
 #: frontend/src/navigation.ts:10 frontend/src/pages/Forms.vue:2
@@ -255,12 +1062,214 @@ msgstr ""
 msgid "Frappe lets AI apps connect by default. A person with the System Manager role can open <b>System Settings</b>, go to the <b>AI Agents</b> tab, untick <b>Enable MCP</b> and save. MCP is how an AI app reads your site. Only people who use the office screens can connect through it."
 msgstr ""
 
-#: frontend/src/pages/NotFound.vue:8
+#. Option for the 'Payments' (Select) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:98
+msgid "Free"
+msgstr ""
+
+#. Description of the 'Payments' (Select) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:94
+msgid "Free shows no money at all. With Pay at Camp, the office takes cash and checks. With Online, families also pay by card."
+msgstr ""
+
+#. Description of the 'Life Stage' (Select) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:110
+msgid "From their role in the household, or else from their age."
+msgstr ""
+
+#. Label of the full_name (Data) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:81
+msgid "Full Name"
+msgstr ""
+
+#. Label of the gender (Select) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:93
+msgid "Gender"
+msgstr ""
+
+#. Title of the Module Onboarding 'Camp Get Your Camp Ready'
+#: campit/cmp_camp/module_onboarding/camp_get_your_camp_ready/camp_get_your_camp_ready.json:28
+msgid "Get your camp ready"
+msgstr ""
+
+#: campit/www/camp_signpost.html:12 frontend/src/pages/NotFound.vue:8
 msgid "Go to Home"
 msgstr ""
 
+#. Label of the grade (Data) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:180
+msgid "Grade"
+msgstr ""
+
+#. Description of the 'School Year Starts In' (Select) field in DocType 'Cmp
+#. Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:160
+msgid "Grades move up on the first day of this month."
+msgstr ""
+
+#. Label of the graduation_year (Int) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:170
+msgid "Graduation Year"
+msgstr ""
+
+#: campit/setup/wizard.py:24
+msgid "Group"
+msgstr ""
+
+#. Label of the is_guardian (Check) field in DocType 'Cmp Household Member'
+#: campit/cmp_camp/doctype/cmp_household_member/cmp_household_member.json:51
+msgid "Guardian"
+msgstr ""
+
+#. Label of the enable_health_center (Check) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:106
+msgid "Health Center"
+msgstr ""
+
+#. Paragraph text in the Camp Health Workspace
+#: campit/cmp_health/workspace/camp_health/camp_health.json:3
+msgid "Health forms, medications and health center visits will be here."
+msgstr ""
+
+#: campit/templates/emails/camp_has_account.html:3
+#, python-brace-format
+msgid "Hi {0}, someone asked for a new account with this email address, but you have one."
+msgstr ""
+
+#. Label of a Sidebar Item
+#: campit/cmp_camp/sidebar/camp/camp.json:18
+#: campit/cmp_health/sidebar/camp_health/camp_health.json:18
+#: campit/cmp_money/sidebar/camp_money/camp_money.json:18
+#: campit/cmp_staff/sidebar/camp_staff/camp_staff.json:18
 #: frontend/src/navigation.ts:8 frontend/src/router.ts:45
 msgid "Home"
+msgstr ""
+
+#. Label of the home_church_name (Data) field in DocType 'Cmp Household'
+#: campit/cmp_camp/doctype/cmp_household/cmp_household.json:54
+msgid "Home Church"
+msgstr ""
+
+#. Label of the family (Link) field in DocType 'Cmp Person'
+#. Group in Cmp Person's connections
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:72
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:243
+msgid "Household"
+msgstr ""
+
+#. Label of the family_name (Data) field in DocType 'Cmp Household'
+#. Label of the import_household (Data) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_household/cmp_household.json:35
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:220
+msgid "Household Name"
+msgstr ""
+
+#. Label of the household_role (Select) field in DocType 'Cmp Household Member'
+#. Label of the import_household_role (Data) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_household_member/cmp_household_member.json:31
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:228
+msgid "Household Role"
+msgstr ""
+
+#. Label of a Sidebar Item
+#. Label of a shortcut in the Camp Workspace
+#: campit/cmp_camp/sidebar/camp/camp.json:66
+#: campit/cmp_camp/workspace/camp/camp.json:46
+msgid "Households"
+msgstr ""
+
+#. Description of the 'Balance Is Due (Days Before)' (Int) field in DocType
+#. 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:192
+msgid "How many days before a camp week a family pays the rest of the price."
+msgstr ""
+
+#: campit/www/camp_sign_in.html:66
+msgid "I have an account"
+msgstr ""
+
+#: campit/templates/emails/camp_has_account.html:16
+msgid "If this was not you, you can ignore this email. Your account is as it was."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "If you have them in a spreadsheet, follow Import families from a spreadsheet."
+msgstr ""
+
+#: campit/www/camp_sign_in.html:110
+#, python-brace-format
+msgid "If {0} has an account here, an email with a link is on its way."
+msgstr ""
+
+#: campit/setup/security.py:93
+msgid "In every app on this site, a link in an email signs nobody in."
+msgstr ""
+
+#: campit/setup/security.py:77
+msgid "In every app on this site, a stolen password is enough to sign in. Turn it on when the email account works."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "In the search bar, open <b>Data Import</b> and add one. Choose <b>Household</b> as the <b>Document Type</b> and <b>Insert New Records</b> as the <b>Import Type</b>, and save. Upload your file, press <b>Next</b>, check the rows that it shows, and start the import."
+msgstr ""
+
+#: campit/www/camp_sign_in.html:116
+msgid "Invalid credentials, try again."
+msgstr ""
+
+#. Label of the is_set_up (Check) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:277
+msgid "Is Set Up"
+msgstr ""
+
+#: campit/cmp_camp/page/camp_setup/camp_setup.js:142
+msgid "It did not finish. The Error Log says why."
+msgstr ""
+
+#: campit/templates/emails/camp_has_account.html:14
+msgid "It is turned off, so you cannot sign in with it. Please call the camp."
+msgstr ""
+
+#. Option for the 'School Year Starts In' (Select) field in DocType 'Cmp
+#. Settings'
+#. Option for the 'Season Starts In' (Select) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:164
+msgid "January"
+msgstr ""
+
+#. Option for the 'School Year Starts In' (Select) field in DocType 'Cmp
+#. Settings'
+#. Option for the 'Season Starts In' (Select) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:164
+msgid "July"
+msgstr ""
+
+#. Option for the 'School Year Starts In' (Select) field in DocType 'Cmp
+#. Settings'
+#. Option for the 'Season Starts In' (Select) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:164
+msgid "June"
+msgstr ""
+
+#. Label of the last_name (Data) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:58
+msgid "Last Name"
+msgstr ""
+
+#: frontend/src/pages/AboutYou.vue:28
+msgid "Last name"
+msgstr ""
+
+#. Label of the life_stage (Select) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:115
+msgid "Life Stage"
+msgstr ""
+
+#. Label of the give_url (Data) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:268
+msgid "Link for Gifts"
 msgstr ""
 
 #: frontend/src/components/LoadState.vue:16
@@ -268,16 +1277,242 @@ msgstr ""
 msgid "Loading"
 msgstr ""
 
+#: campit/setup/wizard.py:25
+msgid "Lodge Room"
+msgstr ""
+
+#. Label of the user (Link) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:154
+msgid "Login"
+msgstr ""
+
+#: campit/setup/security.py:91
+msgid "Login with email link"
+msgstr ""
+
+#. Label of the logo (Attach Image) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:79
+msgid "Logo"
+msgstr ""
+
+#. Label of the lunch_time (Time) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:227
+msgid "Lunch"
+msgstr ""
+
+#: campit/public/js/setup_wizard.js:83
+msgid "Made-up families and staff. You can delete them all later."
+msgstr ""
+
+#. Option for the 'Gender' (Select) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:94
+msgid "Male"
+msgstr ""
+
+#. Label of a Sidebar Item
+#: campit/cmp_camp/sidebar/camp/camp.json:34
+#: campit/cmp_health/sidebar/camp_health/camp_health.json:34
+#: campit/cmp_money/sidebar/camp_money/camp_money.json:34
+#: campit/cmp_staff/sidebar/camp_staff/camp_staff.json:34
+msgid "Manual"
+msgstr ""
+
+#: campit/accounts.py:107
+msgid "Many families are making an account right now. Please try again in an hour."
+msgstr ""
+
+#. Option for the 'School Year Starts In' (Select) field in DocType 'Cmp
+#. Settings'
+#. Option for the 'Season Starts In' (Select) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:164
+msgid "March"
+msgstr ""
+
+#. Option for the 'School Year Starts In' (Select) field in DocType 'Cmp
+#. Settings'
+#. Option for the 'Season Starts In' (Select) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:164
+msgid "May"
+msgstr ""
+
+#. Description of the 'Photos of This Person' (Select) field in DocType 'Cmp
+#. Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:208
+msgid "May the camp take pictures of this person and show them? Empty means that nobody asked yet."
+msgstr ""
+
+#. Label of the pass_times_section (Section Break) field in DocType 'Cmp
+#. Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:213
+msgid "Medicine Times"
+msgstr ""
+
+#. Description of the 'Bedtime' (Time) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:242
+msgid "Medicine before sleep."
+msgstr ""
+
+#. Description of the 'Lunch' (Time) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:224
+msgid "Medicine for noon."
+msgstr ""
+
+#. Description of the 'Dinner' (Time) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:235
+msgid "Medicine for the evening."
+msgstr ""
+
+#. Description of the 'Breakfast' (Time) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:217
+msgid "Medicine for the morning."
+msgstr ""
+
+#. Label of the messages_section (Section Break) field in DocType 'Cmp
+#. Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:250
+msgid "Messages"
+msgstr ""
+
+#. Label of the middle_name (Data) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:52
+msgid "Middle Name"
+msgstr ""
+
+#: campit/setup/security.py:70
+msgid "Missing"
+msgstr ""
+
+#: frontend/src/pages/AboutYou.vue:36
+msgid "Mobile phone"
+msgstr ""
+
+#. Label of the money_section (Section Break) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:180
+msgid "Money"
+msgstr ""
+
+#: campit/cmp_camp/data_import.py:162
+#, python-brace-format
+msgid "More than one household is called {0}. Give each its own name, such as {0} (Oak Street)."
+msgstr ""
+
+#. Description of the 'Grade' (Data) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:175
+msgid "Moves up when the school year starts."
+msgstr ""
+
+#. Label of the nickname (Data) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:65
+msgid "Nickname"
+msgstr ""
+
 #: frontend/src/pages/Register.vue:5
 msgid "No camp week is open for registration yet"
 msgstr ""
 
-#: frontend/src/pages/NotFound.vue:2 frontend/src/router.ts:62
+#: campit/www/camp_offline.html:7 campit/www/camp_offline.html:93
+msgid "No connection"
+msgstr ""
+
+#: campit/public/js/setup_wizard.js:50
+msgid "No, camp is free"
+msgstr ""
+
+#: campit/setup/security.py:131
+msgid "Nobody has one. A key opens every app on this site as its user, without a code."
+msgstr ""
+
+#: campit/setup/security.py:132
+msgid "None"
+msgstr ""
+
+#. Option for the 'Photos of This Person' (Select) field in DocType 'Cmp
+#. Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:212
+msgid "Not Allowed"
+msgstr ""
+
+#: campit/www/camp_signpost.py:15 frontend/src/pages/NotFound.vue:2
+#: frontend/src/router.ts:62
 msgid "Not found"
+msgstr ""
+
+#: campit/www/camp_sign_in.html:102
+msgid "Nothing there after a few minutes? Look in the spam folder, or call the camp."
+msgstr ""
+
+#: campit/cmp_camp/page/camp_setup/camp_setup.js:184
+msgid "Nothing was added after the sample data."
+msgstr ""
+
+#. Option for the 'School Year Starts In' (Select) field in DocType 'Cmp
+#. Settings'
+#. Option for the 'Season Starts In' (Select) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:164
+msgid "November"
+msgstr ""
+
+#. Label of the member_count (Int) field in DocType 'Cmp Household'
+#: campit/cmp_camp/doctype/cmp_household/cmp_household.json:60
+msgid "Number of People"
+msgstr ""
+
+#. Option for the 'School Year Starts In' (Select) field in DocType 'Cmp
+#. Settings'
+#. Option for the 'Season Starts In' (Select) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:164
+msgid "October"
+msgstr ""
+
+#: campit/setup/security.py:79 campit/setup/security.py:94
+#: campit/setup/security.py:108 campit/setup/security.py:120
+msgid "Off"
 msgstr ""
 
 #: frontend/src/navigation.ts:16
 msgid "Office tools"
+msgstr ""
+
+#: campit/setup/security.py:86
+msgid "Office users need a password and a code to open every app on this site."
+msgstr ""
+
+#: campit/setup/security.py:87 campit/setup/security.py:97
+#: campit/setup/security.py:101 campit/setup/security.py:112
+#: campit/setup/security.py:124
+msgid "On"
+msgstr ""
+
+#: campit/setup/security.py:85
+msgid "On for everyone"
+msgstr ""
+
+#: campit/www/camp_sign_in.html:57
+msgid "One account is enough for your whole family. You choose your password from the email that we send you."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "One row is one household. Give each household its own <b>Household Name</b>, because the file of people finds it by that name. For two families with the same surname, write for example Miller (Oak Street) and Miller (Lake Road)."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "One row is one person. Do the same, and choose <b>Person</b> as the <b>Document Type</b>."
+msgstr ""
+
+#. Option for the 'Payments' (Select) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:98
+msgid "Online"
+msgstr ""
+
+#: campit/setup/security.py:119
+msgid "Only a system manager can add an app that asks users for access to every app on this site."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "Open <b>Camp Settings</b> and untick <b>Families Make Their Own Accounts</b>. The sign-in page then offers no new accounts, and a user whom CampIT does not know reads that the office will link their account."
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -285,17 +1520,135 @@ msgstr ""
 msgid "Open <b>OAuth Settings</b> and untick <b>Enable Dynamic Client Registration</b>, unless an app must add itself to your site. Then an app can connect only after a person with the System Manager role adds it."
 msgstr ""
 
+#. Label of an action in the Onboarding Step 'Check your camp settings'
+#: campit/cmp_camp/onboarding_step/camp_settings/camp_settings.json:3
+#: campit/cmp_camp/page/camp_setup/camp_setup.js:45
+msgid "Open Camp Settings"
+msgstr ""
+
+#. Label of an action in the Onboarding Step 'Send a test email'
+#: campit/cmp_camp/onboarding_step/camp_test_email/camp_test_email.json:3
+msgid "Open Camp Setup"
+msgstr ""
+
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
 msgid "Open each person's <b>User</b> and choose a role profile on the <b>Roles &amp; Permissions</b> tab."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "Open the list of people and export the ones that you want to change, with their <b>ID</b>. Change the file, and import it with <b>Update Existing Records</b> as the <b>Import Type</b>. Keep the ID column."
+msgstr ""
+
+#: campit/cmp_camp/page/camp_setup/camp_setup.js:107
+msgid "Open the setting"
+msgstr ""
+
+#: campit/templates/emails/camp_has_account.html:10
+msgid "Or copy and paste:"
+msgstr ""
+
+#. Option for the 'Household Role' (Select) field in DocType 'Cmp Household
+#. Member'
+#: campit/cmp_camp/doctype/cmp_household_member/cmp_household_member.json:32
+msgid "Other Adult"
+msgstr ""
+
+#: campit/www/camp_sign_in.html:49
+msgid "Other ways to sign in"
 msgstr ""
 
 #: frontend/src/layouts/AppSidebar.vue:2
 msgid "Pages"
 msgstr ""
 
+#: campit/www/camp_sign_in.html:37
+msgid "Password"
+msgstr ""
+
+#. Option for the 'Payments' (Select) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:98
+msgid "Pay at Camp"
+msgstr ""
+
+#. Label of the payment_mode (Select) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:97
+msgid "Payments"
+msgstr ""
+
+#. Paragraph text in the Camp Money Workspace
+#: campit/cmp_money/workspace/camp_money/camp_money.json:3
+msgid "Payments, balances and money reports will be here."
+msgstr ""
+
+#. Label of the members (Table) field in DocType 'Cmp Household'
+#. Label of the people_section (Section Break) field in DocType 'Cmp Settings'
+#. Label of a Sidebar Item
+#. Label of a shortcut in the Camp Workspace
+#: campit/cmp_camp/doctype/cmp_household/cmp_household.json:76
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:143
+#: campit/cmp_camp/sidebar/camp/camp.json:50
+#: campit/cmp_camp/workspace/camp/camp.json:40
+msgid "People"
+msgstr ""
+
+#. Description of a DocType
+#: campit/cmp_camp/doctype/cmp_household/cmp_household.json:7
+msgid "People who live together, with their address. A child can be in two households."
+msgstr ""
+
+#. Label of the member (Link) field in DocType 'Cmp Household Member'
+#: campit/cmp_camp/doctype/cmp_household_member/cmp_household_member.json:20
+msgid "Person"
+msgstr ""
+
+#. Label of the primary_phone (Data) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:143
+msgid "Phone"
+msgstr ""
+
+#. Label of the photo (Attach Image) field in DocType 'Cmp Household'
+#. Label of the photo (Attach Image) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_household/cmp_household.json:67
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:122
+msgid "Photo"
+msgstr ""
+
+#. Label of the photo_permission (Select) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:211
+msgid "Photos of This Person"
+msgstr ""
+
+#. Label of the security_codes (Check) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:131
+msgid "Pickup Codes for Day Camps"
+msgstr ""
+
+#: campit/public/js/setup_wizard.js:15
+msgid "Pine Lake Camp"
+msgstr ""
+
 #: frontend/src/components/LoadState.vue:10
 msgid "Please try again. If it still does not load, check your internet connection."
+msgstr ""
+
+#. Label of the pincode (Data) field in DocType 'Cmp Household'
+#: campit/cmp_camp/doctype/cmp_household/cmp_household.json:113
+msgid "Postal Code"
+msgstr ""
+
+#. Label of the primary_contact (Link) field in DocType 'Cmp Household'
+#: campit/cmp_camp/doctype/cmp_household/cmp_household.json:43
+msgid "Primary Contact"
+msgstr ""
+
+#: campit/cmp_camp/page/camp_setup/camp_setup.js:23
+msgid "Read more in the manual"
+msgstr ""
+
+#: campit/setup/security.py:66
+msgid "Ready"
 msgstr ""
 
 #: frontend/src/navigation.ts:9 frontend/src/pages/Register.vue:2
@@ -303,12 +1656,171 @@ msgstr ""
 msgid "Register"
 msgstr ""
 
+#. Label of a Sidebar Item
+#: campit/cmp_camp/sidebar/camp/camp.json:96
+msgid "Relation Types"
+msgstr ""
+
+#. Label of the type (Data) field in DocType 'Cmp Relation Type'
+#: campit/cmp_camp/doctype/cmp_relation_type/cmp_relation_type.json:18
+msgid "Relationship"
+msgstr ""
+
+#. Label of the relationship_to_primary_contact (Link) field in DocType 'Cmp
+#. Household Member'
+#: campit/cmp_camp/doctype/cmp_household_member/cmp_household_member.json:40
+msgid "Relationship to Primary Contact"
+msgstr ""
+
+#. Option for the 'Camp Type' (Select) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:62
+msgid "Resident Camp"
+msgstr ""
+
+#: campit/public/js/setup_wizard.js:25
+msgid "Resident camp: campers sleep over"
+msgstr ""
+
+#: campit/setup/wizard.py:26
+msgid "Room"
+msgstr ""
+
+#: campit/cmp_camp/page/camp_setup/camp_setup.js:134
+msgid "Sample Data"
+msgstr ""
+
+#. Label of the school_section (Section Break) field in DocType 'Cmp Person'
+#. Label of the school_name (Data) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:163
+msgid "School"
+msgstr ""
+
+#. Label of the school_year_start_month (Select) field in DocType 'Cmp
+#. Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:163
+msgid "School Year Starts In"
+msgstr ""
+
+#. Label of the season_start_month (Select) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:172
+msgid "Season Starts In"
+msgstr ""
+
+#. Label of the import_second_household (Data) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:236
+msgid "Second Household Name"
+msgstr ""
+
+#: campit/cmp_camp/page/camp_setup/camp_setup.js:19
+msgid "Security"
+msgstr ""
+
 #: frontend/src/pages/Home.vue:17
 msgid "See which weeks are open"
 msgstr ""
 
+#. Label of the email_account (Link) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:256
+msgid "Send Emails From"
+msgstr ""
+
+#: campit/cmp_camp/page/camp_setup/camp_setup.js:101
+msgid "Send a Test Email"
+msgstr ""
+
+#. Title of an Onboarding Step
+#: campit/cmp_camp/onboarding_step/camp_test_email/camp_test_email.json:19
+msgid "Send a test email"
+msgstr ""
+
+#: campit/www/camp_sign_in.html:76
+msgid "Send the link"
+msgstr ""
+
+#: campit/cmp_camp/page/camp_setup/camp_setup.js:120
+#, python-brace-format
+msgid "Sent. Look for it in the inbox of {0}."
+msgstr ""
+
+#. Option for the 'School Year Starts In' (Select) field in DocType 'Cmp
+#. Settings'
+#. Option for the 'Season Starts In' (Select) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:164
+msgid "September"
+msgstr ""
+
+#: campit/cmp_camp/page/camp_setup/camp_setup.js:67
+msgid "Set Up My Camp"
+msgstr ""
+
+#. Label of a Sidebar Item
+#: campit/cmp_camp/sidebar/camp/camp.json:82
+msgid "Setup"
+msgstr ""
+
+#. Description of the 'Camp Type' (Select) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:58
+msgid "Setup fills in the switches for this type. A change here does not change them."
+msgstr ""
+
+#. Option for the 'Camp Type' (Select) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:62
+msgid "Several Kinds"
+msgstr ""
+
+#: campit/public/js/setup_wizard.js:39
+msgid "Several kinds"
+msgstr ""
+
+#. Label of the shirt_size (Select) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:200
+msgid "Shirt Size"
+msgstr ""
+
+#: campit/www/camp_sign_in.html:39
+msgid "Show password"
+msgstr ""
+
+#: campit/templates/emails/camp_has_account.html:7
+#: campit/www/camp_sign_in.html:24 campit/www/camp_sign_in.html:42
+#: campit/www/camp_sign_in.html:89 campit/www/camp_sign_in.py:22
+msgid "Sign in"
+msgstr ""
+
+#: campit/templates/emails/camp_has_account.html:5
+msgid "Sign in with it. If you do not know your password, choose Forgot password on that page."
+msgstr ""
+
 #: frontend/src/navigation.ts:21
 msgid "Sign out"
+msgstr ""
+
+#: frontend/src/pages/AboutYou.vue:11
+msgid "So that the camp knows who you are and can call you."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "So write each parent's own email address on their page before you invite families. A child is never linked, also when their parent's address is on their page."
+msgstr ""
+
+#. Description of a DocType
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:7
+msgid "Someone the camp knows: a camper, a parent, a guardian, a leader or a staff member."
+msgstr ""
+
+#: campit/cmp_camp/page/camp_setup/camp_setup.js:51
+msgid "Someone with the role Camp Manager answers these questions."
+msgstr ""
+
+#. Label of the enable_staff_hiring (Check) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:113
+msgid "Staff Applications"
+msgstr ""
+
+#. Paragraph text in the Camp Staff Workspace
+#: campit/cmp_staff/workspace/camp_staff/camp_staff.json:3
+msgid "Staff applications, background checks and staff assignments will be here."
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -316,9 +1828,37 @@ msgstr ""
 msgid "Start with Getting started."
 msgstr ""
 
+#. Label of the state (Data) field in DocType 'Cmp Household'
+#: campit/cmp_camp/doctype/cmp_household/cmp_household.json:108
+msgid "State"
+msgstr ""
+
+#. Description of the 'Household Name' (Data) field in DocType 'Cmp Household'
+#: campit/cmp_camp/doctype/cmp_household/cmp_household.json:30
+msgid "Such as Smith, or Smith - Ruth when another household has the same name."
+msgstr ""
+
+#. Label of the switches_section (Section Break) field in DocType 'Cmp
+#. Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:90
+msgid "Switches"
+msgstr ""
+
+#: campit/setup/security.py:46
+msgid "Test email from CampIT"
+msgstr ""
+
+#: campit/www/camp_sign_in.html:120
+msgid "That did not work. Please try again, or call the camp."
+msgstr ""
+
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
 msgid "The <b>Security</b> card on <b>Camp Setup</b> shows the state of each of these settings, and of the email account and two-factor. It changes nothing for you. Each setting affects every app on the site."
+msgstr ""
+
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.py:29
+msgid "The Birth Date is in the future."
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -336,13 +1876,50 @@ msgstr ""
 msgid "The Money part is for camps that take payments. A free camp does not need it. It will cover payments, refunds, aid and statements, for the treasurer (the Camp Finance role) and the office."
 msgstr ""
 
+#: campit/cmp_camp/doctype/cmp_household/cmp_household.py:30
+msgid "The Primary Contact must be an adult of this household."
+msgstr ""
+
 #. Paragraph text in the Camp Manual: Staff Workspace
 #: campit/cmp_staff/workspace/camp_manual:_staff/camp_manual:_staff.json:3
 msgid "The Staff part will cover applications, references, background checks and assignments for counselors and other staff. The director and the office (the Camp Manager role) will look after them."
 msgstr ""
 
-#: frontend/src/pages/NotFound.vue:6
+#. Description of the 'Card Payments' (Link) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:184
+msgid "The Stripe or PayPal account that takes the payments. A system manager adds it."
+msgstr ""
+
+#: campit/public/js/setup_wizard.js:66
+msgid "The account that takes the payments."
+msgstr ""
+
+#. Description of the 'Login' (Link) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:151
+msgid "The account that this person signs in with. A child has none."
+msgstr ""
+
+#: campit/www/camp_signpost.html:11 frontend/src/pages/NotFound.vue:6
 msgid "The address may have a mistake in it, or the page has moved."
+msgstr ""
+
+#. Description of the 'Primary Contact' (Link) field in DocType 'Cmp Household'
+#: campit/cmp_camp/doctype/cmp_household/cmp_household.json:39
+msgid "The adult whom the camp calls first."
+msgstr ""
+
+#: campit/accounts.py:48
+msgid "The camp adds the families itself. Please call the camp."
+msgstr ""
+
+#. Description of a DocType
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:4
+msgid "The camp's name and look, and the switches that turn tools on and off."
+msgstr ""
+
+#. Description of the 'Color' (Color) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:82
+msgid "The color of the buttons and drawings in the camp app. Choose one that is dark enough for white text on it."
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -350,13 +1927,117 @@ msgstr ""
 msgid "The director and the office (the Camp Manager role) change the camp's settings, people and households. The treasurer, the nurse and the safeguarding lead each have their own jobs, and other parts of CampIT are only for them."
 msgstr ""
 
+#. Description of the 'Send Emails From' (Link) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:253
+msgid "The email account of the camp. When it is empty, emails come from the site's default account. A system manager adds accounts."
+msgstr ""
+
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.py:27
+msgid "The file of the logo is private, so families can't see it. Add it as a public file."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "The first adult of a household becomes its primary contact, and each adult becomes a guardian. You can change both on the household's page."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "The first time that a parent opens the camp app, CampIT looks for their email address among your people."
+msgstr ""
+
+#: campit/cmp_camp/data_import.py:72
+#, python-brace-format
+msgid "The grade {0} and the Graduation Year {1} do not agree. Leave one of the two empty."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "The history, files and queued emails of those people and households go too, and so do the sample logins. The next person that you add is number 1 again. Camp Settings, the list of relationships and your other users stay. Records of other apps on the site stay. Once a family has paid online, CampIT deletes nothing."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "The household that stays lists each person once. The person who stays keeps their own details and their role in the household, and takes over the login if only the other one had it."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "The import says why next to the row. The other rows come in, so correct only the rows that failed, and import a file with those rows."
+msgstr ""
+
+#: campit/setup/security.py:99
+msgid "The link opens every app on this site without a password. Turn it off when you turn on two-factor."
+msgstr ""
+
+#: campit/setup/security.py:96
+msgid "The link opens every app on this site without the two-factor code. Turn it off."
+msgstr ""
+
+#. Description of the 'Camp Name' (Data) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:52
+msgid "The name that families see."
+msgstr ""
+
+#. Description of the 'Nickname' (Data) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:62
+msgid "The name this person goes by, if it isn't their first name."
+msgstr ""
+
+#: frontend/src/pages/OfficeLinks.vue:7 frontend/src/pages/OfficeLinks.vue:31
+msgid "The office will link your account"
+msgstr ""
+
+#. Paragraph text in the Camp Workspace
+#: campit/cmp_camp/workspace/camp/camp.json:3
+msgid "The people and households of your camp."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "The person who looks after your server can make a site a demo, by setting <b>campit_demo</b> to 1 in the site configuration. Use a new site for it, with no records of your own."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "The phone number and email address come from <b>Contact Us Settings</b>. If you chose an account in <b>Send Emails From</b> in <b>Camp Settings</b>, parents see its email address instead."
+msgstr ""
+
+#: campit/cmp_camp/page/camp_setup/camp_setup.js:129
+msgid "The sample camp is here. To try a role, open the User of a sample login and choose Impersonate."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "The sample data is a made-up camp, so that you can try CampIT before you type in your own families. It holds ten households, a few staff members and five sample logins: a camp director, a nurse, a counselor, a gate volunteer and a parent. Only a person with the System Manager role can add or delete it."
+msgstr ""
+
+#. Description of the 'Is Set Up' (Check) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:273
+msgid "The setup questions are answered."
+msgstr ""
+
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
 msgid "The setup wizard of a new site asks for the camp's name, the camp type and whether families pay. \"No, camp is free\" is chosen for you. If your site was set up before you added CampIT, open <b>Camp Setup</b> and answer the same questions there."
 msgstr ""
 
+#. Description of the 'Graduation Year' (Int) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:167
+msgid "The year this person finishes high school. Their grade comes from it."
+msgstr ""
+
+#: campit/cmp_camp/data_import.py:155
+#, python-brace-format
+msgid "There is no household called {0}. Import the households first, or check the spelling."
+msgstr ""
+
 #: frontend/src/router.ts:94
 msgid "There is no internet connection"
+msgstr ""
+
+#: campit/www/camp_sign_in.html:119
+msgid "There is no internet connection."
 msgstr ""
 
 #: frontend/src/navigation.ts:35
@@ -367,11 +2048,35 @@ msgstr ""
 msgid "There is nothing to fill in yet"
 msgstr ""
 
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.py:91
+msgid "These two people are in different households, and an adult can only be in one. First merge the two households, and then the two people."
+msgstr ""
+
+#: campit/www/camp_sign_in.html:117
+msgid "This code is wrong or too old. Try again, or go back to get a new one."
+msgstr ""
+
+#: campit/cmp_camp/page/camp_setup/camp_setup.js:190
+msgid "This deletes every household and person, your own too, and the sample logins. Camp Settings stay. You cannot undo it."
+msgstr ""
+
+#: frontend/src/pages/AboutYou.vue:94
+msgid "This did not work. Check your internet connection, and try again."
+msgstr ""
+
+#: campit/accounts.py:50
+msgid "This is a demo site. Try it with one of the sample logins."
+msgstr ""
+
+#: campit/www/camp_sign_in.html:27
+msgid "This is a demo with a made-up camp. Each night it starts again. Try it as:"
+msgstr ""
+
 #: frontend/src/components/LoadState.vue:9
 msgid "This page did not load"
 msgstr ""
 
-#: frontend/src/pages/NotFound.vue:5
+#: campit/www/camp_signpost.html:10 frontend/src/pages/NotFound.vue:5
 msgid "This page is not here"
 msgstr ""
 
@@ -380,8 +2085,55 @@ msgstr ""
 msgid "This page lists what to do, in order, before your camp uses CampIT. It needs someone with the System Manager role, the person who looks after your website or server, for the first two steps."
 msgstr ""
 
-#: frontend/src/components/LoadState.vue:12
+#: campit/www/camp_offline.html:94
+msgid "This page needs the internet. Check your signal or Wi-Fi, then try again."
+msgstr ""
+
+#: campit/photos.py:15
+msgid "This photo is public. Add it again as a private file, so that only the camp sees it."
+msgstr ""
+
+#: campit/setup/demo.py:60
+msgid "This sign-in works only on a demo site."
+msgstr ""
+
+#: campit/accounts.py:52 campit/www/camp_sign_in.html:17
+msgid "This site cannot send emails yet. Please call the camp, and they will help you."
+msgstr ""
+
+#: campit/setup/security.py:53
+msgid "This site sends you no email right now. Ask your system manager."
+msgstr ""
+
+#: campit/setup/security.py:107
+msgid "This way into every app on this site is closed to AI apps."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "Tick <b>Add a sample camp so I can try CampIT</b> in the setup wizard, or open <b>Camp Setup</b> later and choose <b>Add a Sample Camp</b> on the <b>Sample Data</b> card. CampIT adds it in the background. Adding it a second time changes nothing."
+msgstr ""
+
+#. Description of the 'Health Center' (Check) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:103
+msgid "Times for medicine, visits to the nurse, and health arrivals. Allergies, emergency contacts and incidents stay on without it."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "To link an account by hand, open the <b>Person</b> and choose the parent's account in <b>Login</b>."
+msgstr ""
+
+#: campit/www/camp_sign_in.html:118
+msgid "Too many requests. Please try again later."
+msgstr ""
+
+#: campit/www/camp_offline.html:95 frontend/src/components/LoadState.vue:12
 msgid "Try again"
+msgstr ""
+
+#: campit/setup/security.py:74
+msgid "Two-factor sign-in"
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -389,28 +2141,222 @@ msgstr ""
 msgid "Two-factor sign-in asks for a code after the password, so a stolen password is not enough to open your camp's records. The staff who use the office screens (director, office, treasurer, nurse and safeguarding lead) should use it. A person with the System Manager role does these steps."
 msgstr ""
 
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "Type the address of your camp's site, then one of these after it. Your browser saves the file. Open it in your spreadsheet program, replace the two example rows with your own, and save it as CSV."
+msgstr ""
+
+#: campit/setup/sample_data.py:436
+#, python-brace-format
+msgid "Type the name of your camp exactly: {0}"
+msgstr ""
+
+#: campit/cmp_camp/page/camp_setup/camp_setup.js:197
+#, python-brace-format
+msgid "Type {0} to confirm"
+msgstr ""
+
+#. Option for the 'Gender' (Select) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:94
+msgid "Unverified"
+msgstr ""
+
+#: campit/accounts.py:132
+msgid "Use only letters in your name."
+msgstr ""
+
+#: campit/www/camp_sign_in.html:122
+msgid "We could not send your code. Please call the camp."
+msgstr ""
+
+#: campit/www/camp_sign_in.html:73
+msgid "We send you an email with a link. Choose a new password there."
+msgstr ""
+
+#. Option for the 'Camp Type' (Select) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:62
+msgid "Weekend Retreats"
+msgstr ""
+
+#: campit/public/js/setup_wizard.js:37
+msgid "Weekend retreats: groups stay"
+msgstr ""
+
 #: frontend/src/pages/Home.vue:2
 #, python-brace-format
 msgid "Welcome, {0}"
+msgstr ""
+
+#: campit/public/js/setup_wizard.js:20
+msgid "What kind of camp is it?"
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "When both people have a login, CampIT refuses the merge. Ask the family which account they use, clear <b>Login</b> on the other person, and merge again."
 msgstr ""
 
 #: frontend/src/pages/Register.vue:6
 msgid "When the camp opens a week, you can sign up your campers here."
 msgstr ""
 
+#. Description of the 'Medicine Times' (Section Break) field in DocType 'Cmp
+#. Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:210
+msgid "When the nurse gives medicine."
+msgstr ""
+
 #: frontend/src/pages/Home.vue:5
 msgid "Who is going to camp?"
+msgstr ""
+
+#. Description of the 'Families Make Their Own Accounts' (Check) field in
+#. DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:135
+msgid "Without it, only the office adds families."
+msgstr ""
+
+#. Label of the cabin_label (Data) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:69
+msgid "Word for Cabin"
+msgstr ""
+
+#: campit/cmp_camp/page/camp_setup/camp_setup.js:20
+msgid "Work from the top down. CampIT changes none of these settings for you."
+msgstr ""
+
+#: campit/accounts.py:130
+msgid "Write your name shorter."
+msgstr ""
+
+#: campit/public/js/setup_wizard.js:51
+msgid "Yes, families pay at camp"
+msgstr ""
+
+#: campit/public/js/setup_wizard.js:52
+msgid "Yes, families pay online"
+msgstr ""
+
+#: campit/accounts.py:89 campit/templates/emails/camp_has_account.html:1
+msgid "You already have an account"
 msgstr ""
 
 #: frontend/src/navigation.ts:34
 msgid "You are still signed in. Load this page again, and then sign out."
 msgstr ""
 
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "You can bring in families that you already have in a spreadsheet. You need the Camp Office or the Camp Director role profile. Use two files, in this order: first the households, then the people."
+msgstr ""
+
+#: campit/public/js/setup_wizard.js:96
+msgid "You can change your answers later in Camp Settings."
+msgstr ""
+
+#: frontend/src/pages/OfficeLinks.vue:9
+msgid "You can go on as soon as the camp has linked it to your family. Please call or write to the camp, and say which email address you sign in with."
+msgstr ""
+
 #: frontend/src/pages/Home.vue:7
 msgid "You have not signed up a camper yet. After you do, their week of camp shows here."
 msgstr ""
 
+#: campit/cmp_camp/page/camp_setup/camp_setup.js:41
+#: campit/public/js/setup_wizard.js:95
+msgid "Your Camp"
+msgstr ""
+
+#. Description of the 'Account Number for Camp Fees' (Data) field in DocType
+#. 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:203
+msgid "Your bookkeeper's number for income from registrations. It goes into the export for them."
+msgstr ""
+
+#: campit/setup/security.py:46
+msgid "Your camp can send email."
+msgstr ""
+
+#: campit/cmp_camp/page/camp_setup/camp_setup.js:41
+msgid "Your camp is set up"
+msgstr ""
+
+#: campit/setup/wizard.py:92
+msgid "Your camp is set up. Change it in Camp Settings."
+msgstr ""
+
+#. Description of the 'Word for Cabin' (Data) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:66
+msgid "Your camp's word for a cabin, such as Cabin, Group, Lodge Room or Room."
+msgstr ""
+
 #: frontend/src/layouts/AppHeader.vue:12
 msgid "Your menu"
+msgstr ""
+
+#: campit/www/camp_sign_in.html:59
+msgid "Your name"
+msgstr ""
+
+#: campit/cmp_camp/page/camp_setup/camp_setup.js:181
+msgid "Your own, all deleted:"
+msgstr ""
+
+#: campit/www/camp_sign_in.html:111
+msgid "Your password is too old. An email with a link to choose a new one is on its way."
+msgstr ""
+
+#. Option for the 'Shirt Size' (Select) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:201
+msgid "Youth Extra Large"
+msgstr ""
+
+#. Option for the 'Shirt Size' (Select) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:201
+msgid "Youth Large"
+msgstr ""
+
+#. Option for the 'Shirt Size' (Select) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:201
+msgid "Youth Medium"
+msgstr ""
+
+#. Option for the 'Shirt Size' (Select) field in DocType 'Cmp Person'
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.json:201
+msgid "Youth Small"
+msgstr ""
+
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.py:74
+#, python-brace-format
+msgid "{0} and {1} both have a login, and one person can only keep one. Ask the family which one they use. Clear the field Login of the other person, and then merge again."
+msgstr ""
+
+#: campit/cmp_camp/data_import.py:55
+#, python-brace-format
+msgid "{0} is in CampIT already, with the same email or birth date. Take this row out of the file, or change the person on their own page."
+msgstr ""
+
+#: campit/cmp_camp/doctype/cmp_household/cmp_household.py:96
+#, python-brace-format
+msgid "{0} is in the household {1} already. Only a child can be in two households. To move an adult, change Household on their own page."
+msgstr ""
+
+#: campit/cmp_camp/doctype/cmp_household/cmp_household.py:78
+#, python-brace-format
+msgid "{0} is in this household twice."
+msgstr ""
+
+#: campit/cmp_camp/data_import.py:104
+#, python-brace-format
+msgid "{0} is not a Household Role. Write Adult, Other Adult or Child."
+msgstr ""
+
+#: campit/cmp_camp/data_import.py:91
+#, python-brace-format
+msgid "{0} is not a grade. Write Kindergarten or a number from 1 to {1}. For someone who has finished school, give the Graduation Year."
+msgstr ""
+
+#: campit/public/js/setup_wizard.js:56
+msgid "“Freely you have received; freely give.” (Matthew 10:8)"
 msgstr ""
 
