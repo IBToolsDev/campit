@@ -1,7 +1,8 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""The users that the flow tests (flow_tests/) sign in as: one for each Camp role and each role profile.
+"""The users that the flow tests (flow_tests/) sign in as: one for each Camp role and each role profile, and a
+family that the camp does not know yet. Each other user of the web app has a person and a household.
 
 The flow tests run outside the site, so they call this module with bench execute. It works only on a site
 that allows tests.
@@ -9,7 +10,10 @@ that allows tests.
 
 import frappe
 
+from campit.cmp_camp.derived import ADULT
 from campit.roles import APP_ROLES, DESK_ROLES
+
+NEW_FAMILY = "New Family"
 
 
 def make(password: str) -> None:
@@ -20,6 +24,7 @@ def make(password: str) -> None:
 	accounts = {role: {"roles": [{"role": role}]} for role in (*DESK_ROLES, *APP_ROLES)}
 	for profile in frappe.get_all("Role Profile", filters={"name": ("like", "Camp %")}, pluck="name"):
 		accounts[profile] = {"role_profiles": [{"role_profile": profile}]}
+	accounts[NEW_FAMILY] = {"role_profiles": [{"role_profile": "Camp Family"}]}
 
 	# Frappe refuses more than 60 new users in an hour, which a few runs of the tests would pass.
 	frappe.local.conf.throttle_user_limit = 10_000
@@ -34,15 +39,42 @@ def make(password: str) -> None:
 				**access,
 			}
 		).insert()
+		if name != NEW_FAMILY and not set(DESK_ROLES) & set(frappe.get_roles(get_email(name))):
+			add_person(name, get_email(name))
+
+
+def add_person(name: str, email: str) -> None:
+	"""The person and the household of *email*, so that the web app opens its tabs and not About you."""
+	person = frappe.get_doc(
+		{"doctype": "Cmp Person", "first_name": name, "primary_email": email, "user": email}
+	).insert()
+	frappe.get_doc(
+		{
+			"doctype": "Cmp Household",
+			"family_name": name,
+			"primary_contact": person.name,
+			"members": [{"member": person.name, "household_role": ADULT, "is_guardian": 1}],
+		}
+	).insert()
 
 
 def remove() -> None:
-	"""Remove the users and the contacts that Frappe made for them."""
+	"""Remove the users, their people and households, and the contacts that Frappe made for them."""
 	check_site()
 	emails = ("like", get_email("%"))
+	people = frappe.get_all("Cmp Person", filters={"user": emails}, pluck="name")
+	households = frappe.get_all("Cmp Household Member", filters={"member": ("in", people)}, pluck="parent")
+	for name in set(households):
+		delete("Cmp Household", name)
+	for name in people:
+		delete("Cmp Person", name)
 	for doctype, field in (("Contact", "user"), ("User", "name")):
 		for name in frappe.get_all(doctype, filters={field: emails}, pluck="name"):
-			frappe.delete_doc(doctype, name, force=True, ignore_permissions=True)
+			delete(doctype, name)
+
+
+def delete(doctype: str, name: str) -> None:
+	frappe.delete_doc(doctype, name, force=True, ignore_permissions=True, delete_permanently=True)
 
 
 def get_email(name: str) -> str:
