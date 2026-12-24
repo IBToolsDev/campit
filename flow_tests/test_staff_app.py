@@ -84,6 +84,19 @@ def test_a_camp_manager_takes_the_gate_and_the_phone_remembers_it(open_phone, st
 	assert get_tabs(page) == ["Today", "Message", "Me"]
 
 
+def test_the_office_gives_a_counselor_the_gate_and_takes_it_away(open_phone, staff_week):
+	office, phone = open_phone("Camp Office", width=1280), open_phone("Camp Counselor")
+	person = office.request.get("/api/resource/Cmp Person", params={"filters": '{"first_name": "Micah"}'})
+	office.goto(f"/desk/cmp-person/{person.json()['data'][0]['name']}")
+	for button, jobs in (("Let Them Work at the Gate", 2), ("Take the Gate Away", 0)):
+		office.get_by_role("button", name=button).click()
+		office.locator(".modal.show").get_by_role("button", name="Yes", exact=True).click()
+		expect(office.get_by_role("button", name=button)).to_have_count(0)
+		phone.goto("/camp/staff/me")
+		expect(phone.get_by_text("You serve as Counselor")).to_be_visible()
+		expect(phone.locator("main section li")).to_have_count(jobs)
+
+
 def test_a_page_of_a_job_that_the_user_does_not_have_leads_to_their_own(open_phone, staff_week):
 	page = open_phone("Camp Counselor")
 	page.goto("/camp/staff/med-pass")
