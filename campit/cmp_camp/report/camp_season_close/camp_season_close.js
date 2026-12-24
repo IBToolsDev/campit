@@ -10,8 +10,13 @@ frappe.query_reports["Camp Season Close"] = {
 
 	formatter(value, row, column, data, default_formatter) {
 		const text = default_formatter(value, row, column, data);
-		if (column.fieldname !== "action" || !data?.link) return text;
-		return `<a href="${frappe.utils.escape_html(data.link)}">${text}</a>`;
+		// On a phone, What to Do is out of sight until someone moves the table.
+		const has_link =
+			column.fieldname === "action" || (column.fieldname === "detail" && frappe.is_mobile());
+		if (!has_link || !data?.link) return text;
+		return `<a class="text-underline" href="${frappe.utils.escape_html(
+			data.link
+		)}">${text}</a>`;
 	},
 
 	after_refresh(report) {

@@ -100,24 +100,21 @@ class TestReturningCampers(SeasonTestCase):
 		self.fill()
 		self.register(self.ben, self.make_week("2030-07-07"))
 		self.assertEqual(self.get_rows()[-1], ("Total", 4, 1, 25))
-		report = self.read()
-		self.assertEqual(report["message"], "Came back in 2030.")
-		self.assertEqual(report["columns"][2]["label"], "Came Back So Far")
+		self.assertEqual(self.read()["message"], "Came back in 2030 so far.")
 
 	def test_the_newest_season_says_so_far(self):
 		self.fill()
-		for day, label, message in (
-			(None, "Came Back So Far", "There is no camp week after this season yet."),
+		for day, message in (
+			(None, "There is no camp week after this season yet."),
 			# It ends on 21 August.
-			("2028-08-16", "Came Back So Far", "Came back in 2028."),
-			("2028-08-14", "Came Back", "Came back in 2028."),
+			("2028-08-16", "Came back in 2028 so far."),
+			("2028-08-14", "Came back in 2028."),
 		):
 			with self.subTest(day):
 				frappe.db.delete("Cmp Session", {"start_date": (">", "2028-01-01")})
 				if day:
 					self.make_week(day)
-				report = self.read()
-				self.assertEqual((report["columns"][2]["label"], report["message"]), (label, message))
+				self.assertEqual(self.read()["message"], message)
 
 	def test_without_a_filter_it_is_the_newest_season_with_a_camp_week_that_is_over(self):
 		self.fill()

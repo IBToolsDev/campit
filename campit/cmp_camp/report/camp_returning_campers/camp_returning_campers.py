@@ -26,35 +26,30 @@ def execute(filters: dict | None = None) -> tuple:
 	by_grade = (filters or {}).get("by") == GRADE
 	season = get_chosen_season(filters)
 	if not season:
-		return get_columns(by_grade, is_over=True), [], _("No camp week is over yet.")
+		return get_columns(by_grade), [], _("No camp week is over yet.")
 
 	following = get_next_season(season)
-	note = (
-		_("Came back in {0}.").format(get_name(following))
-		if following
-		else _("There is no camp week after this season yet.")
-	)
-	columns = get_columns(by_grade, is_over=is_over(following))
-	return columns, get_rows(season, following, by_grade), note
+	return get_columns(by_grade), get_rows(season, following, by_grade), get_note(following)
 
 
-def get_columns(by_grade: bool, is_over: bool) -> list[dict]:
-	back = _("Came Back") if is_over else _("Came Back So Far")
-	columns = [
-		{"fieldname": "row", "label": _("Grade") if by_grade else _("Camp Week"), "fieldtype": "Data"},
-		{"fieldname": "came", "label": _("Came"), "fieldtype": "Int"},
-		{"fieldname": "back", "label": back, "fieldtype": "Int"},
-		{"fieldname": "rate", "label": _("Rate"), "fieldtype": "Percent", "precision": 0},
+def get_columns(by_grade: bool) -> list[dict]:
+	first = _("Grade") if by_grade else _("Camp Week")
+	return [
+		{"fieldname": "row", "label": first, "fieldtype": "Data", "width": 180},
+		{"fieldname": "came", "label": _("Came"), "fieldtype": "Int", "width": 80},
+		{"fieldname": "back", "label": _("Came Back"), "fieldtype": "Int", "width": 110},
+		{"fieldname": "rate", "label": _("Rate"), "fieldtype": "Percent", "precision": 0, "width": 80},
 	]
-	return [column | {"width": 260 if column["fieldname"] == "row" else 160} for column in columns]
 
 
-def is_over(season: date | None) -> bool:
-	"""True when nobody can come back in *season* any more."""
-	if not season:
-		return False
-	filters = {"start_date": ("between", get_season(season)), "end_date": (">=", getdate())}
-	return not frappe.db.exists("Cmp Session", filters)
+def get_note(following: date | None) -> str:
+	"""In which season they came back, and whether the number can still grow."""
+	if not following:
+		return _("There is no camp week after this season yet.")
+	filters = {"start_date": ("between", get_season(following)), "end_date": (">=", getdate())}
+	if frappe.db.exists("Cmp Session", filters):
+		return _("Came back in {0} so far.").format(get_name(following))
+	return _("Came back in {0}.").format(get_name(following))
 
 
 def get_rows(season: date, following: date | None, by_grade: bool) -> list[dict]:
