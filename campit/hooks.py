@@ -100,6 +100,10 @@ doc_events = {
 	# No email to a sample address, and none from a demo site.
 	"Email Queue": {"before_insert": "campit.setup.demo.hold_back_email"},
 	"File": {"before_insert": "campit.photos.refuse_public_upload"},
+	# Each doctype outside Camp Money that has money fields.
+	("Cmp Group Reservation", "Cmp Registration", "Cmp Session"): {
+		"before_print": "campit.navigation.hide_money_in_print"
+	},
 }
 
 # What Frappe gives a user who asks for their data, and blanks when they ask to be forgotten. Never by owner:

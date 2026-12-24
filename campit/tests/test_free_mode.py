@@ -3,13 +3,14 @@
 
 """Free mode shows no money: a money field, method, report or card that a later change adds hides with it.
 
-A field reads frappe.boot.campit_paid, a method or report calls require_paid(), and a card sits only on a
-money workspace, which Free mode hides.
+A field reads frappe.boot.campit_paid, a print has a hook of its own, a method or report calls require_paid(), and
+a card sits only on a money workspace, which Free mode hides.
 """
 
 from frappe import scrub
 from frappe.tests import UnitTestCase
 
+from campit import hooks
 from campit.navigation import MONEY_WORKSPACES
 from campit.tests.shipped import AppSource, get_app_source, get_call_name, get_doctypes, get_shipped
 
@@ -26,6 +27,7 @@ SETTINGS_CONDITIONS = ('eval:doc.payment_mode !== "Free"', 'eval:doc.payment_mod
 ALWAYS_SHOWN = ("in_list_view", "in_standard_filter", "in_preview", "in_global_search")
 # Columns of a table inside a form: cmp_session.js hides the prices, and the discounts are in a hidden section.
 HIDDEN_COLUMNS = ("Cmp Session Selection.price", "Cmp Session Item.price", "Cmp Session Discount.amount")
+PRINT_HOOK = "campit.navigation.hide_money_in_print"
 
 
 def is_money_name(name: str) -> bool:
@@ -58,6 +60,32 @@ def get_shown_money_fields(doctypes: dict[str, dict]) -> list[str]:
 			if is_listed and title not in HIDDEN_COLUMNS:
 				found.append(f"{title}: a list shows it in Free")
 	return found
+
+
+def get_prints_with_money(doctypes: dict[str, dict], doc_events: dict) -> list[str]:
+	"""The doctypes with a money field of their own or in a table, whose print has no hook that leaves it out."""
+	money = {
+		name
+		for name, data in doctypes.items()
+		if any("campit_paid" in (field.get("depends_on") or "") for field in data["fields"])
+	}
+	guarded = {
+		name
+		for names, events in doc_events.items()
+		for name in ([names] if isinstance(names, str) else names)
+		if events.get("before_print") == PRINT_HOOK
+	}
+
+	def get_tables(data: dict) -> list[str]:
+		return [field["options"] for field in data["fields"] if field.get("fieldtype") == "Table"]
+
+	return [
+		name
+		for name, data in doctypes.items()
+		# A table is printed with its form, and no print of a money doctype is reachable in Free.
+		if not data.get("istable") and data.get("module") != MONEY_MODULE and name not in guarded
+		if money.intersection([name, *get_tables(data)])
+	]
 
 
 def is_guard(node) -> bool:
@@ -113,6 +141,11 @@ class TestFreeMode(UnitTestCase):
 			get_shown_money_fields(get_doctypes()), [], "Set depends_on to eval:frappe.boot.campit_paid"
 		)
 
+	def test_no_print_shows_a_money_field(self):
+		self.assertEqual(
+			get_prints_with_money(get_doctypes(), hooks.doc_events), [], f"Add before_print: {PRINT_HOOK}"
+		)
+
 	def test_each_money_method_and_report_refuses(self):
 		source = get_app_source()
 		self.assertEqual(get_unguarded_methods(source), [], "Call require_paid() first")
@@ -149,6 +182,20 @@ class TestFreeMode(UnitTestCase):
 				"Cmp Group Reservation.deposit_amount: no depends_on",
 			],
 		)
+
+	def test_a_planted_print_with_money_is_found(self):
+		fee = {"fieldname": "fee", "depends_on": "eval:frappe.boot.campit_paid"}
+		extras = {"fieldname": "extras", "fieldtype": "Table", "options": "Cmp Extra"}
+		doctypes = {
+			"Cmp Extra": {"istable": 1, "fields": [fee]},
+			"Cmp Cabin": {"fields": [extras]},
+			"Cmp Bus": {"fields": [fee]},
+			"Cmp Trip": {"fields": [fee]},
+			"Cmp Payment": {"module": MONEY_MODULE, "fields": [fee]},
+			"Cmp Tribe": {"fields": [{"fieldname": "bus", "fieldtype": "Link", "options": "Cmp Bus"}]},
+		}
+		doc_events = {("Cmp Trip", "Cmp Van"): {"before_print": PRINT_HOOK}, "Cmp Bus": {"on_update": "a"}}
+		self.assertEqual(get_prints_with_money(doctypes, doc_events), ["Cmp Cabin", "Cmp Bus"])
 
 	def test_a_planted_money_method_and_report_are_found(self):
 		source = AppSource(

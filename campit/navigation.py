@@ -76,6 +76,18 @@ def apply_payment_mode(doc=None, method: str | None = None) -> None:
 	frappe.cache.delete_key("bootinfo")
 
 
+def hide_money_in_print(doc, method: str | None = None, settings=None) -> None:
+	"""before_print: leave the money fields out while camp is free. Frappe prints a field, and "$ 0.00" too,
+	without reading its depends_on.
+	"""
+	hidden = not is_paid()
+	metas = [doc.meta, *(frappe.get_meta(table.options) for table in doc.meta.get_table_fields())]
+	for field in (field for meta in metas for field in meta.fields):
+		if "campit_paid" in (field.depends_on or ""):
+			# Set each time, because Frappe keeps the meta for the next print.
+			field.set("__print_hide", hidden)
+
+
 class ListedRolesOnly:
 	"""Added to Module Onboarding. Frappe shows each checklist to a System Manager too, who may not be able to
 	open a single step of CampIT's.
