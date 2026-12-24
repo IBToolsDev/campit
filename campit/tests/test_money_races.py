@@ -16,7 +16,7 @@ from campit.cmp_money.account import HOUSEHOLD, get_balance
 from campit.orders import place_order
 from campit.setup.sample_data import delete_documents
 from campit.tests.money import GATEWAY, change_settings
-from campit.tests.test_navigation import set_payment_mode
+from campit.tests.test_navigation import keep_payment_mode
 from campit.tests.test_order_races import RaceTestCase, run_at_once
 
 
@@ -24,21 +24,17 @@ class MoneyRaceTestCase(RaceTestCase):
 	mode = "Pay at Camp"
 
 	def setUp(self):
-		self.addCleanup(self.make_free)
-		super().setUp()
-		self.had_currency = bool(frappe.db.get_default("currency"))
-		if not self.had_currency:
+		# These run last, after the families are gone.
+		self.addCleanup(frappe.db.commit)
+		if not frappe.db.get_default("currency"):
 			# Frappe's setup wizard sets it, and a test site often never ran it.
+			self.addCleanup(frappe.db.set_default, "currency", None)
 			frappe.db.set_default("currency", "USD")
+		keep_payment_mode(self)
+		super().setUp()
 		if self.mode == "Online" and not frappe.db.exists("Payment Gateway", GATEWAY):
 			frappe.get_doc({"doctype": "Payment Gateway", "gateway": GATEWAY}).insert()
 		change_settings(payment_mode=self.mode, payment_gateway=GATEWAY if self.mode == "Online" else None)
-		frappe.db.commit()
-
-	def make_free(self):
-		set_payment_mode("Free")
-		if not self.had_currency:
-			frappe.db.set_default("currency", None)
 		frappe.db.commit()
 
 	def delete_all(self):

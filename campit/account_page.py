@@ -140,8 +140,8 @@ def get_statement() -> None:
 def get_placed_order(order_key: str) -> dict:
 	"""An order as it stands now: whether each place is sure, and what is paid.
 
-	`pay_now` is the part of this order in what the household pays next. `payment` is what waits for a card. While it `is_on_its_way`, the gateway has taken the money and the camp has
-	not counted it yet.
+	`pay_now` is the part of this order in what the household pays next. `payment` is what waits for a card. While
+	it `is_on_its_way`, the gateway has taken the money and the camp has not counted it yet.
 	"""
 	require_paid()
 	person = get_own_person()

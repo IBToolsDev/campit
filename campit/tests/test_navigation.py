@@ -36,12 +36,18 @@ def get_user_id(user: str) -> str:
 	return frappe.db.get_value("User", {"email": user}) or user
 
 
-def set_payment_mode(mode: str) -> None:
+def set_payment_mode(payment_mode: str, payment_gateway: str | None = None) -> None:
 	"""Turn the switch, to Free also while accounts are open, because a test leaves its families behind."""
 	settings = frappe.get_doc("Cmp Settings")
-	settings.payment_mode = mode
+	settings.update({"payment_mode": payment_mode, "payment_gateway": payment_gateway})
 	with patch.object(settings, "refuse_open_accounts"):
 		settings.save()
+
+
+def keep_payment_mode(test: IntegrationTestCase) -> None:
+	"""Turn the switch back when *test* ends. The rollback leaves it, because Frappe caches the settings."""
+	settings = frappe.get_doc("Cmp Settings")
+	test.addCleanup(set_payment_mode, settings.payment_mode or "Free", settings.payment_gateway)
 
 
 def forget_workspaces() -> None:
@@ -60,7 +66,7 @@ class TestNavigation(IntegrationTestCase):
 
 	def setUp(self):
 		super().setUp()
-		self.addCleanup(set_payment_mode, frappe.get_doc("Cmp Settings").payment_mode or "Free")
+		keep_payment_mode(self)
 		set_payment_mode("Free")
 
 	def get_boot(self, user: str) -> frappe._dict:

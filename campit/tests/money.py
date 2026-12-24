@@ -12,7 +12,7 @@ from frappe.utils import getdate
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import make_registration
 from campit.cmp_money.account import HOUSEHOLD, ORGANIZATION, get_balance
 from campit.orders import get_quote
-from campit.tests.test_navigation import set_payment_mode
+from campit.tests.test_navigation import keep_payment_mode
 from campit.tests.test_orders import OrderTestCase
 
 GATEWAY = "Campit Test Cards"
@@ -41,7 +41,7 @@ class MoneyTestCase(OrderTestCase):
 
 	def setUp(self):
 		super().setUp()
-		self.addCleanup(set_payment_mode, "Free")
+		keep_payment_mode(self)
 		if not frappe.db.exists("Payment Gateway", GATEWAY):
 			# A name only: no test may reach a gateway.
 			frappe.get_doc({"doctype": "Payment Gateway", "gateway": GATEWAY}).insert()
