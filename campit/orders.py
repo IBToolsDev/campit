@@ -23,7 +23,7 @@ from frappe.model.document import Document
 from frappe.utils import cstr, escape_html, strip_html
 
 from campit.accounts import open_household
-from campit.checkout import get_payment_state, make_payment
+from campit.checkout import make_payment
 from campit.cmp_camp.derived import ADULT, CHILD
 from campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation import (
 	NO_OPEN_GROUP,
@@ -142,20 +142,6 @@ def get_quote(cart: str | dict) -> dict:
 		"can_pay_deposit": can_pay_online() and due_today < round_money(sum(line["due"] for line in today)),
 		"mode": ONLINE if can_pay_online() else PAY_AT_CAMP,
 	}
-
-
-@frappe.whitelist(methods=["GET"])
-def read_order(order_key: str) -> dict:
-	"""An order of the signed-in user as it is now, for the page after the checkout: what `place_order` returned.
-
-	When families pay for camp, it has {payment_state, payment_amount} of `checkout.get_payment_state` too.
-	"""
-	person = get_person(frappe.session.user)
-	order = person and get_order(order_key, person, for_update=False)
-	if not order:
-		refuse_unreadable()
-	is_over = all(row["status"] == CANCELLED for row in order["registrations"])
-	return {**order, **get_payment_state(order_key, is_over)} if is_paid() else order
 
 
 def get_registrant() -> tuple[str, str | None, set[str]]:
@@ -418,10 +404,10 @@ def get_plain_text(error: Exception) -> str:
 	return unescape(strip_html(cstr(error).replace("<br>", " ")))
 
 
-def get_order(order_key: str, person: str, for_update: bool = True) -> dict | None:
+def get_order(order_key: str, person: str) -> dict | None:
 	"""What the order *order_key* of *person* gave, as it is now; None when there is none.
 
-	A locking read under the lock of an order, because the first try can have ended while this one waited.
+	A locking read, because the first try can have ended while this one waited.
 	"""
 	fields = ["name", "attendee", "attendee_name", "event", "selection", "status", "person"]
 	money_fields = ["household", "amount_due", "hold_expires_on"] if is_paid() else []
@@ -430,7 +416,7 @@ def get_order(order_key: str, person: str, for_update: bool = True) -> dict | No
 		{"order_key": order_key},
 		[*fields, *money_fields],
 		order_by="name asc",
-		for_update=for_update,
+		for_update=True,
 		as_dict=True,
 	)
 	if not rows:
@@ -458,10 +444,10 @@ def get_order(order_key: str, person: str, for_update: bool = True) -> dict | No
 			for row in rows
 		],
 	}
-	return {**order, **get_money(order, rows, for_update)} if is_paid() else order
+	return {**order, **get_money(order, rows)} if is_paid() else order
 
 
-def get_money(order: dict, rows: list[frappe._dict], for_update: bool) -> dict:
+def get_money(order: dict, rows: list[frappe._dict]) -> dict:
 	"""What `place_order` adds when families pay: {payment, due, due_today, due_on}, and {amount_due,
 	hold_expires_on} to each registration.
 
@@ -477,9 +463,9 @@ def get_money(order: dict, rows: list[frappe._dict], for_update: bool) -> dict:
 	owed = [row for row in rows if get_share(row, HOUSEHOLD)]
 	deposits = [get_deposit(row, frappe.get_cached_doc("Cmp Session", row.event)) for row in owed]
 	household = rows[0].household
-	due_on = get_due(HOUSEHOLD, household, for_update).due_on if household else None
+	due_on = get_due(HOUSEHOLD, household, for_update=True).due_on if household else None
 	return {
-		"payment": frappe.db.get_value("Cmp Payment", waiting, "name", for_update=for_update),
+		"payment": frappe.db.get_value("Cmp Payment", waiting, "name", for_update=True),
 		"due": add_up([row for row in rows if row.status != CANCELLED]),
 		"due_today": round_money(sum(deposits)),
 		"due_on": str(due_on) if due_on else None,

@@ -8,9 +8,11 @@ A stand-in takes the place of the gateway, and a test writes down what it charge
 
 import json
 from unittest.mock import patch
+from urllib.parse import parse_qsl, urlparse
 
 import frappe
 from frappe.utils import add_days, add_to_date, get_datetime, now_datetime
+from payments.templates.pages import stripe_checkout
 
 from campit import checkout
 from campit.checkout import (
@@ -26,7 +28,6 @@ from campit.cmp_camp.sending import send_change
 from campit.cmp_money.account import HOUSEHOLD, ORGANIZATION
 from campit.cmp_money.doctype.cmp_payment.cmp_payment import CmpPayment
 from campit.home import cancel_registration
-from campit.orders import read_order
 from campit.payment_mode import get_card_problem
 from campit.tests.money import GATEWAY, change_settings
 from campit.tests.payment_gateway import CHECKOUT_URL, mock_gateway
@@ -519,35 +520,69 @@ class TestReconcile(CheckoutTestCase):
 		self.assertEqual((done, rollback.call_count, log_error.call_count), (["first", "second"], 1, 1))
 
 
-class TestWhatTheFamilySees(CheckoutTestCase):
-	def read(self, order_key: str) -> tuple:
-		with self.set_user(self.user):
-			order = read_order(order_key)
-		return order["payment_state"], order["payment_amount"], order["payment"]
+class TestWithStripe(CheckoutTestCase):
+	"""The code of the Payments app itself. Only Stripe, and the network, is a stand-in."""
 
-	def test_the_page_after_the_checkout_says_how_the_payment_stands(self):
-		payment, _names = self.order_both()
-		key = payment.order_key
-		self.assertEqual(self.read(key), ("Waiting", 600, payment.name))
-		log_charge(payment, 600)
-		self.assertEqual(self.read(key)[0], "On Its Way")
-		confirm_payment(payment.name)
-		self.assertEqual(self.read(key), ("Paid", 600, None))
+	def setUp(self):
+		super().setUp()
+		name = frappe.generate_hash(length=8)
+		settings = frappe.new_doc("Stripe Settings", gateway_name=name, publishable_key="none")
+		settings.secret_key = "none"
+		# Else it asks Stripe whether the keys are right.
+		settings.flags.ignore_mandatory = True
+		settings.insert()
+		change_settings(payment_gateway=f"Stripe-{name}")
+		self.gateway.validate_transaction_currency.side_effect = settings.validate_transaction_currency
+		self.gateway.get_payment_url.side_effect = settings.get_payment_url
+		self.stripe = self.enterContext(patch("stripe.Charge.create"))
+		self.stripe.return_value.captured = True
 
-		order = self.order(make_line(self.anna, self.make_week(300, 40)), pay="Full")
-		self.let_time_run_out(order["registrations"][0]["name"])
-		self.assertEqual(self.read(order["order_key"])[0], "Over")
-		free = self.order(make_line(self.anna, self.make_week(0, 50)))
-		self.assertEqual(self.read(free["order_key"]), (None, 0, None))
+	def pay_by_card(self, payment: CmpPayment, **changed) -> dict:
+		"""What the browser sends back from the address of the checkout, with the *changed* values."""
+		address = urlparse(self.start(payment))
+		self.assertEqual(address.path.strip("./"), "stripe_checkout")
+		asked = dict(parse_qsl(address.query))
+		self.assertFalse(set(stripe_checkout.expected_keys) - set(asked))
+		with self.set_user("Guest"):
+			return stripe_checkout.make_payment(
+				"token",
+				json.dumps({**asked, **changed}),
+				asked["reference_doctype"],
+				asked["reference_docname"],
+				asked["payment_gateway"],
+			)
 
-		with self.set_user(make_user("Camp Family")), self.assertRaises(frappe.ValidationError):
-			read_order(key)
+	def test_a_charge_confirms_the_places(self):
+		payment, names = self.order_both()
+		answer = self.pay_by_card(payment, redirect_to="https://evil.example.com")
+		self.assertEqual(self.stripe.call_args.kwargs["amount"], 60000)
+		self.assertIn(payment.name, self.stripe.call_args.kwargs["description"])
+		self.assertEqual(answer["status"], "Completed")
+		[page] = [
+			value for key, value in parse_qsl(urlparse(answer["redirect_to"]).query) if key == "redirect_to"
+		]
+		self.assertEqual(page, f"/camp/register/done?order={payment.order_key}")
+		self.assertEqual([self.get_money(name) for name in names], [("Confirmed", 300, "Paid")] * 2)
 
-	def test_a_free_camp_has_no_word_about_money(self):
-		change_settings(payment_mode="Free")
-		order = self.order(make_line(self.anna, self.week), due_shown=0)
-		with self.set_user(self.user):
-			self.assertEqual(read_order(order["order_key"]), order)
+	def test_a_changed_amount_books_nothing(self):
+		payment, names = self.order_both()
+		self.enqueue.reset_mock()
+		self.pay_by_card(payment, amount="5")
+		self.assertEqual((payment.reload().status, self.get_money(names[0])[0]), ("Pending", "Pending"))
+		[notice] = self.get_notices()
+		self.assertIn("5.00", notice)
+
+	def test_a_refused_card_changes_nothing(self):
+		payment, names = self.order_both()
+		self.stripe.side_effect = ValueError("Your card was declined.")
+		with patch.object(frappe, "log_error"):
+			answer = self.pay_by_card(payment)
+		self.assertTrue(answer["redirect_to"].startswith("payment-failed"))
+		self.assertIn("register%2Fdone", answer["redirect_to"])
+		self.assertEqual((payment.reload().status, self.get_money(names[0])[0]), ("Pending", "Pending"))
+		self.stripe.side_effect = None
+		self.pay_by_card(payment)
+		self.assertEqual(payment.reload().status, "Paid")
 
 
 class TestSetup(CheckoutTestCase):

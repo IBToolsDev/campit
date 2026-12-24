@@ -279,27 +279,6 @@ def get_return_page(payment: Document) -> str:
 	return f"/camp/group/{payment.group_reservation}" if payment.group_reservation else "/camp/account"
 
 
-def get_payment_state(order_key: str, is_over: bool) -> dict:
-	"""{payment_state, payment_amount} of the order *order_key*. *is_over*: each registration of it is cancelled.
-
-	- On Its Way: the card was charged, and CampIT books it soon.
-	- Waiting: nothing was charged. The family pays with `start_checkout`, or gives up with `cancel_checkout`.
-	- Paid.
-	- Over: nobody paid in time, or the family gave up.
-	- None: there is nothing to pay by card.
-	"""
-	fields = ["name", "status", "amount", "integration_request", "problem"]
-	filters = {"order_key": order_key, "payment_method": ONLINE}
-	payments = frappe.get_all("Cmp Payment", filters=filters, fields=fields, order_by="creation desc")
-	charged = [payment for payment in payments if get_new_charges(payment)]
-	waiting = [payment for payment in payments if payment.status == PENDING and not is_over]
-	paid = [payment for payment in payments if payment.status in RECEIVED]
-	for state, found in (("On Its Way", charged), ("Waiting", waiting), ("Paid", paid), ("Over", payments)):
-		if found:
-			return {"payment_state": state, "payment_amount": found[0].amount}
-	return {"payment_state": None, "payment_amount": 0}
-
-
 def answer_charge(payment: Document) -> str:
 	"""The callback of the gateway: confirm *payment*, and return the page that the family sees next."""
 	# Keeps "Completed" for the jobs, and lets the reads below see what others stored until now.
