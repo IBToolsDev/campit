@@ -27,6 +27,7 @@ class TestConfirm(FormTestCase):
 
 	def setUp(self):
 		super().setUp()
+		frappe.local.request_ip = "192.0.2.7"
 		self.consent = make_waiver(title="Medical Consent", with_health_form=1)
 		self.key = make_key()
 

@@ -46,6 +46,9 @@ class TestSealedRequest(IntegrationTestCase):
 				f'File "document.py", line 10, in save\n{{"doctype": "Cmp Health Profile", "allergies": "{FACT}"}}',
 				"x",
 			),
+			# A job, or a report that Frappe runs, names no doctype.
+			(f'File "campit/cmp_health/review.py", line 10, in send_question\nquestion = "{FACT}"', "x"),
+			(f'File "campit/health_form.py", line 10, in change\nvalues = "{FACT}"', "x"),
 		):
 			with self.subTest(title):
 				log = frappe.log_error(title=title, message=error).reload()

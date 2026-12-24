@@ -220,9 +220,10 @@ class TestReading(PrivacyTestCase):
 		).insert()
 		self.assertTrue(frappe.has_permission("File", "read", file, user=self.nurse))
 		for role, user in self.get_others().items():
-			if role != "System Manager":
-				with self.subTest(role):
-					self.assertFalse(frappe.has_permission("File", "read", file, user=user))
+			with self.subTest(role), self.set_user(user):
+				self.assertFalse(frappe.has_permission("File", "read", file))
+				self.assertNotIn(file.name, answer(lambda: self.try_to(lambda: client.get_list("File"))))
+				self.assertRaises(REFUSED, request, "GET", f"/resource/File/{file.name}")
 
 	def test_no_way_of_writing_is_open(self):
 		values = {"doctype": PROFILE, "person": make_person("Ben", 9).name}
