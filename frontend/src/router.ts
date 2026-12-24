@@ -52,6 +52,12 @@ const router = createRouter({
 			meta: { title: __("Register") },
 		},
 		{
+			path: "/pass/:registration",
+			name: "pass",
+			component: page(() => import("./pages/Pass.vue")),
+			meta: { title: __("Pass") },
+		},
+		{
 			path: "/forms",
 			name: "forms",
 			component: page(() => import("./pages/Forms.vue")),
