@@ -18,8 +18,6 @@ from campit.tests.people import fill_system_settings
 from campit.www import camp_sign_in
 
 SIGNPOSTS = (
-	"camp/sessions",
-	"camp/sessions/CSES-0001",
 	"camp/join/abc123",
 	"camp/inquire",
 	"camp/apply",
@@ -46,6 +44,8 @@ class TestPublicPages(PageTestCase):
 	def test_a_page_for_guests_wins_over_the_web_app(self):
 		set_request(path="/")
 		self.assertEqual(resolve_path("camp/sign-in"), "camp_sign_in")
+		self.assertEqual(resolve_path("camp/sessions"), "camp_sessions")
+		self.assertEqual(resolve_path("camp/sessions/CSES-0001"), "camp_session")
 		for path in SIGNPOSTS:
 			with self.subTest(path=path):
 				self.assertEqual(resolve_path(path), "camp_signpost")
