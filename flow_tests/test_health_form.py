@@ -248,11 +248,26 @@ def test_two_parents_fill_in_the_form_at_once(open_phone, family, read_health, r
 	known = read_health("Anna")
 	assert (known["food_allergies"], known["diet"]) == ("Peanuts", "No milk")
 
-	# The nurse reads the form meanwhile, and the family has nothing to look at.
-	run_on_site("campit.tests.flow_forms.review", person=family["Anna"])
-	mother.answer(CONDITIONS="No", LIMITS="No", MEDICINES="No")
+	father.answer(CONDITIONS="No", LIMITS="No", MEDICINES="No")
+	father.go_on()
+	expect(father.page.get_by_role("alert")).to_contain_text("No milk")
+	# What he typed is still there.
+	father.go_on()
+	father.see(DOCTOR)
+	mother.answer(CONDITIONS="No", LIMITS="Yes", MEDICINES="No")
+	mother.page.get_by_label("Which ones, and why?").fill("No diving")
+	mother.go_on()
+	expect(news).to_contain_text("Any activities to avoid?")
+	# She takes what he wrote.
 	mother.go_on()
 	mother.see(DOCTOR)
+	expect(news).to_have_count(0)
+
+	# The nurse reads the form meanwhile, and the family has nothing to look at.
+	run_on_site("campit.tests.flow_forms.review", person=family["Anna"])
+	mother.fill(Name_of_the_doctor="Dr. Flow")
+	mother.go_on()
+	mother.see(CONTACTS)
 
 
 @pytest.mark.parametrize("width", [390, 320])

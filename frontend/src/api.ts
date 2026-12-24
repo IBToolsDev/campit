@@ -66,7 +66,7 @@ export async function post<T>(method: string, change: Record<string, unknown> | 
 		body: isFile ? change : JSON.stringify(change),
 		signal: AbortSignal.timeout(isFile ? LONGEST_WITH_FILE : LONGEST),
 	});
-	// 502 to 504 come from the server in front of CampIT, which may have done its work.
+	// 502 to 504 come from the server in front of Campit, which may have done its work.
 	if (response.status > 500) throw new Error();
 	if (response.status === 413)
 		throw new Refusal(__("This file is too large. Add a photo of the page."));
