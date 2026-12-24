@@ -436,6 +436,7 @@ class TestCheckIn(GateTestCase):
 		self.checks[COUNSELOR].db_set("expires_on", self.day(1))
 		why = "The office has to look at this first."
 		self.assert_stopped(why, self.place)
+		self.assertEqual(self.get_person(self.place)["missing"], [], "The gate reads nothing of a check")
 		self.assert_stopped(why, self.place, user=DIRECTOR, can_override=True)
 		result = self.arrive(self.place, user=DIRECTOR, override_reason="The new card comes today")
 		self.assertEqual(self.get_names(result), [self.place.name])
