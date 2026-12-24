@@ -28,6 +28,8 @@ field, a hook, an endpoint or a page.
 | `campit/cmp_health/flags.py`, `review.py` | What staff may know about someone's health. The nurse's review. |
 | `campit/cmp_health/records.py`, `reports.py` | Joining and deleting health records. The reports of the nurse and their download. |
 | `campit/uploads.py` | The photos and PDFs that a family adds to a form. `save_upload` checks them and makes photos small. |
+| `campit/pickup_list.py` | The pickup list that a guardian keeps on the Family screen. |
+| `campit/cmp_camp/pickup.py` | Who may collect a child, and what a pickup restriction keeps from whom. |
 | `campit/cmp_camp/consent.py` | Who may get which message, by email and by text. |
 | `campit/cmp_camp/recipients.py`, `sending.py` | Who reads what is about a child. Emails in the look of the camp. |
 | `campit/cmp_camp/audiences.py`, `delivery.py` | Whom Send To of a message means. Sending it, part by part, once to each person. |
@@ -83,6 +85,10 @@ returns such data has `@sealed.sealed_request`, under `@orders.retry_when_busy`,
 `frappe.log_error`.
 The office saves these records with Frappe's own methods: for them `sealed.empty_error_log` empties the row.
 
+A sealed doctype has `exclude_from_linked_with = True` in its controller, or Frappe tells everyone who can open
+the person how many hidden records link to them. Its files go into `sealed.SEALED_MARKS`, by which
+`empty_error_log` knows an error from them.
+
 ## Health forms
 
 The profile holds everything, and only Camp Health reads it. Any other screen, print or method takes what staff may
@@ -99,6 +105,20 @@ fields of the review. The office cannot merge two people who both have a health 
 
 No report of Cmp Health offers a print or an export. It leaves only through `reports.download_report`, which keeps no
 file and writes an Access Log row.
+
+## Who must not collect a child
+
+A pickup restriction keeps a person, who can be a guardian, from a child. So code that shows or changes something
+of a child for a family never trusts the Guardian tick alone:
+
+- A child of the household: `household.get_editable_children` or `household.can_edit`.
+- Something of the whole household: `household.can_change_household`.
+- A registration, a pass or a form: `recipients.get_readers`, which also decides who gets an email.
+- Who may take a child home: `pickup.get_allowed_adults`.
+- Any other way to a child: leave out `pickup.get_restricted_children`.
+
+Nothing tells a family that there is a restriction: a refusal uses the words that everyone gets. Only
+`pickup.tell_managers` writes about one, to the Camp Managers, and without the reason.
 
 ## What a family changes
 

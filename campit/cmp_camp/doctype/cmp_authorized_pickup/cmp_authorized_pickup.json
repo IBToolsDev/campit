@@ -84,7 +84,7 @@
    "label": "More"
   },
   {
-   "description": "Only if they are in CampIT already.",
+   "description": "Only if they are in Campit already.",
    "fieldname": "person",
    "fieldtype": "Link",
    "label": "Person",
@@ -104,7 +104,7 @@
  "image_field": "photo",
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-23 20:53:59.603581",
+ "modified": "2026-12-24 00:34:55.000000",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Authorized Pickup",

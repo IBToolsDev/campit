@@ -8,6 +8,8 @@ export interface Family {
 	household: Household;
 	adults: Adult[];
 	children: Person[];
+	/** For a guardian with children. */
+	pickup: PickupList | null;
 	grades: Grade[];
 	countries: string[];
 	/** Where the camp is, for a household that has no address yet. */
@@ -44,6 +46,28 @@ export interface Person {
 	graduation_year?: number | null;
 	grade?: string | null;
 	photo?: string | null;
+	photo_permission?: string | null;
+}
+
+/** Who else may collect the children (campit/pickup_list.py). */
+export interface PickupList {
+	people: Pickup[];
+	/** The names of the adults who need no entry. */
+	always: string[];
+	relationships: string[];
+	confirmed_on: string | null;
+	is_confirmed: boolean;
+}
+
+export interface Pickup {
+	name: string;
+	person_name: string;
+	relationship: string | null;
+	phone: string | null;
+	/** The one child whom they may collect, or all without one. */
+	camper: string | null;
+	valid_until: string | null;
+	photo: string | null;
 }
 
 /** How to reach an adult goes only to a guardian and to the adult. */

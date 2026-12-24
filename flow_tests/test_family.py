@@ -57,7 +57,8 @@ def test_the_screen_and_its_sheets_are_accessible_and_fit(open_phone, color_sche
 
 	assert get_accessibility_faults(page) == []
 	assert_no_sideways_scroll(page)
-	for button in ("Edit", "Add a child", "Add an adult", re.compile("^Grace"), re.compile("^Noah")):
+	sheets = ("Edit", "Add a child", "Add an adult", "Add someone")
+	for button in (*sheets, re.compile("^Grace"), re.compile("^Noah")):
 		open_sheet(page, button)
 		assert get_accessibility_faults(page) == [], button
 		assert_no_sideways_scroll(page)
@@ -136,12 +137,64 @@ def test_a_parent_chooses_the_messages(open_phone):
 	expect(page.get_by_role("switch", name="Email: Camp Safety")).to_have_count(0)
 
 
+def test_a_parent_keeps_the_pickup_list(open_phone):
+	page = open_phone(PARENT)
+	errors = watch_errors(page)
+	page.goto(f"{FAMILY}#pickup")
+	section = page.get_by_role("region", name="Pickup list")
+	expect(section.get_by_role("heading", name="Pickup list")).to_be_in_viewport()
+	expect(section.get_by_text("Grace Flowhouse may always collect your child.")).to_be_visible()
+	expect(section.get_by_text("who must not collect your child? Call the camp office.")).to_be_visible()
+
+	open_sheet(page, "Add someone")
+	tap(page, "Add")
+	name = page.get_by_label("First and last name")
+	expect(name).to_be_focused()
+	name.fill("Rosa Diaz")
+	page.get_by_label("How do they know your child?").select_option("Aunt")
+	page.get_by_label("Mobile phone").fill("+1 555 010 0142")
+	page.get_by_label("Add a photo").set_input_files(
+		{"name": "rosa.png", "mimeType": "image/png", "buffer": PHOTO}
+	)
+	close_sheet(page, "Add")
+	rosa = section.get_by_role("button", name=re.compile("^Rosa Diaz"))
+	expect(rosa).to_contain_text(re.compile("Aunt.*555 010 0142"))
+	expect(rosa.locator("img")).to_have_js_property("naturalWidth", 1)
+
+	tap(page, "These adults may collect my child.")
+	expect(section.get_by_text("You confirmed this list")).to_be_visible()
+	assert get_accessibility_faults(page) == []
+	page.reload()
+	expect(section.get_by_text("You confirmed this list")).to_be_visible()
+
+	rosa.tap()
+	tap(page, "Take off the list")
+	close_sheet(page, "Yes, take them off the list")
+	expect(rosa).to_have_count(0)
+	expect(page.get_by_role("button", name="These adults may collect my child.")).to_be_visible()
+	assert errors == []
+
+
+def test_a_parent_answers_the_photo_question(open_phone):
+	page = open_family(open_phone)
+	question = page.get_by_role("group", name="May the camp use photos of Noah?")
+	expect(question.get_by_role("radio", checked=True)).to_have_count(0)
+	with page.expect_response("**/campit.family.save_person") as answer:
+		question.get_by_label("No", exact=True).check()
+	assert answer.value.ok
+	page.reload()
+
+	expect(question.get_by_label("No", exact=True)).to_be_checked()
+
+
 def test_another_adult_changes_only_themselves(open_phone):
 	page = open_family(open_phone, OTHER_ADULT)
 
 	expect(page.get_by_text("Noah Flowhouse")).to_be_visible()
 	for button in ("Edit", "Add a child", "Add an adult", re.compile("^Noah"), re.compile("^Grace")):
 		expect(page.get_by_role("button", name=button)).to_have_count(0)
+	for section in ("Pickup list", "Photos from camp"):
+		expect(page.get_by_role("region", name=section)).to_have_count(0)
 	open_sheet(page, re.compile("^Peter"))
 	page.get_by_label("Mobile phone").fill("not a number")
 	tap(page, "Save")

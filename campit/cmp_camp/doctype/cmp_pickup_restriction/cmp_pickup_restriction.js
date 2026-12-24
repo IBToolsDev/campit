@@ -2,6 +2,9 @@
 // and is licensed under MIT No Attribution (MIT-0).
 
 frappe.ui.form.on("Cmp Pickup Restriction", {
+	setup(frm) {
+		frm.set_query("child", () => ({ filters: { life_stage: ["!=", "Adult"] } }));
+	},
 	refresh(frm) {
 		const clashes = frm.doc.__onload?.clashes || [];
 		if (frm.is_new() || !clashes.length) return;
@@ -28,7 +31,7 @@ function open_dialog(frm, clashes) {
 		fields: clashes.map((clash, number) => ({
 			fieldname: `choice_${number}`,
 			fieldtype: "Select",
-			label: __("{0} and {1} are both in {2}", [
+			label: __("{0} and {1} are both in the household {2}", [
 				clash.person_name,
 				clash.child_name,
 				clash.family_name,

@@ -298,8 +298,9 @@ async function send(): Promise<string> {
 	if (person) {
 		const changes = getChanges(values, person);
 		if (Object.keys(changes).length) await change({ ...changes, person: person.name });
-		if (photo.value) await savePhoto(person.name, photo.value);
-		else if (photo.value === null && person.photo) await removePhoto({ person: person.name });
+		const record = { person: person.name };
+		if (photo.value) await savePhoto("campit.photos.save_photo", record, photo.value);
+		else if (photo.value === null && person.photo) await removePhoto(record);
 		toast.success(__("Saved"));
 		return person.name;
 	}

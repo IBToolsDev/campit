@@ -187,7 +187,7 @@ def get_own_pickup(name: str) -> Document:
 
 
 def get_values(**given: str | None) -> dict:
-	"""The details in *given* as CampIT keeps them, with None for an empty one."""
+	"""The details in *given* as Campit keeps them, with None for an empty one."""
 	values = {field: (value or "").strip() or None for field, value in given.items()}
 	if "person_name" in values:
 		if not values["person_name"]:
