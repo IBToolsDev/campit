@@ -391,7 +391,8 @@ def get_extras(registration: str) -> list[tuple[str, float]]:
 
 
 def get_due(doctype: str, name: str, for_update: bool = False) -> frappe._dict:
-	"""{amount, due_on, balance}: what the account pays next, and until when. This is the only place that knows.
+	"""{amount, due_on, balance, is_deposit}: what the account pays next, and until when. This is the only place that
+	knows.
 
 	A deposit is due at once, and so is what a held place waits for. The rest is due some days before the first
 	camp week that is not paid (`balance_due_days_before`), whole or in months (`payment_plan`).
@@ -400,20 +401,40 @@ def get_due(doctype: str, name: str, for_update: bool = False) -> frappe._dict:
 	parts, balance = share_out(payments, lines), add_up(lines, payments).balance
 	open_lines = [line for line in lines if parts[line.name] < line.share]
 	if not open_lines:
-		return frappe._dict(amount=0.0, due_on=None, balance=0.0)
+		return frappe._dict(amount=0.0, due_on=None, balance=0.0, is_deposit=False)
 
 	today = getdate()
 	days = cint(frappe.get_cached_doc("Cmp Settings").balance_due_days_before)
 	last_day = max(getdate(add_days(open_lines[0].week.start_date, -days)), today)
 	# Without a deposit, a confirmed camper pays everything on the last day.
-	at_once = [line for line in open_lines if line.status != CONFIRMED or flt(line.week.deposit_amount)]
-	amount = round_money(sum(max(line.first_part - parts[line.name], 0) for line in at_once))
-	if amount and last_day > today:
-		return frappe._dict(amount=amount, due_on=today, balance=balance)
+	at_once = [
+		line
+		for line in open_lines
+		if parts[line.name] < line.first_part and (line.status != CONFIRMED or has_deposit(line))
+	]
+	if at_once and last_day > today:
+		amount = round_money(sum(line.first_part - parts[line.name] for line in at_once))
+		is_deposit = all(has_deposit(line) for line in at_once)
+		return frappe._dict(amount=amount, due_on=today, balance=balance, is_deposit=is_deposit)
 	if doctype == HOUSEHOLD and frappe.db.get_value(HOUSEHOLD, name, "payment_plan") == MONTHLY:
 		amount, due_on = get_month(balance, payments, last_day)
-		return frappe._dict(amount=amount, due_on=due_on, balance=balance)
-	return frappe._dict(amount=balance, due_on=last_day, balance=balance)
+		return frappe._dict(amount=amount, due_on=due_on, balance=balance, is_deposit=False)
+	return frappe._dict(amount=balance, due_on=last_day, balance=balance, is_deposit=False)
+
+
+def has_deposit(line: frappe._dict) -> bool:
+	"""True when only a deposit of *line* is due at once. A cancelled one owes its fee instead."""
+	return bool(flt(line.week.deposit_amount)) and line.status != CANCELLED
+
+
+def describe_due(due: frappe._dict) -> dict:
+	"""{pay_now, due_on, is_due_now, is_deposit} of what `get_due` gives, for the pages of the web app."""
+	return {
+		"pay_now": due.amount,
+		"due_on": str(due.due_on) if due.due_on else None,
+		"is_due_now": due.due_on == getdate(),
+		"is_deposit": due.is_deposit,
+	}
 
 
 def get_month(balance: float, payments: list[frappe._dict], last_day: date) -> tuple[float, date]:

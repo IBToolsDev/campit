@@ -19,7 +19,9 @@
 					</p>
 					<p v-if="account.due_on" class="mt-1 text-p-lg text-ink-gray-7">
 						{{
-							isInParts
+							account.is_due_now
+								? getDueNow(account)
+								: isInParts
 								? __("The next payment is {0}, by {1}.", [
 										formatMoney(account.pay_now),
 										formatDay(account.due_on),
@@ -129,7 +131,7 @@ import LoadState from "@/components/LoadState.vue";
 import OnItsWay from "@/components/OnItsWay.vue";
 import PageBody from "@/components/PageBody.vue";
 import { formatDay } from "@/dates";
-import { formatMoney } from "@/money";
+import { formatMoney, getDueNow } from "@/money";
 import { __ } from "@/translate";
 
 import Charges from "./account/Charges.vue";

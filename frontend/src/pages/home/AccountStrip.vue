@@ -16,7 +16,9 @@
 			</span>
 			<span v-if="account.due_on" class="block">
 				{{
-					account.pay_now < account.balance
+					account.is_due_now
+						? getDueNow(account)
+						: account.pay_now < account.balance
 						? __("{0} by {1}", [
 								formatMoney(account.pay_now),
 								formatDay(account.due_on),
@@ -40,7 +42,7 @@
 import { Button } from "frappe-ui";
 
 import { formatDay } from "@/dates";
-import { formatMoney } from "@/money";
+import { formatMoney, getDueNow } from "@/money";
 
 import type { AccountLine } from "./types";
 

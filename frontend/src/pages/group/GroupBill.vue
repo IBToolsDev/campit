@@ -17,7 +17,9 @@
 			/>
 		</dl>
 		<p v-if="account.due_on" class="mt-1 text-base text-ink-gray-7">
-			{{ __("Due by {0}", [formatDay(account.due_on)]) }}
+			{{
+				account.is_due_now ? __("Due now") : __("Due by {0}", [formatDay(account.due_on)])
+			}}
 		</p>
 		<OnItsWay v-if="account.is_on_its_way" class="mt-3" @look="emit('changed')" />
 		<template v-else-if="account.still_to_pay && account.can_pay_online">

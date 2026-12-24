@@ -2,6 +2,7 @@
 // and is licensed under MIT No Attribution (MIT-0).
 
 import type { Question } from "@/forms/rule";
+import type { Due } from "@/money";
 import { __ } from "@/translate";
 
 import type { Grade } from "../family/types";
@@ -133,11 +134,10 @@ export interface PlacedRegistration extends Omit<Registration, "session" | "sele
 	sponsor: string | null;
 }
 
-export interface PlacedOrder {
+export interface PlacedOrder extends Due {
 	registrations: PlacedRegistration[];
 	paid: number;
 	still_to_pay: number;
-	due_on: string | null;
 	/** What waits for a card. */
 	payment: { name: string; amount: number } | null;
 	/** The bank has taken the money, and the camp has not counted it yet. */

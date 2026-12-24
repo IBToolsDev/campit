@@ -1,6 +1,8 @@
 // This source code is freely given for the sake of the gospel (Matthew 10:8)
 // and is licensed under MIT No Attribution (MIT-0).
 
+import type { Due } from "@/money";
+
 /** One charge, payment or refund. What the family owes is above 0. */
 export interface Entry {
 	date: string;
@@ -25,13 +27,10 @@ export interface Payment {
 export type Plan = "Pay in Full" | "Monthly";
 
 /** What campit.account_page.get_account() answers. */
-export interface Account {
+export interface Account extends Due {
 	balance: number;
 	/** What the family paid too much. */
 	credit: number;
-	/** What is due next, and until when. */
-	pay_now: number;
-	due_on: string | null;
 	can_pay_online: boolean;
 	/** Null while there is nothing to spread over months. */
 	payment_plan: Plan | null;

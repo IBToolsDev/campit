@@ -19,7 +19,7 @@ from campit.cmp_camp.doctype.cmp_registration.cmp_registration import DECLINED
 from campit.cmp_camp.eligibility import get_times
 from campit.cmp_camp.household import get_family_children, get_person, role_of
 from campit.cmp_camp.seats import CANCELLED, CONFIRMED, PENDING, lock_orders
-from campit.cmp_money.account import HOUSEHOLD, get_balance, get_due
+from campit.cmp_money.account import HOUSEHOLD, describe_due, get_balance, get_due
 from campit.cmp_money.amounts import get_cancellation_fee, round_money
 from campit.orders import retry_when_busy
 from campit.payment_mode import can_pay_online, is_paid
@@ -182,7 +182,8 @@ def get_money(row: frappe._dict) -> dict:
 
 
 def get_account_line() -> dict | None:
-	"""{balance, credit, pay_now, due_on, asks_to_pay} for an Adult whose household has a balance or a credit."""
+	"""{balance, credit, asks_to_pay} and what `describe_due` gives, for an Adult whose household has a balance or a
+	credit."""
 	own = get_person(frappe.session.user)
 	household = own and frappe.db.get_value("Cmp Person", own, "family")
 	if not household or role_of(own) != ADULT:
@@ -193,8 +194,7 @@ def get_account_line() -> dict | None:
 	return {
 		"balance": balance.balance,
 		"credit": balance.credit,
-		"pay_now": due.amount,
-		"due_on": str(due.due_on) if due.due_on else None,
+		**describe_due(due),
 		"asks_to_pay": bool(due.due_on and can_pay_online() and date_diff(due.due_on, nowdate()) <= SOON),
 	}
 

@@ -42,13 +42,13 @@
 				class="mt-1 text-base text-ink-gray-7"
 			>
 				{{
-					data.can_pay_online
-						? __("The next payment is due by {0}.", [formatDay(data.due_on)])
-						: __(
-								"You pay at camp, or the way that the camp told you. The next payment is due by {0}.",
-								[formatDay(data.due_on)]
-						  )
+					data.is_due_now
+						? getDueNow(data)
+						: __("The next payment is due by {0}.", [formatDay(data.due_on)])
 				}}
+				<template v-if="!data.can_pay_online">
+					{{ __("You pay at camp, or the way that the camp told you.") }}
+				</template>
 			</p>
 
 			<section class="space-y-3 py-6 text-p-lg text-ink-gray-7">
@@ -142,7 +142,7 @@ import LoadState from "@/components/LoadState.vue";
 import PageBody from "@/components/PageBody.vue";
 import StatusText, { NEXT, STATUSES } from "@/components/StatusText.vue";
 import { formatDay, formatDays, formatMoment } from "@/dates";
-import { formatMoney } from "@/money";
+import { formatMoney, getDueNow } from "@/money";
 import { __ } from "@/translate";
 
 import { emptyCart } from "./cart";

@@ -38,6 +38,7 @@ export interface GroupAccount {
 	paid: number;
 	still_to_pay: number;
 	due_on: string | null;
+	is_due_now: boolean;
 	can_pay_online: boolean;
 	/** The card is charged, and the camp has not counted it yet. */
 	is_on_its_way: boolean;

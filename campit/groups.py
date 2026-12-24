@@ -11,7 +11,7 @@ leader of a group that pays also reads what all of it costs together.
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import escape_html, get_url, nowdate
+from frappe.utils import escape_html, get_url, getdate, nowdate
 from markupsafe import Markup
 
 from campit.accounts import DAY, is_email_address
@@ -74,7 +74,7 @@ def describe_group(name: str) -> dict:
 
 def get_group_account(group: str, organization: str, for_update: bool = False) -> dict:
 	"""What *organization* pays for the campers of *group*, and never for whom: {total, paid, still_to_pay, due_on,
-	can_pay_online, is_on_its_way}.
+	is_due_now, can_pay_online, is_on_its_way}.
 	"""
 	lines = [
 		line for line in get_lines(ORGANIZATION, organization, for_update) if line.group_reservation == group
@@ -87,6 +87,7 @@ def get_group_account(group: str, organization: str, for_update: bool = False) -
 		"paid": paid,
 		"still_to_pay": round_money(total - paid),
 		"due_on": str(due_on) if due_on else None,
+		"is_due_now": due_on == getdate(),
 		"can_pay_online": can_pay_online(),
 		"is_on_its_way": is_on_its_way(group_reservation=group),
 	}

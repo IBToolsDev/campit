@@ -20,11 +20,14 @@ from campit.cmp_money.account import (
 	HOUSEHOLD,
 	ORGANIZATION,
 	REFUND_DUE,
+	describe_due,
 	get_balance,
 	get_due,
 	get_entries,
+	get_lines,
 	get_payments,
 	get_share,
+	has_deposit,
 	lock_account,
 )
 from campit.cmp_money.amounts import round_money
@@ -58,8 +61,7 @@ def get_account() -> dict:
 	return {
 		"balance": balance.balance,
 		"credit": balance.credit,
-		"due_on": str(due.due_on) if due.due_on else None,
-		"pay_now": due.amount,
+		**describe_due(due),
 		"can_pay_online": can_pay_online(),
 		"payment_plan": frappe.db.get_value(HOUSEHOLD, household, "payment_plan") if can_spread else None,
 		"entries": [
@@ -138,7 +140,7 @@ def get_statement() -> None:
 def get_placed_order(order_key: str) -> dict:
 	"""An order as it stands now: whether each place is sure, and what is paid.
 
-	`payment` is what waits for a card. While it `is_on_its_way`, the gateway has taken the money and the camp has
+	`pay_now` is the part of this order in what the household pays next. `payment` is what waits for a card. While it `is_on_its_way`, the gateway has taken the money and the camp has
 	not counted it yet.
 	"""
 	require_paid()
@@ -175,12 +177,11 @@ def get_placed_order(order_key: str) -> dict:
 
 	still_to_pay = round_money(sum(get_share(row, HOUSEHOLD) - row.amount_paid for row in rows))
 	waiting = {"order_key": order_key, "status": PENDING}
-	due_on = get_due(HOUSEHOLD, rows[0].household).due_on if still_to_pay > 0 else None
 	return {
 		"registrations": [describe_registration(row) for row in rows],
 		"paid": round_money(sum(row.amount_paid for row in rows)),
 		"still_to_pay": max(still_to_pay, 0.0),
-		"due_on": str(due_on) if due_on else None,
+		**describe_due(get_due_of_order(order_key, rows[0].household, still_to_pay)),
 		"payment": frappe.db.get_value("Cmp Payment", waiting, ["name", "amount"], as_dict=True),
 		"is_on_its_way": is_on_its_way(order_key=order_key),
 		"is_refund_due": any(row.payment_status == REFUND_DUE for row in rows),
@@ -188,6 +189,18 @@ def get_placed_order(order_key: str) -> dict:
 		"can_pay_online": can_pay_online(),
 		"give_url": frappe.get_cached_doc("Cmp Settings").give_url or None,
 	}
+
+
+def get_due_of_order(order_key: str, household: str | None, still_to_pay: float) -> frappe._dict:
+	"""What `get_due` gives for *household*, with only the part of the order in it."""
+	due = get_due(HOUSEHOLD, household)
+	if due.is_deposit:
+		lines = [line for line in get_lines(HOUSEHOLD, household) if line.order_key == order_key]
+		open_parts = [max(line.first_part - line.amount_paid, 0) for line in lines if has_deposit(line)]
+		due.amount = round_money(sum(open_parts))
+	else:
+		due.amount = max(min(due.amount, still_to_pay), 0.0)
+	return due if due.amount else frappe._dict(amount=0.0, due_on=None, is_deposit=False)
 
 
 def describe_registration(row: frappe._dict) -> dict:

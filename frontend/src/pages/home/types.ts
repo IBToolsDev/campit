@@ -1,6 +1,8 @@
 // This source code is freely given for the sake of the gospel (Matthew 10:8)
 // and is licensed under MIT No Attribution (MIT-0).
 
+import type { Due } from "@/money";
+
 import type { Status } from "../register/types";
 
 /** One person in one session, as campit.home.get_home() sends it. */
@@ -28,12 +30,9 @@ export interface Card {
 }
 
 /** What the household of an Adult still has to pay. */
-export interface AccountLine {
+export interface AccountLine extends Due {
 	balance: number;
 	credit: number;
-	/** What is due next, and until when. */
-	pay_now: number;
-	due_on: string | null;
 	/** It is due soon, and the camp takes cards. */
 	asks_to_pay: boolean;
 }

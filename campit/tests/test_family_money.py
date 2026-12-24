@@ -101,6 +101,35 @@ class TestAccount(FamilyMoneyTestCase):
 		self.assertEqual(account["receipts"], "ruth@example.com")
 		self.assertFalse(account["can_pay_online"])
 
+	def test_what_is_due_today_is_due_now(self):
+		"""On Home, on Account and on Done, where "by" and the date of today would sound as if there were time."""
+
+		def get_due_everywhere(order: dict) -> list[tuple]:
+			pages = (
+				self.call(get_home)["account"],
+				self.call(get_account),
+				self.call(get_placed_order, order["order_key"]),
+			)
+			return [
+				(page["pay_now"], page["due_on"], page["is_due_now"], page["is_deposit"]) for page in pages
+			]
+
+		week = self.make_week(300, 60, deposit_amount=50)
+		order = self.order(make_line(self.anna, week))
+		self.assertEqual(get_due_everywhere(order), [(50, nowdate(), True, True)] * 3)
+		self.pay(50, order_key=order["order_key"])
+		later = add_days(nowdate(), 46)
+		self.assertEqual(get_due_everywhere(order), [(250, later, False, False)] * 3)
+
+		# Done tells only of its own order.
+		soon = self.order(make_line(self.ben, self.make_week(200, 5, deposit_amount=50)))
+		self.assertEqual(
+			get_due_everywhere(soon)[1:], [(450, nowdate(), True, False), (200, nowdate(), True, False)]
+		)
+		self.assertEqual(get_due_everywhere(order)[2], (250, nowdate(), True, False))
+		self.pay(450)
+		self.assertEqual(self.call(get_placed_order, order["order_key"])["due_on"], None)
+
 	def test_nobody_else_reads_it(self):
 		child = make_user("Camp Family")
 		self.anna.reload().update({"user": child})
