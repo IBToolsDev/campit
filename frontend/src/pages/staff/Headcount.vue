@@ -35,7 +35,7 @@
 				<ul class="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-5">
 					<li v-for="camper in expected" :key="camper.registration">
 						<label
-							class="face relative flex h-full cursor-pointer flex-col items-center gap-1.5 rounded-5 border border-outline-gray-3 px-1 py-2.5 text-center"
+							class="face relative flex h-full cursor-pointer flex-col items-center gap-1 rounded-5 border border-outline-gray-3 px-1 py-2 text-center"
 						>
 							<input
 								v-model="ticked"
