@@ -126,6 +126,18 @@ class TestAccount(FamilyMoneyTestCase):
 		self.assertEqual((account["payment_plan"], account["pay_now"]), ("Monthly", 100))
 		self.assertRaises(frappe.ValidationError, self.call, save_payment_plan, "Never")
 
+	def test_an_adult_prints_the_statement(self):
+		self.register(self.make_week(300, title="Junior Week"))
+		# The programs that make a PDF are not on every test server.
+		with (
+			patch("frappe.utils.print_utils.resolve_pdf_generator", return_value="wkhtmltopdf"),
+			patch("frappe.utils.pdf.get_pdf", side_effect=lambda html, **_kwargs: html),
+		):
+			self.call(get_statement)
+		self.addCleanup(frappe.local.response.pop, "filecontent")
+		self.assertEqual(frappe.local.response.type, "pdf")
+		self.assertIn("Anna Testfamily, Junior Week", frappe.local.response.filecontent)
+
 	def test_nothing_to_pay_has_no_plan(self):
 		account = self.call(get_account)
 		self.assertEqual((account["balance"], account["payment_plan"], account["entries"]), (0, None, []))

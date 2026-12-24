@@ -89,6 +89,7 @@ def remove() -> None:
 	"""Remove it, and make camp free again."""
 	check_site()
 	set_payment_mode(FREE)
+	change_settings(payment_gateway=None)
 	gateway = f"Stripe-{GATEWAY}"
 	for payment in frappe.get_all("Cmp Payment", filters={"payment_gateway": gateway}, pluck="name"):
 		flow_camp.delete_where("Integration Request", {"reference_docname": payment})
