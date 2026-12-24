@@ -5,7 +5,8 @@
 
 A sealed doctype grants no share, export, import, email or delete right and has no System Manager row. It
 keeps Track Views on and Track Changes off (a Version row copies the data to every System Manager), has no
-global search field, no web view, no Web Form and no place on a dashboard.
+global search field, no web view, no Web Form and no place on a dashboard, and its module has
+`exclude_from_linked_with`, because Frappe counts linked records for people who cannot open them.
 campit/tests/test_sealed_hygiene.py checks each of these for each sealed doctype that exists.
 
 Frappe copies the whole request into its Error Log when a server error happens, and every System Manager reads

@@ -19,6 +19,8 @@ from PIL import Image, ImageOps
 
 from campit.cmp_camp.household import check_can_edit
 
+# Their files are never public.
+PRIVATE_DOCTYPES = ("Cmp Person", "Cmp Household", "Cmp Authorized Pickup", "Cmp Pickup Restriction")
 # The longest side of a photo that a family adds, in pixels. frontend/src/photo.ts sends no larger one.
 LONGEST_SIDE = 800
 # What a browser may show: a drawing (SVG) can hold a script.
@@ -27,15 +29,22 @@ SHOWN_TYPES = ("image/jpeg", "image/png", "image/gif", "image/webp")
 
 def refuse_public_photo(doc: Document) -> None:
 	"""Refuse *doc* when its photo is a public file or a picture on another website."""
-	if doc.photo and not doc.photo.startswith("/private/files/"):
-		frappe.throw(
-			_("This photo is public. Add it again as a private file, so that only the camp sees it.")
-		)
+	refuse_public_files(doc, "photo")
+
+
+def refuse_public_files(doc: Document, *fields: str) -> None:
+	for field in fields:
+		if doc.get(field) and not doc.get(field).startswith("/private/files/"):
+			frappe.throw(
+				_("This photo is public. Add it again as a private file, so that only the camp sees it.")
+				if field == "photo"
+				else _("This file is public. Add it again as a private file, so that only the camp sees it.")
+			)
 
 
 def refuse_public_upload(file: Document, method: str | None = None) -> None:
-	"""Refuse a public file of a person or a household while it is uploaded. After that it would stay public."""
-	if file.attached_to_doctype in ("Cmp Person", "Cmp Household") and file.file_url.startswith("/files/"):
+	"""Refuse a public file about people while it is uploaded. After that it would stay public."""
+	if file.attached_to_doctype in PRIVATE_DOCTYPES and file.file_url.startswith("/files/"):
 		frappe.throw(
 			_("A public file can be opened by anyone on the internet. Add it again as a private file.")
 		)

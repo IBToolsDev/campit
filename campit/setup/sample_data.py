@@ -45,6 +45,8 @@ RECORD_TYPES = (
 	"Cmp Session",
 	"Cmp Question Set",
 	"Cmp Organization",
+	"Cmp Pickup Restriction",
+	"Cmp Authorized Pickup",
 	"Cmp Household",
 	"Cmp Person",
 )
