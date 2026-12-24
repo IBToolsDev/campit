@@ -96,6 +96,9 @@ class TestSampleData(IntegrationTestCase):
 		self.assertIn("Grade 12", grades)
 		statuses = set(frappe.get_all("Cmp Registration", pluck="status"))
 		self.assertEqual(statuses, {"Confirmed", "Waitlisted", "Pending"})
+		self.assertEqual(
+			frappe.get_all("Cmp Registration", filters={"is_staff": 1}, pluck="status"), ["Confirmed"]
+		)
 		users = sample_data.get_login_users()
 		self.assertEqual(list(users), list(sample_data.LOGINS))
 		for login, user in users.items():
@@ -124,7 +127,9 @@ class TestSampleData(IntegrationTestCase):
 		sample_data.create_sample_data()
 		forms = get_required_forms()
 		self.assertEqual([form.title for form in forms], ["Medical Consent", "Release Waiver"])
-		names = frappe.get_all("Cmp Registration", filters={"status": "Confirmed"}, pluck="name")
+		names = frappe.get_all(
+			"Cmp Registration", filters={"status": "Confirmed", "is_staff": 0}, pluck="name"
+		)
 		states = {
 			tuple(get_form_state(form, frappe.get_doc("Cmp Registration", name)).state for form in forms)
 			for name in names

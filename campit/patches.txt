@@ -5,3 +5,4 @@ execute:from campit.cmp_camp.doctype.cmp_settings.cmp_settings import save_defau
 execute:from campit.cmp_camp.doctype.cmp_relation_type.cmp_relation_type import insert_starter_list; insert_starter_list()
 execute:from campit.cmp_camp.doctype.cmp_communication_purpose.cmp_communication_purpose import insert_starter_purposes; insert_starter_purposes()
 execute:from campit.setup.starter_forms import add_starter_forms; add_starter_forms()
+campit.patches.mark_staff

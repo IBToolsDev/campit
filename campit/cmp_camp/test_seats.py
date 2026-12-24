@@ -45,12 +45,15 @@ class TestStatusOfANewRegistration(SeatsTestCase):
 
 		self.assertEqual(statuses, ["Confirmed", "Confirmed", "Waitlisted", "Confirmed", "Waitlisted"])
 
-	def test_staff_take_only_the_places_of_their_selection_and_wait_for_the_office(self):
+	def test_staff_take_only_the_places_of_their_selection_and_wait_for_nothing(self):
 		selections = [{"selection": "Camper"}, SELECTIONS[2]]
-		session = make_open_session(capacity=1, selections=selections)
-		self.assertEqual(self.get_status(session, "Counselor", age=20), "Pending")
-		self.assertEqual(self.get_status(session, "Camper"), "Confirmed")
-		self.assertEqual(self.get_status(session, "Counselor", age=20), "Waitlisted")
+		session = make_open_session(capacity=1, sign_up_requires_approval=1, selections=selections)
+		self.assertEqual(self.get_status(session, "Counselor", age=20), "Confirmed")
+		self.assertEqual(self.get_status(session, "Camper"), "Pending")
+		self.assertEqual(self.get_status(session, "Camper"), "Waitlisted")
+		with self.assertRaises(frappe.ValidationError) as refusal:
+			self.register(session, "Counselor", age=20)
+		self.assertIn("no free place for Counselor", str(refusal.exception))
 
 	def test_girls_and_boys_have_their_own_places(self):
 		session = make_open_session(capacity=10, female_capacity=1, male_capacity=1)
@@ -100,7 +103,7 @@ class TestStatusOfANewRegistration(SeatsTestCase):
 		for selection in ("Adult", "", None):
 			with self.subTest(selection=selection), self.assertRaises(frappe.ValidationError) as refusal:
 				self.register(session, selection)
-			self.assertIn("Camper, Leader, Counselor", str(refusal.exception))
+			self.assertIn("Camper, Leader.", str(refusal.exception))
 
 	def test_a_closed_camp_week_needs_a_reason(self):
 		session = make_open_session(publish=0, capacity=1, max_age=9)

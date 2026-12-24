@@ -188,9 +188,9 @@ class TestCmpSession(IntegrationTestCase):
 
 		for session_type, names in (
 			("Resident Week", ["Camper", "Counselor", "Volunteer"]),
-			("Family Camp", ["Adult", "Child", "Infant"]),
-			("Weekend", []),
-			("Retreat", []),
+			("Family Camp", ["Adult", "Child", "Infant", "Volunteer"]),
+			("Weekend", ["Volunteer"]),
+			("Retreat", ["Volunteer"]),
 		):
 			with self.subTest(session_type=session_type):
 				defaults = get_new_session_defaults(session_type)

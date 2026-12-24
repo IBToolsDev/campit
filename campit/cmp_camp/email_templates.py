@@ -15,6 +15,7 @@ CONFIRMED = "Camp Registration Confirmed"
 WAITLISTED = "Camp Waitlisted"
 PROMOTED = "Camp Promoted"
 CHANGED = "Camp Registration Changed"
+STAFF_PLACED = "Camp Staff Placed"
 JOIN_LINK = "Camp Group Join Link"
 INQUIRY = "Camp Inquiry Received"
 HEALTH_QUESTION = "Camp Health Follow-Up"
@@ -54,6 +55,16 @@ TEMPLATES = {
 	CHANGED: (
 		"A change for {{ campers }} at {{ camp_name }}",
 		GREETING + "<p>{{ change }}</p>" + "{{ registrations }}" + CLOSING,
+		(*REGISTRATION_PLACEHOLDERS, "change"),
+	),
+	# To the staff member, or to the guardian of a junior counselor, so `change` says who is on the staff and where.
+	STAFF_PLACED: (
+		"On the staff of {{ camp_name }}",
+		GREETING
+		+ "<p>{{ change }}</p>"
+		+ "{{ registrations }}"
+		+ "<p>Thank you for helping at camp. If these days don't work, please tell us soon.</p>"
+		+ CLOSING,
 		(*REGISTRATION_PLACEHOLDERS, "change"),
 	),
 	# To the leader, and to addresses that the leader typed, whose names the camp does not know.

@@ -15,7 +15,8 @@ from campit.cmp_camp.seats import CONFIRMED, PENDING, WAITLISTED, get_spots
 
 @frappe.whitelist(methods=["POST"])
 def get_confirmed_card(filters: str | list | dict | None = None) -> dict:
-	return count_registrations(CONFIRMED)
+	"""The campers who come. The staff are no campers."""
+	return count_registrations(CONFIRMED, is_staff=0)
 
 
 @frappe.whitelist(methods=["POST"])
@@ -29,7 +30,7 @@ def get_waiting_card(filters: str | list | dict | None = None) -> dict:
 	return count_registrations(PENDING, hold_expires_on=("is", "not set"))
 
 
-def count_registrations(status: str, **more: tuple) -> dict:
+def count_registrations(status: str, **more: tuple | int) -> dict:
 	frappe.has_permission("Cmp Registration", "read", throw=True)
 	filters = {"event": ("in", list(get_sessions()) or [""]), "status": status, **more}
 	return {

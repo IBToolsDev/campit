@@ -18,6 +18,7 @@
 				<h2 class="text-lg-semibold text-ink-gray-9">{{ card.attendee_name }}</h2>
 				<p>{{ card.session_title }}</p>
 				<p>{{ formatDays(card.start_date, card.end_date) }}</p>
+				<p v-if="card.position">{{ __("Serves as {0}", [card.position]) }}</p>
 				<StatusText class="mt-1.5" v-bind="STATUSES[card.status]" />
 				<p v-if="isArrivalDay" class="text-ink-gray-9">
 					{{ __("Camp starts today. Show the pass when you arrive.") }}

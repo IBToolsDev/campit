@@ -61,6 +61,27 @@ class TestReports(RegistrationTestCase):
 		rows = self.run_report("Camp Session Roster", status="Waitlisted")
 		self.assertEqual([row["attendee"] for row in rows], [self.waiting.name])
 
+	def test_staff_are_on_the_roster_with_their_position_and_in_no_list_or_count_of_campers(self):
+		self.session.reload().append("selections", {"selection": "Cook", "is_staff": 1})
+		self.session.save()
+		frappe.set_user(self.office)
+		before = get_confirmed_card()["value"]
+		frappe.set_user("Administrator")
+		# In the alphabet before the camper, and with a birthday on the same day.
+		cook = make_person("Aaron", birth_date=add_years(self.camper.birth_date, -20), gender="Male")
+		make_registration(self.session, cook, selection="Cook")
+
+		rows = self.run_report("Camp Session Roster")
+		self.assertEqual(
+			[(row["attendee"], row["selection"]) for row in rows],
+			[(self.camper.name, "Camper"), (cook.name, "Cook")],
+		)
+		self.assertEqual(self.run_report("Camp Enrollment")[-1][-1], 2)
+		[birthday] = self.run_report("Camp Birthdays at Camp")
+		self.assertEqual(birthday["attendee"], self.camper.name)
+		card = get_confirmed_card()
+		self.assertEqual((card["value"], card["route_options"]["is_staff"]), (before, 0))
+
 	def test_the_roster_has_the_phone_number_of_today(self):
 		mother = make_person("Ruth", 40, primary_phone="555-0100", primary_email="old@example.com")
 		registration = frappe.get_doc("Cmp Registration", {"attendee": self.camper.name})

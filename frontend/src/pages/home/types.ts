@@ -17,7 +17,9 @@ export interface Card {
 	/** What the camp says about it, such as that it could not take the registration. */
 	note: string | null;
 	to_do: { label: string; route: string }[];
-	/** Until the session starts, and only for a guardian or the person. */
+	/** What a staff member does there. The card of a camper has none. */
+	position: string | null;
+	/** Until the session starts, and only for a guardian or the person. Never for staff. */
 	can_cancel: boolean;
 }
 

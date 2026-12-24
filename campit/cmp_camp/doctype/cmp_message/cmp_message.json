@@ -2,7 +2,7 @@
  "actions": [],
  "autoname": "CMSG-.####",
  "creation": "2026-12-23 19:18:12.304872",
- "description": "An email or a text to the families of a camp week, a group, a household or a season.",
+ "description": "An email or a text to the families or the staff of a camp week, a group, a household or a season.",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
@@ -95,22 +95,22 @@
   },
   {
    "default": "Session",
-   "description": "Everyone with a confirmed place, the staff too. For a child, the guardians get the message.",
+   "description": "Everyone with a confirmed place. Session is the campers without the staff, and Everyone This Season has both. For a child, the guardians get the message.",
    "fieldname": "send_to",
    "fieldtype": "Select",
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Send To",
-   "options": "Session\nGroup Reservation\nOne Household\nEveryone This Season",
+   "options": "Session\nStaff of a Session\nGroup Reservation\nOne Household\nEveryone This Season",
    "reqd": 1
   },
   {
-   "depends_on": "eval:doc.send_to==\"Session\"",
+   "depends_on": "eval:[\"Session\",\"Staff of a Session\"].includes(doc.send_to)",
    "fieldname": "event",
    "fieldtype": "Link",
    "in_standard_filter": 1,
    "label": "Session",
-   "mandatory_depends_on": "eval:doc.send_to==\"Session\"",
+   "mandatory_depends_on": "eval:[\"Session\",\"Staff of a Session\"].includes(doc.send_to)",
    "options": "Cmp Session",
    "search_index": 1
   },
@@ -135,14 +135,15 @@
    "search_index": 1
   },
   {
-   "description": "Other adults in the household get a copy too.",
+   "depends_on": "eval:doc.send_to!=\"Staff of a Session\"",
+   "description": "Other adults in the household get a copy too. A message about a staff member goes only to them.",
    "fieldname": "include_household",
    "fieldtype": "Check",
    "label": "Include Their Households"
   },
   {
    "default": "Adults",
-   "depends_on": "include_household",
+   "depends_on": "eval:doc.include_household && doc.send_to!=\"Staff of a Session\"",
    "description": "An Other Adult, such as a grandmother, has no say over the children.",
    "fieldname": "household_roles",
    "fieldtype": "Select",
@@ -204,7 +205,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-23 19:29:51.449385",
+ "modified": "2026-12-24 01:45:57.156675",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Message",

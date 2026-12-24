@@ -97,7 +97,6 @@ class TestCampWeeks(RegisterTestCase):
 			"takes no sign-ups": {"allow_sign_ups": 0},
 			"opens tomorrow": {"sign_ups_open_on": tomorrow},
 			"closed yesterday": {"sign_ups_close_on": yesterday},
-			"is for staff": {"selections": [{"selection": "Counselor", "is_staff": 1}]},
 		}
 		closed = {reason: make_open_session(**values).name for reason, values in closed.items()}
 		over = closed["is over"] = make_open_session().name

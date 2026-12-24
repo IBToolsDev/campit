@@ -26,8 +26,12 @@ def get_sessions(session: str | None = None) -> dict[str, frappe._dict]:
 	return {row.name: row for row in sessions}
 
 
-def get_registrations(sessions: dict, fields: list[str], status: str | tuple | None = None) -> list:
-	"""The registrations of *sessions* with *status*, or else each one that is not cancelled."""
+def get_registrations(
+	sessions: dict, fields: list[str], status: str | tuple | None = None, **filters: int
+) -> list:
+	"""The registrations of *sessions* with *status*, or else each one that is not cancelled. A list or a count of
+	campers has `is_staff=0` in *filters*.
+	"""
 	if not sessions:
 		return []
 	statuses = [status] if isinstance(status, str) else status
@@ -36,6 +40,7 @@ def get_registrations(sessions: dict, fields: list[str], status: str | tuple | N
 		filters={
 			"event": ("in", list(sessions)),
 			"status": ("in", statuses) if statuses else ("!=", CANCELLED),
+			**filters,
 		},
 		fields=["name", "event", "attendee", "attendee_name", "selection", "status", *fields],
 		order_by="attendee_name asc, name asc",

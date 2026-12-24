@@ -2,8 +2,8 @@
 // and is licensed under MIT No Attribution (MIT-0).
 
 /*
- * The two dialogs in which the office puts a camper into a camp week: Register a Camper, and Move to Camp Week.
- * The server says in words what the office passes, and a reason passes it.
+ * The dialogs in which the office puts someone into a camp week: Register a Camper, Move to Camp Week and Add
+ * Staff. The server says in words what the office passes. A reason passes it, and for staff a tick.
  */
 
 frappe.provide("campit");
@@ -45,6 +45,9 @@ campit.open_register_dialog = function ({ session, household }) {
 				label: __("Camper"),
 				reqd: 1,
 				get_query: () => (members ? { filters: { name: ["in", members] } } : {}),
+				description: __(
+					"For a counselor or a volunteer, open the camp week and choose Add Staff."
+				),
 				onchange: () => dialog.show_exceptions(),
 			},
 		],
@@ -68,6 +71,7 @@ campit.open_move_dialog = function (frm) {
 		attendee: frm.doc.attendee,
 		current: frm.doc.event,
 		selection: frm.doc.selection,
+		is_staff: frm.doc.is_staff,
 		fields: [],
 		action: __("Move"),
 		submit: (values) =>
@@ -80,7 +84,161 @@ campit.open_move_dialog = function (frm) {
 	dialog.show();
 };
 
-// The fields that both dialogs have: the camp week, the selection, what is passed and the reason.
+// One person and one position in several camp weeks. The camp weeks do not have to be open or published.
+campit.open_staff_dialog = function ({ session }) {
+	const order_key = frappe.utils.get_random(32);
+	let asked;
+	const dialog = new frappe.ui.Dialog({
+		title: __("Add Staff"),
+		fields: [
+			{
+				fieldname: "person",
+				fieldtype: "Link",
+				options: "Cmp Person",
+				label: __("Person"),
+				reqd: 1,
+				onchange: () => show_warnings(),
+			},
+			{
+				fieldname: "selection",
+				fieldtype: "Select",
+				label: __("Position"),
+				reqd: 1,
+				onchange: () => offer_weeks(),
+			},
+			{
+				fieldname: "sessions",
+				fieldtype: "MultiCheck",
+				label: __("Camp Weeks"),
+				reqd: 1,
+				select_all: 1,
+				sort_options: false,
+				on_change: () => show_warnings(),
+			},
+			{ fieldname: "warnings", fieldtype: "HTML" },
+			{ fieldname: "questions", fieldtype: "MultiCheck", hidden: 1 },
+		],
+		primary_action_label: __("Add Staff"),
+		primary_action: add,
+	});
+
+	frappe.db.get_doc("Cmp Session", session).then((doc) => {
+		const positions = doc.selections.filter((row) => row.is_staff).map((row) => row.selection);
+		dialog.set_df_property("selection", "options", positions);
+		dialog.set_value("selection", positions[0]);
+	});
+	dialog.show();
+
+	// The camp weeks that have the position and are not over.
+	function offer_weeks() {
+		const position = dialog.get_value("selection");
+		if (!position) return;
+		frappe.db
+			.get_list("Cmp Session", {
+				filters: [
+					["end_date", ">=", frappe.datetime.get_today()],
+					["Cmp Session Selection", "selection", "=", position],
+					["Cmp Session Selection", "is_staff", "=", 1],
+				],
+				fields: ["name", "title", "start_date", "end_date"],
+				order_by: "start_date asc, title asc",
+				limit: 0,
+			})
+			.then((weeks) => {
+				const ticked = [session, ...(dialog.get_value("sessions") || [])];
+				dialog.set_df_property(
+					"sessions",
+					"options",
+					weeks.map(({ name, title, start_date, end_date }) => ({
+						value: name,
+						label: frappe.utils.escape_html(
+							`${title}, ${format_days(start_date, end_date)}`
+						),
+						checked: ticked.includes(name),
+					}))
+				);
+				show_warnings();
+			});
+	}
+
+	function show_warnings() {
+		const { person, selection, sessions } = get_values();
+		const question = JSON.stringify([person, selection, sessions]);
+		if (question === asked) return;
+		asked = question;
+		if (!person || !selection || !sessions.length) return show({});
+		return frappe
+			.xcall(
+				"campit.cmp_camp.staff.get_staff_warnings",
+				{ person, selection, sessions },
+				"GET"
+			)
+			.then((warnings) => {
+				// The user can have chosen something else by now.
+				if (question === asked) show(warnings);
+			});
+	}
+
+	function show({ refusals = [], notes = [], questions = {} }) {
+		const get_lines = (sentences, color) =>
+			sentences.map(
+				(text) => `<p class="text-${color}">${frappe.utils.escape_html(text)}</p>`
+			);
+		dialog.fields_dict.warnings.$wrapper.html(
+			[...get_lines(refusals, "danger"), ...get_lines(notes, "muted")].join("")
+		);
+		dialog.set_df_property("questions", "hidden", $.isEmptyObject(questions) ? 1 : 0);
+		dialog.set_df_property(
+			"questions",
+			"options",
+			Object.entries(questions).map(([value, sentence]) => ({
+				value,
+				label: frappe.utils.escape_html(sentence),
+			}))
+		);
+	}
+
+	function get_values() {
+		const { person, selection, sessions = [] } = dialog.get_values(true);
+		return { person, selection, sessions };
+	}
+
+	function add() {
+		const { person, selection, sessions } = get_values();
+		const confirmed = dialog.get_value("questions") || [];
+		if (confirmed.length < dialog.fields_dict.questions.options.length) {
+			frappe.msgprint(__("Read the lines above the button, and tick each box to go on."));
+			return;
+		}
+		frappe
+			.xcall("campit.cmp_camp.staff.add_staff", {
+				person,
+				selection,
+				sessions,
+				order_key,
+				confirmed,
+			})
+			.then((names) => {
+				dialog.hide();
+				frappe.show_alert({
+					message: __("Camp weeks added: {0}", [names.length]),
+					indicator: "green",
+				});
+			})
+			.catch(() => {
+				// What the server asks can be new.
+				asked = undefined;
+				show_warnings();
+			});
+	}
+};
+
+function format_days(start, end) {
+	const days = [start, end].map(frappe.datetime.str_to_user);
+	return start === end ? days[0] : __("{0} to {1}", days);
+}
+
+// The fields that the other two dialogs have: the camp week, the selection, what is passed and the reason.
 function make_camp_week_dialog(options) {
 	const dialog = new frappe.ui.Dialog({
 		title: options.title,
@@ -128,7 +286,9 @@ function make_camp_week_dialog(options) {
 		if (!session || session === offered) return;
 		offered = session;
 		frappe.db.get_doc("Cmp Session", session).then((doc) => {
-			const names = doc.selections.map((row) => row.selection);
+			const names = doc.selections
+				.filter((row) => !row.is_staff === !options.is_staff)
+				.map((row) => row.selection);
 			dialog.set_df_property("selection", "options", names);
 			dialog.set_df_property("selection", "hidden", names.length ? 0 : 1);
 			const kept = names.includes(options.selection) ? options.selection : names[0];

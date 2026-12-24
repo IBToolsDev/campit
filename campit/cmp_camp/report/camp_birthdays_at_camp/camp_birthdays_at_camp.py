@@ -15,7 +15,7 @@ from campit.cmp_camp.seats import CONFIRMED, PENDING
 
 def execute(filters: dict | None = None):
 	sessions = get_sessions((filters or {}).get("session"))
-	data = get_rows(sessions, get_registrations(sessions, [], (CONFIRMED, PENDING)))
+	data = get_rows(sessions, get_registrations(sessions, [], (CONFIRMED, PENDING), is_staff=0))
 	columns = get_columns()
 	set_link_titles(columns, data)
 	return columns, data

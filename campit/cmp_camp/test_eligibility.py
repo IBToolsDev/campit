@@ -88,12 +88,11 @@ class TestEligibility(IntegrationTestCase):
 			make_person("Anna", 10, gender="Female"), make_open_session(gender="Male"), "for boys and men"
 		)
 
-	def test_only_adults_serve_and_only_children_camp_in_a_week_for_children(self):
+	def test_only_children_camp_in_a_week_for_children_and_nobody_chooses_to_serve(self):
 		child, adult = make_person("Anna", 10), make_person("Ruth", 40, gender="Female")
 		week = make_open_session(session_type="Resident Week", gender="Male", selections=STAFF_TOO)
 		self.assertEqual(get_fitting_selections(child.name, week.name), ["Camper"])
-		# The limits of the camp week are for campers.
-		self.assertEqual(get_fitting_selections(adult.name, week.name), ["Counselor"])
+		self.assertEqual(get_fitting_selections(adult.name, week.name), [])
 
 		week = make_open_session(session_type="Resident Week")
 		self.assert_refused(adult, week, "Ruth is an adult")
@@ -101,8 +100,11 @@ class TestEligibility(IntegrationTestCase):
 		adults_only = make_open_session(session_type="Resident Week", min_age=18)
 		self.assertIsNone(get_refusal(adult.name, adults_only.name))
 		self.assert_refused(child, adults_only, "18 and older")
-		staff_only = make_open_session(selections=STAFF_TOO[1:])
-		self.assert_refused(child, staff_only, "only adults can come as Counselor")
+
+	def test_a_camp_week_with_only_staff_selections_takes_campers_without_one(self):
+		week = make_open_session(selections=STAFF_TOO[1:], max_age=12)
+		self.assertIsNone(get_refusal(make_person("Anna", 10).name, week.name))
+		self.assert_refused(make_person("Ben", 15), week, "12 and younger")
 
 	def test_a_camp_week_without_selections_takes_whoever_fits(self):
 		session = make_open_session(selections=[], max_age=12)

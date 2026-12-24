@@ -6,6 +6,8 @@
 A user sees their own registrations, and those of the children whose guardian they are and about which the camp
 writes to them (`recipients.get_readers`), also after a birthday that makes one of these an adult. A child of two
 households has a card in the one that registered them.
+
+Staff have a card and a pass for each camp week too. Only the office cancels those.
 """
 
 import frappe
@@ -16,7 +18,7 @@ from frappe.utils.print_format_generator import get_qr_code
 from campit.cmp_camp.doctype.cmp_registration.cmp_registration import DECLINED
 from campit.cmp_camp.eligibility import get_times
 from campit.cmp_camp.household import get_family_children, get_person
-from campit.cmp_camp.recipients import Subject, get_readers
+from campit.cmp_camp.recipients import get_readers, get_subject
 from campit.cmp_camp.seats import CANCELLED, CONFIRMED, lock_orders
 from campit.orders import retry_when_busy
 from campit.photos import get_photo_address
@@ -60,8 +62,9 @@ def get_pass(registration: str) -> dict:
 	)
 	return {
 		**get_card(row),
-		"start_time": row.start_time and str(row.start_time),
-		"end_time": row.end_time and str(row.end_time),
+		# The times are those of the campers. The camp tells its staff when to come.
+		"start_time": str(row.start_time) if row.start_time and not row.is_staff else None,
+		"end_time": str(row.end_time) if row.end_time and not row.is_staff else None,
 		"selection": row.selection,
 		"items": items,
 		"qr_code": get_qr_code(row.pass_key) if row.status == CONFIRMED else None,
@@ -81,6 +84,8 @@ def cancel_registration(registration: str, reason: str) -> None:
 	if row.status == CANCELLED:
 		# A second tap.
 		return
+	if row.is_staff:
+		frappe.throw(_("Please call the camp."))
 	if has_started(row):
 		frappe.throw(_("This camp week has started. Please call the camp."))
 
@@ -119,14 +124,15 @@ def get_own_registrations(filters: dict) -> list[frappe._dict]:
 			"event.start_time as start_time",
 			"event.end_time as end_time",
 			"selection",
+			"is_staff",
 			"status",
 			"cancel_reason",
 			"pass_key",
 		],
 		order_by="event.start_date, attendee_name, creation desc",
 	)
-	readers = get_readers(Subject(row.attendee, row.household) for row in rows)
-	return [row for row in rows if own in (row.attendee, *readers[row.attendee, row.household])]
+	readers = get_readers(get_subject(row) for row in rows)
+	return [row for row in rows if own in (row.attendee, *readers[get_subject(row)])]
 
 
 def get_card(row: frappe._dict) -> dict:
@@ -138,7 +144,8 @@ def get_card(row: frappe._dict) -> dict:
 		"photo": get_photo_address(row.attendee, row.photo),
 		"note": note if row.status == CANCELLED and row.cancel_reason == DECLINED else None,
 		"to_do": [],
-		"can_cancel": row.status != CANCELLED and not has_started(row),
+		"position": row.selection if row.is_staff else None,
+		"can_cancel": not (row.is_staff or row.status == CANCELLED or has_started(row)),
 	}
 
 

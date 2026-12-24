@@ -39,6 +39,8 @@ def get_pickup_list(household: Document) -> dict:
 	filters = {
 		"attendee": ("in", children),
 		"household": household.name,
+		# Nobody collects a junior counselor.
+		"is_staff": 0,
 		"status": CONFIRMED,
 		"event.end_date": (">=", nowdate()),
 	}

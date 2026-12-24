@@ -19,6 +19,12 @@ frappe.ui.form.on("Cmp Session", {
 			frm.add_custom_button(__("Register a Camper"), () =>
 				campit.open_register_dialog({ session: frm.doc.name })
 			);
+			const is_over = frm.doc.end_date < frappe.datetime.get_today();
+			if (!is_over && frm.doc.selections.some((row) => row.is_staff)) {
+				frm.add_custom_button(__("Add Staff"), () =>
+					campit.open_staff_dialog({ session: frm.doc.name })
+				);
+			}
 		}
 	},
 	session_type(frm) {
