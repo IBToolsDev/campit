@@ -263,8 +263,8 @@ Only `form_page.send_form`, `required_forms.receive_on_paper`, `staff_applicatio
 an import or the API is emptied of every proof. No role may delete one, and a data request of the site leaves a
 signature whole. `required_forms.delete_response` deletes one for good.
 
-`form_page.can_read_answers` says who sees the answers of a form that the office sends back. Everyone else starts
-empty. Forms shows the registrations that Home shows, both from `home.get_own_registrations`.
+`last_answers.can_read` says who sees the answers of last time, also of a form that the office sends back. Everyone else
+starts empty. Forms shows the registrations that Home shows, both from `home.get_own_registrations`.
 
 The newest response decides, and it counts for the season of its camp week, never of today.
 

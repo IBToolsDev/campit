@@ -11,9 +11,10 @@ from collections.abc import Iterable
 import frappe
 from frappe.model.document import Document
 
+from campit.cmp_camp.copy_season import get_origins
 from campit.cmp_camp.derived import get_season
 from campit.cmp_camp.doctype.cmp_registration.cmp_registration import CAMP_APP
-from campit.cmp_camp.eligibility import get_times
+from campit.cmp_camp.eligibility import is_same_time
 from campit.cmp_camp.household import get_family_children, get_person, speaks_for_themselves
 from campit.cmp_camp.last_answers import can_read, get_fitting
 from campit.cmp_camp.seasons import get_back, get_coming_season, get_kind, get_last_season
@@ -117,7 +118,7 @@ def choose_weeks(places: list[frappe._dict], weeks: list[Document], choices: dic
 	"""
 	fitting = [week for week in weeks if can_join(choices[week.name])]
 	copies = {
-		place.name: next((week for week in fitting if place.session in get_origins(week)), None)
+		place.name: next((week for week in fitting if place.session in get_origins(week.name)), None)
 		for place in places
 	}
 	chosen = {}
@@ -145,20 +146,6 @@ def choose_selection(choice: dict, last: str | None) -> str | None:
 	if preselect := choice.get("preselect"):
 		return preselect
 	return last if last in offered else offered[0] if len(offered) == 1 else None
-
-
-def is_same_time(session: Document, other: Document) -> bool:
-	(start, end), (other_start, other_end) = get_times(session), get_times(other)
-	return start < other_end and other_start < end
-
-
-def get_origins(session: Document) -> list[str]:
-	"""The camp week of which *session* is a copy, the one of which that is a copy, and so on."""
-	origins, origin = [], session.copied_from
-	while origin and origin not in origins:
-		origins.append(origin)
-		origin = frappe.get_cached_value("Cmp Session", origin, "copied_from")
-	return origins
 
 
 def get_answers(people: Iterable[str], forms: set[str], household: str | None) -> dict[str, dict[str, dict]]:

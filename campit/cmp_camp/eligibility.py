@@ -231,14 +231,15 @@ def get_events(person: str, exclude: str | None = None, for_update: bool = False
 
 def get_overlaps(session: Document, events: Iterable[str]) -> list[frappe._dict]:
 	"""Those of the camp weeks *events* that are on the days of *session*, with their titles. *session* can be one."""
-	start, end = get_times(session)
 	fields = ["name", "title", "start_date", "start_time", "end_date", "end_time"]
-	overlaps = []
-	for other in frappe.get_all("Cmp Session", filters={"name": ("in", list(events))}, fields=fields):
-		other_start, other_end = get_times(other)
-		if other.name == session.name or (start < other_end and other_start < end):
-			overlaps.append(other)
-	return overlaps
+	others = frappe.get_all("Cmp Session", filters={"name": ("in", list(events))}, fields=fields)
+	return [other for other in others if other.name == session.name or is_same_time(session, other)]
+
+
+def is_same_time(session: Document | frappe._dict, other: Document | frappe._dict) -> bool:
+	"""Whether nobody can be at both camp weeks."""
+	(start, end), (other_start, other_end) = get_times(session), get_times(other)
+	return start < other_end and other_start < end
 
 
 def get_times(session: Document | frappe._dict) -> tuple[datetime, datetime]:
