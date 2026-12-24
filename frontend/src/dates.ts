@@ -18,6 +18,18 @@ export function formatDay(day: string): string {
 	return format(day, { weekday: "short", year: isThisYear ? undefined : "numeric" });
 }
 
+/** "8:05 AM" when it was today, or else "Wed, Dec 23, 8:05 AM", from "2026-12-23 08:05:00". */
+export function formatMoment(moment: string): string {
+	const [day, time] = moment.split(" ");
+	return day === getToday() ? formatTime(time) : __("{0}, {1}", [formatDay(day), formatTime(time)]);
+}
+
+/** Now, as a field for a day and a time wants it: "2027-07-05T08:05". */
+export function getNow(): string {
+	const now = new Date();
+	return `${getToday()}T${now.toTimeString().slice(0, 5)}`;
+}
+
 /** The first and the last day of a camp week, or its one day: "Mon, Jul 5 to Sat, Jul 10, 2027". */
 export function formatDays(first: string, last: string): string {
 	if (first === last) return formatDay(first);
@@ -46,8 +58,16 @@ export function formatTime(time: string): string {
 }
 
 /** Today here, as "2027-07-05". */
-export function getToday(): string {
-	const now = new Date();
+export const getToday = (): string => toText(new Date());
+
+/** The day *count* days after *day*, or before it with a negative count. */
+export function addDays(day: string, count: number): string {
+	const date = toDate(day);
+	date.setDate(date.getDate() + count);
+	return toText(date);
+}
+
+function toText(date: Date): string {
 	const pad = (part: number) => String(part).padStart(2, "0");
-	return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }

@@ -101,13 +101,13 @@ class TestStandingOrders(AsNeededTestCase):
 			self.give(medication=own.name)
 			self.give(self.make_order(medication_name="Other"))
 		with at(self.moment("00:10", 1)):
-			answer = self.refuse("has had 2 doses of this in 24 hours, and 2 are allowed", self.give, order)
+			answer = self.refuse("last 24 hours: 2. The camp doctor allows 2", self.give, order)
 			self.assertEqual(answer.asks, "most")
 			answer = self.give(order, why_more="The doctor said so on the phone", notes="Fever")
 		notes = frappe.db.get_value(DOSE, answer["recorded"]["dose"], "notes")
 		self.assertEqual(notes, "Fever\nMore than 2 doses in 24 hours: The doctor said so on the phone")
 		with at(self.moment("20:01", 1)):
-			self.refuse("has had 2 doses", self.give, order)
+			self.refuse("last 24 hours: 2", self.give, order)
 		with at(self.moment("23:55", 1)):
 			self.give(order)
 

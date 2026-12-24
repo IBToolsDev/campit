@@ -24,12 +24,14 @@ from campit.tests.clock import at
 from campit.tests.people import make_user
 from campit.tests.test_order_races import RaceTestCase, run_at_once
 
-DOSE, MEDICATION = "Cmp Medication Dose", "Cmp Medication"
+DOSE, MEDICATION, SWITCH = "Cmp Medication Dose", "Cmp Medication", "enable_health_center"
 
 
 class TestTwoNurses(RaceTestCase):
 	def setUp(self):
 		super().setUp()
+		self.was_on = frappe.db.get_single_value("Cmp Settings", SWITCH)
+		frappe.db.set_single_value("Cmp Settings", SWITCH, 1)
 		self.nurses = [make_user("Camp Nurse") for _number in range(2)]
 		self.users += self.nurses
 		self.today = nowdate()
@@ -45,6 +47,7 @@ class TestTwoNurses(RaceTestCase):
 		for doctype in (DOSE, MEDICATION, "Cmp Health Profile", "Cmp Check In"):
 			delete_documents(doctype, people)
 		delete_documents("Cmp Standing Order", {"name": ("in", self.orders)})
+		frappe.db.set_single_value("Cmp Settings", SWITCH, self.was_on)
 		frappe.db.commit()
 		super().delete_all()
 
@@ -149,7 +152,7 @@ class TestTwoNurses(RaceTestCase):
 			give = partial(record_as_needed, self.anna.name, "Cough", standing_order=order)
 			keys = [frappe.generate_hash(length=20) for _nurse in self.nurses]
 			results = self.run_as_nurses(*(partial(give, dose_key=key) for key in keys), is_strict=is_strict)
-			self.assert_one_refused(results, "has had 1 doses of this")
+			self.assert_one_refused(results, "last 24 hours: 1")
 
 		self.run_in_each_mode(race)
 

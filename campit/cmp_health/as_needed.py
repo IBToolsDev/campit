@@ -297,7 +297,7 @@ def check_most(order: frappe._dict, given: list[frappe._dict], why_more: str | N
 		ask(
 			"most",
 			_(
-				"This camper has had {0} doses of this in 24 hours, and {1} are allowed. Write down why."
+				"Doses of this medicine in the last 24 hours: {0}. The camp doctor allows {1}. Write down why you give one more."
 			).format(len(given), order.max_doses_per_day),
 		)
 	return _("More than {0} doses in 24 hours: {1}").format(order.max_doses_per_day, why_more)
