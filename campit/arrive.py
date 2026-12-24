@@ -171,11 +171,15 @@ def check_in(registrations: str | list[str], client_key: str, override_reason: s
 @retry_when_busy
 @sealed_request
 def confirm_place(registration: str) -> None:
-	"""Say yes to a registration that waits for the office, while the family stands at the gate. Sends messages."""
+	"""Say yes to a registration that waits for the office, while the family stands at the gate. Sends messages.
+
+	A second tap, or a yes that came from the office in the meantime, changes nothing.
+	"""
 	stays.lock_registrations([registration])
-	get_checked_rows([registration], get_arrival_weeks())
+	(row,) = get_checked_rows([registration], get_arrival_weeks())
 	check_camp_manager()
-	frappe.get_doc("Cmp Registration", registration).approve()
+	if row.status != CONFIRMED:
+		frappe.get_doc("Cmp Registration", registration).approve()
 
 
 @frappe.whitelist(methods=["POST"])

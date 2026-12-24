@@ -496,6 +496,10 @@ class TestCheckIn(GateTestCase):
 		self.assert_refused(self.users[GATE], ONLY_A_MANAGER, confirm_place, self.bens.name)
 		self.call(self.users[DIRECTOR], confirm_place, self.bens.name)
 		self.assertEqual(self.bens.reload().status, "Confirmed")
+		# The answer of the first tap got lost on its way to the phone.
+		before = self.bens.modified
+		self.call(self.users[DIRECTOR], confirm_place, self.bens.name)
+		self.assertEqual(self.bens.reload().modified, before)
 		self.assertEqual(self.get_names(self.arrive(self.bens)), [self.bens.name])
 
 
