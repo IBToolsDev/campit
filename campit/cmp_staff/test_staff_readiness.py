@@ -177,7 +177,9 @@ class TestSummary(ReadinessTestCase):
 			[item["kind"] for item in self.call(self.manager, get_onload, self.place)["items"]], ["Check"]
 		)
 		waiver = make_waiver(title="Staff Agreement", needed_for="Every Staff Member")
-		with patch("frappe.has_permission", return_value=False):
+		with patch(
+			"frappe.has_permission", lambda doctype, *args, **kwargs: doctype != "Cmp Background Check"
+		):
 			items = self.call(self.manager, get_onload, self.place)["items"]
 		self.assertEqual([item["label"] for item in items], [waiver.title])
 
