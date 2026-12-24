@@ -75,4 +75,6 @@ Open the response, choose **Needs Correction** and write what is wrong, such as 
 
 ## A form on paper
 
-Some families bring a signed paper. Open the camper's registration and choose **Received on Paper**. You can add a photo or a scan of the paper. The form is then done for that camper.
+Some families bring a signed paper. Open the camper's registration, and choose **Received on Paper** next to the form. You can add a photo or a scan of the paper. The form is then done for that camper.
+
+[What is still missing](missing-forms.md) says how you see who has not signed yet, and how Campit reminds them.

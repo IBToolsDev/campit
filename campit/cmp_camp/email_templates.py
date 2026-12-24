@@ -18,6 +18,7 @@ CHANGED = "Camp Registration Changed"
 JOIN_LINK = "Camp Group Join Link"
 INQUIRY = "Camp Inquiry Received"
 HEALTH_QUESTION = "Camp Health Follow-Up"
+FORMS_REMINDER = "Camp Forms Reminder"
 
 # What the emails about registrations fill in besides the names of the reader.
 REGISTRATION_PLACEHOLDERS = ("campers", "camp_weeks", "registrations")
@@ -80,6 +81,16 @@ TEMPLATES = {
 		"{{ camper }}: please call {{ camp_name }}",
 		GREETING + "<p>This is about {{ camper }}. The nurse has a question. Please call the camp.</p>",
 		("camper",),
+	),
+	# It names no child and no form, for the same reason.
+	FORMS_REMINDER: (
+		"{{ camp_name }}: forms to finish before camp",
+		GREETING
+		+ "<p>Camp is coming, and we look forward to it. Something that we need from you before camp is not"
+		+ " finished yet.</p>"
+		+ '<p><a href="{{ forms_link }}">See what is missing</a></p>'
+		+ "<p>You sign in first, so that nobody else sees it. If you have a question, answer this email.</p>",
+		("forms_link",),
 	),
 }
 

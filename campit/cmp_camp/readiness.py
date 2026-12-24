@@ -257,7 +257,7 @@ def refresh_open() -> None:
 	filters = {"end_date": (">=", nowdate())}
 	for session in frappe.get_all("Cmp Session", filters=filters, pluck="name", order_by="start_date"):
 		save_summaries({"event": session})
-		frappe.db.commit()
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit (a failure must not undo the camp weeks before it)
 
 
 def refresh_subject(response: Document, method: str | None = None) -> None:

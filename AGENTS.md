@@ -26,6 +26,8 @@ field, a hook, an endpoint or a page.
 | `campit/register.py`, `home.py` | What Register and Home of the web app show, and how a family cancels. |
 | `campit/family.py`, `photos.py` | What a family changes in the web app, and the photos of people. |
 | `campit/cmp_camp/required_forms.py` | Which forms and waivers someone needs for a camp week, and whether they are done. |
+| `campit/cmp_camp/readiness.py`, `forms_reminder.py` | All that someone still needs before camp, and its summary on the registration. The weekly email about it. |
+| `campit/forms_page.py` | The Forms screen of the web app: what each one of a family still needs. |
 | `campit/form_page.py` | A form in the web app, and the only code that makes a signature. |
 | `campit/health_form.py` | The health form in the web app, step by step, and the medicines on it. |
 | `campit/cmp_health/flags.py`, `review.py` | What staff may know about someone's health. The nurse's review. |
@@ -160,6 +162,12 @@ Only `form_page.send_form` and `required_forms.receive_on_paper` make a response
 `flags.set_by_code`: a response from the desk, an import or the API is emptied of every proof.
 
 The newest response decides, and it counts for the season of its camp week, never of today.
+
+`readiness.get_items` says what a registration still needs, and it is always right. A new kind of item is one more
+function in `readiness.KINDS`: the web app, the registration, the reports and the weekly email then have it. Lists
+and group pages read the summary, `forms_status` and `missing_items`, which only `readiness` sets. What changes an
+item also needs its refresh in `doc_events`. `missing_items` never names a confidential form, because group leaders
+read it.
 
 ## Messages
 

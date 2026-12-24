@@ -51,6 +51,7 @@ NURSE = "joanna.price@campit.example.com"
 PARENT = "sarah.miller@campit.example.com"
 MILLER_HOUSEHOLD = "/desk/cmp-household/CHH-0001"
 OWEN = "/desk/cmp-person/CPER-0028"  # a child in two households
+ETHANS_REGISTRATION = "/desk/cmp-registration/CREG-000001"  # must sign one waiver again
 NOAHS_HEALTH_FORM = "/desk/cmp-health-profile/CHPR-0004"  # waits for the nurse
 
 # The desk opens its Getting Started panel for a new login, and a form has a side panel that the text
@@ -199,6 +200,7 @@ MANUAL_SHOTS = [
 		(".frappe-control[data-fieldname='members']",),
 		user=DIRECTOR,
 	),
+	ManualShot("camp/before-camp", ETHANS_REGISTRATION, (section("Before Camp"),), user=DIRECTOR),
 	ManualShot("camp/households", "/desk/cmp-household", (".frappe-list",), user=DIRECTOR, height=600),
 	ManualShot(
 		"camp/school-and-photos",
