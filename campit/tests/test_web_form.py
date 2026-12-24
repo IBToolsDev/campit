@@ -12,6 +12,8 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import set_request
 
 ACCEPT = "frappe.website.doctype.web_form.web_form.accept"
+# The address of Payments' copy, which guests can call too.
+COPY = "payments.overrides.payment_webform.accept"
 
 
 class TestWebForm(IntegrationTestCase):
@@ -21,7 +23,8 @@ class TestWebForm(IntegrationTestCase):
 		super().tearDown()
 
 	def test_frappes_own_save_is_back(self):
-		self.assertEqual(frappe.override_whitelisted_method(ACCEPT), ACCEPT)
+		for method in (ACCEPT, COPY):
+			self.assertEqual(frappe.override_whitelisted_method(method), ACCEPT)
 
 	def test_a_guest_cannot_choose_the_doctype(self):
 		form = frappe.get_doc(
@@ -39,13 +42,14 @@ class TestWebForm(IntegrationTestCase):
 
 		data = {"doctype": "Cmp Person", "first_name": "Eve", "description": "When does camp start?"}
 		sent = frappe._dict(web_form=form.name, data=json.dumps(data))
-		set_request(method="POST", path="/")
-		with (
-			self.set_user("Guest"),
-			patch.object(frappe.local, "form_dict", sent),
-			patch.object(frappe.local, "request_ip", "127.0.0.1"),
-		):
-			saved = execute_cmd(ACCEPT)
-
-		self.assertEqual((saved.doctype, saved.description), ("ToDo", "When does camp start?"))
+		for method in (ACCEPT, COPY):
+			set_request(method="POST", path="/")
+			with (
+				self.subTest(method),
+				self.set_user("Guest"),
+				patch.object(frappe.local, "form_dict", sent.copy()),
+				patch.object(frappe.local, "request_ip", "127.0.0.1"),
+			):
+				saved = execute_cmd(method)
+				self.assertEqual((saved.doctype, saved.description), ("ToDo", "When does camp start?"))
 		self.assertEqual(frappe.db.count("Cmp Person"), before)

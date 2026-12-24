@@ -55,9 +55,10 @@ website_route_rules = [
 get_website_user_home_page = "campit.roles.get_home_page"
 
 # Payments replaces Frappe's save of a Web Form with an older copy that inserts any doctype that the browser
-# names. The last installed app wins, so this puts Frappe's own back.
+# names. The last installed app wins, so this puts Frappe's own back, also at the address of the copy.
 override_whitelisted_methods = {
 	"frappe.website.doctype.web_form.web_form.accept": "frappe.website.doctype.web_form.web_form.accept",
+	"payments.overrides.payment_webform.accept": "frappe.website.doctype.web_form.web_form.accept",
 }
 
 scheduler_events = {
