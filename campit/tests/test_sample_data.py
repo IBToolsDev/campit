@@ -5,6 +5,7 @@
 without a password.
 """
 
+from functools import partial
 from unittest.mock import MagicMock, patch
 
 import frappe
@@ -191,6 +192,8 @@ def make_email_account() -> None:
 		}
 		with patch("frappe.email.doctype.email_account.email_account.EmailAccount.validate_smtp_conn"):
 			frappe.get_doc(account).insert(ignore_permissions=True)
+		# Frappe remembers the account it found, also after the rollback that takes it away at the end of a test.
+		frappe.db.after_rollback.add(partial(setattr, frappe.local, "outgoing_email_account", {}))
 
 
 class TestDemoSite(IntegrationTestCase):
