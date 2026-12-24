@@ -1,0 +1,236 @@
+# This source code is freely given for the sake of the gospel (Matthew 10:8)
+# and is licensed under MIT No Attribution (MIT-0).
+
+"""The Account screen of the web app, what one order costs a family, and paying: all of it only when families pay.
+
+The account of a household is for its Adults. The server takes the household from the signed-in user, and works
+each amount out itself: the browser only says whether to pay what is due now or everything.
+"""
+
+from typing import Literal
+
+import frappe
+from frappe import _
+
+from campit.checkout import make_payment
+from campit.cmp_camp.derived import ADULT
+from campit.cmp_camp.household import get_own_person, role_of
+from campit.cmp_camp.seats import CONFIRMED, PENDING, lock_orders
+from campit.cmp_money.account import (
+	HOUSEHOLD,
+	ORGANIZATION,
+	REFUND_DUE,
+	get_balance,
+	get_due,
+	get_entries,
+	get_payments,
+	get_share,
+	lock_account,
+)
+from campit.cmp_money.amounts import round_money
+from campit.groups import check_own_group, get_group_account
+from campit.orders import retry_when_busy
+from campit.payment_mode import can_pay_online, require_paid
+
+STATEMENT = "Camp Family Statement"
+
+
+@frappe.whitelist(methods=["GET"])
+def get_account() -> dict:
+	"""What the household of the signed-in adult owes and paid, and what it can pay now.
+
+	`pay_now` is due on `due_on`. `entries` has every charge, payment and refund, oldest first, each with the
+	title of its registration. `payment_plan` is None while there is nothing to spread over months, and `receipts`
+	is the address to which this user's receipts go.
+	"""
+	person, household = get_own_account()
+	balance, due = get_balance(HOUSEHOLD, household), get_due(HOUSEHOLD, household)
+	can_spread = due.balance and frappe.get_cached_doc("Cmp Settings").balance_due_days_before
+	entries = get_entries(HOUSEHOLD, household)
+	registrations = [entry.registration for entry in entries if entry.registration]
+	titles = dict(
+		frappe.get_all(
+			"Cmp Registration",
+			filters={"name": ("in", registrations)},
+			fields=["name", "title"],
+			as_list=True,
+		)
+	)
+	return {
+		"balance": balance.balance,
+		"credit": balance.credit,
+		"due_on": str(due.due_on) if due.due_on else None,
+		"pay_now": due.amount,
+		"can_pay_online": can_pay_online(),
+		"payment_plan": frappe.db.get_value(HOUSEHOLD, household, "payment_plan") if can_spread else None,
+		"entries": [
+			{**entry, "date": str(entry.date), "title": titles.get(entry.registration)} for entry in entries
+		],
+		"payments": [
+			{
+				"payment": payment.name,
+				"date": str(payment.received_on),
+				"method": _(payment.payment_method),
+				"reference": payment.transaction_reference,
+				"amount": payment.amount,
+				"refund": payment.refund_amount,
+			}
+			for payment in reversed(get_payments(HOUSEHOLD, household))
+		],
+		"receipts": frappe.db.get_value("Cmp Person", person, "primary_email"),
+		"is_on_its_way": is_on_its_way(household=household),
+	}
+
+
+@frappe.whitelist(methods=["POST"])
+@retry_when_busy
+def pay(amount: Literal["Balance", "Due"]) -> dict:
+	"""Make a payment by card of everything that the household owes, or only of what is due next.
+
+	Returns {payment}, which goes to `checkout.start_checkout`.
+	"""
+	require_online()
+	# Before the reads, which could otherwise answer from before the wait.
+	lock_orders()
+	person, household = get_own_account()
+	lock_account(HOUSEHOLD, household)
+	due = get_due(HOUSEHOLD, household, for_update=True)
+	to_pay = due.balance if amount == "Balance" else due.amount
+	return {"payment": make_payment((HOUSEHOLD, household), refuse_nothing(to_pay), person)}
+
+
+@frappe.whitelist(methods=["POST"])
+@retry_when_busy
+def pay_for_group(group: str) -> dict:
+	"""Make a payment by card of what the organization still owes for *group*, for the leader of the group."""
+	require_online()
+	lock_orders()
+	check_own_group(group)
+	organization = frappe.db.get_value("Cmp Group Reservation", group, "organization")
+	lock_account(ORGANIZATION, organization)
+	account = get_group_account(group, organization, for_update=True)
+	to_pay = refuse_nothing(account["still_to_pay"])
+	person = get_own_person()
+	return {"payment": make_payment((ORGANIZATION, organization), to_pay, person, group_reservation=group)}
+
+
+@frappe.whitelist(methods=["POST"])
+@retry_when_busy
+def save_payment_plan(payment_plan: Literal["Pay in Full", "Monthly"]) -> None:
+	lock_orders()
+	_person, household = get_own_account()
+	doc = frappe.get_doc(HOUSEHOLD, household, for_update=True)
+	doc.payment_plan = payment_plan
+	doc.save(ignore_permissions=True)
+
+
+@frappe.whitelist(methods=["GET"])
+def get_statement() -> None:
+	"""The statement of the household of the signed-in adult, as a PDF."""
+	_person, household = get_own_account()
+	# A family has no right to a household outside of these methods, and get_own_account found its own.
+	frappe.flags.ignore_print_permissions = True
+	content = frappe.get_print(HOUSEHOLD, household, STATEMENT, as_pdf=True)
+	frappe.local.response.update(filename=f"{_('Statement')}.pdf", filecontent=content, type="pdf")
+
+
+@frappe.whitelist(methods=["GET"])
+def get_placed_order(order_key: str) -> dict:
+	"""An order as it stands now: whether each place is sure, and what is paid.
+
+	`payment` is what waits for a card. While it `is_on_its_way`, the gateway has taken the money and the camp has
+	not counted it yet.
+	"""
+	require_paid()
+	person = get_own_person()
+	is_adult = role_of(person) == ADULT
+	household = frappe.db.get_value("Cmp Person", person, "family")
+	rows = frappe.get_all(
+		"Cmp Registration",
+		filters={"order_key": order_key},
+		or_filters={"person": person, **({"household": household} if is_adult and household else {})},
+		fields=[
+			"name",
+			"attendee",
+			"attendee_name",
+			"event",
+			"event.title as session_title",
+			"event.start_date as start_date",
+			"event.end_date as end_date",
+			"event.confirmation_text as confirmation_text",
+			"household",
+			"status",
+			"hold_expires_on",
+			"amount_due",
+			"sponsor_amount",
+			"cancellation_fee",
+			"amount_paid",
+			"payment_status",
+			"sponsor.organization_name as sponsor",
+		],
+		order_by="name",
+	)
+	if not order_key or not rows:
+		frappe.throw(_("This order is not in your family."), frappe.PermissionError)
+
+	still_to_pay = round_money(sum(get_share(row, HOUSEHOLD) - row.amount_paid for row in rows))
+	waiting = {"order_key": order_key, "status": PENDING}
+	due_on = get_due(HOUSEHOLD, rows[0].household).due_on if still_to_pay > 0 else None
+	return {
+		"registrations": [describe_registration(row) for row in rows],
+		"paid": round_money(sum(row.amount_paid for row in rows)),
+		"still_to_pay": max(still_to_pay, 0.0),
+		"due_on": str(due_on) if due_on else None,
+		"payment": frappe.db.get_value("Cmp Payment", waiting, ["name", "amount"], as_dict=True),
+		"is_on_its_way": is_on_its_way(order_key=order_key),
+		"is_refund_due": any(row.payment_status == REFUND_DUE for row in rows),
+		"has_account": is_adult,
+		"can_pay_online": can_pay_online(),
+		"give_url": frappe.get_cached_doc("Cmp Settings").give_url or None,
+	}
+
+
+def describe_registration(row: frappe._dict) -> dict:
+	fields = ("name", "attendee", "attendee_name", "session_title", "start_date", "end_date", "status")
+	return {
+		**{field: row[field] for field in fields},
+		"hold_expires_on": str(row.hold_expires_on) if row.hold_expires_on else None,
+		"confirmation_text": row.confirmation_text if row.status == CONFIRMED else None,
+		"sponsor": row.sponsor if row.sponsor and not row.amount_due else None,
+	}
+
+
+def get_own_account() -> tuple[str, str]:
+	"""(person, household) of the signed-in user, or a refusal for anyone but an Adult of the household."""
+	require_paid()
+	person = get_own_person()
+	household = frappe.db.get_value("Cmp Person", person, "family")
+	if not household or role_of(person) != ADULT:
+		frappe.throw(
+			_("Only the parents of a family see its account. If you should see it, please call the camp."),
+			frappe.PermissionError,
+		)
+	return person, household
+
+
+def is_on_its_way(**filters: str) -> bool:
+	"""True while the gateway has taken the money of a payment that *filters* find, and it still waits here."""
+	waiting = frappe.get_all("Cmp Payment", filters={"status": PENDING, **filters}, pluck="name")
+	charged = {
+		"reference_doctype": "Cmp Payment",
+		"reference_docname": ("in", waiting),
+		"status": "Completed",
+	}
+	return bool(waiting and frappe.db.exists("Integration Request", charged))
+
+
+def require_online() -> None:
+	require_paid()
+	if not can_pay_online():
+		frappe.throw(_("The camp takes no cards right now. Please call the camp, or pay at camp."))
+
+
+def refuse_nothing(amount: float) -> float:
+	if amount <= 0:
+		frappe.throw(_("There is nothing to pay now."))
+	return amount
