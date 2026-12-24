@@ -41,7 +41,7 @@ Allergies, how severe they are, epinephrine and the diet need no note. Staff get
 1. Choose **Needs Follow-Up**.
 2. Type your question and choose **Ask the Family**.
 
-Campit sends the parents or guardians an email. It has the child's first name, says that the nurse has a question, and asks them to call. Your question is not in it: only you see it, so that you know what to ask when they call. When it is settled, choose **Reviewed**.
+Campit sends the parents or guardians an email. It has the child's first name, says that the nurse has a question, and asks them to call. Your question is not in it: only you see it, so that you know what to ask when they call. Campit keeps a copy of the email on the health form, where the office does not see it. When it is settled, choose **Reviewed**.
 
 If a parent has no email address, the form says so at the top. Call them.
 

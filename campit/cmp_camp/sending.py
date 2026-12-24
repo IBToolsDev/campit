@@ -325,15 +325,19 @@ def send_email(
 	message: str,
 	about: list[tuple[str, str]],
 	template: str | None = None,
+	is_private: bool = False,
 	**options,
 ) -> str:
 	"""Queue *message*, which is HTML, for *recipient*, and keep it on their timeline and on those of *about*.
 
-	*about* holds (doctype, name) pairs, and *options* go to `frappe.sendmail`. Returns the Communication.
+	*about* holds (doctype, name) pairs, and *options* go to `frappe.sendmail`. With *is_private* only *about* keeps
+	it: more people open the page of a person. Returns the Communication.
 	"""
+	own = dict(zip(("reference_doctype", "reference_name"), about[0], strict=True)) if is_private else {}
 	copy = keep_copy(
 		recipient,
 		about,
+		**own,
 		communication_medium="Email",
 		subject=subject,
 		content=hide_amounts(message),
