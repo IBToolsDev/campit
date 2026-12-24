@@ -78,6 +78,8 @@ Open the **Registration** of the person in that camp week.
 
 The person gets an email after each of these. A camper cannot turn into staff this way, or staff into a camper. Cancel the registration, then choose **Add Staff** or **Register a Camper**.
 
+Staff pay nothing, so nothing about money is on their registration, and the account of their family stays as it is. What a family has paid for a camper who serves instead stays on [their account](../money/what-families-see.md#the-account-of-a-family).
+
 ## See who serves
 
 - [Staff Clearance](who-is-ready.md) shows who is cleared for each camp week.
