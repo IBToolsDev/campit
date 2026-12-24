@@ -1,7 +1,7 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""Joining the two health forms of one person, and deleting what CampIT knows about someone's health.
+"""Joining the two health forms of one person, and deleting what Campit knows about someone's health.
 
 No role may delete these records. The nurse does it here: nothing stays in Deleted Document, and Frappe's Access
 Log says who did it. A family that asks for its data, or asks the camp to forget it, gets it from Camp Health

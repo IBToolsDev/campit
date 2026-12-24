@@ -97,11 +97,11 @@
    "set_only_once": 1
   },
   {
-   "default": "Desk",
+   "default": "Office",
    "fieldname": "method",
    "fieldtype": "Select",
    "label": "How",
-   "options": "Desk\nWeb Form\nPaper Form\nVerbal\nUnsubscribe Link\nMember Portal\nImport\nEmail Link\nCamp App",
+   "options": "Office\nWeb Form\nPaper Form\nVerbal\nUnsubscribe Link\nMember Portal\nImport\nEmail Link\nCamp App",
    "set_only_once": 1
   },
   {
@@ -117,7 +117,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-23 14:56:57.526534",
+ "modified": "2026-12-24 00:09:17.733651",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Communication Consent",

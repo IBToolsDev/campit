@@ -102,7 +102,7 @@ class TestSessionPages(PageTestCase):
 
 		for text in ("Grade 3 to Grade 5", "Ages 8 and up", "Sleeps in a cabin", "Camp Shirt"):
 			self.assertIn(text, html)
-		self.assertIn("Swim &lt;b&gt;daily&lt;/b&gt;", html)
+		self.assertIn("Swim &lt; b&gt;daily&lt; /b&gt;", html)
 		self.assertNotIn("Secret Counselor", html)
 
 	def test_the_title_and_text_for_a_shared_link_are_escaped(self):
@@ -119,7 +119,7 @@ class TestSessionPages(PageTestCase):
 		for spot, shown, hidden in (
 			({"left": 2, "is_few": True}, "Places left: 2", "Full: join"),
 			({"left": 0, "is_full": True}, "Full: join the waitlist", "Places left"),
-			({"left": 31}, "Register", "31"),
+			({"left": 314159}, "Register", "314159"),
 		):
 			with self.subTest(spot=spot), have_spots(**spot):
 				html = self.open_week(session)
@@ -163,6 +163,8 @@ class TestSessionPages(PageTestCase):
 				html = self.open_week(session)
 				self.assertIn(words, html)
 				self.assertNotIn("/camp/register", html)
+				if words == "Opens on":
+					self.assertRegex(html, r"Opens on [^<]+ at 0?9:00")
 
 	def test_a_long_list_has_a_title_for_each_month(self):
 		def titles():

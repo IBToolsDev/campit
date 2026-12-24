@@ -140,7 +140,7 @@ def deliver_part(name: str) -> bool:
 def stop(name: str, error: Exception) -> None:
 	"""Give a message that can't go on back to the office. Once someone has a copy, nobody changes it any more."""
 	frappe.db.rollback()
-	frappe.log_error(f"CampIT message {name}")
+	frappe.log_error(f"Campit message {name}")
 	message = frappe.get_doc("Cmp Message", name, for_update=True)
 	message.finish(SENT if message.count_copies() else DRAFT)
 	message.add_comment("Comment", _("Sending stopped: {0}").format(frappe.utils.escape_html(str(error))))

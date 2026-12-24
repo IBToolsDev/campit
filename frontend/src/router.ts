@@ -21,7 +21,7 @@ declare module "vue-router" {
 /** Whether the page that the app opened with is still the one on screen. */
 export let isFirstPage = true;
 
-/** Takes the place of a page whose code did not come. An update of CampIT removes the old files, so a tab from
+/** Takes the place of a page whose code did not come. An update of Campit removes the old files, so a tab from
  * before it loads the app again by itself. Not on the first page: the app is new there, and this would never
  * end. */
 const didNotLoad: Component = {

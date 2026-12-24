@@ -25,9 +25,11 @@ export function formatDays(first: string, last: string): string {
 	return __("{0} to {1}", [isSameYear ? format(first, { weekday: "short" }) : formatDay(first), formatDay(last)]);
 }
 
-/** The same where there is little room: "Jul 5 - 10", in the way of the language. */
+/** The same where there is little room, without the weekdays: "Jul 5 to Jul 10". */
 export function formatShortDays(first: string, last: string): string {
-	return new Intl.DateTimeFormat(language, SHORT).formatRange(toDate(first), toDate(last));
+	// A day stays whole, so that a narrow row breaks between the two.
+	const [from, to] = [first, last].map((day) => format(day).replaceAll(" ", "\u00a0"));
+	return first === last ? from : __("{0} to {1}", [from, to]);
 }
 
 function format(day: string, more: Intl.DateTimeFormatOptions = {}): string {

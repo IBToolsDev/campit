@@ -1,7 +1,7 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""Which health forms the nurse still has to read, and the one way in which a report about health leaves CampIT.
+"""Which health forms the nurse still has to read, and the one way in which a report about health leaves Campit.
 
 No role may print or export a sealed record, so Frappe offers neither on these reports. The download keeps no file,
 and Frappe's Access Log says who took which report.

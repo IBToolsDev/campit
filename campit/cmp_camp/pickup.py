@@ -7,7 +7,7 @@ What shows a child to a family asks `get_restricted_children`, and what hands a 
 `get_allowed_adults`. The words for everyone stay the same: nothing tells a family that there is a restriction.
 
 A restriction counts while Valid Until is empty or not over. It means the Restricted Person and everyone else
-with that name, because families type names and someone can be in CampIT twice. `namesake` is the one person who
+with that name, because families type names and someone can be in Campit twice. `namesake` is the one person who
 the office said is somebody else. A phone number counts only for a name that a family typed, because a couple
 often shares one.
 """

@@ -7,6 +7,7 @@ These tests store real records and delete them at the end.
 """
 
 import threading
+from collections import Counter
 from collections.abc import Callable
 from functools import partial
 from unittest.mock import patch
@@ -22,16 +23,25 @@ from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
 	make_registration,
 )
 from campit.cmp_camp.seats import promote_waitlist, refresh_waitlists
+from campit.home import CANCEL_REASONS, cancel_registration
 from campit.orders import place_order, retry_when_busy
 from campit.setup.sample_data import delete_documents
 from campit.tests.people import make_household, make_person, make_user
 
-# A newer MariaDB refuses a locking read of a row that changed after the first read of the request.
+# Since version 11.6, MariaDB refuses a locking read of a row that changed after the first read of the request. A
+# server can turn this off, so a test sets the mode that it means.
 STRICT = "innodb_snapshot_isolation"
 
 
-def run_at_once(*calls: Callable, is_strict: bool = False) -> list:
-	"""Run each of *calls* like a request of its own, all at once. Returns what each gave, or its exception."""
+def has_strict_mode() -> bool:
+	return bool(frappe.db.sql("show variables like %s", STRICT))
+
+
+def run_at_once(*calls: Callable, is_strict: bool = True) -> list:
+	"""Run each of *calls* like a request of its own, all at once. Returns what each gave, or its exception.
+
+	A call starts over when the database stops it, as every method for the web app and every background job does.
+	"""
 	site, sites_path = frappe.local.site, frappe.local.sites_path
 	start = threading.Barrier(len(calls), timeout=30)
 	results = [None] * len(calls)
@@ -40,15 +50,17 @@ def run_at_once(*calls: Callable, is_strict: bool = False) -> list:
 		frappe.init(site, sites_path=sites_path)
 		frappe.connect()
 		try:
-			if is_strict:
-				frappe.db.sql(f"set session {STRICT} = 1")
+			if has_strict_mode():
+				frappe.db.sql(f"set session {STRICT} = {int(is_strict)}")
 			# From here on a plain read answers from before the others stored anything.
 			frappe.db.get_value("Cmp Registration", {}, "name")
 			start.wait()
-			results[number] = call()
+			results[number] = retry_when_busy(call)()
 			frappe.db.commit()
 		except Exception as error:
 			results[number] = error
+			# The end of the connection alone frees its locks a moment later, when the test deletes its records.
+			frappe.db.rollback()
 		finally:
 			frappe.destroy()
 
@@ -108,8 +120,12 @@ class RaceTestCase(IntegrationTestCase):
 		def register(session, person, values):
 			return make_registration(session, person, **values).status
 
-		# Like the methods that the app calls, which start over when the database stops them.
-		return run_at_once(*(partial(retry_when_busy(register), *values) for values in registrations))
+		return run_at_once(*(partial(register, *values) for values in registrations))
+
+	def run_in_each_mode(self, test: Callable):
+		for is_strict in (False, True) if has_strict_mode() else (False,):
+			with self.subTest(is_strict=is_strict):
+				test(is_strict)
 
 	def assert_one_refused(self, results: list, words: str):
 		refusals = [result for result in results if result != "Confirmed"]
@@ -222,11 +238,6 @@ class TestOrders(RaceTestCase):
 		frappe.db.commit()
 		return run_at_once(*(partial(place, *order) for order in orders), is_strict=is_strict)
 
-	def run_in_each_mode(self, test: Callable):
-		for is_strict in (False, True) if frappe.db.sql("show variables like %s", STRICT) else (False,):
-			with self.subTest(is_strict=is_strict):
-				test(is_strict)
-
 	def test_three_taps_make_one_order(self):
 		def tap(is_strict: bool):
 			user, children = self.make_family("Anna", "Ben")
@@ -276,3 +287,76 @@ class TestOrders(RaceTestCase):
 			)
 
 		self.run_in_each_mode(order)
+
+
+class TestOpeningDay(RaceTestCase):
+	"""Twelve families send two children each to two of three camp weeks, all at once.
+
+	So 16 campers want the 9 places of each camp week. A church holds 4 places of the first one for 6 of them, 8
+	families want one of 3 places in Before Care in the second one, and 2 families cancel right after their order.
+	"""
+
+	CAPACITY, HELD, CARE = 9, 4, 3
+	IN_GROUP, CANCEL = (0, 3, 9), (5, 8)
+
+	def test_each_place_goes_to_one_camper_and_everyone_else_waits(self):
+		families = [self.make_family(f"Anna {number}", f"Ben {number}") for number in range(12)]
+		self.run_in_each_mode(partial(self.open_registration, families))
+
+	def open_registration(self, families: list, is_strict: bool):
+		care = {"item": "Before Care", "is_limited": 1, "quantity_needed": self.CARE}
+		first_day = 60 if is_strict else 30
+		dates = [add_days(nowdate(), first_day + days) for days in (0, 7, 14)]
+		weeks = [
+			self.make_session(start_date=date, end_date=date, capacity=self.CAPACITY, items=items).name
+			for date, items in zip(dates, ([], [care], []), strict=True)
+		]
+		group = make_group(frappe.get_doc("Cmp Session", weeks[0]), self.HELD)
+		frappe.db.commit()
+		results = run_at_once(
+			*(
+				partial(self.sign_up, number, *family, weeks, group.join_code)
+				for number, family in enumerate(families)
+			),
+			is_strict=is_strict,
+		)
+		frappe.db.rollback()
+
+		self.assertEqual([result for result in results if not isinstance(result, bool)], [])
+		self.assertEqual(results.count(True), self.CARE)
+		for week, cancelled in zip(weeks, (2, 0, 2), strict=True):
+			statuses = frappe.get_all("Cmp Registration", filters={"event": week}, pluck="status")
+			waiting = 16 - self.CAPACITY - cancelled
+			expected = Counter(Confirmed=self.CAPACITY, Waitlisted=waiting, Cancelled=cancelled)
+			self.assertEqual(Counter(statuses), expected)
+		self.assertGreaterEqual(group.reload().spots_used, self.HELD)
+
+	def sign_up(self, number: int, user: str, children: list, weeks: list[str], join_code: str) -> bool:
+		"""What family *number* does on its phone, each tap a request. Returns whether it got Before Care."""
+		frappe.set_user(user)
+		lines = [
+			{"attendee": child.name, "session": week, "selection": "Camper"}
+			for week in (weeks[number % 3], weeks[(number + 1) % 3])
+			for child in children
+		]
+		cart = {"lines": lines, "join_code": join_code if number in self.IN_GROUP else None}
+		order_key = frappe.generate_hash(length=32)
+		wishes = [line for line in lines if line["session"] == weeks[1]][:1]
+		for line in wishes:
+			line["items"] = {"Before Care": 1}
+		try:
+			order = place_order(cart, order_key)
+		except frappe.ValidationError as refusal:
+			if "Before Care" not in str(refusal):
+				raise
+			frappe.db.rollback()
+			wishes.pop().pop("items")
+			order = place_order(cart, order_key)
+		frappe.db.commit()
+
+		if number in self.CANCEL:
+			for row in order["registrations"]:
+				if row["attendee"] == children[0].name:
+					cancel_registration(row["name"], CANCEL_REASONS[0])
+					frappe.db.commit()
+		return bool(wishes)

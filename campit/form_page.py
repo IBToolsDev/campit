@@ -15,9 +15,8 @@ from frappe.utils import cstr, now_datetime, nowdate
 
 from campit.accounts import get_tidy_name
 from campit.cmp_camp.doctype.cmp_question_set.cmp_question_set import WAIVER
-from campit.cmp_camp.household import get_own_person, get_person
+from campit.cmp_camp.household import get_own_person, get_person, speaks_for_themselves
 from campit.cmp_camp.questions import get_questions, is_own_private_file
-from campit.cmp_camp.recipients import get_children
 from campit.cmp_camp.required_forms import (
 	NEEDS_CORRECTION,
 	add_response,
@@ -173,8 +172,11 @@ def check_registrations(form: str, names: list[str]) -> list[frappe._dict]:
 
 
 def signs_for(row: frappe._dict) -> bool:
-	"""False for a child with a login. The user's children in *row* are none of adult age already."""
-	return row.attendee != get_person(frappe.session.user) or not get_children([row.attendee])
+	"""True for someone of adult age who asks for themselves, and for the guardian of a younger child.
+
+	A guardian sees the registration of a child of 18 years too, and the child signs alone.
+	"""
+	return speaks_for_themselves(row.attendee) == (row.attendee == get_person(frappe.session.user))
 
 
 def is_needed(form: str, row: frappe._dict) -> bool:

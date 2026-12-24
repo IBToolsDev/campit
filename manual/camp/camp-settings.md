@@ -6,7 +6,7 @@ sidebar_position: 3
 Camp Settings holds the choices for your whole camp. Open it from **Setup** in the menu of the Camp part. The director and the office can change it.
 
 :::tip[Camp is free first]
-CampIT starts with **Payments** on **Free**, and then shows no money at all. "Freely ye have received, freely give." (Matthew 10:8) Change it only if your camp charges.
+Campit starts with **Payments** on **Free**, and then shows no money at all. "Freely ye have received, freely give." (Matthew 10:8) Change it only if your camp charges.
 :::
 
 ## Camp
@@ -16,7 +16,7 @@ CampIT starts with **Payments** on **Free**, and then shows no money at all. "Fr
 | Camp Name | The name that families see. |
 | Phone | The number that families see when they need help. |
 | Camp Type | Filled in at setup. A later change does not change the switches. |
-| Word for Cabin | Your word, such as Cabin, Group or Room. CampIT will use it when cabins are built. |
+| Word for Cabin | Your word, such as Cabin, Group or Room. The camp app uses it when it asks whom a camper wants to be with. |
 | Logo | Shows in the camp app, also before sign-in. It must be a public file. |
 | Color | The color of the buttons in the camp app. Choose a dark one, because the text on it is white. |
 
@@ -37,14 +37,14 @@ CampIT starts with **Payments** on **Free**, and then shows no money at all. "Fr
 | Families Make Their Own Accounts | The sign-in page offers **Create an account**. | Only the office adds families. |
 
 :::note
-Payments, sign-ups, health visits, staff applications, decisions and pickup codes are not built yet. Their switches are ready for them.
+Payments, health visits, staff applications, decisions and pickup codes are not built yet. Their switches are ready for them.
 :::
 
 ## People
 
 | Setting | What it does |
 | --- | --- |
-| Adult Age | A person who is in no household is an adult from this age. From this age, a guardian can no longer change them. |
+| Adult Age | A person who is in no household is an adult from this age. From this age, a guardian can no longer change their details, but still registers each **Child** of the household. |
 | School Year Starts In | Grades move up on the first day of this month. |
 | Season Starts In | A yearly form, such as a waiver, will be good until this month. Choose a month after your last camp week. |
 

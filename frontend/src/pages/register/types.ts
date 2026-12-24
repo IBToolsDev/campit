@@ -79,11 +79,17 @@ export interface Choice {
 	state: State;
 	/** Why not, in a sentence. */
 	reason: string | null;
+	/** Of the registration, when the state is Registered. */
+	status?: Status;
+	/** Not eligible only because of another camp week on these days. */
+	is_clash?: boolean;
 	/** What this person can come as. Empty when the session has no selections. */
 	selections: string[];
 	/** Those of them that have no place left. */
 	full_selections: string[];
 	needs_approval: boolean;
+	/** Which of the selections stands chosen at first, such as Adult in a family camp. */
+	preselect?: string;
 }
 
 export type Status = "Pending" | "Confirmed" | "Waitlisted" | "Cancelled";

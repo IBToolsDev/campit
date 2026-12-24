@@ -38,7 +38,7 @@ def check_placeholders(source: str | None, label: str, extra: tuple[str, ...] = 
 		frappe.throw(_("{0} cannot be filled in for each person: {1}").format(label, str(error)))
 	if unknown:
 		frappe.throw(
-			_("{0} uses {1}, which CampIT does not know. Use only these: {2}.").format(
+			_("{0} uses {1}, which Campit does not know. Use only these: {2}.").format(
 				label, get_list(sorted(unknown)), get_list(known)
 			)
 		)

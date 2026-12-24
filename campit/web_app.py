@@ -15,10 +15,10 @@ SWITCHES = ("enable_health_center", "enable_staff_hiring", "enable_decisions", "
 
 
 def get_camp() -> dict:
-	"""The camp's name, logo and color, or CampIT's own for what the camp has not set. Guests see these."""
+	"""The camp's name, logo and color, or Campit's own for what the camp has not set. Guests see these."""
 	settings = frappe.get_cached_doc("Cmp Settings")
 	return {
-		"name": settings.camp_name or "CampIT",
+		"name": settings.camp_name or "Campit",
 		"logo": settings.logo or "/assets/campit/images/campit-logo.svg",
 		"color": settings.brand_color or "#168A48",
 	}
@@ -57,5 +57,5 @@ def get_user() -> dict:
 
 
 def get_app_translations(language: str) -> dict[str, str]:
-	"""CampIT's own texts in *language*, with the site's Translation records over them."""
+	"""Campit's own texts in *language*, with the site's Translation records over them."""
 	return {**get_translations_from_apps(language, ["campit"]), **get_user_translations(language)}

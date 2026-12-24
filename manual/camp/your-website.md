@@ -3,7 +3,7 @@ title: Camp weeks on your website
 emoji: 🔗
 sidebar_position: 9
 ---
-CampIT has a page that shows your camp weeks to anyone, with no sign-in. Its address is your camp's site followed by `/camp/sessions`, such as `https://camp.example.org/camp/sessions`. Each camp week has its own page too: open it and copy the address from your browser.
+Campit has a page that shows your camp weeks to anyone, with no sign-in. Its address is your camp's site followed by `/camp/sessions`, such as `https://camp.example.org/camp/sessions`. Each camp week has its own page too: open it and copy the address from your browser.
 
 The pages show only camp weeks that are published and not over. They show the dates, who may come, the extras, and whether few places are left. They show nothing about any camper.
 

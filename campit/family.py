@@ -23,7 +23,15 @@ from campit.cmp_camp.consent import (
 	is_globally_unsubscribed,
 	record,
 )
-from campit.cmp_camp.derived import ADULT, CHILD, get_age, get_grade_choices, get_life_stage
+from campit.cmp_camp.derived import (
+	ADULT,
+	CHILD,
+	GRADUATED,
+	get_age,
+	get_grade,
+	get_grade_choices,
+	get_life_stage,
+)
 from campit.cmp_camp.doctype.cmp_communication_consent.cmp_communication_consent import (
 	CAMP_APP,
 	EMAIL,
@@ -184,7 +192,7 @@ def get_or_open_household() -> Document:
 
 
 def get_tidy_values(given: dict) -> dict:
-	"""The details in *given* as CampIT keeps them, without those that the browser did not send (None)."""
+	"""The details in *given* as Campit keeps them, without those that the browser did not send (None)."""
 	values = {field: value for field, value in given.items() if value is not None}
 	for field, value in values.items():
 		if isinstance(value, str):
@@ -212,7 +220,9 @@ def check_person(person: Document, role: str | None) -> None:
 def check_age(person: Document, role: str | None) -> None:
 	"""Refuse a birth date that does not fit the household *role*."""
 	stage = get_life_stage(None, get_age(person.birth_date))
-	if role == CHILD and stage == ADULT:
+	# Someone who is in school at the adult age still comes as a child of the family.
+	is_in_school = get_grade(person.graduation_year) not in (None, GRADUATED)
+	if role == CHILD and stage == ADULT and not is_in_school:
 		frappe.throw(_("{0} is an adult by this birth date. Add them as an adult.").format(person.first_name))
 	if role in (ADULT, OTHER_ADULT) and stage == CHILD:
 		frappe.throw(_("{0} is a child by this birth date.").format(person.first_name))

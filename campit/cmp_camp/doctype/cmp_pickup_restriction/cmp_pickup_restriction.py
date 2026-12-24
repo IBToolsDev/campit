@@ -14,7 +14,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import nowdate
 
-from campit.cmp_camp.household import get_guardians
+from campit.cmp_camp.household import get_guardians_for
 from campit.cmp_camp.pickup import (
 	PICKUP,
 	find_clashes,
@@ -91,9 +91,9 @@ class CmpPickupRestriction(Document):
 				"household": home,
 				"family_name": frappe.db.get_value("Cmp Household", home, "family_name"),
 				"is_linked": clash.person == self.restricted_person,
-				"is_only_guardian": not has_guardian_for(self.child, home),
+				"is_only_guardian": not get_guardians_for(self.child, home),
 				"has_other_home": any(
-					has_guardian_for(self.child, other) for other in homes if other != home
+					get_guardians_for(self.child, other) for other in homes if other != home
 				),
 			}
 			for home in homes
@@ -135,17 +135,12 @@ class CmpPickupRestriction(Document):
 			household.remove_member(self.child if choice == CHILD_LEAVES else clash["person"])
 
 
-def has_guardian_for(child: str, household: str) -> bool:
-	"""True when *household* has a guardian whom nothing keeps from *child*."""
-	return any(not is_restricted(child, guardian, None, None) for guardian in get_guardians(household))
-
-
 def move_registrations(child: str) -> None:
 	"""Bring the registrations of *child* whose camp week is not over to a household of the child, and to a guardian
 	whom nothing keeps from them.
 	"""
 	homes = get_homes(child)
-	safe_homes = [home for home in homes if has_guardian_for(child, home)]
+	safe_homes = [home for home in homes if get_guardians_for(child, home)]
 	filters = {"attendee": child, "event.end_date": (">=", nowdate())}
 	for name in frappe.get_all("Cmp Registration", filters=filters, pluck="name", order_by="name"):
 		registration = frappe.get_doc("Cmp Registration", name, for_update=True)

@@ -71,7 +71,7 @@ class SealedError(Exception):
 def sealed_request(function: Callable) -> Callable:
 	"""Put a fixed sentence in place of an unexpected error of *function*, whose text can hold health data.
 
-	The file log of CampIT keeps where it happened. It goes under `orders.retry_when_busy`.
+	The file log of Campit keeps where it happened. It goes under `orders.retry_when_busy`.
 	"""
 
 	@wraps(function)

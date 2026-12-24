@@ -64,7 +64,7 @@ def apply_setup(answers: dict) -> None:
 
 
 def setup_wizard_complete(answers: dict | None) -> None:
-	"""The end of the setup wizard. Another app's wizard, on a site in use, has no slide of CampIT."""
+	"""The end of the setup wizard. Another app's wizard, on a site in use, has no slide of Campit."""
 	if not answers or not answers.get("camp_name"):
 		return
 	apply_setup(answers)

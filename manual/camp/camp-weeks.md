@@ -26,7 +26,7 @@ Under **Ages and Grades**, set the youngest and oldest age, or the lowest and hi
 
 ## Publish it
 
-Tick **Publish** when the camp week is ready for families. If something is still missing, CampIT does not publish the camp week. It names each step, with a link to where you can do it:
+Tick **Publish** when the camp week is ready for families. If something is still missing, Campit does not publish the camp week. It names each step, with a link to where you can do it:
 
 | Missing | What to do |
 | --- | --- |
@@ -37,7 +37,7 @@ Tick **Publish** when the camp week is ready for families. If something is still
 
 It also names the [sample waivers](forms-and-waivers.md#start-with-the-sample-waivers) that you do not use yet, and publishes the camp week all the same.
 
-The sample camp is made up, so CampIT publishes it without an email account.
+The sample camp is made up, so Campit publishes it without an email account.
 
 The list shows where each one stands.
 
@@ -45,10 +45,14 @@ The list shows where each one stands.
 | --- | --- |
 | Draft | Not published |
 | Open | Published and taking registrations |
-| Closed | Published, but **Take Registrations** is off, or today is before **Registration Opens** or after **Registration Closes** |
+| Closed | Published, but **Take Registrations** is off, or today is before **Registration Opens** or after **Registration Closes**. With no **Registration Closes**, it closes when the camp week starts |
 | Over | Its last day has passed |
 
 Choose **Calendar** at the top of the list to see the camp weeks on a calendar. To change a date, open the camp week.
+
+## Change a camp week that families registered for
+
+Campit saves your change and says whom it touches: how many registered, who is then in two camp weeks on the same days, and whether more places are taken than the new **Capacity**. It does not write to the families by itself, so choose **Write them a Message** there. A selection that someone registered as cannot be removed or renamed.
 
 ## Copy a camp week
 
@@ -60,7 +64,9 @@ In the sidebar, open **Organizations** to keep a church, school, agency, rental 
 
 ## Bring in a list from a spreadsheet
 
-You need the Camp Office or the Camp Director role profile. Type the address of your camp's site, then one of these after it. Your browser saves the file. Open it in your spreadsheet program, replace the example rows with your own, and save it as CSV.
+The person who imports needs two roles: **System Manager**, because only a System Manager can open **Data Import**, and **Camp Manager**. If that is not you, prepare the files and ask the person who looks after your site to import them.
+
+Type the address of your camp's site, then one of these after it. Your browser saves the file. Open it in your spreadsheet program, replace the example rows with your own, and save it as CSV.
 
 | File | Add to your site's address |
 | --- | --- |

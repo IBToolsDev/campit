@@ -4,7 +4,8 @@
 """Home of the web app: who of a family goes to camp and when, the pass of each one, and cancelling.
 
 A user sees their own registrations, and those of the children whose guardian they are and about which the camp
-writes to them (`recipients.get_readers`). A child of two households has a card in the one that registered them.
+writes to them (`recipients.get_readers`), also after a birthday that makes one of these an adult. A child of two
+households has a card in the one that registered them.
 """
 
 import frappe
@@ -14,7 +15,7 @@ from frappe.utils.print_format_generator import get_qr_code
 
 from campit.cmp_camp.doctype.cmp_registration.cmp_registration import DECLINED
 from campit.cmp_camp.eligibility import get_times
-from campit.cmp_camp.household import get_editable_children, get_person
+from campit.cmp_camp.household import get_family_children, get_person
 from campit.cmp_camp.recipients import Subject, get_readers
 from campit.cmp_camp.seats import CANCELLED, CONFIRMED, lock_orders
 from campit.orders import retry_when_busy
@@ -101,7 +102,7 @@ def get_own_registrations(filters: dict) -> list[frappe._dict]:
 	own = get_person(frappe.session.user)
 	if not own:
 		return []
-	people = [own, *get_editable_children(frappe.session.user)]
+	people = [own, *get_family_children(frappe.session.user)]
 	rows = frappe.get_all(
 		"Cmp Registration",
 		filters={"attendee": ("in", people), **filters},

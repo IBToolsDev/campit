@@ -423,13 +423,13 @@
    "label": "More"
   },
   {
-   "default": "Desk",
-   "description": "Camp App: a family registered in the web app. Desk: the office did.",
+   "default": "Office",
+   "description": "Camp App: a family registered in the web app. Office: the camp office did.",
    "fieldname": "source",
    "fieldtype": "Select",
    "label": "Came From",
    "no_copy": 1,
-   "options": "Camp App\nDesk",
+   "options": "Camp App\nOffice",
    "read_only": 1
   },
   {
@@ -438,6 +438,8 @@
    "hidden": 1,
    "label": "Order",
    "no_copy": 1,
+   "permlevel": 1,
+   "print_hide": 1,
    "read_only": 1,
    "search_index": 1
   },
@@ -448,6 +450,8 @@
    "hidden": 1,
    "label": "Pass Key",
    "no_copy": 1,
+   "permlevel": 1,
+   "print_hide": 1,
    "read_only": 1,
    "search_index": 1
   },
@@ -509,7 +513,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-23 20:16:00.000000",
+ "modified": "2026-12-24 00:57:53.463270",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Registration",
@@ -524,6 +528,11 @@
    "report": 1,
    "role": "Camp Manager",
    "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Camp Manager"
   },
   {
    "read": 1,

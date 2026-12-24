@@ -1,4 +1,5 @@
-{#- The {{ registrations }} of an email: each camp week with its campers, how each of them stands, and the camp's note. -#}
+{#- The {{ registrations }} of an email: each camp week with its campers, how each of them stands, and the camp's note. Then the way back to
+all of them. -#}
 {% for week in weeks %}
 <table class="week" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top: 1px solid #c7c7c7; margin: 0 0 16px">
 	<tr>
@@ -19,3 +20,4 @@
 	{% endfor %}
 </table>
 {% endfor %}
+<p><a href="{{ link | e }}">{{ _("See your registrations") }}</a></p>

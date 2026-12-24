@@ -14,17 +14,17 @@ Each page of a camp week has the link **Bringing a group? Ask us for places.** I
   <img src="../../campit/public/manual/camp/inquire-light.webp" alt="The page Bring a group on a phone, which asks for the camp week, the name, the email, the church and the phone">
 </picture>
 
-Each request is in **Form Responses**. Look there from time to time, because CampIT does not tell you about a new one. To get an email for each, a System Manager can add a **Notification** for Form Response.
+Each request is in **Form Responses**. When a new one comes, the Camp Director and the Camp Office get a notice in Campit, at most once a day, so look at all the new ones. To get an email for each, a System Manager can add a **Notification** for Form Response.
 
 1. Open the response, and choose **Make Reservation**.
-2. Check the **Session** and the **Places Held**, and choose **Make**. CampIT finds the church and the leader when it knows them already, and adds them when it doesn't. Check that they are the right ones.
+2. Check the **Session** and the **Places Held**, and choose **Make**. Campit finds the church and the leader when it knows them already, and adds them when it doesn't. Check that they are the right ones.
 3. The reservation is **Requested**, and holds nothing yet. When you agree with the leader, set its **Status** to Open.
 
 :::caution
 Anyone can send this form in the name of a church. Call the church at a number that you know before you open the group, because its leader then sees the names of the children who come.
 :::
 
-CampIT answers each address at most once a day, only to say that the request arrived. You write or call yourself.
+Campit answers each address at most once a day, only to say that the request arrived. You write or call yourself.
 
 To ask other questions, open **Group Inquiry** in **Forms**. It is there after the first request, or add your own form of the kind Inquiry. Keep the **Answer Names** organization, phone and group_size, because the reservation is made from them. When you want no requests, untick **Active**. The page and the link are then gone.
 
@@ -34,7 +34,7 @@ To ask other questions, open **Group Inquiry** in **Forms**. It is there after t
 2. Open **Groups** and choose **Add Group Reservation**.
 3. Choose the **Church or Group** and the **Session**, and type how many **Places Held** you keep free. Then save.
 
-CampIT refuses to hold more places than are free. Hold fewer, or raise the **Capacity** of the camp week first.
+Campit refuses to hold more places than are free. Hold fewer, or raise the **Capacity** of the camp week first.
 
 **Taken by the Group** counts the campers of the group who have a place. While the group is open, the places that they have not taken yet are free for nobody else. Counselors and volunteers of the group take none of them.
 
@@ -53,13 +53,13 @@ The places are places of the camp week as a whole. When the places for girls, fo
 
 ## The day in Hold Until
 
-On this day the group closes, and the places that nobody took go to the [waitlist](registrations.md#the-waitlist) and then to everyone. CampIT chooses the day two weeks before camp when you leave **Hold Until** empty.
+On this day the group closes, and the places that nobody took go to the [waitlist](registrations.md#the-waitlist) and then to everyone. Campit chooses the day two weeks before camp when you leave **Hold Until** empty.
 
 To give places back sooner, type a smaller number in **Places Held**. The campers who wait get them at once.
 
 ## Name the leader
 
-Choose the person who leads the group in **Group Leader**: an adult with an email address in **People**. When the group is open and you save, CampIT sends the leader the link for the families, and tells them how to go on.
+Choose the person who leads the group in **Group Leader**: an adult with an email address in **People**. When the group is open and you save, Campit sends the leader the link for the families, and tells them how to go on.
 
 The leader signs in to the camp app with the same address, and finds one more tab there, **Group**. It shows only the groups of this leader:
 

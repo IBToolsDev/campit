@@ -7,7 +7,7 @@ import json
 from unittest.mock import patch
 
 import frappe
-from frappe.utils import add_days, nowdate
+from frappe.utils import add_days, add_years, nowdate
 
 from campit.cmp_camp.doctype.cmp_registration.cmp_registration import DESK
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
@@ -216,6 +216,16 @@ class TestWhoMayOrder(OrderTestCase):
 		order = self.order(make_line(aunt, session), user=user)
 		self.assertEqual(order["registrations"][0]["attendee"], aunt.name)
 
+	def test_a_pupil_of_eighteen_registers_and_so_does_a_parent(self):
+		user = make_user("Camp Family")
+		self.anna.reload().update({"user": user, "birth_date": add_years(nowdate(), -18)})
+		self.anna.save()
+		self.order(make_line(self.anna, self.make_session(30)))
+		order = self.order(make_line(self.anna, self.make_session(60)), user=user)
+		stored = frappe.get_doc("Cmp Registration", order["registrations"][0]["name"])
+		self.assertEqual((stored.person, stored.household), (self.anna.name, self.household.name))
+		self.assert_refused(make_line(self.ben, self.make_session(90)), user=user)
+
 	def test_a_child_with_a_login_asks_a_parent(self):
 		user = make_user("Camp Family")
 		self.anna.reload().update({"user": user})
@@ -234,6 +244,12 @@ class TestWhoMayOrder(OrderTestCase):
 			for session in (hidden.name, "CSES-9999", None)
 		}
 		self.assertEqual(messages, {"This camp week is not open for registration."})
+
+	def test_a_line_without_a_camp_week_is_refused_beside_a_good_one(self):
+		good = make_line(self.anna, self.make_session())
+		for line in ({"attendee": self.ben.name}, {"session": good["session"]}):
+			with self.subTest(line):
+				self.assertEqual([error["line"] for error in self.assert_refused(line, good)], [0])
 
 	def test_a_cart_decides_only_what_a_family_may_choose(self):
 		session = self.make_session(sign_up_requires_approval=1)

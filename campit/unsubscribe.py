@@ -5,7 +5,7 @@
 
 Frappe signs the link, so nobody can make one for somebody else. Mail scanners open every link of an email, and
 some mail apps load it before anyone looks. So opening it changes nothing, and only the button on the page does.
-It writes a consent of CampIT, never Frappe's Email Unsubscribe: that would stop the emails of every app.
+It writes a consent of Campit, never Frappe's Email Unsubscribe: that would stop the emails of every app.
 """
 
 import hmac

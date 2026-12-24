@@ -1,7 +1,7 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""The Email Templates that CampIT sends with, and their first words.
+"""The Email Templates that Campit sends with, and their first words.
 
 Each is a starter record: a migrate adds one that is missing and changes none, so a camp's own words stay. A camp
 that deletes one gets the first words back.
@@ -93,7 +93,7 @@ def insert_starter_templates() -> None:
 
 
 def check_template(doc, method: str | None = None) -> None:
-	"""Email Template validate: refuse a mistake in one of CampIT's own now, and not when a family registers."""
+	"""Email Template validate: refuse a mistake in one of Campit's own now, and not when a family registers."""
 	if doc.name in TEMPLATES:
 		extra = TEMPLATES[doc.name][2]
 		check_placeholders(doc.subject, doc.meta.get_translated_label("subject"), extra)
@@ -101,7 +101,7 @@ def check_template(doc, method: str | None = None) -> None:
 
 
 def get_template(name: str) -> tuple[str, str]:
-	"""The subject and the message of one of CampIT's own templates, in the words of the camp."""
+	"""The subject and the message of one of Campit's own templates, in the words of the camp."""
 	if not frappe.db.exists("Email Template", name):
 		insert_starter_templates()
 	template = frappe.get_doc("Email Template", name)

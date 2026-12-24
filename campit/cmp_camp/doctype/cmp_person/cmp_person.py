@@ -64,13 +64,17 @@ class CmpPerson(Document):
 		self.move_household()
 		join_households(self)
 		before = self.get_doc_before_save()
-		if before and any(self.has_value_changed(field) for field in NAME_FIELDS):
+		if not before:
+			return
+		if any(self.has_value_changed(field) for field in NAME_FIELDS):
 			keep_restricted(before, self)
+		if any(self.has_value_changed(field) for field in ("full_name", "primary_email", "primary_phone")):
 			self.refresh_names()
 
 	def refresh_names(self):
-		"""Write the full name where another record shows it."""
+		"""Write the full name where another record shows it, and the address and phone where they registered."""
 		refresh_titles(attendee=self.name)
+		refresh_titles(person=self.name)
 		filters = {"child": self.name}
 		frappe.db.set_value(RESTRICTION, filters, "child_name", self.full_name, update_modified=False)
 		records.refresh_names(self.name)

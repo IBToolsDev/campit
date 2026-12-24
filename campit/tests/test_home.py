@@ -6,7 +6,7 @@
 from unittest.mock import patch
 
 import frappe
-from frappe.utils import add_days, nowdate
+from frappe.utils import add_days, add_years, nowdate
 
 from campit.cmp_camp.derived import ADULT, CHILD
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
@@ -14,6 +14,7 @@ from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
 	make_open_session,
 	make_registration,
 )
+from campit.family import save_person
 from campit.home import CANCEL_REASONS, cancel_registration, get_home, get_pass
 from campit.tests.people import make_household, make_person, make_user
 from campit.tests.test_family import FamilyTestCase
@@ -71,6 +72,29 @@ class TestCards(HomeTestCase):
 		make_household("Reed", {dan: ADULT, self.ben: CHILD})
 		self.assertEqual(self.get_cards(father), [])
 		self.assertRaises(frappe.PermissionError, self.call, father, get_pass, self.registration.name)
+
+	def test_the_guardian_keeps_the_card_after_the_eighteenth_birthday(self):
+		frappe.get_doc("Cmp Person", self.ben).update({"birth_date": add_years(nowdate(), -18)}).save()
+		self.assertEqual([card["attendee"] for card in self.get_cards()], [self.ben])
+		self.assertEqual(self.call(self.parent, get_pass, self.registration.name)["attendee"], self.ben)
+		self.assertRaises(frappe.PermissionError, self.call, self.parent, save_person, self.ben, "Benny")
+		for user in (self.neighbor, self.lodger):
+			self.assertEqual(self.get_cards(user), [])
+
+		own = make_user("Camp Family")
+		frappe.db.set_value("Cmp Person", self.ben, "user", own)
+		self.assertEqual([card["attendee"] for card in self.get_cards(own)], [self.ben])
+		self.call(self.parent, cancel_registration, self.registration.name, REASON)
+		self.assertEqual(self.get_status(self.registration), "Cancelled")
+
+	def test_the_card_follows_a_child_who_moves(self):
+		away = make_user("Camp Family")
+		dan = make_person("Dan", 40, user=away).name
+		home = make_household("Reed", {dan: ADULT}).name
+		frappe.get_doc("Cmp Person", self.ben).update({"family": home}).save()
+		self.assertEqual(self.get_cards(), [])
+		[card] = self.get_cards(away)
+		self.assertEqual((card["registration"], card["can_cancel"]), (self.registration.name, True))
 
 	def test_a_child_who_left_the_household_takes_the_card_along(self):
 		household = frappe.get_doc("Cmp Household", self.home)

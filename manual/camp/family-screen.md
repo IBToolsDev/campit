@@ -20,18 +20,20 @@ A parent opens the camp app, taps the round button with their initial or photo a
 
 A guardian is an adult with a tick in **Guardian** in the **Household**. Untick it, and this adult no longer changes the children. Only the office can do that.
 
+From the 18th birthday on, only the child and the office change the child's details. The guardians still register them, see the registration and get the emails, as long as the household has them as a **Child**. A parent can also add a child of 18 who is still in school.
+
 ## Add a child
 
-A parent chooses **Add a child** and gives the name, the birth date and whether it is a girl or a boy. CampIT works out the grade from the birth date, and the parent changes it when the child is in another one.
+A parent chooses **Add a child** and gives the name, the birth date and whether it is a girl or a boy. Campit works out the grade from the birth date, and the parent changes it when the child is in another one.
 
 ## Add the other parent
 
 A parent chooses **Add an adult** and says what this adult may do: look after the children, or change only their own details.
 
-With an email address, the other parent can [make their own account](family-accounts.md). The first time that they open the camp app, it asks "Is this your family?" and names the adults in the household. After a yes they see the children. After a no, CampIT takes the address off that person and asks the new user who they are. So a wrong address shows nobody's children to a stranger, unless that stranger says yes: tell parents to look twice.
+With an email address, the other parent can [make their own account](family-accounts.md). The first time that they open the camp app, it asks "Is this your family?" and names the adults in the household. After a yes they see the children. After a no, Campit takes the address off that person and asks the new user who they are. So a wrong address shows nobody's children to a stranger, unless that stranger says yes: tell parents to look twice.
 
 :::tip
-Did both parents make an account before one of them added the other? Then the second parent is in CampIT twice, each time in another household. Merge the two as in [Family accounts](family-accounts.md#when-someone-is-in-campit-twice).
+Did both parents make an account before one of them added the other? Then the second parent is in Campit twice, each time in another household. Merge the two as in [Family accounts](family-accounts.md#when-someone-is-in-campit-twice).
 :::
 
 ## Pickup list
@@ -44,14 +46,14 @@ For each child, the screen asks: "May the camp use photos of Anna?" The answer s
 
 ## Messages from the camp
 
-Each adult chooses for themselves which emails and texts they get. They cannot turn off emails about safety. [Consent to messages](message-consent.md) says how CampIT uses these answers.
+Each adult chooses for themselves which emails and texts they get. They cannot turn off emails about safety. [Consent to messages](message-consent.md) says how Campit uses these answers.
 
 If someone unsubscribed from all emails, the screen says so and asks them to call you. To let emails through again, a System Manager opens **Email Unsubscribe** and deletes the line with their address.
 
 ## What families ask the office
 
 - **Take someone off the household.** Open the **Household** and delete their row.
-- **Change an email address.** CampIT knows by the address whose account it is, so families cannot change it. Ask them to make sure that they can open emails at the new address. Then change **Email** on the **Person**. They still sign in with the old address, until a System Manager renames their **User** to the new one.
+- **Change an email address.** Campit knows by the address whose account it is, so families cannot change it. Ask them to make sure that they can open emails at the new address. Then change **Email** on the **Person**. They still sign in with the old address, until a System Manager renames their **User** to the new one.
 - **Give someone the say over the children.** Tick **Guardian** in their row of the **Household**.
 
 ## Photos of your family

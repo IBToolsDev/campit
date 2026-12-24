@@ -1,7 +1,7 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""A family, staff or gate user reads no CampIT record through Frappe's own API.
+"""A family, staff or gate user reads no Campit record through Frappe's own API.
 
 So `getdoc`, `get_docinfo` and `/api/resource` never give them a record, or a staff comment on it.
 """

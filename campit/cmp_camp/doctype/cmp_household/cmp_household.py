@@ -38,10 +38,9 @@ class CmpHousehold(Document):
 
 	def on_update(self):
 		before = self.get_doc_before_save()
-		here = {row.member for row in self.members}
-		were_here = {row.member for row in before.members} if before else set()
-		sync_people(here | were_here)
-		if new := here - were_here:
+		roles, old_roles = get_roles(self), get_roles(before) if before else {}
+		sync_people({*roles, *old_roles}, is_moved=roles != old_roles)
+		if new := roles.keys() - old_roles.keys():
 			report_clashes(self.name, new)
 
 	def on_trash(self):
@@ -110,6 +109,10 @@ class CmpHousehold(Document):
 						"{0} is in the household {1} already. Only a child can be in two households. To move an adult, change Household on their own page."
 					).format(get_name(other.member), frappe.bold(escape_html(household)))
 				)
+
+
+def get_roles(household: Document) -> dict[str, tuple[str, int]]:
+	return {row.member: (row.household_role, cint(row.is_guardian)) for row in household.members}
 
 
 def get_name(person: str) -> str:

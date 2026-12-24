@@ -1,9 +1,9 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""Who may do what in CampIT: its roles, and how a user gets them.
+"""Who may do what in Campit: its roles, and how a user gets them.
 
-An app role has no permission row on any doctype: its users read and write only through CampIT's own methods,
+An app role has no permission row on any doctype: its users read and write only through Campit's own methods,
 which check the household, the cabin or the job.
 """
 
@@ -71,7 +71,7 @@ def get_home_page(user: str) -> str | None:
 	"""Where *user* lands after sign-in: the desk for the office, /camp for the web app's users.
 
 	Frappe asks only the last installed app that has this hook. So for everyone else, guests too, the answer is
-	the one of the app before CampIT, such as the front page of a website builder. None lets Frappe choose.
+	the one of the app before Campit, such as the front page of a website builder. None lets Frappe choose.
 	"""
 	roles = set(frappe.get_roles(user))
 	if is_system_user(user) and roles & set(DESK_ROLES):

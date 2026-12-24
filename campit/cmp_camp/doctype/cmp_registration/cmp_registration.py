@@ -49,7 +49,7 @@ from campit.cmp_camp.seats import (
 )
 from campit.cmp_camp.sending import get_subject, send_again
 
-CAMP_APP, DESK = "Camp App", "Desk"
+CAMP_APP, DESK = "Camp App", "Office"
 DECLINED = N_("Declined by the camp")
 HOLD_OVER = N_("The time to pay ran out")
 PASS_KEY_LENGTH = 20
@@ -118,14 +118,9 @@ class CmpRegistration(Document):
 			self.set(fieldname, before.get(fieldname) if before else self.meta.get_field(fieldname).default)
 
 	def set_names(self):
-		"""Who registered, with their contact details of today, and the title: "Anna Smith, Junior Week"."""
 		# Who must not collect a camper neither reads nor signs for them.
 		self.person = replace_restricted(self.person or self.attendee, self.attendee, self.household)
-		fields = ["full_name", "primary_email", "primary_phone"]
-		contact = frappe.db.get_value("Cmp Person", self.person, fields)
-		self.registrant_name, self.email, self.phone = contact
-		self.attendee_name = frappe.db.get_value("Cmp Person", self.attendee, "full_name")
-		self.title = get_title(self.attendee_name, frappe.db.get_value("Cmp Session", self.event, "title"))
+		self.update(get_names(self))
 
 	def register(self):
 		"""Check a new registration under the lock of its session, and decide its status."""
@@ -427,12 +422,22 @@ def get_title(attendee_name: str, session_title: str) -> str:
 	return f"{attendee_name}, {session_title}"
 
 
+def get_names(registration: Document | frappe._dict) -> dict[str, str | None]:
+	"""What *registration* shows of others as they are today: the camper, the title "Anna Smith, Junior Week", and
+	who registered them with their contact details.
+	"""
+	attendee_name = frappe.db.get_value("Cmp Person", registration.attendee, "full_name")
+	fields = ["full_name as registrant_name", "primary_email as email", "primary_phone as phone"]
+	return {
+		"attendee_name": attendee_name,
+		"title": get_title(attendee_name, frappe.db.get_value("Cmp Session", registration.event, "title")),
+		**frappe.db.get_value("Cmp Person", registration.person, fields, as_dict=True),
+	}
+
+
 def refresh_titles(**filters: str) -> None:
-	"""After a new name of a camper or a camp week: the names and titles of the registrations that *filters* find."""
-	for registration in frappe.get_all(
-		"Cmp Registration", filters=filters, fields=["name", "attendee", "event"]
-	):
-		attendee_name = frappe.db.get_value("Cmp Person", registration.attendee, "full_name")
-		title = get_title(attendee_name, frappe.db.get_value("Cmp Session", registration.event, "title"))
-		values = {"attendee_name": attendee_name, "title": title}
+	"""After a change of a person or a camp week: what `get_names` gives for the registrations that *filters* find."""
+	fields = ["name", "attendee", "person", "event"]
+	for registration in frappe.get_all("Cmp Registration", filters=filters, fields=fields):
+		values = get_names(registration)
 		frappe.db.set_value("Cmp Registration", registration.name, values, update_modified=False)

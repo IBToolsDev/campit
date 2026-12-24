@@ -27,15 +27,20 @@ MIDDAY = time(12)
 
 
 def is_open_for_sign_up(session: str | Document) -> bool:
-	"""True while families can register for *session* themselves."""
+	"""True while families can register for *session* themselves.
+
+	With no Registration Closes, that ends when the camp week starts.
+	"""
 	session = get_session(session)
 	now = now_datetime()
+	close_on = session.sign_ups_close_on
+	closes = get_datetime(close_on) if close_on else get_times(session)[0]
 	return bool(
 		session.publish
 		and session.allow_sign_ups
 		and getdate(session.end_date) >= getdate(now)
 		and (not session.sign_ups_open_on or get_datetime(session.sign_ups_open_on) <= now)
-		and (not session.sign_ups_close_on or now < get_datetime(session.sign_ups_close_on))
+		and now < closes
 	)
 
 

@@ -108,7 +108,7 @@ class TestRoles(IntegrationTestCase):
 					self.assertEqual(get_home_page(), home)
 
 	def test_the_front_page_of_another_app_stays_for_everyone_else(self):
-		"""Frappe asks only the last installed app, which can be CampIT."""
+		"""Frappe asks only the last installed app, which can be Campit."""
 		hook, own = "get_website_user_home_page", "campit.roles.get_home_page"
 		builder = f"{__name__}.get_front_page"
 		for hooks, home in (

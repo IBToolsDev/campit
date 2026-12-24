@@ -6,7 +6,14 @@
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from campit.cmp_camp.household import can_edit, get_editable_children, get_guardians, members, role_of
+from campit.cmp_camp.household import (
+	can_edit,
+	get_editable_children,
+	get_family_children,
+	get_guardians,
+	members,
+	role_of,
+)
 from campit.tests.people import make_household, make_person, make_user
 
 
@@ -171,6 +178,9 @@ class TestWhoMayEdit(IntegrationTestCase):
 	def test_a_child_who_is_grown_up_is_left_out(self):
 		self.assertFalse(can_edit(self.users["mother"], self.people["grown"]))
 		self.assertEqual(get_editable_children(self.users["mother"]), [self.people["child"]])
+		self.assertCountEqual(
+			get_family_children(self.users["mother"]), [self.people["child"], self.people["grown"]]
+		)
 
 	def test_the_office_takes_the_right_away(self):
 		household = frappe.get_doc("Cmp Household", self.fathers.name)

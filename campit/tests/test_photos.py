@@ -1,12 +1,12 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""The photo of a person: who sees it, and what CampIT keeps of the file that a family sends."""
+"""The photo of a person: who sees it, and what Campit keeps of the file that a family sends."""
 
 from io import BytesIO
 
 import frappe
-from frappe.utils import set_request
+from frappe.utils import add_years, nowdate, set_request
 from PIL import Image
 
 from campit.photos import get_photo, remove_photo, save_photo
@@ -46,6 +46,12 @@ class TestPhotos(FamilyTestCase):
 		for user in (self.lodger, self.neighbor, "Guest"):
 			with self.subTest(user):
 				self.assertRaises(frappe.PermissionError, self.call, user, get_photo, self.ben)
+
+	def test_a_guardian_sees_the_photo_of_a_grown_child_and_changes_it_no_more(self):
+		self.send(self.parent, self.ben, get_picture())
+		frappe.get_doc("Cmp Person", self.ben).update({"birth_date": add_years(nowdate(), -18)}).save()
+		self.call(self.parent, get_photo, self.ben)
+		self.assertRaises(frappe.PermissionError, self.call, self.parent, remove_photo, self.ben)
 
 	def test_only_the_family_changes_the_photo(self):
 		for user in (self.lodger, self.neighbor):

@@ -110,8 +110,8 @@ export function setSession(register: Register, person: string, session: string, 
 	refusals.value = refusals.value.filter((refusal) => refusal.attendee !== person);
 	cart.lines = cart.lines.filter((line) => line.attendee !== person || line.session !== session);
 	if (!isGoing) return;
-	const { selections } = register.choices[person][session];
-	const selection = selections.length === 1 ? selections[0] : null;
+	const { selections, preselect = null } = register.choices[person][session];
+	const selection = selections.length === 1 ? selections[0] : preselect;
 	cart.lines.push({ attendee: person, session, selection, items: [] });
 }
 
@@ -125,9 +125,9 @@ export function getLines(register: Register): (Line & { place: Session })[] {
 	);
 }
 
-/** A day alone needs no cabin, and a family camp places each household together. */
+/** Whoever goes home each day needs no cabin, and a family camp places each household together. */
 export const asksRoommate = (session: Session): boolean =>
-	!["Day", "Family Camp"].includes(session.session_type);
+	!["Day", "Day Camp Week", "Family Camp"].includes(session.session_type);
 
 /** The people with something to answer: questions, extras, or whom they want to share a cabin with. */
 export function getPeopleWithQuestions(register: Register): string[] {

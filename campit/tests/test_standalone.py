@@ -1,10 +1,10 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""CampIT works on a site with only Frappe and Payments.
+"""Campit works on a site with only Frappe and Payments.
 
-A camp may add another IBTools app, and CampIT may then connect to it through a hook that the other app
-declares. CampIT code never imports that app or names one of its functions.
+A camp may add another IBTools app, and Campit may then connect to it through a hook that the other app
+declares. Campit code never imports that app or names one of its functions.
 """
 
 import ast
@@ -40,7 +40,7 @@ class TestStandaloneCode(UnitTestCase):
 			for path in APP_DIR.rglob("*.py")
 			if (names := get_other_apps_used(path.read_text()))
 		}
-		self.assertEqual(used, {}, "CampIT must work without these apps. Connect through a hook instead.")
+		self.assertEqual(used, {}, "Campit must work without these apps. Connect through a hook instead.")
 
 	def test_the_check_finds_each_way_to_use_another_app(self):
 		for source in (
