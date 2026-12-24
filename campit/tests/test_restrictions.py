@@ -30,7 +30,7 @@ from campit.orders import place_order
 from campit.photos import get_photo, remove_photo, save_photo
 from campit.pickup_list import add_pickup
 from campit.register import get_register
-from campit.tests.people import make_household, make_person, make_user
+from campit.tests.people import forget_people, make_household, make_person, make_user
 from campit.tests.test_home import HomeTestCase
 from campit.tests.test_orders import make_key
 
@@ -41,9 +41,8 @@ class RestrictionTestCase(HomeTestCase):
 	"""The Smiths: Anna and Dan with Ben and Lily. Dan, a guardian too, must not collect Ben."""
 
 	def setUp(self):
+		forget_people()
 		super().setUp()
-		# The people of each test have the same names.
-		frappe.db.delete("Cmp Pickup Restriction")
 		frappe.db.delete("Notification Log")
 		self.father = make_user("Camp Family")
 		self.dan = make_person("Dan", 41, user=self.father, primary_email=get_address(self.father)).name
@@ -307,6 +306,46 @@ class TestSecondRecord(RestrictionTestCase):
 				self.assertEqual(len(self.get_notices()), number)
 		self.call(self.neighbor, add_person, **self.child | {"first_name": "Tom", "last_name": "Miller"})
 		self.assertEqual(len(self.get_notices()), 3)
+
+	def test_the_managers_hear_of_a_second_record_that_nobody_refused(self):
+		"""The office adds one, or a family did it before the restriction. Nobody else finds it."""
+		[restriction] = frappe.get_all("Cmp Pickup Restriction", {"child": self.ben}, pluck="name")
+		office_adds = frappe.get_doc({"doctype": "Cmp Person", **self.child})
+		self.call(self.manager, office_adds.insert)
+		[notice] = self.get_notices()
+		self.assertIn("in Campit twice", notice)
+		self.assertIn(office_adds.name, notice)
+		frappe.get_doc("Cmp Pickup Restriction", restriction).save()
+		self.assertEqual(len(self.get_notices()), 1, "Once is enough")
+
+		frappe.db.delete("Notification Log")
+		renewed = frappe.get_doc("Cmp Pickup Restriction", restriction)
+		renewed.update({"valid_until": "2020-01-01"}).save()
+		self.assertEqual(self.get_notices(), [])
+		renewed.update({"valid_until": None}).save()
+		self.assertEqual(self.get_notices(), [notice])
+
+	def test_a_change_in_the_office_can_make_a_second_record_too(self):
+		born = self.child["birth_date"]
+		for number, (values, change) in enumerate(
+			(
+				({"first_name": "Tom", "birth_date": born}, {"first_name": "Ben"}),
+				({"first_name": "Tim", "birth_date": born}, {"nickname": "ben"}),
+				({"first_name": "Ben", "birth_date": "2001-01-01"}, {"birth_date": born}),
+			),
+			1,
+		):
+			with self.subTest(change):
+				person = make_person(**values)
+				self.assertEqual(len(self.get_notices()), number - 1)
+				person.update(change).save()
+				self.assertEqual(len(self.get_notices()), number)
+
+	def test_a_twin_and_a_namesake_are_other_children(self):
+		make_person("Finn", birth_date=self.child["birth_date"])
+		make_person("Ben", 12)
+		make_person("Ben")
+		self.assertEqual(self.get_notices(), [])
 
 	def test_it_is_over_with_the_restriction(self):
 		frappe.db.set_value("Cmp Pickup Restriction", {"child": self.ben}, "valid_until", "2020-01-01")

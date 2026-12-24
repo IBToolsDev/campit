@@ -22,6 +22,7 @@ from campit.cmp_camp.pickup import (
 	get_homes,
 	is_restricted,
 	report_pickup,
+	report_second_records,
 )
 from campit.cmp_camp.recipients import Subject, get_readers
 from campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile import check_contacts
@@ -77,6 +78,7 @@ class CmpPickupRestriction(Document):
 		for pickup in pickups:
 			report_pickup(pickup, [self.child])
 		check_contacts(self.child)
+		report_second_records(self.child)
 
 	@property
 	def is_active(self) -> bool:

@@ -166,6 +166,27 @@ def report_refusal(restriction: str) -> None:
 	tell_managers(restriction, sentence, get_fullname(frappe.session.user), child)
 
 
+def report_second_records(person: str) -> None:
+	"""Tell the Camp Managers when *person* and someone else have one birth date and a name in common, and a
+	restriction protects one of the two. The office can add such a child, or a family before the restriction.
+	"""
+	restrictions = get_active_restrictions()
+	one = get_details([person])[person] if restrictions else None
+	if not one or not one.birth_date:
+		return
+	same_day = {"birth_date": one.birth_date, "name": ("!=", person)}
+	for other in get_details(frappe.get_all("Cmp Person", filters=same_day, pluck="name")).values():
+		if not get_names(one) & get_names(other):
+			continue
+		for row in restrictions:
+			if row.child in (person, other.name):
+				second = other if row.child == person else one
+				sentence = _(
+					"{0} is probably in Campit twice, as {1} and {2}. The pickup restriction protects only {1}. If they are one child, merge {2} into {1}."
+				)
+				tell_managers(row.name, sentence, second.full_name, row.child, second.name)
+
+
 def find_clashes(household: str) -> list[frappe._dict]:
 	"""Who in *household* must not collect a child in it: {restriction, person, person_name, child, child_name}."""
 	filters = {"parenttype": "Cmp Household", "parent": household}

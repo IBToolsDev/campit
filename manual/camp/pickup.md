@@ -82,6 +82,10 @@ Choose **Decide Later** if you have to call the family first. The restriction co
 
 The question tells you when they are the only guardian. After that, nobody in this household gets messages about the child or can register them. So tick **Guardian** for another adult, or register the child yourself.
 
+### When the child is in Campit twice
+
+A restriction protects the child whom you chose, and not a second entry of the same child. So Campit looks for someone else with the same birth date and a name in common, each time that you save a restriction or add or change a person. You get a notice with both IDs. If they are one child, [merge the two](family-accounts.md#when-someone-is-in-campit-twice) soon.
+
 :::tip
 You find the notices under the bell. They hold names, but never a reason, and Campit does not email them.
 :::

@@ -17,7 +17,7 @@ from campit.cmp_camp.pickup import (
 	is_restricted,
 	receive_on_paper,
 )
-from campit.tests.people import make_household, make_person, make_user
+from campit.tests.people import forget_people, make_household, make_person, make_user
 
 
 def restrict(child: str, person: str | None = None, **values):
@@ -36,8 +36,7 @@ class PickupTestCase(IntegrationTestCase):
 
 	def setUp(self):
 		super().setUp()
-		# The people of each test have the same names.
-		frappe.db.delete("Cmp Pickup Restriction")
+		forget_people()
 		self.lea = make_person("Lea", 38, primary_phone="+1 555 234 0101").name
 		self.dan = make_person("Dan", 40, nickname="Danny", primary_phone="+1 555 234 0199").name
 		self.ben, self.mia = make_person("Ben", 9).name, make_person("Mia", 7).name
