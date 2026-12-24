@@ -193,7 +193,7 @@ class TestSessionPicture(PageTestCase):
 
 	def get_picture(self, name: str):
 		frappe.local.request = Request(EnvironBuilder().get_environ())
-		with self.set_user("Guest"), patch.object(frappe.local, "request_ip", "192.0.2.7"):
+		with self.set_user("Guest"):
 			return public_sessions.get_picture(name)
 
 	def make_week_with_picture(self, **values):
