@@ -13,13 +13,18 @@ from frappe.tests import IntegrationTestCase, UnitTestCase
 
 from campit.accounts import create_account, get_address
 from campit.cmp_camp.doctype.cmp_question_set.test_cmp_question_set import make_waiver
+from campit.cmp_camp.hiring import RESPONSE, get_referees
 from campit.cmp_camp.readiness import save_summaries
 from campit.cmp_camp.required_forms import get_form_state, get_required_forms
+from campit.cmp_camp.test_questions import make_form
 from campit.cmp_health.flags import get_flags
+from campit.cmp_staff.clearance import is_cleared
+from campit.cmp_staff.reports import get_clearance
 from campit.form_page import get_form
 from campit.home import get_own_registrations
 from campit.register import get_register
 from campit.setup import demo, sample_data
+from campit.staff_applications import get_staff_page
 from campit.tests.people import make_household, make_person, make_user
 from campit.tests.shipped import get_doctypes
 
@@ -112,9 +117,6 @@ class TestSampleData(IntegrationTestCase):
 		self.assertIn("Grade 12", grades)
 		statuses = set(frappe.get_all("Cmp Registration", pluck="status"))
 		self.assertEqual(statuses, {"Confirmed", "Waitlisted", "Pending"})
-		self.assertEqual(
-			frappe.get_all("Cmp Registration", filters={"is_staff": 1}, pluck="status"), ["Confirmed"]
-		)
 		users = sample_data.get_login_users()
 		self.assertEqual(list(users), list(sample_data.LOGINS))
 		for login, user in users.items():
@@ -148,9 +150,57 @@ class TestSampleData(IntegrationTestCase):
 			frappe.db.exists("Cmp Background Check Type", "Background Check"), "The camp's own list"
 		)
 
+	def test_one_of_the_sample_staff_is_cleared(self):
+		sample_data.create_sample_data()
+		weeks = dict(frappe.get_all("Cmp Session", fields=["name", "title"], as_list=True))
+		places = {(place.attendee_name, weeks[place.event]): place for place in get_clearance()}
+		self.assertEqual(
+			{key: (bool(place.is_cleared), place.missing) for key, place in places.items()},
+			{
+				("Micah Turner", "Junior Week"): (True, ["Health form"]),
+				("Micah Turner", "Middle School Week"): (True, ["Health form"]),
+				("Andre Fuller", "Junior Week"): (False, ["Health form", "Staff Agreement"]),
+			},
+		)
+		for place in places.values():
+			last_day = frappe.db.get_value("Cmp Session", place.event, "end_date")
+			self.assertEqual(is_cleared(place.attendee, place.selection, last_day), place.is_cleared)
+		andre = places["Andre Fuller", "Junior Week"]
+		self.assertEqual({row.state for row in andre.checks.values()}, {"Waiting", "Missing"})
+		with self.set_user(sample_data.get_login_users()["counselor"]):
+			page = get_staff_page()
+		self.assertEqual(page["application"]["stage"], "Hired")
+		self.assertEqual(
+			(len(page["weeks"]), [item["label"] for item in page["items"]]), (2, ["Health form"])
+		)
+
+	def test_the_sample_applications_are_in_two_stages(self):
+		sample_data.create_sample_data()
+		filters = {"kind": "Application"}
+		applications = frappe.get_all(RESPONSE, filters=filters, fields=["name", "full_name", "stage"])
+		self.assertEqual(
+			{(row.full_name, row.stage) for row in applications},
+			{("Micah Turner", "Hired"), ("Sofia Ortega", "Interview")},
+		)
+		for row in applications:
+			answered = [referee.status != "Requested" for referee in get_referees(row.name)]
+			with self.subTest(row.full_name):
+				self.assertEqual(sorted(answered), [row.stage == "Hired", True])
+				self.assertTrue(all(answer.answer for answer in frappe.get_doc(RESPONSE, row.name).answers))
+		self.assertFalse(
+			frappe.db.exists("Email Queue Recipient", {"recipient": ("like", "%@campit.example.com")})
+		)
+
+	def test_a_camp_with_its_own_questions_gets_no_sample_application(self):
+		make_form([{"label": "Why?"}], title="Staff Application", kind="Application")
+		sample_data.create_sample_data()
+		self.assertFalse(frappe.db.exists(RESPONSE, {"kind": ("in", ("Application", "Reference"))}))
+		reference = {"title": "Staff Reference"}
+		self.assertFalse(frappe.db.get_value("Cmp Question Set", reference, "is_active"))
+
 	def test_the_sample_waivers_are_in_each_state(self):
 		sample_data.create_sample_data()
-		forms = get_required_forms()
+		forms = [form for form in get_required_forms() if form.needed_for == "Every Camper"]
 		self.assertEqual([form.title for form in forms], ["Medical Consent", "Release Waiver"])
 		names = frappe.get_all(
 			"Cmp Registration", filters={"status": "Confirmed", "is_staff": 0}, pluck="name"

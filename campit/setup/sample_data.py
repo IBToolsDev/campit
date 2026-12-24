@@ -10,6 +10,7 @@ records that the camp added.
 
 import frappe
 from frappe import _
+from frappe.model.document import Document
 from frappe.model.naming import NamingSeries
 from frappe.utils import add_days, add_years, getdate, now
 from frappe.utils.background_jobs import is_job_enqueued
@@ -31,7 +32,15 @@ from campit.cmp_camp.seats import CONFIRMED
 from campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile import DETAILS, NO, REVIEWED
 from campit.cmp_staff.doctype.cmp_background_check.cmp_background_check import CLEARED, REQUESTED
 from campit.roles import grant_camp_access
-from campit.setup.starter_forms import MEDICAL_CONSENT, RELEASE_WAIVER, add_forms, add_starter_forms
+from campit.setup.starter_forms import (
+	MEDICAL_CONSENT,
+	RELEASE_WAIVER,
+	STAFF_AGREEMENT,
+	STAFF_APPLICATION,
+	STAFF_REFERENCE,
+	add_forms,
+	add_starter_forms,
+)
 from campit.web_app import get_camp
 
 # No mail goes to this domain (setup/demo.py). Every sample address is in it.
@@ -86,6 +95,50 @@ STAFF_CHECKS = (
 	(("Dorothy", "Lane"), "Background Check", CLEARED, 710),
 	(("Dorothy", "Lane"), "Child Protection Training", CLEARED, 400),
 	(("Andre", "Fuller"), "Background Check", REQUESTED, None),
+)
+# Who serves in how many of the first camp weeks. The checks of Micah are current, and those of Andre are not.
+SERVING = ((("Micah", "Turner"), 2), (("Andre", "Fuller"), 1))
+# Applications: the applicant, the stage, the answers, and the referees with what each one wrote, if they did.
+APPLICATIONS = (
+	(
+		("Micah", "Turner"),
+		"Hired",
+		(
+			"I was a camper for six summers, and I help with the children at my church.",
+			"The first two weeks",
+			"Grace Chapel",
+			"My grandmother read the Bible with me. At camp I asked Jesus to forgive me, and I want to live for him.",
+			"1",
+		),
+		(
+			(
+				("Paul", "Whitfield", "My pastor"),
+				("Ten years, from church", "He is patient, and the children trust him.", "No", None, "Yes"),
+			),
+			(
+				("Rachel", "Adams", "She leads our youth group"),
+				("Four years", "He listens first. He keeps the rules of our group.", "No", None, "Yes"),
+			),
+		),
+	),
+	(
+		("Sofia", "Ortega"),
+		"Interview",
+		(
+			"I teach kindergarten, and I cooked at a retreat once.",
+			"All of June",
+			"Grace Chapel",
+			"A friend took me to church three years ago. I read the Gospel of John and believed.",
+			"1",
+		),
+		(
+			(
+				("Martha", "Ellis", "We teach at the same school"),
+				("Three years, from work", "She is calm with a loud class.", "No", None, "Yes"),
+			),
+			(("George", "Lane", "My neighbor"), None),
+		),
+	),
 )
 
 # Households: family name, street, then the people, the primary contact first. An adult is
@@ -290,13 +343,16 @@ def create_sample_data() -> None:
 	children = add_households()
 	add_pickups()
 	add_consents()
-	staff = add_staff()
+	add_staff()
 	add_staff_checks()
+	add_applications()
 	sessions = add_sessions()
 	group = add_group(sessions[GROUP[0]])
-	add_registrations(sessions, children, staff[-1], group)
+	add_registrations(sessions, children, group)
+	places = add_places(sessions)
 	add_health_forms()
 	add_signatures(children)
+	add_staff_agreement(places[0])
 	# The sample forms came into use after the registrations.
 	save_summaries({"event": ("in", sessions)})
 	add_message(sessions[0])
@@ -327,10 +383,9 @@ def add_logins() -> None:
 			add_person(first_name, last_name, gender, age=age, user=users[login])
 
 
-def add_staff() -> list[str]:
-	return [
-		add_person(first_name, last_name, gender, age=age) for first_name, last_name, gender, age in STAFF
-	]
+def add_staff() -> None:
+	for first_name, last_name, gender, age in STAFF:
+		add_person(first_name, last_name, gender, age=age)
 
 
 def add_households() -> list[str]:
@@ -469,8 +524,8 @@ def add_group(session: str) -> str:
 	return frappe.get_doc(group).insert(ignore_permissions=True).name
 
 
-def add_registrations(sessions: list[str], children: list[str], counselor: str, group: str) -> None:
-	"""Each child in the camp weeks that fit, and a counselor in the first one."""
+def add_registrations(sessions: list[str], children: list[str], group: str) -> None:
+	"""Each child in the camp weeks that fit."""
 	for number, name in enumerate(sessions):
 		session = frappe.get_cached_doc("Cmp Session", name)
 		in_group = GROUP[2] if number == GROUP[0] else 0
@@ -486,15 +541,88 @@ def add_registrations(sessions: list[str], children: list[str], counselor: str, 
 				approved_by=frappe.session.user if is_approved else None,
 				answers=[{"question": "shirt_size", "answer": "Adult Small"}],
 			)
-	position = get_offered(frappe.get_cached_doc("Cmp Session", sessions[0]), is_staff=True)[0]
-	add_registration(sessions[0], counselor, selection=position, source=DESK, is_staff=1)
 
 
-def add_registration(session: str, attendee: str, **values) -> None:
+def add_places(sessions: list[str]) -> list[Document]:
+	"""The places of SERVING on the staff, as counselors."""
+	return [
+		add_registration(
+			session,
+			get_newest("Cmp Person", first_name=first_name, last_name=last_name),
+			selection=get_offered(frappe.get_cached_doc("Cmp Session", session), is_staff=True)[0],
+			source=DESK,
+			is_staff=1,
+		)
+		for (first_name, last_name), count in SERVING
+		for session in sessions[:count]
+	]
+
+
+def add_registration(session: str, attendee: str, **values) -> Document:
 	registration = {"doctype": "Cmp Registration", "event": session, "attendee": attendee, **values}
 	registration = frappe.get_doc(registration)
 	registration.flags.set_by_code = True
-	registration.insert(ignore_permissions=True)
+	return registration.insert(ignore_permissions=True)
+
+
+def add_applications() -> None:
+	"""Two applications with their references, unless the camp has its own questions, which no made-up answer fits."""
+	forms = {form.title: form for form in get_samples(STAFF_APPLICATION, STAFF_REFERENCE)}
+	if len(forms) < 2:
+		return
+	for form in forms.values():
+		take_into_use(form)
+	for (first_name, last_name), stage, answers, referees in APPLICATIONS:
+		application = add_answers(
+			forms[STAFF_APPLICATION],
+			answers,
+			first_name=first_name,
+			last_name=last_name,
+			person=get_newest("Cmp Person", first_name=first_name, last_name=last_name),
+			stage=stage,
+		)
+		for (first, last, relationship), written in referees:
+			add_answers(
+				forms[STAFF_REFERENCE],
+				written or (),
+				first_name=first,
+				last_name=last,
+				application=application,
+				relationship=relationship,
+				requested_on=now(),
+				# Nobody wrote to them, so there is no key and Campit sends no reminder.
+				reminded_on=getdate(),
+				status="New" if written else "Requested",
+			)
+
+
+def add_answers(form: Document, answers: tuple[str | None, ...], **values) -> str:
+	"""Store a response with *answers* to the questions of *form*, in their order. Returns its name."""
+	rows = [
+		{"question": question.fieldname, "answer": answer}
+		for question, answer in zip(form.questions, answers, strict=False)
+		if answer
+	]
+	response = {"doctype": "Cmp Form Response", "question_set": form.name, "answers": rows, **values}
+	response = frappe.get_doc(response)
+	response.email = get_sample_email(response.first_name, response.last_name)
+	response.flags.set_by_code = True
+	return response.insert(ignore_permissions=True).name
+
+
+def get_samples(*titles: str) -> list[Document]:
+	"""The starter forms with *titles*, without those that the camp has changed or uses already: these get no made-up
+	response.
+	"""
+	add_forms(titles)
+	samples = {"is_sample": 1, "version": 1, "title": ("in", titles)}
+	names = frappe.get_all("Cmp Question Set", filters=samples, pluck="name")
+	return [frappe.get_doc("Cmp Question Set", name) for name in names]
+
+
+def take_into_use(form: Document) -> None:
+	"""Not through a save, after which the text would count as the camp's own."""
+	form.db_set("is_active", 1, update_modified=False)
 
 
 def add_health_forms() -> None:
@@ -527,14 +655,8 @@ def add_signatures(children: list[str]) -> None:
 
 	The first child is one of the sample parent, whom the office asks to sign the release waiver again.
 	"""
-	titles = (RELEASE_WAIVER, MEDICAL_CONSENT)
-	add_forms(titles)
-	# A form that the camp uses already is no sample, and gets no made-up signature.
-	samples = {"is_sample": 1, "title": ("in", titles)}
-	for name in frappe.get_all("Cmp Question Set", filters=samples, pluck="name"):
-		# Not through a save, after which the text would count as the camp's own.
-		frappe.db.set_value("Cmp Question Set", name, "is_active", 1, update_modified=False)
-		form = frappe.get_doc("Cmp Question Set", name)
+	for form in get_samples(RELEASE_WAIVER, MEDICAL_CONSENT):
+		take_into_use(form)
 		for number, child in enumerate(children):
 			if form.title == MEDICAL_CONSENT and number % 3 == 0:
 				continue
@@ -543,19 +665,29 @@ def add_signatures(children: list[str]) -> None:
 				continue
 			household = frappe.db.get_value("Cmp Household Member", {"member": child}, "parent")
 			signer = frappe.db.get_value("Cmp Household", household, "primary_contact")
-			signature = {
-				"person": signer,
-				"signer_name": frappe.db.get_value("Cmp Person", signer, "full_name"),
-				"agreed": 1,
-				"signed_on": now(),
-				"agreement_text": form.body,
-				"agreement_version": form.version,
-				"status": "Processed",
-			}
+			signature = get_signature(form, signer)
 			if number == 0:
 				note = _("Please type your full name, not only your initials.")
 				signature.update({"signer_name": "SM", "status": NEEDS_CORRECTION, "correction_note": note})
 			add_response(form, frappe.get_doc("Cmp Registration", names[0]), **signature)
+
+
+def add_staff_agreement(place: Document) -> None:
+	for form in get_samples(STAFF_AGREEMENT):
+		take_into_use(form)
+		add_response(form, place, **get_signature(form, place.attendee))
+
+
+def get_signature(form: Document, signer: str) -> dict:
+	return {
+		"person": signer,
+		"signer_name": frappe.db.get_value("Cmp Person", signer, "full_name"),
+		"agreed": 1,
+		"signed_on": now(),
+		"agreement_text": form.body,
+		"agreement_version": form.version,
+		"status": "Processed",
+	}
 
 
 def add_message(session: str) -> None:

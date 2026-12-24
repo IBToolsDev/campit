@@ -20,6 +20,7 @@ from campit.cmp_camp.doctype.cmp_question_set.cmp_question_set import (
 
 RELEASE_WAIVER, MEDICAL_CONSENT, RETREAT_WAIVER = "Release Waiver", "Medical Consent", "Retreat Waiver"
 STAFF_AGREEMENT = "Staff Agreement"
+STAFF_APPLICATION, STAFF_REFERENCE = "Staff Application", "Staff Reference"
 
 RELEASE_TEXT = """
 <p>Camp is active. Campers swim, hike, climb, play games and sometimes ride in a vehicle with their group. We plan for safety, but no camp can prevent every accident or illness.</p>
@@ -86,7 +87,7 @@ TEXTS = {
 LONG_ANSWER, CHOICE = "Small Text", "Select"
 # Title: what is not the same for each form of questions.
 QUESTIONS = {
-	"Staff Application": {
+	STAFF_APPLICATION: {
 		"kind": APPLICATION,
 		"references_needed": 2,
 		"description": "We are glad that you would like to serve at our camp. Please tell us about yourself.",
@@ -116,7 +117,7 @@ QUESTIONS = {
 			},
 		],
 	},
-	"Staff Reference": {
+	STAFF_REFERENCE: {
 		"kind": REFERENCE,
 		"questions": [
 			{
