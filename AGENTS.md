@@ -324,7 +324,8 @@ it is about and for when, so a second run sends nothing. A new audience is a val
 A message to Everyone This Season or Returning Families keeps its season in `season_start`, which only the server
 sets, so it means the same people on whatever day it goes out. The invitation to Returning Families is the one offer
 that needs no yes: `consent.people_to_invite` asks only for a no. So each place where somebody can say no must keep it
-from people who never said yes, as `unsubscribe.py` and `family.can_refuse` do.
+from people who never said yes, as `unsubscribe.py` and `family.can_refuse` do. Its first words are the Email Template
+Camp Season Invitation, with the link to Register Again (`/camp/register/sessions?again=1`).
 
 Only `urgent.send_urgent` makes an urgent message: an email and a text, two Cmp Messages with one `send_key`. Its jobs
 go before all others, and its emails leave with the job. Nobody changes or stops one, and a copy of one is a normal draft.

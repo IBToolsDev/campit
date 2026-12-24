@@ -27,6 +27,7 @@ BALANCE_DUE = "Camp Balance Due"
 RECEIPT = "Camp Payment Receipt"
 AID = "Camp Aid Awarded"
 SEASON_THANK_YOU = "Camp Season Thank You"
+SEASON_INVITATION = "Camp Season Invitation"
 
 # What the emails about registrations fill in besides the names of the reader.
 REGISTRATION_PLACEHOLDERS = ("campers", "camp_weeks", "registrations")
@@ -179,6 +180,18 @@ TEMPLATES = {
 		+ "<p>We will tell you when registration opens again. If you don't want that, say so on the"
 		+ ' <a href="/camp/family">Family screen</a> of the camp app.</p>'
 		+ "<p>We hope to see you again.</p>",
+		(),
+	),
+	# The first words of a message to Returning Families. The link opens Register Again (campit/register_again.py), and the
+	# usual first step for someone for whom nothing stands ready.
+	SEASON_INVITATION: (
+		"{{ camp_name }} is open again",
+		GREETING
+		+ "<p>Thank you for being with us at {{ camp_name }} last season. Registration is open again, and we would love"
+		+ " to see you.</p>"
+		+ '<p><a href="/camp/register/sessions?again=1">Register again</a></p>'
+		+ "<p>You sign in first. What we know from last time is filled in already, so it takes only a few minutes.</p>"
+		+ "<p>If you have a question, answer this email.</p>",
 		(),
 	),
 }

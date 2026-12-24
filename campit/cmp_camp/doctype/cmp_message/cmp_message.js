@@ -22,6 +22,8 @@ const OWN_TEMPLATES = [
 	"Camp Season Thank You",
 ];
 const RETURNING = "Returning Families";
+// Its first words, with the link to Register Again.
+const INVITATION = "Camp Season Invitation";
 const NEWS = "Camp Updates";
 const OFFER = "Camp Promotions";
 // The audiences that each field names one for, first the one that the + on a record means.
@@ -88,6 +90,9 @@ frappe.ui.form.on("Cmp Message", {
 		if (frm.doc.send_to === RETURNING) {
 			frm.purpose_before = frm.doc.purpose;
 			frm.set_value("purpose", OFFER);
+			const is_blank = !frm.doc.subject && !strip_html(frm.doc.message || "").trim();
+			if (is_blank && frm.doc.channel === "Email")
+				frm.set_value("email_template", INVITATION);
 		} else if (frm.purpose_before) {
 			frm.set_value("purpose", frm.purpose_before);
 			frm.purpose_before = null;

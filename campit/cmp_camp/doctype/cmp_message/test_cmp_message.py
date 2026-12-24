@@ -3,6 +3,7 @@
 
 """Messages to an audience: who gets one, one copy for each of them, and never a second one after a crash."""
 
+import re
 from functools import partial
 from pathlib import Path
 from unittest.mock import Mock, patch
@@ -34,7 +35,7 @@ from campit.cmp_camp.doctype.cmp_communication_purpose.cmp_communication_purpose
 from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation import make_group
 from campit.cmp_camp.doctype.cmp_message.cmp_message import get_summary
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import make_registration
-from campit.cmp_camp.email_templates import TEMPLATES
+from campit.cmp_camp.email_templates import SEASON_INVITATION, TEMPLATES
 from campit.cmp_camp.test_sending import SendingTestCase, get_queued, make_address
 from campit.setup.sample_data import get_sample_email
 from campit.tests.people import make_household, make_person, make_user
@@ -305,8 +306,11 @@ class TestSend(MessageTestCase):
 		self.queue.assert_not_called()
 
 	def test_the_form_offers_no_template_that_campit_sends_itself(self):
+		"""Only the first words of the invitation are for somebody who writes a message."""
 		script = Path(__file__).with_name("cmp_message.js").read_text()
-		self.assertEqual([name for name in TEMPLATES if f'"{name}"' not in script], [])
+		own = script.partition("OWN_TEMPLATES = [")[2].partition("]")[0]
+		self.assertCountEqual(re.findall('"(.+)"', own), set(TEMPLATES) - {SEASON_INVITATION})
+		self.assertIn(f'INVITATION = "{SEASON_INVITATION}"', script)
 
 	def test_only_a_camp_manager_sends(self):
 		message = self.make_message()

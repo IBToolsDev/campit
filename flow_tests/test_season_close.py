@@ -74,8 +74,13 @@ def test_the_office_invites_the_families_of_last_season(open_phone, last_season)
 	send_to.select_option("Everyone This Season")
 	expect(get_field(page, "purpose").locator("input")).to_have_value("Camp Updates")
 	send_to.select_option("Returning Families")
-	get_field(page, "subject").locator("input").fill("Flowclose: camp is open")
-	get_field(page, "message").locator(".ql-editor[contenteditable=true]").fill("Come back to camp.")
+	# The first words are there, and somebody makes them their own.
+	subject = get_field(page, "subject").locator("input")
+	expect(subject).to_have_value("{{ camp_name }} is open again")
+	expect(get_field(page, "message").get_by_role("link", name="Register again")).to_be_visible()
+	subject.fill("Flowclose: camp is open")
+	# Frappe loses a click on Save that comes in the same instant as the change of a field.
+	get_field(page, "message").locator(".ql-editor[contenteditable=true]").focus()
 	page.get_by_role("button", name="Save", exact=True).click()
 
 	who = get_field(page, "who_gets_it")
