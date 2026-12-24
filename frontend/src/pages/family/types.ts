@@ -5,6 +5,8 @@
 export interface Family {
 	/** Whether this user is a guardian, who changes the address and the children and adds people. */
 	can_edit: boolean;
+	/** Whether this user is a child, whose age and photos are up to a parent or guardian. */
+	needs_guardian: boolean;
 	household: Household;
 	adults: Adult[];
 	children: Person[];

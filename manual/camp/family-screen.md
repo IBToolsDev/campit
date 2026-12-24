@@ -20,6 +20,8 @@ A parent opens the camp app, taps the round button with their initial or photo a
 
 A guardian is an adult with a tick in **Guardian** in the **Household**. Untick it, and this adult no longer changes the children. Only the office can do that.
 
+A child with an account of their own changes their name and their photo. Their birth date, their grade and the answer about [photos from camp](#photos-from-camp) are up to a parent or guardian.
+
 From the 18th birthday on, only the child and the office change the child's details. The guardians still register them, see the registration and get the emails, as long as the household has them as a **Child**. A parent can also add a child of 18 who is still in school.
 
 ## Add a child
