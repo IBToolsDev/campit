@@ -7,11 +7,11 @@ import frappe
 from frappe.desk.desktop import get_workspaces
 from frappe.tests import IntegrationTestCase
 
+from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation import make_group
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
 	make_open_session,
 	make_registration,
 )
-from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation import make_group
 from campit.cmp_camp.test_questions import make_form
 from campit.navigation import apply_payment_mode, extend_bootinfo, has_app_permission
 from campit.tests.people import make_person
@@ -125,7 +125,9 @@ class TestNavigation(IntegrationTestCase):
 		form = make_form()
 		session = make_open_session(question_set=form.name, cancellation_fee=5)
 		answers = [{"question": form.questions[0].fieldname, "answer": "Youth Medium"}]
-		registration = make_registration(session, make_person("Anna", 10), answers=answers, order_key="order-1")
+		registration = make_registration(
+			session, make_person("Anna", 10), answers=answers, order_key="order-1"
+		)
 		group = make_group(session, payer="Each Family")
 		for doc in (registration, session, group):
 			html = frappe.get_print(doc.doctype, doc.name, doc=frappe.get_doc(doc.doctype, doc.name))
