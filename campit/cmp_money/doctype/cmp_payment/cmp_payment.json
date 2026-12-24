@@ -314,7 +314,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-24 00:35:48.784923",
+ "modified": "2026-12-24 02:17:02.129846",
  "modified_by": "Administrator",
  "module": "Cmp Money",
  "name": "Cmp Payment",
@@ -333,7 +333,8 @@
   {
    "create": 1,
    "read": 1,
-   "role": "Camp Manager"
+   "role": "Camp Manager",
+   "write": 1
   }
  ],
  "row_format": "Dynamic",

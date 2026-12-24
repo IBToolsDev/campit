@@ -35,6 +35,12 @@ def get_problems(name: str, data: dict) -> list[str]:
 		problems.append("turn Track Changes on")
 	if name not in PUBLIC_ATTACHMENTS and data.get("make_attachments_public"):
 		problems.append("keep attachments private")
+	# Frappe then shows the form of a new one, but with no field to type in and no Save.
+	problems += [
+		f"let {row['role']} write what they may create"
+		for row in data.get("permissions", [])
+		if row.get("create") and not row.get("write")
+	]
 	return problems
 
 
@@ -62,7 +68,7 @@ class TestPermissions(UnitTestCase):
 			get_one_sided_hooks({"Cmp Person": "a"}, {"Cmp Cabin": "b"}), ["Cmp Cabin", "Cmp Person"]
 		)
 
-	def test_changes_are_tracked_and_attachments_private(self):
+	def test_changes_are_tracked_attachments_private_and_forms_open(self):
 		found = {
 			name: problems for name, data in get_doctypes().items() if (problems := get_problems(name, data))
 		}
@@ -93,3 +99,7 @@ class TestPermissions(UnitTestCase):
 			get_problems("Cmp Cabin", {"make_attachments_public": 1}), ["keep attachments private"]
 		)
 		self.assertEqual(get_problems("Cmp Settings", {"make_attachments_public": 1}), [])
+		rows = [{"role": "Camp Finance", "create": 1, "write": 1}, {"role": "Camp Manager", "create": 1}]
+		self.assertEqual(
+			get_problems("Cmp Cabin", {"permissions": rows}), ["let Camp Manager write what they may create"]
+		)

@@ -31,6 +31,9 @@ def make(mode: str) -> dict[str, str]:
 	of the group, which pays for its campers.
 	"""
 	remove()
+	if not frappe.db.get_default("currency"):
+		# Frappe's setup wizard sets it, and a test site often never ran it.
+		frappe.db.set_default("currency", "USD")
 	group = flow_groups.make()
 	change_settings(
 		payment_mode=mode,
@@ -91,7 +94,8 @@ def remove() -> None:
 	set_payment_mode(FREE)
 	change_settings(payment_gateway=None)
 	gateway = f"Stripe-{GATEWAY}"
-	for payment in frappe.get_all("Cmp Payment", filters={"payment_gateway": gateway}, pluck="name"):
+	of_the_camp = {"payment_gateway": gateway, "household.family_name": flow_camp.FAMILY}
+	for payment in frappe.get_all("Cmp Payment", or_filters=of_the_camp, pluck="name"):
 		flow_camp.delete_where("Integration Request", {"reference_docname": payment})
 		flow_camp.delete("Cmp Payment", payment)
 	flow_groups.remove()

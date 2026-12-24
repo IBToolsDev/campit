@@ -19,5 +19,5 @@ The money goes to the registrations of the account by itself, the earliest camp 
 When a grandparent or someone else paid, empty **Person** and type the name.
 
 :::note
-A payment is never changed or deleted, so that the books keep what happened. When you typed a wrong amount, record a refund for it and then a new payment.
+The amount and the family of a payment never change, and nobody deletes one, so that the books keep what happened. When you typed a wrong amount, [record a refund](refunds.md) for it and then a new payment. You can still correct the method, the number, the day and the notes.
 :::
