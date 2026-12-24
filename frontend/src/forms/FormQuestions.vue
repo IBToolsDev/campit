@@ -77,6 +77,7 @@
 				:error="errors[question.fieldname]"
 				:model-value="getText(question)"
 				@update:model-value="set(question, $event)"
+				@uploading="setUploading(question, $event)"
 			/>
 
 			<component
@@ -116,7 +117,11 @@ const props = withDefaults(
 	}>(),
 	{ errors: () => ({}) }
 );
-const emit = defineEmits<{ "update:answers": [answers: Answers] }>();
+const emit = defineEmits<{
+	"update:answers": [answers: Answers];
+	/** Whether a file is still on its way. The screen waits with its button. */
+	uploading: [isUploading: boolean];
+}>();
 
 const prefix = useId();
 const summary = useTemplateRef<HTMLElement>("summary");
@@ -168,6 +173,13 @@ function getExtra(question: Question): Record<string, unknown> {
 
 function set(question: Question, answer: Answer): void {
 	emit("update:answers", { ...props.answers, [question.fieldname]: answer });
+}
+
+const uploads = new Set<string>();
+function setUploading(question: Question, isUploading: boolean): void {
+	if (isUploading) uploads.add(question.fieldname);
+	else uploads.delete(question.fieldname);
+	emit("uploading", uploads.size > 0);
 }
 
 function choose(question: Question, choice: string, isChosen: boolean): void {

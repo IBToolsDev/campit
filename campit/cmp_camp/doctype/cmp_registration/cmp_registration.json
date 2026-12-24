@@ -25,6 +25,7 @@
   "camp_section",
   "roommate_request",
   "column_break_camp",
+  "group_reservation",
   "organization",
   "bed_label",
   "notes_section",
@@ -213,7 +214,17 @@
    "fieldtype": "Column Break"
   },
   {
+   "description": "The camper takes one of the places that are held for this group.",
+   "fieldname": "group_reservation",
+   "fieldtype": "Link",
+   "label": "Group",
+   "options": "Cmp Group Reservation",
+   "search_index": 1
+  },
+  {
    "description": "The church, school or group that the camper comes with.",
+   "fetch_from": "group_reservation.organization",
+   "fetch_if_empty": 1,
    "fieldname": "organization",
    "fieldtype": "Link",
    "label": "Church or Group",
@@ -499,7 +510,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-23 14:55:55.834056",
+ "modified": "2026-12-23 15:29:18.980788",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Registration",

@@ -6,9 +6,14 @@ import { FrappeResponseError, useCall } from "frappe-ui";
 import { openAgain } from "./router";
 import { __ } from "./translate";
 
+/** The words of a message, which Frappe sends as HTML. */
+export const getPlainText = (html: string): string =>
+	new DOMParser().parseFromString(html, "text/html").body.textContent!;
+
 /** What the server said, without the type that Frappe puts in front, or a plain sentence when nothing came. */
 export function getErrorText(error: unknown): string {
-	if (error instanceof FrappeResponseError) return error.message.replace(`${error.type}: `, "");
+	if (error instanceof FrappeResponseError)
+		return getPlainText(error.message.replace(`${error.type}: `, ""));
 	return __("This did not work. Check your internet connection, and try again.");
 }
 

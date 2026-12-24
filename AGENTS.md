@@ -93,8 +93,9 @@ entry of a module only when the user can open its workspace, so give a new works
 
 Two families can want the last place at the same second. So a change that takes or frees a place calls
 `seats.lock_sessions` before it reads anything, and counts with `for_update=True`, because a plain read
-answers from before the wait. Locks go in one order: all orders, sessions by name, cabins, group reservations,
-the household, registrations.
+answers from before the wait. The count has the places that a group still holds too, which only its own campers
+get. Locks go in one order: all orders, sessions by name, cabins, group reservations, the household,
+registrations.
 
 The web app, the office and groups register people through `orders.make_order`: every line or none, and one
 result for each order key, however often it is sent. A method that takes these locks for a family has

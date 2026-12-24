@@ -38,6 +38,7 @@ from campit.cmp_camp.household import (
 	get_own_person,
 	role_of,
 )
+from campit.orders import retry_when_busy
 from campit.photos import get_photo_address
 from campit.public_pages import get_contact
 
@@ -110,6 +111,7 @@ def get_family() -> dict:
 
 
 @frappe.whitelist(methods=["POST"])
+@retry_when_busy
 def add_person(
 	first_name: str,
 	last_name: str,
@@ -207,6 +209,7 @@ def check_age(person: Document, role: str | None) -> None:
 
 
 @frappe.whitelist(methods=["POST"])
+@retry_when_busy
 def save_person(
 	person: str,
 	first_name: str | None = None,
@@ -243,6 +246,7 @@ def save_person(
 
 
 @frappe.whitelist(methods=["POST"])
+@retry_when_busy
 def save_household(
 	family_name: str | None = None,
 	address_line1: str | None = None,
@@ -275,6 +279,7 @@ def save_household(
 
 
 @frappe.whitelist(methods=["POST"])
+@retry_when_busy
 def save_preferences(emails: dict[str, bool] | None = None, texts: bool | None = None) -> dict:
 	"""Keep what the signed-in user, and nobody else, wants to hear from the camp: *emails* by purpose, and all
 	*texts*. An answer that they gave before is not written again.

@@ -31,8 +31,10 @@ from campit.cmp_camp.seats import (
 	CANCELLED,
 	CONFIRMED,
 	GENDERS,
+	HELD,
 	ITEM,
 	PENDING,
+	PLACES,
 	WAITLISTED,
 	counts_genders,
 	get_claims,
@@ -40,6 +42,7 @@ from campit.cmp_camp.seats import (
 	get_taken,
 	is_full,
 	is_staff_selection,
+	lock_orders,
 	lock_session,
 	promote_waitlist,
 )
@@ -85,8 +88,15 @@ class CmpRegistration(Document):
 	def onload(self):
 		self.set_onload("email_problems", get_email_problems([get_subject(self)]))
 
+	def before_insert(self):
+		# Before Frappe locks its counter of registration numbers, because an order locks in this sequence.
+		lock_orders()
+
 	def validate(self):
 		self.restore_protected_fields()
+		if not self.is_new() and self.has_value_changed("event"):
+			# The group comes to the camp week that this registration left.
+			self.group_reservation = None
 		self.set_names()
 		if self.has_value_changed("override_reason"):
 			self.overridden_by = frappe.session.user if self.override_reason else None
@@ -134,27 +144,25 @@ class CmpRegistration(Document):
 		self.pass_key = frappe.generate_hash(length=PASS_KEY_LENGTH)
 
 	def check_changes(self):
-		"""Check another selection or more extras, which the office chose on the form of a stored registration."""
+		"""Check another selection or group, or more extras, on the form of a stored registration."""
 		before = self.get_doc_before_save()
-		has_new_selection = self.selection != before.selection
+		has_new_place = any(self.has_value_changed(field) for field in ("selection", "group_reservation"))
 		more = {key: count for key, count in self.item_claims.items() if count > before.item_claims[key]}
-		if not (has_new_selection or more):
+		if not (has_new_place or more):
 			return
 
 		session = lock_session(self.event)
 		self.check_choices(session)
 		taken = self.get_taken(session)
 		refuse(get_item_refusal(session, Counter(more), taken))
-		if not has_new_selection or self.override_reason:
+		if not has_new_place or self.override_reason:
 			return
-		camper = get_camper(self.attendee)
-		refuse(get_misfit(camper, session, self.selection))
-		claims = get_claims(session, self.selection, camper.gender)
-		if self.status != WAITLISTED and is_full(session, claims, taken):
-			refuse(_("There is no free place for {0}.").format(self.selection))
+		refuse(get_misfit(get_camper(self.attendee), session, self.selection))
+		if self.status != WAITLISTED and self.has_no_place(session, taken):
+			refuse(_("There is no free place for {0}.").format(self.selection or self.attendee_name))
 
 	def check_choices(self, session: Document):
-		"""Refuse a selection or an extra that *session* does not have."""
+		"""Refuse a selection, an extra or a group that *session* does not have."""
 		selections = [row.selection for row in session.selections]
 		if not selections:
 			self.selection = None
@@ -166,6 +174,10 @@ class CmpRegistration(Document):
 				refuse(_("{0} is not an extra of this camp week.").format(row.item))
 			if cint(row.my_quantity) < 1:
 				refuse(_("Row {0}: the quantity must be 1 or more.").format(row.idx))
+		if self.group_reservation and not frappe.db.exists(
+			"Cmp Group Reservation", {"name": self.group_reservation, "event": session.name}
+		):
+			refuse(_("This group comes to another camp week."))
 
 	@property
 	def item_claims(self) -> Counter:
@@ -189,11 +201,18 @@ class CmpRegistration(Document):
 		"""The status that this registration gets now in *session*, of which the others take *taken*."""
 		if self.override_reason:
 			return CONFIRMED
-		if is_full(session, get_claims(session, self.selection, get_camper(self.attendee).gender), taken):
+		if self.has_no_place(session, taken):
 			return WAITLISTED
 		if self.needs_gender(session) or (self.needs_approval(session) and not self.approved_by):
 			return PENDING
 		return CONFIRMED
+
+	def has_no_place(self, session: Document, taken: Counter) -> bool:
+		claims = get_claims(session, self.selection, get_camper(self.attendee).gender)
+		if taken[HELD, self.group_reservation]:
+			# One of the places that the group holds, which *taken* counts already.
+			claims[PLACES] = 0
+		return is_full(session, claims, taken)
 
 	def needs_approval(self, session: Document) -> bool:
 		return bool(session.sign_up_requires_approval or is_staff_selection(session, self.selection))

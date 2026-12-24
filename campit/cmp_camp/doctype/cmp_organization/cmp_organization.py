@@ -6,6 +6,8 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import escape_html
 
+from campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation import refresh_titles
+
 
 class CmpOrganization(Document):
 	def before_insert(self):
@@ -18,3 +20,7 @@ class CmpOrganization(Document):
 					frappe.bold(escape_html(self.organization_name))
 				)
 			)
+
+	def on_update(self):
+		if self.get_doc_before_save() and self.has_value_changed("organization_name"):
+			refresh_titles(organization=self.name)

@@ -95,7 +95,8 @@
 			/>
 			<PersonSheet
 				v-model:open="isPersonOpen"
-				:family="family.data"
+				:grades="family.data.grades"
+				:last-name="family.data.adults.find((adult) => adult.is_you)?.last_name"
 				:person="chosen.person"
 				:is-adult="chosen.isAdult"
 				@saved="family.reload()"
