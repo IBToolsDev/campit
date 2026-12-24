@@ -138,7 +138,7 @@ class CmpMessage(Document):
 		]
 
 	def get_copy_rows(self) -> list[frappe._dict]:
-		"""The Communications that link to this message: {reference_name, recipients, phone_no, delivery_status}."""
+		"""The Communications that link to this message: {name, reference_name, recipients, phone_no, delivery_status}."""
 		if self.is_new():
 			return []
 		Communication = frappe.qb.DocType("Communication")
@@ -148,6 +148,7 @@ class CmpMessage(Document):
 			.join(Link)
 			.on((Link.parent == Communication.name) & (Link.parenttype == "Communication"))
 			.select(
+				Communication.name,
 				Communication.reference_name,
 				Communication.recipients,
 				Communication.phone_no,
