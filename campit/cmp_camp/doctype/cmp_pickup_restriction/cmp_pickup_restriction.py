@@ -74,7 +74,7 @@ class CmpPickupRestriction(Document):
 		pickups = frappe.get_all(
 			PICKUP,
 			filters={"family": ("in", get_homes(self.child)), "camper": ("in", ("", None, self.child))},
-			fields=["person", "person_name", "phone"],
+			fields=["name", "person", "person_name", "phone"],
 		)
 		for pickup in pickups:
 			report_pickup(pickup, [self.child])

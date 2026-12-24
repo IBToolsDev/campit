@@ -149,7 +149,9 @@ of a child for a family never trusts the Guardian tick alone:
 - Any other way to a child: leave out `pickup.get_restricted_children`.
 
 Nothing tells a family that there is a restriction: a refusal uses the words that everyone gets. Only
-`pickup.tell_managers` writes about one, to the Camp Managers, and without the reason. Only a Camp Manager reads in
+`pickup.tell_managers` writes about one, to the Camp Managers, and without the reason. A new sentence goes into
+`pickup.NOTICES`, and the call hands over records and never a name, because RQ Job shows what a job gets. When the
+request ends with a refusal, say `is_refused`, or the notice goes back with the rest. Only a Camp Manager reads in
 Add Staff that someone of the staff would meet a child whom they must not collect. `pickup.report_meetings` gives the
 notice when the two come into the same camp week later.
 

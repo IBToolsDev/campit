@@ -52,7 +52,7 @@ from campit.cmp_camp.household import (
 	refuse_household_change,
 	role_of,
 )
-from campit.cmp_camp.pickup import get_restricted_children, refuse_second_record
+from campit.cmp_camp.pickup import get_restricted_children, refuse_second_record, report_lookalikes
 from campit.orders import retry_when_busy
 from campit.photos import get_photo_address
 from campit.pickup_list import get_pickup_list
@@ -171,13 +171,16 @@ def add_person(
 	check_age(person, household_role)
 	if found := find_in_household(household, person):
 		return get_people([found])[0]
+	family = {row.member for row in household.members}
 	if household_role == CHILD:
-		refuse_second_record(person, {row.member for row in household.members})
+		refuse_second_record(person, family)
 
 	person.insert(ignore_permissions=True)
 	row = {"member": person.name, "household_role": household_role}
 	household.append("members", {**row, "is_guardian": int(household_role == ADULT)})
 	household.save(ignore_permissions=True)
+	if household_role == CHILD:
+		report_lookalikes(person, family)
 	return get_people([person.name])[0]
 
 
@@ -263,10 +266,14 @@ def save_person(
 	check_person(doc, role)
 	if "birth_date" in values:
 		check_age(doc, role)
-	if role == CHILD and not IDENTITY_FIELDS.isdisjoint(values):
+	is_renamed = role == CHILD and not IDENTITY_FIELDS.isdisjoint(values)
+	if is_renamed:
 		household = frappe.db.get_value("Cmp Person", get_person(frappe.session.user), "family")
-		refuse_second_record(doc, {person, *members(household)})
+		family = {person, *members(household)}
+		refuse_second_record(doc, family)
 	doc.save(ignore_permissions=True)
+	if is_renamed:
+		report_lookalikes(doc, family)
 	return get_people([person])[0]
 
 

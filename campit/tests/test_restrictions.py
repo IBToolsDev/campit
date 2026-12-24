@@ -5,6 +5,7 @@
 the child, whichever way they ask, and nothing tells anyone that there is a restriction."""
 
 import json
+from unittest.mock import patch
 
 import frappe
 from frappe.utils import add_days, add_years, nowdate
@@ -18,8 +19,9 @@ from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
 	make_registration,
 )
 from campit.cmp_camp.household import OTHER_ADULT, can_edit, get_editable_children
+from campit.cmp_camp.pickup import NOTICES, add_notices
 from campit.cmp_camp.recipients import Subject, get_email_problems, get_reach, get_readers
-from campit.cmp_camp.test_pickup import restrict
+from campit.cmp_camp.test_pickup import add_pickup, restrict
 from campit.family import add_person, get_family, save_household, save_person
 from campit.groups import get_groups
 from campit.health_form import get_health_form, save_health_form
@@ -244,6 +246,7 @@ class TestSecondRecord(RestrictionTestCase):
 
 	def setUp(self):
 		super().setUp()
+		self.addCleanup(frappe.db.after_rollback.reset)
 		restrict(self.ben, self.dan, reason="The court said so")
 		born = frappe.db.get_value("Cmp Person", self.ben, "birth_date")
 		self.child = {
@@ -264,8 +267,11 @@ class TestSecondRecord(RestrictionTestCase):
 				with self.subTest(user, **change):
 					self.assertEqual(self.assert_refused(user, add_person, **self.child | change), NOT_HERE)
 		self.assertEqual(frappe.db.count("Cmp Person"), before)
-		self.assertTrue(self.get_notices())
-		self.assertNotIn("court", " ".join(self.get_notices()))
+		# A refused request ends with a rollback, and only then come the notices.
+		self.assertEqual(self.get_notices(), [])
+		frappe.db.after_rollback.run()
+		sentence = "<strong>Ruth</strong> tried to add <strong>Ben Testfamily</strong> to another household."
+		self.assertEqual(self.get_notices(), [sentence])
 
 	def test_nobody_renames_another_child_into_them(self):
 		for change in (
@@ -297,6 +303,68 @@ class TestSecondRecord(RestrictionTestCase):
 		frappe.db.set_value("Cmp Pickup Restriction", {"child": self.ben}, "valid_until", "2020-01-01")
 		self.assertTrue(self.call(self.neighbor, add_person, **self.child)["name"])
 		self.assertEqual(self.get_notices(), [])
+
+
+class TestTheJobOfANotice(RestrictionTestCase):
+	"""RQ Job shows a System Manager what a job gets."""
+
+	def setUp(self):
+		super().setUp()
+		self.addCleanup(frappe.db.after_rollback.reset)
+		restrict(self.ben, self.dan, restricted_name="Omar Testfamily")
+		self.child = {
+			"first_name": "Ben",
+			"last_name": "Testfamily",
+			"birth_date": str(frappe.db.get_value("Cmp Person", self.ben, "birth_date")),
+			"gender": "Male",
+		}
+
+	def serve(self):
+		week = self.make_later_week()
+		week.append("selections", {"selection": "Cook", "is_staff": 1})
+		week.save()
+		self.register(self.ben, week)
+		self.register(self.dan, week, selection="Cook")
+
+	def bring_together(self):
+		home = frappe.get_doc("Cmp Household", self.home)
+		home.append("members", {"member": make_person("Omar", 45).name, "household_role": OTHER_ADULT})
+		home.save()
+
+	def rename(self):
+		omar = make_person("Omar", 50)
+		omar.first_name = "Peter"
+		omar.save()
+
+	def name_as_contact(self):
+		self.call(self.parent, save_health_form, self.ben, DAN_AS_CONTACT, None)
+
+	def test_it_gets_the_names_of_records_and_waits_for_the_commit(self):
+		other = {**self.child, "last_name": "Miller"}
+		calls = {
+			"added": lambda: self.call(self.neighbor, add_person, **other),
+			"contact": self.name_as_contact,
+			"listed": lambda: add_pickup(self.home, "Dan Testfamily"),
+			"renamed": self.rename,
+			"serves": self.serve,
+			"together": self.bring_together,
+			"tried": lambda: self.assert_refused(self.neighbor, add_person, **self.child),
+		}
+		self.assertEqual(calls.keys(), NOTICES.keys())
+		for notice, call in calls.items():
+			with self.subTest(notice), patch.object(frappe, "enqueue") as enqueue:
+				call()
+				if notice == "tried":
+					frappe.db.after_rollback.run()
+				[options] = [job.kwargs for job in enqueue.call_args_list if job.args == (add_notices,)]
+				self.assertEqual(options["notice"], notice)
+				self.assertEqual(options.get("enqueue_after_commit"), None if notice == "tried" else True)
+				self.assertTrue(frappe.db.exists("Cmp Pickup Restriction", options["restriction"]))
+				for doctype, *names in options["records"]:
+					for name in names:
+						self.assertTrue(frappe.db.exists(doctype, {"name": name}), name)
+				for name in ("Ben", "Dan", "Omar", "Peter", "Testfamily", "Canoe"):
+					self.assertNotIn(name, str(options))
 
 
 class TestInvitation(RestrictionTestCase):

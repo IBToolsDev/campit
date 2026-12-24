@@ -182,8 +182,7 @@ def check_contacts(person: str) -> None:
 		for restriction in find_restrictions(person, None, contacts[name], contacts[phone])
 	}
 	for restriction in found:
-		sentence = _("The health form names this person as an emergency contact. Ask the nurse to change it.")
-		tell_managers(restriction, sentence)
+		tell_managers(restriction, "contact")
 
 
 def get_version(modified) -> str:
