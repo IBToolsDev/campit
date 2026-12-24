@@ -28,8 +28,8 @@ When a camp week has a deposit, the family chooses **Pay the deposit** or **Pay 
 
 Under the total is **Have a code or need help with the cost?** It opens two things:
 
-- **Code**, for a discount code that you gave to families.
-- **Ask for help with the cost**. The family types about how much help it needs, and may say why. It pays nothing today. You answer first, and the camp keeps the places until then.
+- **Code**, for a [discount code](discounts-and-free-weeks.md) that you gave to families.
+- **Ask for help with the cost**. The family types about how much help it needs, and may say why. It pays nothing today. [You answer first](help-with-the-cost.md), and the camp keeps the places until then.
 
 ## After the card
 
@@ -46,7 +46,7 @@ A family that closed the page finds the same on **Home** in the camp app.
 
 ## The account of a family
 
-On **Home**, a line says what is still to pay and when the next part is due. **Your account** is there too, and in the menu at the top. Only the adults of the household see it. An **Other Adult** sees none of it.
+On **Home**, a line says what is still to pay and when the next part is due. A deposit is due on the day when the family registers. **Your account** is there too, and in the menu at the top. Only the adults of the household see it. An **Other Adult** sees none of it.
 
 <picture>
   <source srcset="../../campit/public/manual/money/account-dark.webp" media="(prefers-color-scheme: dark)">
@@ -68,4 +68,4 @@ The leader of a group that pays for its campers sees one more part on the **Grou
 
 ## Cancel a registration
 
-Before a parent cancels, the camp app says what the camp keeps of the money, and what goes back to the account. That is the **Cancellation Fee** of the camp week. Money on the account counts when the family registers again. To pay it back, record a refund.
+Before a parent cancels, the camp app says what the camp keeps of the money, and what goes back to the account. That is the **Cancellation Fee** of the camp week. Money on the account counts when the family registers again. To pay it back, [record a refund](refunds.md).

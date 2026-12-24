@@ -63,7 +63,7 @@ Everyone with the Camp Finance role gets a notice, and the payment says it under
 | A card paid another amount | Find the charge in Stripe or PayPal and refund it. Campit did not count it. |
 | More than there was to pay | Refund the rest, or leave it as a credit for the next time. |
 
-You find a charge in Stripe by the name of the payment, such as CPAY-000012. When you give back money that Campit counted, as in the first and the last row, also use **Record Refund** on the payment.
+You find a charge in Stripe by the name of the payment, such as CPAY-000012. When you give back money that Campit counted, as in the first and the last row, also use [Record Refund](refunds.md) on the payment.
 
 Once a month, compare the payouts of Stripe or PayPal with the payments in Campit.
 

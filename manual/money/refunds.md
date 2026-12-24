@@ -14,3 +14,14 @@ A Camp Finance person then does this.
 A second refund of the same payment adds to the first. A refund can't be more than the payment.
 
 The account is worked out again. When a registration is no longer covered, it shows **Unpaid**, and it keeps its place.
+
+## When a camper moves to another household
+
+Change **Household** on the page of the camper, and the registrations for the camp weeks to come go along. The new household owes them from then on. What the first household paid stays on its own account: it counts for its other campers, or it is a credit. Camp Finance gets a notice.
+
+Should that money count for the new household?
+
+1. Open the payment of the first household and choose **Record Refund**. Type where the money went as the reason.
+2. Open the new household, open **Money** and choose **Record Payment**. Choose **Other** as the method.
+
+A church or a grandparent who pays from outside the two households goes on paying.
