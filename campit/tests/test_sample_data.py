@@ -120,6 +120,15 @@ class TestSampleData(IntegrationTestCase):
 		)
 		self.assertIn("nut-free", flags["staff_note"])
 
+	def test_the_sample_staff_have_checks_in_several_states(self):
+		sample_data.create_sample_data()
+		statuses = frappe.get_all("Cmp Background Check", pluck="status")
+		self.assertEqual(sorted(statuses), ["Cleared", "Cleared", "Cleared", "Expired", "Requested"])
+		sample_data.delete_all_data()
+		self.assertTrue(
+			frappe.db.exists("Cmp Background Check Type", "Background Check"), "The camp's own list"
+		)
+
 	def test_the_sample_waivers_are_in_each_state(self):
 		sample_data.create_sample_data()
 		forms = get_required_forms()
