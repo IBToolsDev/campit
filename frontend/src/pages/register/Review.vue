@@ -76,15 +76,15 @@ import { useRouter } from "vue-router";
 
 import { useCheckout } from "@/checkout";
 import StatusText, { STATUSES } from "@/components/StatusText.vue";
+import StepPage from "@/components/StepPage.vue";
 import { formatDays } from "@/dates";
 import { formatMoney, isPaid } from "@/money";
 import { __ } from "@/translate";
 
-import { cart, getLines, isAboutQuestions, refusals, type Line, type Refusal } from "./cart";
+import { cart, getLines, isAboutQuestions, refusals, type Line, type LineRefusal } from "./cart";
 import LinePrice from "./LinePrice.vue";
 import { LOST, placeOrder } from "./order";
 import { getSureDue, hasBill, useQuote } from "./quote";
-import StepPage from "./StepPage.vue";
 import Total from "./Total.vue";
 import type { Order, Step } from "./types";
 
@@ -205,7 +205,7 @@ async function lookAgain() {
 }
 
 /** To the place where the family can change what was refused, with what the server says now. */
-async function mend(refusal: Refusal) {
+async function mend(refusal: LineRefusal) {
 	await props.reload();
 	if (isAboutQuestions(refusal)) return router.push(`/register/questions/${refusal.attendee}`);
 	router.push(cart.people.length ? "/register/sessions" : "/register");
