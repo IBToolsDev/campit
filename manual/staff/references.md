@@ -41,7 +41,7 @@ Open the application. Under **Referees** you see one of these for each person:
 | --- | --- |
 | Answered | Open it and read it |
 | Waiting since a day | Wait, or call. The applicant sees **Waiting** too, and can ask them |
-| Got no email | Campit could not write to this address. Your site may have no outgoing email yet, or the person wants no email from it |
+| Got no email | Campit could not write to this address. Your site may have no outgoing email yet, the person wants no email from it, or their data was deleted because they asked for it |
 
 <picture>
   <source srcset="../../campit/public/manual/staff/referees-dark.webp" media="(prefers-color-scheme: dark)">

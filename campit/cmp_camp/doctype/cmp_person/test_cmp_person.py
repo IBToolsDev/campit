@@ -190,7 +190,9 @@ class TestPrivacy(IntegrationTestCase):
 	def test_a_user_who_asks_is_forgotten(self):
 		user = make_user("Camp Family")
 		father, son = (
-			make_person("Isaac", 40, user=user, primary_phone="+1 555 010 0001"),
+			make_person(
+				"Isaac", 40, user=user, primary_email=get_address(user), primary_phone="+1 555 010 0001"
+			),
 			make_person("Jacob", 8),
 		)
 		household = make_household(
@@ -206,4 +208,6 @@ class TestPrivacy(IntegrationTestCase):
 		for value in ("Isaac", "555 010 0001", "Beersheba", "2 Well Road", address):
 			with self.subTest(value):
 				self.assertNotIn(value, kept)
+		# Not the made-up ones of Frappe either, or the camp would write to them.
+		self.assertEqual((father.primary_email, father.primary_phone), (None, None))
 		self.assertEqual(son.reload().first_name, "Jacob")

@@ -123,12 +123,15 @@ def follow_deletion(application: Document) -> None:
 def forget_answers(request: Document, method: str | None = None) -> None:
 	"""on_change of Frappe's request to delete personal data: blank what this person wrote in an application, and what
 	the referees wrote about them. An open application counts as withdrawn, which ends the emails to the referees too.
+	So does a request to this person to be a referee of someone else.
 
 	Of whoever is Hired the camp keeps all of it, because it may have to show why it let them serve.
 	"""
 	if request.status != "Deleted":
 		return
-	# Frappe has put the name of the request in place of the user's.
+	# Frappe has put the name of the request in place of the user's, and of their address.
+	asked = {"email": request.name, "kind": REFERENCE, "status": REQUESTED}
+	frappe.db.set_value(RESPONSE, asked, {"key_hash": None, "requested_on": None}, update_modified=False)
 	filters = {"person.user": request.name, "kind": APPLICATION, "stage": ("!=", HIRED)}
 	applications = frappe.get_all(RESPONSE, filters=filters, pluck="name")
 	if not applications:

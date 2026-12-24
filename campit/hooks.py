@@ -130,6 +130,7 @@ doc_events = {
 	},
 	"Personal Data Deletion Request": {
 		"on_change": [
+			"campit.accounts.forget_address",
 			"campit.inquiries.forget_phone",
 			"campit.cmp_camp.required_forms.forget_names",
 			"campit.cmp_camp.hiring.forget_answers",

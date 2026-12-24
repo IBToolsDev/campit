@@ -17,12 +17,13 @@ from frappe.website.doctype.personal_data_download_request.personal_data_downloa
 )
 
 from campit import references
+from campit.accounts import get_address
 from campit.cmp_camp.test_questions import make_form
 from campit.cmp_camp.test_sending import get_queued, make_address
 from campit.public_pages import CALLS_FROM_ONE_PLACE
 from campit.references import answer_reference, ask_again, get_hash, send_reference_reminders
 from campit.staff_applications import get_staff_page, withdraw_application
-from campit.tests.people import make_person, make_user
+from campit.tests.people import forget_user, make_person, make_user
 from campit.tests.reads import REFUSED, answer, get_reads
 from campit.tests.test_staff_applications import RESPONSE, ApplicationTestCase
 
@@ -446,6 +447,19 @@ class TestReminders(ReferenceTestCase):
 	def test_a_job_that_missed_some_weeks_still_asks(self):
 		self.set_requested(40)
 		self.assertEqual(self.remind(), 2)
+
+	def test_a_referee_whose_data_is_deleted_is_not_asked_any_more(self):
+		"""Their name and address are gone, so an email would reach nobody."""
+		referee = make_user("Camp Family")
+		frappe.db.set_value(RESPONSE, self.reference.name, "email", get_address(referee))
+		self.set_requested(9)
+		forget_user(referee)
+		send_reference_reminders()
+		self.reference.reload()
+		self.assertEqual(get_queued(self.reference.email), [])
+		# The office reads that they got no email, and can ask someone else.
+		self.assertEqual((self.reference.requested_on, self.reference.reminded_on), (None, None))
+		self.assertRaises(frappe.PermissionError, self.answer)
 
 	def test_nobody_is_asked_for_nothing(self):
 		self.set_requested(8)
