@@ -87,6 +87,7 @@ scheduler_events = {
 		"campit.cmp_camp.derived.refresh_people",
 		"campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation.close_due_groups",
 		"campit.setup.demo.reload_demo",
+		"campit.cmp_money.reminders.send_balance_reminders",
 	],
 	"cron": {
 		"*/5 * * * *": [
