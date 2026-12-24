@@ -57,7 +57,7 @@ website_route_rules = [
 get_website_user_home_page = "campit.roles.get_home_page"
 
 # The roles whose logins belong to CampIT, for another IBTools app that adds people when they sign in.
-ibt_login_roles = ["Camp User"]
+ibt_login_roles = ["Camp User", "Camp Staff", "Camp Gate"]
 
 # Payments replaces Frappe's save of a Web Form with an older copy that inserts any doctype that the browser
 # names. The last installed app wins, so this puts Frappe's own back, also at the address of the copy.
