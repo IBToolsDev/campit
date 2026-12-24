@@ -18,6 +18,7 @@ from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
 from campit.cmp_camp.test_questions import make_form
 from campit.orders import ATTEMPTS, MOST_LINES, make_order, place_order, retry_when_busy
 from campit.tests.people import make_household, make_person, make_user
+from campit.tests.test_navigation import set_payment_mode
 
 CARE = {"item": "Before Care", "is_limited": 1, "quantity_needed": 1}
 
@@ -65,6 +66,8 @@ class OrderTestCase(RegistrationTestCase):
 
 class TestPlaceOrder(OrderTestCase):
 	def test_two_children_in_two_sessions_make_four_registrations(self):
+		# A free camp's answer has no word about money.
+		set_payment_mode("Free")
 		first, second = self.make_session(30, title="Junior Week"), self.make_session(40)
 		key = make_key()
 		order = self.order(
@@ -72,6 +75,7 @@ class TestPlaceOrder(OrderTestCase):
 			key=key,
 		)
 
+		self.assertEqual(set(order), {"order_key", "registrations"})
 		rows = order["registrations"]
 		self.assertEqual(order["order_key"], key)
 		self.assertEqual([row["attendee_name"] for row in rows], ["Anna Testfamily", "Ben Testfamily"] * 2)
