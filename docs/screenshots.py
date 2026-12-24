@@ -44,7 +44,7 @@ PHONE = 390
 PADDING = 8
 
 # The pages under /camp that are not the Vue app.
-PUBLIC_PAGES = ("/camp/sign-in", "/camp_offline")
+PUBLIC_PAGES = ("/camp/sign-in", "/camp/inquire", "/camp_offline")
 # The sample logins (campit/setup/sample_data.py), and the records that a fresh sample camp numbers first.
 DIRECTOR = "rebecca.hale@campit.example.com"
 NURSE = "joanna.price@campit.example.com"
@@ -120,6 +120,13 @@ def show_pass(page) -> None:
 	page.get_by_role("img", name="The pass of").wait_for()
 
 
+def show_example_address(page) -> None:
+	"""Show the link of a group without the address of the site that the picture is taken on."""
+	page.get_by_text("/camp/join/").evaluate(
+		"link => { link.textContent = link.textContent.replace(location.origin, 'https://camp.example.com') }"
+	)
+
+
 def show_section(label: str) -> Callable:
 	"""Scroll a form so that the section called *label* is at the top of the window."""
 
@@ -147,6 +154,16 @@ MANUAL_SHOTS = [
 		height=700,
 	),
 	ManualShot("camp/pass", "/camp", ("body",), prepare=show_pass, user=PARENT, width=PHONE, height=700),
+	ManualShot(
+		"camp/group",
+		"/camp/group",
+		("body",),
+		prepare=show_example_address,
+		user=PARENT,
+		width=PHONE,
+		height=760,
+	),
+	ManualShot("camp/inquire", "/camp/inquire", ("body",), user="Guest", width=PHONE, height=700),
 	ManualShot("camp/sign-in", "/camp/sign-in", ("body",), user="Guest", width=PHONE, height=640),
 	ManualShot("camp/no-connection", "/camp_offline", ("body",), user="Guest", width=PHONE, height=560),
 	ManualShot("camp/office-pages", "/desk/camp", ("body",), user=DIRECTOR, width=1024, height=520),
