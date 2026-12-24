@@ -33,7 +33,7 @@ from campit.cmp_camp.recipients import (
 	get_readers,
 )
 from campit.cmp_camp.seats import CANCELLED, CONFIRMED, PENDING, WAITLISTED
-from campit.cmp_money.account import HOUSEHOLD, get_share
+from campit.cmp_money.account import HOUSEHOLD, get_balance, get_share
 from campit.cmp_money.amounts import format_money, round_money
 from campit.office_notices import tell_of_waiting_registrations
 from campit.payment_mode import is_online, is_paid
@@ -227,7 +227,6 @@ def get_money_notes(rows: list[frappe._dict], reader: str) -> list[Markup]:
 	"""What the emails about *rows* say about money. Amounts are for who sees the account."""
 	if not is_paid():
 		return []
-	rows = [row for row in rows if row.status != CANCELLED]
 	notes = []
 	held = [row.hold_expires_on for row in rows if is_waiting_for_payment(row)]
 	if held:
@@ -236,6 +235,8 @@ def get_money_notes(rows: list[frappe._dict], reader: str) -> list[Markup]:
 
 	household = get_account_household(reader)
 	rows = [row for row in rows if household and row.household == household]
+	if any(row.status == CANCELLED for row in rows):
+		return get_notes_of_the_end(rows, household)
 	paid = round_money(sum(flt(row.amount_paid) for row in rows))
 	still = round_money(sum(max(get_share(row, HOUSEHOLD) - flt(row.amount_paid), 0) for row in rows))
 	if paid:
@@ -243,6 +244,21 @@ def get_money_notes(rows: list[frappe._dict], reader: str) -> list[Markup]:
 	if still:
 		notes.append(Markup(_("Still to pay: {0}")).format(show_amount(still)))
 		notes.append(get_how_to_pay())
+	return notes
+
+
+def get_notes_of_the_end(rows: list[frappe._dict], household: str) -> list[Markup]:
+	"""What the camp keeps of the cancelled *rows*, and what is credit now, in the words of the camp app."""
+	notes = []
+	if kept := round_money(sum(flt(row.amount_paid) for row in rows)):
+		notes.append(Markup(_("The camp keeps {0} of what you paid.")).format(show_amount(kept)))
+	if credit := get_balance(HOUSEHOLD, household).credit:
+		sentence = Markup(
+			_(
+				"You have a credit of {0}. It counts when you register again. To get it back, please call the camp."
+			)
+		)
+		notes.append(sentence.format(show_amount(credit)))
 	return notes
 
 

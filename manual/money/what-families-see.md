@@ -68,4 +68,4 @@ The leader of a group that pays for its campers sees one more part on the **Grou
 
 ## Cancel a registration
 
-Before a parent cancels, the camp app says what the camp keeps of the money, and what goes back to the account. That is the **Cancellation Fee** of the camp week. Money on the account counts when the family registers again. To pay it back, [record a refund](refunds.md).
+Before a parent cancels, the camp app says what the camp keeps of the money, and what goes back to the account. The email about the cancellation says it to those who see the account. What the camp keeps is the **Cancellation Fee** of the camp week. Money on the account counts when the family registers again. To pay it back, [record a refund](refunds.md).

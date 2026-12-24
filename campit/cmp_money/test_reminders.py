@@ -222,6 +222,20 @@ class TestReceiptsAndAnswers(EmailTestCase):
 		send_order(key)
 		self.assertNotIn("200.00", get_queued(self.address)[-1]["text"])
 
+	def test_a_cancellation_says_what_the_camp_keeps_and_what_is_credit(self):
+		paul, week = self.add_paul(), self.make_week(300, cancellation_fee=50)
+		anna, own = self.register(week), self.register(week, self.paul)
+		self.pay(600)
+		for registration, address in ((anna, self.address), (own, paul)):
+			registration.reload().cancel("Sick")
+			send_change(registration.name, "Cancelled")
+			self.assertIn("is cancelled", get_queued(address)[0]["text"])
+		email = get_queued(self.address)[0]["text"]
+		self.assertRegex(email, r"keeps\s+\S*50\.00")
+		self.assertRegex(email, r"credit\s+of\s+\S*250\.00")
+		# Paul does not see the account.
+		self.assertNotIn(".00", get_queued(paul)[0]["text"])
+
 	def test_who_has_a_place_and_must_pay_soon_is_not_told_to_wait_for_the_camp(self):
 		change_settings(payment_mode="Online", payment_gateway=GATEWAY)
 		registration = self.register(self.make_week(300))
