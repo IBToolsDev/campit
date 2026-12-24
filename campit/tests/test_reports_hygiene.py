@@ -65,6 +65,8 @@ class TestExport(UnitTestCase):
 			if doctype.get("istable") or doctype.get("issingle") or name in SEALED_DOCTYPES:
 				continue
 			for row in doctype["permissions"]:
+				if row.get("permlevel"):
+					continue
 				if row["role"] == "Camp Manager" and not (row.get("report") and row.get("export")):
 					missing.append(name)
 		self.assertEqual(missing, [])

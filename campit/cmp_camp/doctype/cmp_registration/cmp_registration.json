@@ -438,6 +438,7 @@
    "hidden": 1,
    "label": "Order",
    "no_copy": 1,
+   "permlevel": 1,
    "read_only": 1,
    "search_index": 1
   },
@@ -448,6 +449,7 @@
    "hidden": 1,
    "label": "Pass Key",
    "no_copy": 1,
+   "permlevel": 1,
    "read_only": 1,
    "search_index": 1
   },
@@ -509,7 +511,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-23 20:16:00.000000",
+ "modified": "2026-12-24 00:05:49.144992",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Registration",
@@ -524,6 +526,11 @@
    "report": 1,
    "role": "Camp Manager",
    "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Camp Manager"
   },
   {
    "read": 1,
