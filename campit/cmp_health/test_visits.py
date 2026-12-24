@@ -100,7 +100,9 @@ class TestVisits(VisitTestCase):
 			self.refuse("open this page again", self.add, **{field: "x"})
 		with at(self.moment("09:00")):
 			self.refuse("in the future", self.add, visit_on=str(self.moment("09:30")))
-			self.add(visit_on=str(self.moment("08:30")))
+			self.assertEqual(self.add(visit_on=str(self.moment("08:30"))).visit_on, self.moment("08:30"))
+			# A phone that is a little fast.
+			self.assertEqual(self.add(visit_on=str(self.moment("09:04"))).visit_on, self.moment("09:00"))
 		self.assertRaises(frappe.MandatoryError, self.add, complaint=" ")
 		self.refuse("open this page again", self.add, key="1")
 

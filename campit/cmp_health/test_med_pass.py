@@ -252,6 +252,11 @@ class TestRecord(MedPassTestCase):
 			answer = self.record(self.copy, given_on=str(self.moment("08:04")))
 		self.assertEqual(answer["recorded"]["given_on"], self.moment("08:04"))
 
+	def test_the_phone_of_the_nurse_is_a_little_fast(self):
+		with at(self.moment("08:05")):
+			answer = self.record(self.copy, given_on=str(self.moment("08:07")))
+		self.assertEqual(answer["recorded"]["given_on"], self.moment("08:05"))
+
 	def test_before_the_pass_opens_it_asks_once(self):
 		with at(self.moment("16:59")):
 			self.assertEqual(self.refuse_dose("has not begun yet", self.copy, "Dinner").asks, "early")

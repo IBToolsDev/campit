@@ -4,10 +4,10 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import get_datetime, now_datetime
+from frappe.utils import now_datetime
 
 from campit.cmp_camp.household import speaks_for_themselves
-from campit.cmp_health.campers import get_place
+from campit.cmp_health.campers import get_past_moment, get_place
 
 OPEN, CLOSED = "Open", "Closed"
 # After these the camper is not at camp any more, and the camp must show that a parent knew.
@@ -26,8 +26,7 @@ class CmpHealthVisit(Document):
 			frappe.throw(_("This visit is closed. Write what comes later as a comment."))
 		if before and before.person != self.person:
 			frappe.throw(_("A visit belongs to one person. Add a new visit for someone else."))
-		if get_datetime(self.visit_on) > now_datetime():
-			frappe.throw(_("This time is in the future."))
+		self.visit_on = get_past_moment(self.visit_on)
 		if not before:
 			self.seen_by = frappe.session.user
 			self.registration, self.event = get_place(self.person, self.visit_on)

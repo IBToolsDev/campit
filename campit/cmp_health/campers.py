@@ -9,12 +9,12 @@ functions check nobody.
 """
 
 from collections.abc import Iterable
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import frappe
 from frappe import _
 from frappe.core.doctype.access_log.access_log import make_access_log
-from frappe.utils import get_datetime, getdate
+from frappe.utils import get_datetime, getdate, now_datetime
 
 from campit.cmp_camp.household import get_person
 from campit.cmp_camp.on_site import get_expected, get_on_site, get_stays
@@ -38,6 +38,8 @@ from campit.photos import get_address
 REGISTRATION = "Cmp Registration"
 # What decides whether a dose is safe. The nurse reads everything else on the health form.
 ALLERGIES = ("has_allergies", "allergies", "food_allergies", "allergy_severity", "needs_epinephrine")
+# How far the clock of a phone can be ahead of the camp's.
+FAST_CLOCK = timedelta(minutes=5)
 
 
 def note_read(method: str, weeks: list[frappe._dict]) -> None:
@@ -45,6 +47,14 @@ def note_read(method: str, weeks: list[frappe._dict]) -> None:
 	weeks, and never whom she read about or what.
 	"""
 	make_access_log(method=method, filters=", ".join(week.name for week in weeks))
+
+
+def get_past_moment(moment: datetime | str) -> datetime:
+	"""*moment* as the nurse typed it, which is never after now. A phone that is a little fast means now."""
+	now, moment = now_datetime(), get_datetime(moment)
+	if moment > now + FAST_CLOCK:
+		frappe.throw(_("This time is in the future."))
+	return min(moment, now)
 
 
 def check_camper(person: str) -> frappe._dict:

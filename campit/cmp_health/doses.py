@@ -26,6 +26,7 @@ from frappe.utils import (
 	now_datetime,
 )
 
+from campit.cmp_health.campers import get_past_moment
 from campit.cmp_health.doctype.cmp_medication_dose.cmp_medication_dose import GIVEN
 
 DOSE = "Cmp Medication Dose"
@@ -158,12 +159,7 @@ def ask(what: str, question: str) -> None:
 
 def get_given_on(given_on: str | datetime | None, earliest: datetime) -> datetime:
 	"""When a dose was given: now, or the earlier time that the nurse typed, to the minute."""
-	now = now_datetime()
-	if not given_on:
-		return now
-	moment = get_datetime(given_on)
-	if moment > now:
-		frappe.throw(_("This time is in the future."))
+	moment = get_past_moment(given_on or now_datetime())
 	if moment < earliest:
 		frappe.throw(_("This time is too long ago. Look at the day and the time again."))
 	return moment
