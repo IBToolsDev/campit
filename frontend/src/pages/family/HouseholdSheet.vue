@@ -72,7 +72,7 @@ import { getErrorText, useChange } from "@/api";
 import AppSheet from "@/components/AppSheet.vue";
 import { __ } from "@/translate";
 
-import { getChanges, type Family } from "./types";
+import { getChanges, type Family, type Household } from "./types";
 
 const props = defineProps<{ family: Family }>();
 const isOpen = defineModel<boolean>("open", { required: true });
@@ -100,12 +100,14 @@ const values = reactive({
 const nameError = ref("");
 const problem = ref("");
 const isSaving = ref(false);
+/** What the form started from, also when newer data came in the meantime. */
+let stored: Partial<Household> = {};
 
 watch(isOpen, () => {
 	if (!isOpen.value) return;
-	const { household } = props.family;
+	stored = props.family.household;
 	for (const field of Object.keys(values) as (keyof typeof values)[])
-		values[field] = household[field] || "";
+		values[field] = stored[field] || "";
 	values.country ||= props.family.camp_country || "";
 	nameError.value = problem.value = "";
 });
@@ -123,7 +125,7 @@ async function save() {
 
 	isSaving.value = true;
 	try {
-		await submit(getChanges(values, props.family.household));
+		await submit(getChanges(values, stored));
 		toast.success(__("Saved"));
 		emit("saved");
 		isOpen.value = false;
