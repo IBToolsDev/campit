@@ -41,3 +41,31 @@ An extra with a limit, such as before care, has no waitlist. When it is full, th
 ## Let someone in anyway
 
 Open **Exception** and type a reason in **Reason for an Exception** before you save. The camper is then confirmed, although the camp week is full or closed, or the age does not fit. CampIT keeps your name with the reason. It still refuses a second camp week on the same days, and an extra that is full.
+
+## The emails that families get
+
+CampIT writes to the guardians by itself when a family registers in the camp app, when a place on the waitlist becomes free, and when a registration is approved, declined, cancelled or moved. One order gives one email, with every camper and camp week in it. A child never gets an email.
+
+When you type a registration in yourself, nothing goes out until you choose **Send Confirmation Again** on it. Use the same button when a parent can't find the email.
+
+An orange line at the top of a registration or a household names each guardian who gets no email, and why. Call them:
+
+- **No email address**: type one into the person.
+- **Email blocked by a site-wide unsubscribe**: this person once turned off every email from this site. Only they can undo that. When they ask you to, a System Manager deletes their address in **Email Unsubscribe**.
+
+### Change the words
+
+Write what families bring and where they arrive into **Note in the Confirmation Email** of the camp week.
+
+A System Manager changes the emails themselves in **Email Template**: Camp Registration Confirmed, Camp Waitlisted, Camp Promoted and Camp Registration Changed. The words in double braces are filled in for each family:
+
+| Placeholder | Becomes |
+| --- | --- |
+| `{{ first_name }}`, `{{ last_name }}`, `{{ full_name }}` | The name of the guardian who reads it |
+| `{{ camp_name }}` | The name of your camp |
+| `{{ campers }}` | The campers, such as Anna and Ben |
+| `{{ camp_weeks }}` | The camp weeks, such as Junior Week |
+| `{{ registrations }}` | The list of camp weeks, with the campers and how each of them stands |
+| `{{ change }}` | One sentence about what changed. Only in Camp Registration Changed |
+
+CampIT refuses a placeholder that it does not know when you save. An update of CampIT keeps your words.

@@ -21,6 +21,7 @@ Some of these arrive during the foundation work, so a path may not exist yet.
 | `campit/public_pages.py`, `accounts.py` | The pages under `/camp` for a guest, family accounts, and which person a login belongs to. |
 | `campit/family.py`, `photos.py` | What a family changes in the web app, and the photos of people. |
 | `campit/cmp_camp/consent.py` | Who may get which message, by email and by text. |
+| `campit/cmp_camp/recipients.py`, `sending.py` | Who reads what is about a child. Emails in the look of the camp. |
 | `campit/web_app.py`, `campit/www/`, `frontend/` | The web app at `/camp` (Vue and frappe-ui). |
 | `manual/`, `docs/build_manuals.py` | The user manual. The build writes the manual workspaces from it. |
 | `campit/tests/` | Tests that cover more than one doctype. The hygiene tests hold the rules below. |
@@ -75,6 +76,13 @@ A photo stays a private file. `photos.get_photo` shows it to those who may chang
 Ask `consent.allowed_people` before a message to many, and `consent.allowed` before any text. Only an email
 that answers what the person just did, such as a confirmation, needs neither. An answer is a new row and never
 a change of the last one.
+
+`recipients.get_readers` alone decides who reads what is about someone. A rule that keeps a person away from a
+child goes there. Send with `sending.send_email`, which keeps a copy on the person's timeline, and never to the
+owner of a record: that is the office user who typed it in. No health detail and no answer goes into a message.
+
+The office writes texts with placeholders. Render them with `placeholders.render`, never with Frappe's Jinja,
+which would hand their author the whole database, and check them on save with `check_placeholders`.
 
 ## Desk navigation
 
