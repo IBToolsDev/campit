@@ -46,6 +46,15 @@ def get_all_restricted_children(people: Iterable[str]) -> dict[str, set[str]]:
 	return kept
 
 
+def is_kept_from(person: str, **registrations: str) -> bool:
+	"""True when an active restriction keeps *person* from a camper of the *registrations*, such as those with an
+	`order_key`. What these cost together says that the camper is there.
+	"""
+	kept = get_restricted_children(person)
+	campers = {**registrations, "attendee": ("in", list(kept))}
+	return bool(kept and frappe.db.exists("Cmp Registration", campers))
+
+
 def is_restricted(child: str, person: str | None, name: str | None, phone: str | None) -> bool:
 	"""True when *person*, or whoever a family wrote down as *name* and *phone*, must not collect *child*."""
 	return bool(find_restrictions(child, person, name, phone))

@@ -24,7 +24,7 @@ from campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation import 
 	lock_group,
 )
 from campit.cmp_camp.household import get_person
-from campit.cmp_camp.pickup import get_restricted_children
+from campit.cmp_camp.pickup import get_restricted_children, is_kept_from
 from campit.cmp_camp.placeholders import get_person_values, get_values, render
 from campit.cmp_camp.readiness import get_missing_names
 from campit.cmp_camp.recipients import Recipient, get_details
@@ -56,7 +56,8 @@ def describe_group(name: str) -> dict:
 	hidden = count_places(name, kept)
 	is_open = group.status == OPEN
 	money = {}
-	if is_paid() and get_paying_organization(name):
+	# The bill counts everyone of the group, and so tells of a camper whom the list leaves out.
+	if is_paid() and get_paying_organization(name) and not is_kept_from(group.leader, group_reservation=name):
 		money["account"] = get_group_account(name, group.organization)
 	return {
 		"name": group.name,

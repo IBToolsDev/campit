@@ -32,6 +32,7 @@ from campit.cmp_camp.doctype.cmp_registration.cmp_registration import (
 	queue_change,
 )
 from campit.cmp_camp.household import get_account_household, get_person
+from campit.cmp_camp.pickup import is_kept_from
 from campit.cmp_camp.seats import (
 	CANCELLED,
 	CONFIRMED,
@@ -168,16 +169,24 @@ def get_own_payment(name: str) -> Document:
 
 
 def may_pay(person: str, payment: Document) -> bool:
-	if person == payment.person:
-		return True
-	ordered = {"order_key": payment.order_key, "person": person}
-	if payment.order_key and frappe.db.exists("Cmp Registration", ordered):
+	"""True for whoever pays *payment* or may pay it. Its amount counts everyone whom it is for, so it is nothing for
+	someone whom a pickup restriction keeps from one of them since then.
+	"""
+	order_key, group = payment.order_key, payment.group_reservation
+	if order_key:
+		if is_kept_from(person, order_key=order_key):
+			return False
 		# Someone else of the household can have begun to pay for them.
-		return True
-	if payment.household:
-		return payment.household == get_account_household(person)
-	group = payment.group_reservation
-	return bool(group) and person == frappe.db.get_value("Cmp Group Reservation", group, "leader")
+		ordered = {"order_key": order_key, "person": person}
+		if person == payment.person or frappe.db.exists("Cmp Registration", ordered):
+			return True
+	if group:
+		is_leader = person in (
+			payment.person,
+			frappe.db.get_value("Cmp Group Reservation", group, "leader"),
+		)
+		return is_leader and not is_kept_from(person, group_reservation=group)
+	return bool(payment.household) and payment.household == get_account_household(person)
 
 
 def renew(payment: Document) -> Document:

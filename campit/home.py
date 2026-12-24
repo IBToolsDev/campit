@@ -17,6 +17,7 @@ from frappe.utils.print_format_generator import get_qr_code
 from campit.cmp_camp.doctype.cmp_registration.cmp_registration import DECLINED
 from campit.cmp_camp.eligibility import get_times
 from campit.cmp_camp.household import get_account_household, get_family_children, get_person
+from campit.cmp_camp.pickup import is_kept_from
 from campit.cmp_camp.readiness import get_family_items
 from campit.cmp_camp.recipients import Subject, get_readers
 from campit.cmp_camp.required_forms import DONE
@@ -39,7 +40,6 @@ CANCEL_REASONS = (
 SOON = 30
 MONEY_FIELDS = (
 	"person",
-	"household",
 	"order_key",
 	"hold_expires_on",
 	"amount_due",
@@ -182,7 +182,8 @@ def get_money(row: frappe._dict) -> dict:
 		"cancelling": None,
 	}
 	is_open = get_share(row, HOUSEHOLD) > row.amount_paid
-	if is_open and row.person == own and row.order_key and not has_account and can_pay_online():
+	may_pay = row.person == own and row.order_key and not has_account
+	if is_open and may_pay and can_pay_online() and not is_kept_from(own, order_key=row.order_key):
 		money["pay_at"] = f"/register/done?order={row.order_key}"
 	if row.status == CONFIRMED and row.amount_paid and has_account:
 		fee = get_cancellation_fee(row, frappe.get_cached_doc("Cmp Session", row.session))

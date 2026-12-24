@@ -440,6 +440,7 @@ def get_order(order_key: str, person: str) -> dict | None:
 		refuse_unreadable()
 
 	kept = get_restricted_children(person)
+	is_whole = all(row.attendee not in kept for row in rows)
 	rows = [row for row in rows if row.attendee not in kept]
 	filters = {"name": ("in", [row.event for row in rows])}
 	fields = ["name", "title", "start_date", "end_date"]
@@ -461,16 +462,17 @@ def get_order(order_key: str, person: str) -> dict | None:
 			for row in rows
 		],
 	}
-	return {**order, **get_money(order, rows)} if is_paid() else order
+	return {**order, **get_money(order, rows, is_whole)} if is_paid() else order
 
 
-def get_money(order: dict, rows: list[frappe._dict]) -> dict:
+def get_money(order: dict, rows: list[frappe._dict], is_whole: bool) -> dict:
 	"""What `place_order` adds when families pay: {payment, due, due_today, due_on}, and {amount_due,
 	hold_expires_on} to each registration.
 
 	`payment` waits for `checkout.start_checkout`; None when there is nothing to pay by card. `due` is the total of
 	the order, and `due_today` its deposits without who waits for a place or for the office. `due_on` is when the
-	next payment of the household is due.
+	next payment of the household is due. When *rows* are not the whole order, both are None: they count who is left
+	out too.
 	"""
 	for registration, row in zip(order["registrations"], rows, strict=True):
 		registration["amount_due"] = row.amount_due
@@ -479,10 +481,10 @@ def get_money(order: dict, rows: list[frappe._dict]) -> dict:
 	waiting = {"order_key": order["order_key"], "status": PENDING}
 	owed = [row for row in rows if get_share(row, HOUSEHOLD)]
 	deposits = [get_deposit(row, frappe.get_cached_doc("Cmp Session", row.event)) for row in owed]
-	household = rows[0].household
+	household = is_whole and rows[0].household
 	due_on = get_due(HOUSEHOLD, household, for_update=True).due_on if household else None
 	return {
-		"payment": frappe.db.get_value("Cmp Payment", waiting, "name", for_update=True),
+		"payment": frappe.db.get_value("Cmp Payment", waiting, "name", for_update=True) if is_whole else None,
 		"due": add_up([row for row in rows if row.status != CANCELLED]),
 		"due_today": round_money(sum(deposits)),
 		"due_on": str(due_on) if due_on else None,

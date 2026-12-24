@@ -31,7 +31,7 @@ from campit.cmp_camp.derived import (
 	get_life_stage,
 	save_changes,
 )
-from campit.cmp_camp.pickup import get_restricted_children, is_restricted
+from campit.cmp_camp.pickup import get_all_restricted_children, get_restricted_children, is_restricted
 from campit.cmp_camp.seats import CANCELLED
 
 OTHER_ADULT = "Other Adult"
@@ -118,14 +118,20 @@ def refuse_household_change() -> None:
 def get_account_readers(household: str) -> list[str]:
 	"""Who sees and pays the account of *household*, the primary contact first. This is the only place that knows.
 
-	They are its Adults. Where children belong to it, whom the office took the guardianship from is left out: the
-	account names each child and their camp weeks.
+	They are its Adults. The account names each child and their camp weeks. So where children belong to it, whom the
+	office took the guardianship from is left out, and so is whom a pickup restriction keeps from someone in the
+	household or on the account. A registration that cost something stays on it when the child leaves the household.
 	"""
-	adults = members(household, [ADULT])
-	if not members(household, [CHILD]):
-		return adults
-	guardians = get_guardians(household)
-	return [person for person in adults if person in guardians]
+	readers = members(household, [ADULT])
+	if members(household, [CHILD]):
+		guardians = get_guardians(household)
+		readers = [person for person in readers if person in guardians]
+	kept = get_all_restricted_children(readers)
+	if not any(kept.values()):
+		return readers
+	campers = frappe.get_all("Cmp Registration", filters={"household": household}, pluck="attendee")
+	named = {*members(household), *campers}
+	return [person for person in readers if kept[person].isdisjoint(named)]
 
 
 def get_account_household(person: str | None) -> str | None:

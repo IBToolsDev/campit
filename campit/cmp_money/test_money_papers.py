@@ -7,7 +7,10 @@ import frappe
 from frappe.desk.query_report import run as run_as_screen
 from frappe.utils import add_months, getdate
 
-from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation import make_organization
+from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation import (
+	make_group,
+	make_organization,
+)
 from campit.cmp_money.account import get_entries
 from campit.cmp_money.amounts import round_money
 from campit.cmp_money.numbers import get_month_card, get_open_card, get_refunds_card
@@ -57,6 +60,13 @@ class TestStatements(MoneyTestCase):
 				self.assertRaises(
 					frappe.PermissionError, get_camp_statement, "Cmp Household", self.household.name
 				)
+
+		# It names children of other families, and the leader of a group is not their guardian.
+		group = make_group(self.make_week(300), leader=self.mother.name)
+		with self.set_user(self.user):
+			self.assertRaises(
+				frappe.PermissionError, get_camp_statement, "Cmp Organization", group.organization
+			)
 		set_payment_mode("Free")
 		self.assertRaises(frappe.ValidationError, get_camp_statement, "Cmp Household", self.household.name)
 
