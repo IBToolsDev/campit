@@ -55,7 +55,6 @@ class CampDayTestCase(IntegrationTestCase):
 		user = make_user(profile)
 		frappe.get_doc("User", user).add_roles(*roles)
 		person = make_person(first_name, 40, user=user).name
-		sample_data.add_staff_checks([])
 		for check_type in ("Background Check", "Child Protection Training"):
 			make_check(person, check_type, days=-30)
 		return user
