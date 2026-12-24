@@ -81,6 +81,7 @@ def reload_now() -> None:
 		frappe.log_error(title="CampIT demo: this site has records of its own, so nothing was deleted")
 		return
 
+	delete_uploads()
 	sample_data.delete_all_data()
 	# A visitor who is the director may have changed the settings.
 	frappe.db.delete("Singles", {"doctype": "Cmp Settings"})
@@ -89,6 +90,14 @@ def reload_now() -> None:
 	apply_setup(CAMP)
 	sample_data.create_sample_data()
 	frappe.db.set_global(MARK, 1)
+
+
+def delete_uploads() -> None:
+	"""Delete what visitors left under the shared sample logins, for the next visitor would see it."""
+	owned = {"owner": ("in", list(sample_data.get_login_emails().values()))}
+	sample_data.delete_documents("File", {**owned, "is_folder": 0})
+	for doctype in ("Data Import", "Note"):
+		sample_data.delete_documents(doctype, owned)
 
 
 def hold_back_email(doc, method=None) -> None:

@@ -30,10 +30,10 @@ A sample login has no password, so nobody can sign in with a known one. To see C
 2. Read the list of what you added after the sample data.
 3. Type the name of your camp, and confirm.
 
-The history, files and queued emails of those people and households go too, and so do the sample logins. The next person that you add is number 1 again. Camp Settings, the list of relationships and your other users stay. Records of other apps on the site stay. Once a family has paid online, CampIT deletes nothing.
+The history, files and queued emails of those people and households go too, as do the spreadsheets that you imported them from, and so do the sample logins. The next person that you add is number 1 again. Camp Settings, the list of relationships and your other users stay. Records of other apps on the site stay. Once a family has paid online, CampIT deletes nothing.
 
 ## Run a public demo
 
 The person who looks after your server can make a site a demo, by setting **campit_demo** to 1 in the site configuration. Use a new site for it, with no records of your own.
 
-Each night, CampIT then deletes the sample camp with all that visitors changed, resets Camp Settings and adds the camp again. The first time, it does this only on a site with no records of its own. After that first night, the sign-in page offers the sample logins, and the site sends no email.
+Each night, CampIT then deletes the sample camp with all that visitors changed, and the files, imports and notes that they added under a sample login. It then resets Camp Settings and adds the camp again. The first time, it does this only on a site with no records of its own. After that first night, the sign-in page offers the sample logins, and the site sends no email.
