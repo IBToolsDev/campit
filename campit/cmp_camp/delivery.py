@@ -229,5 +229,8 @@ def send_test(message: Document) -> str:
 		(message.doctype, message.name),
 		attachments=message.get_attachments(),
 	)
+	if queued and queued.status == "Sent":
+		# campit/setup/demo.py marks an email so that it never goes out.
+		frappe.throw(_("This site sends no email to a demo or sample login."))
 	send_now(queued)
 	return user.email

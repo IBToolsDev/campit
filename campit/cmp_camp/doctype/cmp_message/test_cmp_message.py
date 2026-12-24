@@ -32,6 +32,7 @@ from campit.cmp_camp.doctype.cmp_message.cmp_message import get_summary
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import make_registration
 from campit.cmp_camp.email_templates import TEMPLATES
 from campit.cmp_camp.test_sending import SendingTestCase, get_queued, make_address
+from campit.setup.sample_data import get_sample_email
 from campit.tests.people import make_household, make_person, make_user
 from campit.tests.test_order_races import RaceTestCase, run_at_once
 
@@ -289,6 +290,10 @@ class TestSend(MessageTestCase):
 		self.assertEqual([email["subject"] for email in get_queued(office)], ["Test: Hello Ruth"])
 		self.assertEqual(get_queued(self.address), [])
 		self.assertEqual(message.reload().get_copies(), [])
+
+		frappe.db.set_value("User", office, "email", get_sample_email("Rebecca", "Hale"))
+		with self.set_user(office):
+			self.assertRaisesRegex(frappe.ValidationError, "sample login", message.send_test)
 
 
 class TestSchedule(MessageTestCase):
