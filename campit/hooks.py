@@ -19,12 +19,8 @@ after_install = [
 	"campit.cmp_camp.doctype.cmp_relation_type.cmp_relation_type.insert_starter_list",
 	"campit.navigation.apply_payment_mode",
 ]
-after_sync = ["campit.cmp_camp.data_import.allow_office_to_import"]
 before_migrate = ["campit.roles.add_missing_roles"]
-after_migrate = [
-	"campit.navigation.apply_payment_mode",
-	"campit.cmp_camp.data_import.allow_office_to_import",
-]
+after_migrate = ["campit.navigation.apply_payment_mode"]
 
 # The CampIT tile on the Apps screen. It opens the first entry of the dock that the user can open.
 add_to_apps_screen = [

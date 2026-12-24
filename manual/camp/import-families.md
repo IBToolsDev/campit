@@ -3,7 +3,9 @@ title: Import families from a spreadsheet
 emoji: 📥
 sidebar_position: 6
 ---
-You can bring in families that you already have in a spreadsheet. You need the Camp Office or the Camp Director role profile. Use two files, in this order: first the households, then the people.
+You can bring in families that you already have in a spreadsheet. Use two files, in this order: first the households, then the people.
+
+The person who imports needs two roles: **System Manager**, because only a System Manager can open **Data Import**, and **Camp Manager**. If that is not you, prepare the files and ask the person who looks after your site to import them.
 
 :::tip[Try a small file first]
 Import two or three rows, look at them in CampIT, and then import the rest.
@@ -42,6 +44,8 @@ One row is one person. Do the same, and choose **Person** as the **Document Type
 | Household Name | The name in your households file, written the same way. |
 | Household Role | Adult for a parent or guardian, Child, or Other Adult for someone who lives there and has no say over the children. Always write Adult for a parent: an empty cell gives them no say. |
 | Second Household Name | For a child who lives in two households: the other one. |
+
+When everyone is in CampIT, delete both imports in the list **Data Import**. That deletes the uploaded files too, which hold the details of your families.
 
 The first adult of a household becomes its primary contact, and each adult becomes a guardian. You can change both on the household's page.
 

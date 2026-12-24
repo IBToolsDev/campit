@@ -3,34 +3,18 @@
 
 """What Frappe's Data Import needs of CampIT for a file of households and a file of people.
 
-The office imports households first. A row of a person then names its household, because the office knows that
-name and not the ID. The files also give a grade, which CampIT stores as a graduation year, and a second
+Households come first. A row of a person then names its household, because the office knows that name and not
+the ID. The files also give a grade, which CampIT stores as a graduation year, and a second
 import of one file must not add everyone again.
 """
 
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.permissions import add_permission
 from frappe.utils import cstr, escape_html, getdate
 
 from campit.cmp_camp.derived import ADULT, CHILD, FINAL_GRADE, KINDERGARTEN, get_school_year_end
 from campit.cmp_camp.household import OTHER_ADULT
-
-
-def allow_office_to_import() -> None:
-	"""Let the office use Frappe's Data Import, which is for System Manager only. A Camp Manager sees their own
-	imports, because a file holds every row. The rule is added beside those of other apps, and again after each
-	migrate, because another app may replace the rules of Data Import with its own list.
-	"""
-	rule = {"parent": "Data Import", "role": "Camp Manager"}
-	if frappe.db.exists("Custom DocPerm", rule):
-		return
-
-	add_permission("Data Import", "Camp Manager")
-	own = {"if_owner": 1, "create": 1, "write": 1, "delete": 1}
-	frappe.db.set_value("Custom DocPerm", rule, own)
-	frappe.clear_cache(doctype="Data Import")
 
 
 def check_imported_person(person: Document) -> None:

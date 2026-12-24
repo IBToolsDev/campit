@@ -48,8 +48,8 @@ class TestNavigation(IntegrationTestCase):
 
 	def get_boot(self, user: str) -> frappe._dict:
 		rows = [{"link_to": row.link_to, "hidden": 0} for row in frappe.get_doc("Dock", "campit").items]
-		bootinfo = frappe._dict(dock={"campit": rows})
 		with self.set_user(user):
+			bootinfo = frappe._dict(dock={"campit": rows}, user=frappe.get_user().load_user())
 			forget_workspaces()
 			extend_bootinfo(bootinfo)
 		return bootinfo
@@ -76,6 +76,11 @@ class TestNavigation(IntegrationTestCase):
 		self.assertEqual(self.get_rail(MANAGER), ["Camp", "Camp Staff"])
 		self.assertEqual(self.get_rail(NURSE), ["Camp Health"])
 		self.assertEqual(self.get_rail(OFFICE), [])
+
+	def test_only_who_can_open_data_import_gets_its_button(self):
+		for user, sees_button in ((MANAGER, False), ("Administrator", True)):
+			with self.subTest(user):
+				self.assertEqual("Cmp Person" in self.get_boot(user).user.can_import, sees_button)
 
 	def test_free_camp_shows_no_money(self):
 		self.assertFalse(self.get_boot(MANAGER).campit_paid)

@@ -27,10 +27,15 @@ def has_app_permission() -> bool:
 
 
 def extend_bootinfo(bootinfo) -> None:
-	"""On each desk load: tell the forms whether money shows, and leave the dock entries the user can open.
+	"""On each desk load: tell the forms whether money shows, and leave what the user can open.
 
 	Frappe would list a module for anyone who reads one of its doctypes, so a nurse would see the office's.
 	"""
+	# Data Import is for System Managers, so a list shows nobody else its button Import.
+	if not frappe.has_permission("Data Import", "create"):
+		user = bootinfo.user
+		user.can_import = [doctype for doctype in user.can_import if not doctype.startswith("Cmp ")]
+
 	paid = bootinfo.campit_paid = is_paid()
 	rows = bootinfo.get("dock", {}).get("campit", [])
 	if not rows:

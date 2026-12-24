@@ -1,7 +1,7 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""Frappe's Data Import takes in the office's two files: households first, then the people who name them."""
+"""Frappe's Data Import takes in a camp's two files: households first, then the people who name them."""
 
 import csv
 import io
@@ -11,7 +11,6 @@ from frappe.core.doctype.data_import.importer import INSERT, UPDATE
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_years, getdate, nowdate
 
-from campit.cmp_camp.data_import import allow_office_to_import
 from campit.cmp_camp.derived import get_grade, get_school_year_end
 from campit.tests.people import make_user
 
@@ -37,34 +36,30 @@ class ImportCase(IntegrationTestCase):
 	def setUp(self):
 		# A family name of its own for each test, so that nothing on the site is in its way.
 		self.tag = frappe.generate_hash(length=8)
-		allow_office_to_import()
-		self.users = []
+		# Data Import asks for a System Manager, and the people for a Camp Manager.
+		self.user = make_user("Camp Office")
+		frappe.get_doc("User", self.user).add_roles("System Manager")
 		self.addCleanup(self.remove_imported)
-		frappe.set_user(self.make_office_user())
-
-	def make_office_user(self) -> str:
-		self.users.append(make_user("Camp Office"))
-		return self.users[-1]
+		frappe.set_user(self.user)
 
 	def remove_imported(self):
 		frappe.db.rollback()
-		# As the office: Frappe notes each deletion, and a note of Administrator's would be in the data that
+		# As this user: Frappe notes each deletion, and a note of Administrator's would be in the data that
 		# Administrator asks for.
-		frappe.set_user(self.users[0])
+		frappe.set_user(self.user)
 		for doctype, filters in (
 			("Cmp Household", {"family_name": ("like", f"%{self.tag}%")}),
 			("Cmp Person", {"last_name": ("like", f"%{self.tag}%")}),
-			("Data Import", {"owner": ("in", self.users)}),
+			("Data Import", {"owner": self.user}),
 		):
 			for name in frappe.get_all(doctype, filters=filters, pluck="name"):
 				remove(doctype, name)
 		frappe.set_user("Administrator")
-		for name in self.users:
-			remove("User", name)
+		remove("User", self.user)
 		frappe.db.commit()
 
 	def import_rows(self, doctype: str, rows: list[dict], import_type: str = INSERT) -> list[str]:
-		"""Import *rows* as the signed-in user, as the office's page does; the sentences of the rows that
+		"""Import *rows* as the signed-in user, as the page does; the sentences of the rows that
 		failed, or of the warnings that stopped the whole file."""
 		content = io.StringIO()
 		writer = csv.DictWriter(content, list(rows[0]))
@@ -128,7 +123,7 @@ class ImportCase(IntegrationTestCase):
 
 
 class TestDataImport(ImportCase):
-	def test_the_office_imports_40_households_and_100_people(self):
+	def test_a_file_of_40_households_and_100_people_comes_in(self):
 		self.assertEqual(
 			self.import_rows("Cmp Household", [self.household_row(f"H{i}") for i in range(HOUSEHOLDS)]), []
 		)
@@ -251,10 +246,8 @@ class TestDataImport(ImportCase):
 		self.assertEqual(self.household("Garcia").member_count, 1)
 		self.assertEqual(self.household("Miller").member_count, 2)
 
-	def test_the_office_sees_only_its_own_imports(self):
-		self.import_rows("Cmp Household", [self.household_row("Miller")])
-		own = frappe.get_list("Data Import", pluck="name")
-		self.assertEqual(len(own), 1)
-
-		frappe.set_user(self.make_office_user())
-		self.assertEqual(frappe.get_list("Data Import", pluck="name"), [])
+	def test_the_office_does_not_open_data_import(self):
+		frappe.set_user("Administrator")
+		with self.set_user(make_user("Camp Director")):
+			for right in ("read", "create"):
+				self.assertFalse(frappe.has_permission("Data Import", right))
