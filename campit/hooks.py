@@ -177,9 +177,13 @@ doc_events = {
 
 # Who reads a confidential incident, for every list and count, and for one record.
 permission_query_conditions = {
-	"Cmp Incident": "campit.cmp_camp.doctype.cmp_incident.cmp_incident.get_permission_query_conditions"
+	"Cmp Incident": "campit.cmp_camp.doctype.cmp_incident.cmp_incident.get_permission_query_conditions",
+	"Number Card": "campit.today.get_card_query_conditions",
 }
-has_permission = {"Cmp Incident": "campit.cmp_camp.doctype.cmp_incident.cmp_incident.has_permission"}
+has_permission = {
+	"Cmp Incident": "campit.cmp_camp.doctype.cmp_incident.cmp_incident.has_permission",
+	"Number Card": "campit.today.has_card_permission",
+}
 
 # What Frappe gives a user who asks for their data, and blanks when they ask to be forgotten. Never by owner:
 # that is the office user who typed the family in.

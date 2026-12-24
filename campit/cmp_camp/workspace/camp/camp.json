@@ -5,7 +5,7 @@
    "label": "Registrations by Camp Week"
   }
  ],
- "content": "[{\"id\": \"camp-intro\", \"type\": \"paragraph\", \"data\": {\"text\": \"The sessions, people and households of your camp.\", \"col\": 12}}, {\"id\": \"camp-ready\", \"type\": \"onboarding\", \"data\": {\"onboarding_name\": \"Camp Get Your Camp Ready\", \"col\": 12}}, {\"id\": \"camp-card-3\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Waiting for You\", \"col\": 6}}, {\"id\": \"camp-card-4\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Forms Missing\", \"col\": 6}}, {\"id\": \"camp-card-0\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Confirmed\", \"col\": 4}}, {\"id\": \"camp-card-1\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Places Left\", \"col\": 4}}, {\"id\": \"camp-card-2\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Waitlist\", \"col\": 4}}, {\"id\": \"camp-chart\", \"type\": \"chart\", \"data\": {\"chart_name\": \"Registrations by Camp Week\", \"col\": 12}}, {\"id\": \"camp-sessions\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Sessions\", \"col\": 3}}, {\"id\": \"camp-registrations\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Registrations\", \"col\": 3}}, {\"id\": \"camp-people\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"People\", \"col\": 3}}, {\"id\": \"camp-households\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Households\", \"col\": 3}}, {\"id\": \"camp-cabin-board\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Cabin Board\", \"col\": 3}}, {\"id\": \"camp-incidents\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Incidents\", \"col\": 3}}]",
+ "content": "[{\"id\": \"camp-intro\", \"type\": \"paragraph\", \"data\": {\"text\": \"The sessions, people and households of your camp.\", \"col\": 12}}, {\"id\": \"camp-ready\", \"type\": \"onboarding\", \"data\": {\"onboarding_name\": \"Camp Get Your Camp Ready\", \"col\": 12}}, {\"id\": \"camp-card-3\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Waiting for You\", \"col\": 6}}, {\"id\": \"camp-card-4\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Forms Missing\", \"col\": 6}}, {\"id\": \"camp-card-0\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Confirmed\", \"col\": 4}}, {\"id\": \"camp-card-1\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Places Left\", \"col\": 4}}, {\"id\": \"camp-card-2\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Waitlist\", \"col\": 4}}, {\"id\": \"camp-today-0\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Campers at Camp\", \"col\": 3}}, {\"id\": \"camp-today-1\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Staff at Camp\", \"col\": 3}}, {\"id\": \"camp-today-2\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Still to Come Today\", \"col\": 3}}, {\"id\": \"camp-today-3\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Came Today\", \"col\": 3}}, {\"id\": \"camp-today-4\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Still to Leave Today\", \"col\": 3}}, {\"id\": \"camp-today-5\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Left Today\", \"col\": 3}}, {\"id\": \"camp-today-6\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"In the Health Center\", \"col\": 3}}, {\"id\": \"camp-today-7\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Missed Doses\", \"col\": 3}}, {\"id\": \"camp-chart\", \"type\": \"chart\", \"data\": {\"chart_name\": \"Registrations by Camp Week\", \"col\": 12}}, {\"id\": \"camp-sessions\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Sessions\", \"col\": 3}}, {\"id\": \"camp-registrations\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Registrations\", \"col\": 3}}, {\"id\": \"camp-people\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"People\", \"col\": 3}}, {\"id\": \"camp-households\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Households\", \"col\": 3}}, {\"id\": \"camp-cabin-board\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Cabin Board\", \"col\": 3}}, {\"id\": \"camp-incidents\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Incidents\", \"col\": 3}}]",
  "creation": "2026-12-23 14:01:37.988997",
  "custom_blocks": [],
  "docstatus": 0,
@@ -18,7 +18,7 @@
  "is_hidden": 0,
  "label": "Camp",
  "links": [],
- "modified": "2026-12-24 07:14:24.000000",
+ "modified": "2026-12-24 11:06:12.740138",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Camp",
@@ -42,6 +42,38 @@
   {
    "label": "Forms Missing",
    "number_card_name": "Camp Forms Missing"
+  },
+  {
+   "label": "Campers at Camp",
+   "number_card_name": "Camp Campers at Camp"
+  },
+  {
+   "label": "Staff at Camp",
+   "number_card_name": "Camp Staff at Camp"
+  },
+  {
+   "label": "Still to Come Today",
+   "number_card_name": "Camp Still to Come Today"
+  },
+  {
+   "label": "Came Today",
+   "number_card_name": "Camp Came Today"
+  },
+  {
+   "label": "Still to Leave Today",
+   "number_card_name": "Camp Still to Leave Today"
+  },
+  {
+   "label": "Left Today",
+   "number_card_name": "Camp Left Today"
+  },
+  {
+   "label": "In the Health Center",
+   "number_card_name": "Camp In the Health Center"
+  },
+  {
+   "label": "Missed Doses",
+   "number_card_name": "Camp Missed Doses"
   }
  ],
  "owner": "Administrator",
