@@ -13,7 +13,7 @@ from collections.abc import Collection
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import escape_html, flt, fmt_money, getdate, now_datetime, nowdate
+from frappe.utils import flt, getdate, now_datetime, nowdate
 
 from campit.cmp_camp.doctype.cmp_registration.cmp_registration import lock_for_change, queue_change
 from campit.cmp_camp.seats import CANCELLED, PENDING, lock_orders, lock_session, lock_sessions
@@ -27,6 +27,7 @@ from campit.cmp_money.account import (
 )
 from campit.cmp_money.amounts import (
 	FREELY_GIVEN,
+	format_money,
 	get_earlier,
 	get_total,
 	is_freely_given,
@@ -87,6 +88,8 @@ def reprice(registration: Document, week: Document) -> bool:
 def adjust(registration: Document, amount: float, reason: str) -> None:
 	"""Put *amount* on top of the price, or below 0 take it off. On a cancelled registration it is what the
 	camp keeps.
+
+	The *reason* stays in a field that only the readers of money see, and not in a comment.
 	"""
 	require_paid()
 	reason = require_reason(reason)
@@ -95,13 +98,10 @@ def adjust(registration: Document, amount: float, reason: str) -> None:
 	if registration.status == CANCELLED:
 		total = get_total(registration)
 		if not 0 <= amount <= total:
-			frappe.throw(_("The camp can keep from 0 to {0}.").format(format_amount(total)))
-		save_and_allocate(registration, cancellation_fee=amount)
-		note = _("The camp keeps {0}: {1}")
+			frappe.throw(_("The camp can keep from 0 to {0}.").format(format_money(total)))
+		save_and_allocate(registration, cancellation_fee=amount, adjustment_reason=reason)
 	else:
 		save_and_allocate(registration, adjustment=amount, adjustment_reason=reason)
-		note = _("Adjustment of {0}: {1}")
-	registration.add_comment("Comment", escape_html(note.format(format_amount(amount), reason)))
 
 
 @retry_when_busy
@@ -116,7 +116,7 @@ def set_sponsor(registration: Document, sponsor: str | None, amount: float | Non
 	total = get_total(registration)
 	amount = (round_money(amount) or total) if sponsor else 0
 	if not 0 <= amount <= total:
-		frappe.throw(_("A sponsor can pay from 0 to {0}.").format(format_amount(total)))
+		frappe.throw(_("A sponsor can pay from 0 to {0}.").format(format_money(total)))
 	save_and_allocate(registration, sponsor=sponsor or None, sponsor_amount=amount)
 
 
@@ -143,7 +143,7 @@ def award_aid(registration: Document, amount: float) -> None:
 		row.aid_amount = 0
 		limits.append(get_total(row))
 	if amount > round_money(sum(limits)):
-		frappe.throw(_("The camp can help with at most {0}.").format(format_amount(sum(limits))))
+		frappe.throw(_("The camp can help with at most {0}.").format(format_money(sum(limits))))
 
 	accounts, left = set(), amount
 	for row, limit in zip(rows, limits, strict=True):
@@ -241,10 +241,6 @@ def require_reason(reason: str | None) -> str:
 	if not (reason or "").strip():
 		frappe.throw(_("Give a reason."))
 	return reason.strip()
-
-
-def format_amount(amount: float) -> str:
-	return fmt_money(amount, currency=frappe.db.get_default("currency"))
 
 
 def shows_money() -> bool:

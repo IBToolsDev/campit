@@ -6,11 +6,12 @@ import re
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import escape_html, fmt_money, get_link_to_form, validate_url
+from frappe.utils import escape_html, get_link_to_form, validate_url
 
 from campit.cmp_camp.derived import refresh_people
 from campit.cmp_camp.seats import lock_orders
 from campit.cmp_money.account import allocate_all, confirm_held_places, get_open_accounts
+from campit.cmp_money.amounts import format_money
 from campit.payment_mode import FREE, can_pay_online, is_paid
 from campit.setup.sample_data import is_sample
 
@@ -72,12 +73,12 @@ class CmpSettings(Document):
 
 
 def describe_open_account(account: frappe._dict) -> str:
-	"""Such as "Hale: 150.00 still to pay", with a link to the household or the organization."""
+	"""Such as "Hale: $150.00 still to pay", with a link to the household or the organization."""
 	link = get_link_to_form(account.doctype, account.name, escape_html(account.title))
 	if account.balance:
-		return _("{0}: {1} still to pay").format(link, fmt_money(account.balance))
+		return _("{0}: {1} still to pay").format(link, format_money(account.balance))
 	if account.credit:
-		return _("{0}: {1} paid too much").format(link, fmt_money(account.credit))
+		return _("{0}: {1} paid too much").format(link, format_money(account.credit))
 	return _("{0}: a card payment has not come in yet").format(link)
 
 

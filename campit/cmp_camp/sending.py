@@ -18,7 +18,7 @@ import frappe
 from frappe import _
 from frappe.core.utils import html_to_plain_text
 from frappe.email.doctype.email_account.email_account import EmailAccount
-from frappe.utils import comma_and, escape_html, flt, fmt_money, format_datetime, get_url, now_datetime
+from frappe.utils import comma_and, escape_html, flt, format_datetime, get_url, now_datetime
 from markupsafe import Markup
 
 from campit.cmp_camp import email_templates
@@ -33,7 +33,7 @@ from campit.cmp_camp.recipients import (
 )
 from campit.cmp_camp.seats import CANCELLED, CONFIRMED, PENDING, WAITLISTED
 from campit.cmp_money.account import HOUSEHOLD, get_share
-from campit.cmp_money.amounts import round_money
+from campit.cmp_money.amounts import format_money, round_money
 from campit.office_notices import tell_of_waiting_registrations
 from campit.payment_mode import is_online, is_paid
 from campit.public_pages import APP
@@ -246,8 +246,7 @@ def get_how_to_pay() -> Markup:
 
 def show_amount(amount: float) -> Markup:
 	"""*amount* for an email: the reader sees it, and the copy that the camp keeps does not."""
-	money = fmt_money(amount, currency=frappe.db.get_default("currency"))
-	return Markup('<span class="camp-money">{}</span>').format(money)
+	return Markup('<span class="camp-money">{}</span>').format(format_money(amount))
 
 
 def hide_amounts(message: str) -> str:

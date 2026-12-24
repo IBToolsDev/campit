@@ -115,6 +115,9 @@ class TestChanges(OfficeMoneyTestCase):
 			self.assertRaises(frappe.ValidationError, get_stored(registration).adjust, -50, " ")
 			get_stored(registration).adjust(-50, "Volunteer")
 		self.assertEqual(self.get_money(registration, "adjustment", "amount_due"), (-50, 250))
+		# Camp Health reads the comments of a registration, and no money.
+		comments = {"reference_name": registration.name, "comment_type": "Comment"}
+		self.assertFalse(frappe.db.exists("Comment", comments))
 
 	def test_the_camp_keeps_no_more_than_the_price_of_a_cancelled_one(self):
 		registration = self.register(self.make_week(300))
@@ -122,7 +125,8 @@ class TestChanges(OfficeMoneyTestCase):
 		with self.set_user(self.finance):
 			self.assertRaises(frappe.ValidationError, get_stored(registration).adjust, 301, "Late")
 			get_stored(registration).adjust(40, "Late")
-		self.assertEqual(self.get_money(registration, "status", "cancellation_fee"), ("Cancelled", 40))
+		fields = ("status", "cancellation_fee", "adjustment_reason")
+		self.assertEqual(self.get_money(registration, *fields), ("Cancelled", 40, "Late"))
 		self.assertEqual(self.get_totals(), (40, 0))
 
 	def test_a_sponsor_pays_a_part_and_then_nothing_again(self):

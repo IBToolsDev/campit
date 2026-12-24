@@ -7,12 +7,12 @@ from collections.abc import Iterator
 
 import frappe
 from frappe import _
-from frappe.utils import fmt_money, formatdate
+from frappe.utils import formatdate
 
 from campit.cmp_camp.derived import ADULT
 from campit.cmp_camp.household import get_person, members
 from campit.cmp_money.account import HOUSEHOLD, ORGANIZATION, get_balance, get_entries, share_out
-from campit.cmp_money.amounts import round_money
+from campit.cmp_money.amounts import format_money, round_money
 from campit.payment_mode import require_paid
 from campit.web_app import get_camp
 
@@ -41,14 +41,13 @@ def get_camp_statement(doctype: str, name: str) -> dict:
 	require_paid()
 	check_reader(doctype, name)
 	balance = get_balance(doctype, name)
-	currency = frappe.db.get_default("currency")
 	entries = [
 		{
 			"date": formatdate(entry.date),
 			"kind": _(entry.kind),
 			"description": entry.description,
-			"amount": fmt_money(entry.amount, currency=currency),
-			"balance": fmt_money(entry.balance, currency=currency),
+			"amount": format_money(entry.amount),
+			"balance": format_money(entry.balance),
 		}
 		for entry in get_entries(doctype, name)
 	]
@@ -56,8 +55,8 @@ def get_camp_statement(doctype: str, name: str) -> dict:
 		"camp": get_camp()["name"],
 		"phone": frappe.get_cached_doc("Cmp Settings").phone,
 		"entries": entries,
-		"balance": fmt_money(balance.balance, currency=currency),
-		"credit": fmt_money(balance.credit, currency=currency) if balance.credit else None,
+		"balance": format_money(balance.balance),
+		"credit": format_money(balance.credit) if balance.credit else None,
 	}
 
 

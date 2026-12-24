@@ -39,12 +39,15 @@ def round_money(amount: float | str | None) -> float:
 	return flt(amount, get_field_precision(frappe._dict(fieldtype="Currency")))
 
 
-def format_money(amount: float) -> str:
-	"""Such as "$300.00", for a page. frontend/src/money.ts writes an amount in the same way."""
+def format_money(amount: float, currency: str | None = None) -> str:
+	"""Such as "$300.00", in every sentence, email and page. frontend/src/money.ts writes an amount in the same way.
+
+	*currency* is that of the site, unless the money came in another one.
+	"""
 	from babel.core import UnknownLocaleError
 	from babel.numbers import format_currency
 
-	currency = frappe.db.get_default("currency")
+	currency = currency or frappe.db.get_default("currency")
 	try:
 		return format_currency(amount, currency, locale=frappe.local.lang.replace("-", "_"))
 	except (AttributeError, UnknownLocaleError):

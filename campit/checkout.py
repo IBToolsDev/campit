@@ -22,7 +22,7 @@ from collections.abc import Callable
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import add_days, add_to_date, escape_html, fmt_money, get_datetime, getdate, now_datetime
+from frappe.utils import add_days, add_to_date, escape_html, flt, get_datetime, getdate, now_datetime
 
 from campit.accounts import get_address
 from campit.cmp_camp.derived import ADULT
@@ -52,7 +52,7 @@ from campit.cmp_money.account import (
 	is_own,
 	lock_account,
 )
-from campit.cmp_money.amounts import round_money
+from campit.cmp_money.amounts import format_money, round_money
 from campit.cmp_money.doctype.cmp_payment.cmp_payment import ONLINE
 from campit.cmp_money.notices import notify_finance
 from campit.payment_mode import can_pay_online, get_test_gateways, require_paid
@@ -306,14 +306,10 @@ def confirm_payment(payment: str) -> None:
 	payment = frappe.get_doc("Cmp Payment", payment, for_update=True)
 	for charge in get_new_charges(payment):
 		if not is_right(charge, payment):
-			sentence = _(
-				"A card paid {0} {1} for this, and not {2} {3}. Check it where your camp takes cards."
-			)
+			sentence = _("A card paid {0} for this, and not {1}. Check it where your camp takes cards.")
 			sentence = sentence.format(
-				fmt_money(charge.data.get("amount")),
-				charge.data.get("currency"),
-				fmt_money(payment.amount),
-				payment.currency,
+				format_money(flt(charge.data.get("amount")), str(charge.data.get("currency"))),
+				format_money(payment.amount, payment.currency),
 			)
 			report_problem(payment, sentence, charge)
 		elif payment.status in RECEIVED:
@@ -397,7 +393,7 @@ def book(payment: Document, charge: frappe._dict) -> None:
 		report_problem(payment, sentence.format(titles))
 	elif credit := get_balance(*payment.account, for_update=True).credit:
 		sentence = _("{0} of this is more than there was to pay. Pay it back, or keep it for the next time.")
-		report_problem(payment, sentence.format(fmt_money(credit, currency=payment.currency)))
+		report_problem(payment, sentence.format(format_money(credit, payment.currency)))
 	if others := [name for name in get_test_gateways() if name != payment.payment_gateway]:
 		sentence = _(
 			"A test card may have paid this, because {0} still takes test cards on this site. Check it where your camp takes cards."
