@@ -4,9 +4,9 @@
 """What someone still needs before a camp week: the health form, the forms and waivers, and the pickup list.
 
 `get_items` works it out from what is stored, so it is always right. A registration keeps a summary of it for
-lists, groups and reports, `forms_status` and `missing_items`. `refresh` brings the summary up to date after each
-change, and `refresh_open` every night, because days pass without a change. The summary stays as it is once the
-camp week is over.
+lists and groups, `forms_status` and `missing_items`. `doc_events` in hooks.py brings the summary up to date after
+each change, and `refresh_open` every night, because a form also runs out without a change. The summary stays as it
+is once the camp week is over.
 
 More people read `missing_items` than may know about a confidential form, so it never names one.
 """
@@ -20,6 +20,7 @@ from frappe.model.document import Document
 from frappe.utils import add_days, getdate, nowdate
 
 from campit.cmp_camp.derived import get_renewal_day
+from campit.cmp_camp.doctype.cmp_question_set.cmp_question_set import NOT_REQUIRED
 from campit.cmp_camp.household import can_change_household, get_person, signs_for
 from campit.cmp_camp.recipients import get_children, get_grown_children
 from campit.cmp_camp.required_forms import (
@@ -66,6 +67,19 @@ FAMILY_FIELDS = (
 	"blocks_check_in",
 	"opens",
 )
+# A change of one of these changes who needs what, or by when.
+RULE_FIELDS = {
+	"Cmp Question Set": (
+		"title",
+		"is_active",
+		"needed_for",
+		"session_type",
+		"event",
+		"valid_for",
+		"is_confidential",
+	),
+	"Cmp Session": ("start_date", "end_date", "session_type", "health_form_needed"),
+}
 FIELDS = ("name", "attendee", "household", "event", "selection", "status", "forms_status", "missing_items")
 
 
@@ -233,6 +247,47 @@ def get_rows(filters: dict) -> list[frappe._dict]:
 def refresh(registrations: Iterable[str]) -> None:
 	"""Bring the summary on *registrations* up to date."""
 	save_summaries({"name": ("in", list(registrations))})
+
+
+def refresh_open() -> None:
+	"""Every night, and after a change of a form or a camp week: every registration whose camp week is not over."""
+	filters = {"end_date": (">=", nowdate())}
+	for session in frappe.get_all("Cmp Session", filters=filters, pluck="name", order_by="start_date"):
+		save_summaries({"event": session})
+		frappe.db.commit()
+
+
+def refresh_subject(response: Document, method: str | None = None) -> None:
+	# Nobody in a camp week is the subject of an inquiry.
+	if response.subject:
+		save_summaries({"attendee": response.subject, "event.end_date": (">=", nowdate())})
+
+
+def refresh_person(profile: Document, method: str | None = None) -> None:
+	save_summaries({"attendee": profile.person, "event.end_date": (">=", nowdate())})
+
+
+def refresh_household(household: Document, method: str | None = None) -> None:
+	if household.has_value_changed("pickup_confirmed_on"):
+		save_summaries({"household": household.name, "event.end_date": (">=", nowdate())})
+
+
+def queue_refresh(doc: Document, method: str | None = None) -> None:
+	"""After a change of a form or a camp week that touches registrations: queue `refresh_open`, once for several."""
+	before = doc.get_doc_before_save()
+	if doc.doctype == "Cmp Session":
+		# Nobody is registered for a new one.
+		is_asking = before
+	else:
+		is_asking = any(form and form.is_active and form.needed_for != NOT_REQUIRED for form in (doc, before))
+	if is_asking and any(doc.has_value_changed(field) for field in RULE_FIELDS[doc.doctype]):
+		frappe.enqueue(
+			refresh_open,
+			queue="long",
+			job_id="campit_refresh_open",
+			deduplicate=True,
+			enqueue_after_commit=True,
+		)
 
 
 def save_summaries(filters: dict) -> None:

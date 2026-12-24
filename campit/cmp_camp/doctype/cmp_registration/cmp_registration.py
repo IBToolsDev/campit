@@ -26,6 +26,7 @@ from campit.cmp_camp.eligibility import (
 	is_open_for_sign_up,
 )
 from campit.cmp_camp.questions import attach_files, check_answers
+from campit.cmp_camp.readiness import get_summary
 from campit.cmp_camp.recipients import get_email_problems, replace_restricted
 from campit.cmp_camp.seats import (
 	CANCELLED,
@@ -105,6 +106,9 @@ class CmpRegistration(Document):
 			self.register()
 		elif self.status != CANCELLED and not self.flags.set_by_code:
 			self.check_changes()
+
+	def before_save(self):
+		self.update(get_summary(self))
 
 	def after_insert(self):
 		if self.answers:

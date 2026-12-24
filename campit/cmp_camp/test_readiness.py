@@ -3,12 +3,21 @@
 
 """What a registration still needs, and the summary that it keeps."""
 
+from unittest.mock import patch
+
 import frappe
 from frappe.utils import add_days, getdate, nowdate
 
 from campit.cmp_camp.doctype.cmp_question_set.test_cmp_question_set import make_waiver
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import make_open_session
-from campit.cmp_camp.readiness import get_items, get_missing
+from campit.cmp_camp.readiness import (
+	get_items,
+	get_missing,
+	get_missing_names,
+	refresh,
+	refresh_open,
+	save_summaries,
+)
 from campit.cmp_camp.required_forms import add_response, mark_for_correction
 from campit.cmp_camp.test_questions import make_form
 from campit.cmp_camp.test_required_forms import FormTestCase
@@ -155,3 +164,144 @@ class TestItems(FormTestCase):
 			if item["form"] == form.name
 		}
 		self.assertEqual(len(keys), 2)
+
+
+class TestSummary(FormTestCase):
+	"""`forms_status` and `missing_items`, and each change that brings them up to date."""
+
+	def setUp(self):
+		super().setUp()
+		# The waiver came after the registration.
+		refresh([self.registration.name])
+
+	def get_summary(self, registration=None) -> tuple[str | None, str | None]:
+		name = (registration or self.registration).name
+		return frappe.db.get_value("Cmp Registration", name, ["forms_status", "missing_items"])
+
+	def refresh_all(self):
+		"""The nightly job, whose commit would keep what this test makes."""
+		with patch.object(frappe.db, "commit"):
+			refresh_open()
+
+	def test_a_registration_has_it_from_its_first_save(self):
+		registration = self.register_for(add_days(nowdate(), 60))
+		self.assertEqual(self.get_summary(registration), ("Missing", "Health form\nRelease Waiver"))
+
+	def test_it_ends_with_the_place_and_comes_back_with_it(self):
+		self.registration.cancel("Ill")
+		self.assertEqual(self.get_summary(), (None, None))
+		self.registration.reinstate()
+		self.assertEqual(self.get_summary(), ("Missing", "Health form\nRelease Waiver"))
+
+	def test_it_follows_a_move_to_another_camp_week(self):
+		start = add_days(nowdate(), 60)
+		other = make_open_session(start_date=start, end_date=None, health_form_needed="Not Needed")
+		self.registration.move(other.name)
+		self.assertEqual(self.get_summary(), ("Missing", "Release Waiver"))
+
+	def test_a_browser_cannot_write_it(self):
+		self.registration.reload().update({"forms_status": "Complete", "missing_items": None}).save()
+		self.assertEqual(self.get_summary(), ("Missing", "Health form\nRelease Waiver"))
+
+	def test_a_response_changes_it(self):
+		other = self.register_for(add_days(nowdate(), 60))
+		response = add_response(self.waiver, self.registration)
+		self.assertEqual(self.get_summary(), ("Missing", "Health form"))
+		self.assertEqual(self.get_summary(other), ("Missing", "Health form"))
+		mark_for_correction(response, "Please type your full name.")
+		self.assertEqual(self.get_summary(), ("Missing", "Health form\nRelease Waiver"))
+		add_response(self.waiver, self.registration)
+		self.assertEqual(self.get_summary(), ("Missing", "Health form"))
+		frappe.db.delete("Cmp Form Response", {"name": response})
+		newest = frappe.get_last_doc("Cmp Form Response", {"subject": self.ben})
+		frappe.delete_doc("Cmp Form Response", newest.name, force=True)
+		self.assertEqual(self.get_summary(), ("Missing", "Health form\nRelease Waiver"))
+
+	def test_the_health_form_changes_it(self):
+		profile = make_profile(self.ben, confirmed_by_family_on=nowdate())
+		self.assertEqual(self.get_summary(), ("Missing", "Release Waiver"))
+		add_response(self.waiver, self.registration)
+		self.assertEqual(self.get_summary(), ("Complete", None))
+		profile.reload().delete()
+		self.assertEqual(self.get_summary(), ("Missing", "Health form"))
+
+	def test_the_pickup_list_changes_it(self):
+		start = add_days(nowdate(), 60)
+		session = make_open_session(
+			session_type="Day Camp Week", start_date=start, end_date=add_days(start, 4)
+		)
+		registration = self.register(self.ben, session)
+		self.assertEqual(self.get_summary(registration)[1], "Health form\nRelease Waiver\nPickup list")
+		household = frappe.get_doc("Cmp Household", self.home)
+		household.update({"pickup_confirmed_on": nowdate()}).save()
+		self.assertEqual(self.get_summary(registration)[1], "Health form\nRelease Waiver")
+
+	def test_a_change_of_a_form_or_a_camp_week_queues_the_job_once(self):
+		with patch("frappe.enqueue") as enqueue:
+			self.waiver.update({"description": "Read this.", "due_days_before": 5}).save()
+			self.session.reload().update({"description": "Fun."}).save()
+			make_form(title="Shirts")
+			make_form(title="Not in use yet", needed_for="Every Camper", is_active=0)
+			make_open_session(start_date=add_days(nowdate(), 90), end_date=None)
+			enqueue.assert_not_called()
+			self.waiver.update({"needed_for": "Every Staff Member"}).save()
+			self.session.reload().update({"health_form_needed": "Not Needed"}).save()
+			make_form(title="Travel", needed_for="Every Camper").delete()
+		self.assertEqual(enqueue.call_count, 4)
+		for call in enqueue.call_args_list:
+			self.assertIs(call.args[0], refresh_open)
+			self.assertTrue(call.kwargs["deduplicate"] and call.kwargs["enqueue_after_commit"])
+		self.assertEqual(len({call.kwargs["job_id"] for call in enqueue.call_args_list}), 1)
+		self.refresh_all()
+		self.assertEqual(self.get_summary(), ("Complete", None))
+
+	def test_it_never_names_a_confidential_form(self):
+		"""More people read the summary than may know about such a form."""
+		add_response(self.waiver, self.registration)
+		make_profile(self.ben, confirmed_by_family_on=nowdate())
+		make_form(title="Private", needed_for="Every Camper", is_confidential=1)
+		refresh([self.registration.name])
+		self.assertEqual(self.get_summary(), ("Missing", None))
+
+	def test_the_nightly_job_finds_a_form_that_ran_out(self):
+		response = add_response(self.waiver, self.registration)
+		frappe.db.set_value("Cmp Form Response", response, "valid_until", add_days(nowdate(), -1))
+		self.refresh_all()
+		self.assertEqual(self.get_summary(), ("Missing", "Health form\nRelease Waiver"))
+
+	def test_the_summary_of_a_camp_week_that_is_over_stays(self):
+		self.move_session(-6)
+		frappe.clear_document_cache("Cmp Session", self.session.name)
+		add_response(self.waiver, self.registration)
+		refresh([self.registration.name])
+		self.registration.reload().save()
+		self.assertEqual(self.get_summary(), ("Missing", "Health form\nRelease Waiver"))
+
+	def test_a_run_without_a_change_writes_nothing(self):
+		self.refresh_all()
+		before = frappe.db.get_value("Cmp Registration", self.registration.name, "modified")
+		with patch.object(frappe.db, "set_value") as set_value:
+			self.refresh_all()
+		set_value.assert_not_called()
+		add_response(self.waiver, self.registration)
+		self.assertEqual(frappe.db.get_value("Cmp Registration", self.registration.name, "modified"), before)
+
+	def test_many_campers_need_no_more_questions_to_the_database_than_one(self):
+		def count_queries() -> int:
+			with patch.object(frappe.db, "sql", wraps=frappe.db.sql) as sql:
+				save_summaries({"event": session.name})
+			return sql.call_count
+
+		start = add_days(nowdate(), 90)
+		session = make_open_session(start_date=start, end_date=None, capacity=9, session_type="Family Camp")
+		self.register(self.ben, session)
+		count_queries()
+		one = count_queries()
+		for person in (self.anna, self.paul):
+			self.register(person, session)
+		self.assertEqual(count_queries(), one)
+
+	def test_the_lines_are_read_in_the_language_of_the_reader(self):
+		with patch("campit.cmp_camp.readiness._", str.upper):
+			self.assertEqual(get_missing_names("Health form\nPickup list"), ["HEALTH FORM", "PICKUP LIST"])
+		self.assertEqual(get_missing_names(None), [])
