@@ -53,6 +53,9 @@ class CmpQuestionSet(Document):
 			self.needed_for = NOT_REQUIRED
 		if self.event:
 			self.session_type = None
+		# The camp took the text into use, or does not need it.
+		if self.is_active or self.needed_for == NOT_REQUIRED:
+			self.is_sample = 0
 
 	def count_versions(self):
 		"""Raise the version when the text changes. Only this sets it."""

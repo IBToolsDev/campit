@@ -11,6 +11,10 @@ import frappe
 from frappe.tests import IntegrationTestCase, UnitTestCase
 
 from campit.accounts import create_account, get_address
+from campit.cmp_camp.doctype.cmp_question_set.test_cmp_question_set import make_waiver
+from campit.cmp_camp.required_forms import get_form_state, get_required_forms
+from campit.form_page import get_form
+from campit.home import get_own_registrations
 from campit.register import get_register
 from campit.setup import demo, sample_data
 from campit.tests.people import make_household, make_person, make_user
@@ -49,6 +53,9 @@ class TestDeleteList(UnitTestCase):
 
 class TestSampleData(IntegrationTestCase):
 	def setUp(self):
+		# A camp that is set up gets its starter forms back (test_starter_forms.py).
+		self.addCleanup(frappe.clear_document_cache, "Cmp Settings")
+		frappe.db.set_single_value("Cmp Settings", "is_set_up", 0)
 		sample_data.delete_all_data()
 
 	def test_create_and_delete_leave_every_table_as_it_was(self):
@@ -96,6 +103,26 @@ class TestSampleData(IntegrationTestCase):
 		# The card on camp-setup links each address to its user.
 		for login in sample_data.get_sample_data()["logins"]:
 			self.assertEqual(get_address(login["user"]), login["email"])
+
+	def test_the_sample_waivers_are_in_each_state(self):
+		sample_data.create_sample_data()
+		forms = get_required_forms()
+		self.assertEqual([form.title for form in forms], ["Medical Consent", "Release Waiver"])
+		names = frappe.get_all("Cmp Registration", filters={"status": "Confirmed"}, pluck="name")
+		states = {
+			tuple(get_form_state(form, frappe.get_doc("Cmp Registration", name)).state for form in forms)
+			for name in names
+		}
+		self.assertEqual(states, {("Done", "Done"), ("Missing", "Done"), ("Missing", "Needs Correction")})
+
+		with self.set_user(sample_data.get_login_users()["parent"]):
+			ethan = get_own_registrations({"status": "Confirmed"})[0]
+			self.assertEqual(get_form(forms[1].name, ethan.name)["people"][0]["state"], "Needs Correction")
+
+	def test_a_waiver_that_the_camp_uses_gets_no_sample_signature(self):
+		waiver = make_waiver(title="Release Waiver")
+		sample_data.create_sample_data()
+		self.assertFalse(frappe.db.exists("Cmp Form Response", {"question_set": waiver.name}))
 
 	def test_the_sample_parent_can_sign_up_each_child(self):
 		sample_data.create_sample_data()

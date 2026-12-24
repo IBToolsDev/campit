@@ -11,6 +11,7 @@
   "column_break_1",
   "is_active",
   "version",
+  "is_sample",
   "description",
   "text_section",
   "body",
@@ -68,6 +69,16 @@
    "fieldname": "version",
    "fieldtype": "Int",
    "label": "Version",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "description": "A text that CampIT brought and that the camp does not use yet.",
+   "fieldname": "is_sample",
+   "fieldtype": "Check",
+   "hidden": 1,
+   "label": "Sample",
    "no_copy": 1,
    "read_only": 1
   },
@@ -196,7 +207,7 @@
    "link_fieldname": "question_set"
   }
  ],
- "modified": "2026-12-23 20:52:38.317332",
+ "modified": "2026-12-23 23:59:05.114728",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Question Set",

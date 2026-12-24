@@ -25,7 +25,10 @@ from campit.cmp_camp.doctype.cmp_communication_purpose.cmp_communication_purpose
 from campit.cmp_camp.doctype.cmp_registration.cmp_registration import CAMP_APP
 from campit.cmp_camp.eligibility import get_fitting_selections, get_refusal
 from campit.cmp_camp.household import OTHER_ADULT, get_person
+from campit.cmp_camp.required_forms import NEEDS_CORRECTION, add_response
+from campit.cmp_camp.seats import CONFIRMED
 from campit.roles import grant_camp_access
+from campit.setup.starter_forms import MEDICAL_CONSENT, RELEASE_WAIVER, add_forms, add_starter_forms
 from campit.web_app import get_camp
 
 # No mail goes to this domain (setup/demo.py). Every sample address is in it.
@@ -220,6 +223,7 @@ def create_sample_data() -> None:
 	sessions = add_sessions()
 	group = add_group(sessions[GROUP[0]])
 	add_registrations(sessions, children, staff[-1], group)
+	add_signatures(children)
 	add_message(sessions[0])
 	frappe.db.set_global(STARTED, started)
 	frappe.db.set_global(ENDED, now())
@@ -372,6 +376,42 @@ def add_registration(session: str, attendee: str, group: str | None = None) -> N
 	registration.insert(ignore_permissions=True)
 
 
+def add_signatures(children: list[str]) -> None:
+	"""The release waiver of each child who has a place, and most of the medical consents.
+
+	The first child is one of the sample parent, whom the office asks to sign the release waiver again.
+	"""
+	titles = (RELEASE_WAIVER, MEDICAL_CONSENT)
+	add_forms(titles)
+	# A form that the camp uses already is no sample, and gets no made-up signature.
+	samples = {"is_sample": 1, "title": ("in", titles)}
+	for name in frappe.get_all("Cmp Question Set", filters=samples, pluck="name"):
+		# Not through a save, after which the text would count as the camp's own.
+		frappe.db.set_value("Cmp Question Set", name, "is_active", 1, update_modified=False)
+		form = frappe.get_doc("Cmp Question Set", name)
+		for number, child in enumerate(children):
+			if form.title == MEDICAL_CONSENT and number % 3 == 0:
+				continue
+			filters = {"attendee": child, "status": CONFIRMED}
+			if not (names := frappe.get_all("Cmp Registration", filters=filters, pluck="name", limit=1)):
+				continue
+			household = frappe.db.get_value("Cmp Household Member", {"member": child}, "parent")
+			signer = frappe.db.get_value("Cmp Household", household, "primary_contact")
+			signature = {
+				"person": signer,
+				"signer_name": frappe.db.get_value("Cmp Person", signer, "full_name"),
+				"agreed": 1,
+				"signed_on": now(),
+				"agreement_text": form.body,
+				"agreement_version": form.version,
+				"status": "Processed",
+			}
+			if number == 0:
+				note = _("Please type your full name, not only your initials.")
+				signature.update({"signer_name": "SM", "status": NEEDS_CORRECTION, "correction_note": note})
+			add_response(form, frappe.get_doc("Cmp Registration", names[0]), **signature)
+
+
 def add_message(session: str) -> None:
 	"""A draft for the families of the first camp week."""
 	message = {
@@ -432,6 +472,8 @@ def delete_all_data() -> None:
 	delete_traces()
 	for doctype in RECORD_TYPES:
 		reset_series(doctype)
+	# The settings stay, so the camp has the starter forms of its type again.
+	add_starter_forms()
 	for key in (STARTED, ENDED):
 		frappe.defaults.clear_default(key=key, parent="__global")
 	show_progress(100, title)
@@ -566,9 +608,12 @@ def get_own_counts() -> list[dict]:
 			["creation", "<", frappe.db.get_global(STARTED)],
 			["creation", ">", frappe.db.get_global(ENDED)],
 		]
+	# A starter form whose text is still CampIT's comes back by itself.
+	unchanged = frappe.get_all("Cmp Question Set", filters={"is_sample": 1, "version": 1}, pluck="name")
 	counts = []
 	for doctype in reversed(RECORD_TYPES):
-		if found := frappe.get_all(doctype, or_filters=sample_times, pluck="name"):
+		filters = {"name": ("not in", unchanged)} if doctype == "Cmp Question Set" else None
+		if found := frappe.get_all(doctype, filters=filters, or_filters=sample_times, pluck="name"):
 			counts.append({"label": _(doctype), "count": len(found)})
 	return counts
 
@@ -588,12 +633,12 @@ def start_job(method: str) -> None:
 def get_sample_data() -> dict:
 	"""What the Sample Data card on camp-setup shows."""
 	frappe.only_for("System Manager")
-	users = get_login_users()
+	users, own_counts = get_login_users(), get_own_counts()
 	return {
 		"is_added": has_sample_data(),
 		"is_running": is_job_enqueued(JOB_ID),
-		"has_records": any(frappe.db.count(doctype) for doctype in RECORD_TYPES),
-		"own_counts": get_own_counts(),
+		"has_records": bool(own_counts),
+		"own_counts": own_counts,
 		"camp_name": get_camp()["name"],
 		"logins": [
 			{"profile": _(LOGINS[login][0]), "email": email, "user": users[login]}
