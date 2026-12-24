@@ -6,15 +6,23 @@ import {
 	isNavigationFailure,
 	NavigationFailureType,
 	START_LOCATION,
+	type RouteRecordRaw,
 } from "vue-router";
 
 import { boot } from "./boot";
 import LoadState from "./components/LoadState.vue";
+import type { Job } from "./pages/staff/staff";
 import { __ } from "./translate";
 
 declare module "vue-router" {
 	interface RouteMeta {
 		title: string;
+		/** A page of the staff app, which has tabs of its own (pages/staff/). */
+		isStaffApp?: boolean;
+		/** Whose page it is there. Without this it is for every job. */
+		jobs?: Job[];
+		/** The tab that it belongs to, when it is not a tab itself. */
+		tab?: string;
 	}
 }
 
@@ -33,6 +41,56 @@ const didNotLoad: Component = {
 
 /** A page whose code comes from the server when it opens the first time, or the way to try again. */
 const page = (load: () => Promise<Component>) => () => load().catch(() => didNotLoad);
+
+/** A page of the staff app at /camp/staff/*path*. */
+const staffPage = (
+	path: string,
+	title: string,
+	load: () => Promise<Component>,
+	about: { jobs?: Job[]; tab?: string } = {},
+): RouteRecordRaw => ({
+	path,
+	name: `staff-${path.split("/")[0]}`,
+	component: page(load),
+	meta: { title, ...about },
+});
+
+/** Each page asks the server for itself, which checks the job of the user with every request
+ * (campit/cmp_staff/duty.py). `jobs` only chooses the tabs around it. */
+const staffPages: RouteRecordRaw[] = [
+	{ path: "", name: "staff", component: { render: () => null } },
+	staffPage("cabin", __("Cabin"), () => import("./pages/staff/Cabin.vue"), { jobs: ["Counselor"] }),
+	staffPage("camper/:registration", __("Camper"), () => import("./pages/staff/Camper.vue"), {
+		jobs: ["Counselor"],
+		tab: "cabin",
+	}),
+	staffPage("headcount", __("Headcount"), () => import("./pages/staff/Headcount.vue"), {
+		jobs: ["Counselor"],
+		tab: "cabin",
+	}),
+	staffPage("swim-levels", __("Swim Levels"), () => import("./pages/staff/SwimLevels.vue"), {
+		jobs: ["Counselor"],
+		tab: "cabin",
+	}),
+	staffPage("schedule", __("Schedule"), () => import("./pages/staff/Schedule.vue"), {
+		jobs: ["Counselor"],
+	}),
+	staffPage("report", __("Report an Incident"), () => import("./pages/staff/Report.vue")),
+	staffPage("arrive", __("Arrive"), () => import("./pages/staff/Arrive.vue"), { jobs: ["Gate"] }),
+	staffPage("depart", __("Depart"), () => import("./pages/staff/Depart.vue"), { jobs: ["Gate"] }),
+	staffPage("med-pass", __("Med Pass"), () => import("./pages/staff/MedPass.vue"), { jobs: ["Nurse"] }),
+	staffPage("as-needed", __("As Needed"), () => import("./pages/staff/AsNeeded.vue"), {
+		jobs: ["Nurse"],
+		tab: "med-pass",
+	}),
+	staffPage("visits", __("Visits"), () => import("./pages/staff/Visits.vue"), { jobs: ["Nurse"] }),
+	staffPage("arrivals", __("Arrivals"), () => import("./pages/staff/Arrivals.vue"), { jobs: ["Nurse"] }),
+	staffPage("today", __("Today"), () => import("./pages/staff/Today.vue"), { jobs: ["Director"] }),
+	staffPage("message/:step(urgent|staff)?", __("Message"), () => import("./pages/staff/Message.vue"), {
+		jobs: ["Director"],
+	}),
+	staffPage("me", __("Me"), () => import("./pages/staff/Me.vue")),
+];
 
 const router = createRouter({
 	history: createWebHistory("/camp"),
@@ -96,6 +154,12 @@ const router = createRouter({
 			meta: { title: __("Family") },
 		},
 		{
+			path: "/staff",
+			component: page(() => import("./pages/staff/StaffApp.vue")),
+			meta: { title: __("Staff"), isStaffApp: true },
+			children: staffPages,
+		},
+		{
 			path: "/:path(.*)*",
 			component: page(() => import("./pages/NotFound.vue")),
 			meta: { title: __("Not found") },
@@ -110,9 +174,11 @@ export const isWaiting = ref(false);
 const PATIENCE = 300;
 let wait = 0;
 
-router.beforeEach(() => {
+router.beforeEach((to, from) => {
 	window.clearTimeout(wait);
 	wait = window.setTimeout(() => (isWaiting.value = true), PATIENCE);
+	// Someone without a family opens the app at their work. A link from there still leads to Home.
+	return !(from === START_LOCATION && to.name === "home" && boot.starts_in_staff_app) || "/staff";
 });
 
 router.afterEach((to, from, failure) => {

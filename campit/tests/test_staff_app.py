@@ -12,8 +12,9 @@ from campit.cmp_staff.doctype.cmp_background_check_type.test_cmp_background_chec
 from campit.cmp_staff.duty import COUNSELOR, DIRECTOR, GATE, JOBS, NURSE, check_duty
 from campit.cmp_staff.test_duty import NOT_COMPLETE, DutyTestCase
 from campit.photos import get_photo
-from campit.staff_app import get_camper_photo, get_own_campers, get_staff_app
-from campit.tests.people import make_person, make_user
+from campit.staff_app import get_camper_photo, get_own_campers, get_staff_app, get_way_in
+from campit.tests.clock import at
+from campit.tests.people import make_household, make_person, make_user
 from campit.tests.test_photos import get_picture
 
 NOT_FOUND = "We can't find this camper."
@@ -56,9 +57,9 @@ class TestShell(StaffAppTestCase):
 		self.assertEqual((week.name, week.cabin), (self.week.name, self.cabin))
 
 	def test_a_user_without_a_job_gets_nothing(self):
-		nothing = {"jobs": [], "sessions": {}, "message": None}
 		for user in ("Guest", make_user("Camp Family"), make_user("Camp Treasurer")):
-			self.assertEqual(self.call(user, get_staff_app), nothing)
+			app = self.call(user, get_staff_app)
+			self.assertEqual((app["jobs"], app["sessions"], app["message"]), ([], {}, None))
 
 	def test_everyone_reads_that_their_checks_are_not_complete_and_never_more(self):
 		expected = {COUNSELOR: [], GATE: [], NURSE: [NURSE], DIRECTOR: [GATE, DIRECTOR]}
@@ -74,6 +75,68 @@ class TestShell(StaffAppTestCase):
 		frappe.db.set_value(CHECK_TYPE, self.check_type, "is_active", 0)
 		for profile in ("Camp Office", "Camp Nurse"):
 			self.assertIsNone(self.call(make_user(profile), get_staff_app)["message"])
+
+	def test_the_word_of_the_camp_for_a_cabin(self):
+		self.assertEqual(self.call(self.users[COUNSELOR], get_staff_app)["cabin_label"], "Cabin")
+		self.set_switch("cabin_label", "Tent")
+		self.assertEqual(self.call(self.users[COUNSELOR], get_staff_app)["cabin_label"], "Tent")
+
+	def get_gate_tab(self, moment: str) -> str:
+		with at(moment):
+			return self.call(self.users[GATE], get_staff_app)["gate_opens_on"]
+
+	def test_the_gate_opens_where_the_next_family_comes(self):
+		"""Of a camp week with nights, until Sunday, and then of the one that begins on that Sunday too."""
+		frappe.db.set_value("Cmp Session", {"name": ("!=", self.week.name)}, "end_date", self.day(-400))
+		first, last = self.day(-2), self.day(4)
+		for moment, tab in (
+			(f"{first} 09:00", "arrive"),
+			(f"{first} 16:00", "arrive"),
+			(f"{self.day(1)} 16:00", "arrive"),
+			(f"{last} 09:00", "depart"),
+			(f"{last} 16:00", "depart"),
+		):
+			self.assertEqual(self.get_gate_tab(moment), tab, moment)
+		self.make_running_week("Senior Week", 4, 9)
+		self.assertEqual(self.get_gate_tab(f"{last} 11:59"), "depart")
+		self.assertEqual(self.get_gate_tab(f"{last} 12:00"), "arrive")
+
+	def test_a_day_camp_comes_before_midday_and_goes_after_it(self):
+		self.week.db_set("session_type", "Day Camp Week")
+		frappe.db.set_value("Cmp Session", {"name": ("!=", self.week.name)}, "end_date", self.day(-400))
+		for day in (-2, 0, 4):
+			self.assertEqual(self.get_gate_tab(f"{self.day(day)} 11:59"), "arrive")
+			self.assertEqual(self.get_gate_tab(f"{self.day(day)} 12:00"), "depart")
+		self.assertEqual(self.get_gate_tab(f"{self.day(-3)} 12:00"), "arrive", "The day before the first")
+
+
+class TestWayIn(StaffAppTestCase):
+	def get(self, user: str) -> tuple[bool, bool, bool]:
+		way = self.call(user, get_way_in)
+		return way["has_family"], way["has_staff_app"], way["starts_in_staff_app"]
+
+	def test_someone_without_a_family_starts_at_their_work(self):
+		for job, user in self.users.items():
+			self.assertEqual(self.get(user), (False, True, True), job)
+		person = self.people[COUNSELOR].name
+		make_household("Testfamily", {person: "Adult"})
+		self.assertEqual(self.get(self.users[COUNSELOR]), (True, True, False))
+
+	def test_a_family_finds_no_way_to_the_staff_app(self):
+		user = make_user("Camp Family")
+		self.assertEqual(self.get(user), (False, False, False))
+
+	def test_between_two_camp_weeks_a_nurse_still_starts_there_and_an_applicant_does_not(self):
+		"""Someone with the role of a family has forms to fill in before the camp week."""
+		with at(f"{self.day(5)} 09:00"):
+			frappe.db.set_value("Cmp Session", {"name": ("!=", self.week.name)}, "end_date", self.day(-400))
+			self.assertEqual(self.get(self.users[COUNSELOR]), (False, False, False))
+			self.assertEqual(self.get(self.users[NURSE]), (False, False, True))
+
+	def test_whoever_reads_that_a_check_is_missing_finds_the_way_too(self):
+		self.checks[COUNSELOR].db_set("expires_on", self.day(-1))
+		make_household("Testfamily", {self.people[COUNSELOR].name: "Adult"})
+		self.assertEqual(self.get(self.users[COUNSELOR]), (True, True, False))
 
 
 class TestOwnCampers(StaffAppTestCase):

@@ -1,14 +1,19 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""The shell of the staff app at /camp/staff: which jobs the signed-in user has now, and the photo of a camper.
+"""The shell of the staff app at /camp/staff (frontend/src/pages/staff/): which jobs the signed-in user has now, the way
+in from the family app, and the photo of a camper.
 
 Each tab has its methods in a file of its own. All of them ask `duty.check_duty` first.
 """
 
 import frappe
+from frappe import _
+from frappe.utils import getdate, now_datetime
 
+from campit.cmp_camp.eligibility import MIDDAY
 from campit.cmp_camp.household import get_person
+from campit.cmp_camp.on_site import is_day_session
 from campit.cmp_camp.seats import CONFIRMED
 from campit.cmp_staff.duty import (
 	COUNSELOR,
@@ -17,22 +22,28 @@ from campit.cmp_staff.duty import (
 	JOBS,
 	NURSE,
 	get_checks_message,
+	get_current_roles,
 	get_duty,
 	get_hidden_children,
 	lacks_check,
 	refuse_camper,
 )
 from campit.photos import send_photo
+from campit.roles import FAMILY_ROLE
 from campit.sealed import sealed_request
+
+# Whoever has one of these and not the role of a family opens the web app to work.
+WORK_ROLES = {"Camp Manager", "Camp Health", "Camp Gate", "Camp Staff"}
 
 
 @frappe.whitelist(methods=["GET"])
 @sealed_request
 def get_staff_app() -> dict:
-	"""{jobs, sessions, message}: the jobs that the signed-in user has now, {job: its camp weeks}, and what they read
-	about their own staff checks, or None.
+	"""What the staff app shows around its tabs, for the signed-in user: {jobs, sessions, message, cabin_label,
+	gate_opens_on}.
 
-	A nurse and a Camp Manager work on without a check, and read here that one is missing.
+	`jobs` are those that they have now, `sessions` is {job: its camp weeks}, and `message` is what they read about their
+	own staff checks, or None. A nurse and a Camp Manager work on without a check, and read here that one is missing.
 	"""
 	duties = {job: get_duty(job) for job in JOBS}
 	sessions = {job: weeks for job, (weeks, _is_held_back) in duties.items() if weeks}
@@ -43,6 +54,43 @@ def get_staff_app() -> dict:
 		"jobs": list(sessions),
 		"sessions": sessions,
 		"message": get_checks_message() if is_incomplete else None,
+		"cabin_label": frappe.get_cached_doc("Cmp Settings").cabin_label or _("Cabin"),
+		"gate_opens_on": get_gate_tab(sessions.get(GATE, [])),
+	}
+
+
+def get_gate_tab(weeks: list[frappe._dict]) -> str:
+	"""Where the Gate opens now: "arrive" or "depart".
+
+	A day camp comes before midday and goes after it. A camp week with nights goes on its last day, until midday when the
+	next one comes on the same day.
+	"""
+	now = now_datetime()
+	today = getdate(now)
+	nights = [week for week in weeks if not is_day_session(week)]
+	goes_today = any(week.end_date == today for week in nights)
+	if now.time() < MIDDAY:
+		return "depart" if goes_today else "arrive"
+	if any(week.start_date == today for week in nights):
+		return "arrive"
+	has_day_camp = any(is_day_session(week) and week.start_date <= today <= week.end_date for week in weeks)
+	return "depart" if goes_today or has_day_camp else "arrive"
+
+
+def get_way_in() -> dict:
+	"""For the page of the web app: whether it links to the staff app, whether it starts there, and whether the user has a
+	family in it. Someone without one starts where their work is.
+	"""
+	app = get_staff_app()
+	person = get_person(frappe.session.user)
+	has_family = bool(person and frappe.db.get_value("Cmp Person", person, "family"))
+	has_work = bool(app["jobs"] or app["message"])
+	roles = get_current_roles()
+	only_works = FAMILY_ROLE not in roles and not WORK_ROLES.isdisjoint(roles)
+	return {
+		"has_family": has_family,
+		"has_staff_app": has_work,
+		"starts_in_staff_app": not has_family and (has_work or only_works),
 	}
 
 

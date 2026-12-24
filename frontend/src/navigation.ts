@@ -26,7 +26,20 @@ export const tabs = [
 	...(sharesTab ? [{ ...extras[0], label: __("Serving"), icon: "lucide-hand-heart" }] : extras),
 ];
 
-/** The menu under the user's name. */
+export const openOffice = (): void => window.location.assign("/desk");
+
+/** The last lines of the menu under the user's name, in both parts of the app. */
+const forEveryone: DropdownOption[] = [
+	{
+		label: __("Office tools"),
+		icon: "lucide-layout-dashboard",
+		condition: () => boot.user.has_desk_access,
+		onClick: openOffice,
+	},
+	{ label: __("Sign out"), icon: "lucide-log-out", onClick: signOut },
+];
+
+/** The menu of a family. */
 export const userMenu: DropdownOption[] = [
 	{
 		label: __("Family"),
@@ -36,18 +49,27 @@ export const userMenu: DropdownOption[] = [
 		route: "/family",
 	},
 	{
-		label: __("Office tools"),
-		icon: "lucide-layout-dashboard",
-		condition: () => boot.user.has_desk_access,
-		onClick: () => window.location.assign("/desk"),
+		label: __("Staff tools"),
+		icon: "lucide-tent-tree",
+		condition: () => boot.account.state === "ready" && boot.has_staff_app,
+		route: "/staff",
 	},
-	{ label: __("Sign out"), icon: "lucide-log-out", onClick: signOut },
+	...forEveryone,
+];
+
+/** Whether the family's part of the app has something for this user. A nurse without a family has only work here. */
+export const hasFamilyApp = boot.has_family || boot.roles.includes("Camp User");
+
+/** The menu of the staff app (pages/staff/). */
+export const staffMenu: DropdownOption[] = [
+	{ label: __("My Family"), icon: "lucide-users", condition: () => hasFamilyApp, route: "/" },
+	...forEveryone,
 ];
 
 /** Longer than usual, in ms: on a shared computer the next person could go on as this user. */
 const SIGN_OUT_FAILED = { duration: 10_000 };
 
-async function signOut(): Promise<void> {
+export async function signOut(): Promise<void> {
 	const answer = await fetch("/api/method/logout", {
 		method: "POST",
 		headers: { "X-Frappe-CSRF-Token": window.csrf_token || "" },

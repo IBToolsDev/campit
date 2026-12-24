@@ -41,6 +41,12 @@ export interface Boot {
 	has_staff_page: boolean;
 	/** Whether the camp takes applications to serve now. */
 	takes_applications: boolean;
+	/** Whether the user is in a household. */
+	has_family: boolean;
+	/** Whether the user has work in the staff app now, or reads there why not (campit/staff_app.py). */
+	has_staff_app: boolean;
+	/** Whether the app opens there: someone without a family came to work. */
+	starts_in_staff_app: boolean;
 	/** The user's Camp roles, such as "Camp Staff". */
 	roles: string[];
 	translations: Record<string, string>;
