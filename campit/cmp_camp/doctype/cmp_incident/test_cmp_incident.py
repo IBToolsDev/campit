@@ -370,12 +370,20 @@ class TestWhoIsTold(IncidentTestCase):
 		self.assertNotIn(FACT, words)
 
 	def test_a_comment_that_mentions_someone_mails_no_word_of_it(self):
-		log = {"type": "Mention", "document_type": INCIDENT, "document_name": "abc", "subject": f"In {FACT}"}
-		log = frappe._dict(log, email_content=f"<p>{FACT}</p>", from_user=self.manager)
-		frappe.db.delete("Email Queue")
-		make_notification_logs(log, [self.nurse])
-		[notice] = frappe.get_all("Notification Log", filters={"for_user": self.nurse}, fields=["*"])
-		self.assertIn("asks you to open a page in Campit", notice.title)
-		emails = frappe.get_all("Email Queue", fields=["message"])
-		self.assertEqual(len(emails), 1)
-		self.assertNotIn(FACT, frappe.as_json([notice, emails]))
+		for doctype in (INCIDENT, "Cmp Check In", "Cmp Decision"):
+			with self.subTest(doctype):
+				log = {
+					"type": "Mention",
+					"document_type": doctype,
+					"document_name": "abc",
+					"subject": f"In {FACT}",
+				}
+				log = frappe._dict(log, email_content=f"<p>{FACT}</p>", from_user=self.manager)
+				frappe.db.delete("Email Queue")
+				frappe.db.delete("Notification Log", {"for_user": self.nurse})
+				make_notification_logs(log, [self.nurse])
+				[notice] = frappe.get_all("Notification Log", filters={"for_user": self.nurse}, fields=["*"])
+				self.assertIn("asks you to open a page in Campit", notice.title)
+				emails = frappe.get_all("Email Queue", fields=["message"])
+				self.assertEqual(len(emails), 1)
+				self.assertNotIn(FACT, frappe.as_json([notice, emails]))

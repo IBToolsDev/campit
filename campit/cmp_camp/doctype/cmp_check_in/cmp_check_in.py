@@ -12,6 +12,8 @@ from frappe import _
 from frappe.model.document import Document
 
 ON_SITE, RELEASED, UNDONE = "On Site", "Released", "Undone"
+# Frappe's list of linked records would count it for everyone who can open the camper, such as Camp Finance.
+exclude_from_linked_with = True
 
 
 class CmpCheckIn(Document):

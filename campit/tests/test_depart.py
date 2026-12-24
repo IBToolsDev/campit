@@ -18,15 +18,16 @@ from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation im
 )
 from campit.cmp_camp.on_site import CHECK_IN, get_not_released
 from campit.cmp_camp.test_pickup import add_pickup, restrict
+from campit.cmp_health.as_needed import get_camper
 from campit.cmp_health.doctype.cmp_health_profile.test_cmp_health_profile import make_medication
-from campit.cmp_staff.duty import COUNSELOR, DIRECTOR, GATE
+from campit.cmp_staff.duty import COUNSELOR, DIRECTOR, GATE, NURSE
 from campit.cmp_staff.test_duty import set_name
 from campit.depart import end_stays, find_departures, get_collector_photo, release
 from campit.photos import get_small_photo
 from campit.pickup_list import remove_pickup
 from campit.roles import grant_camp_access
 from campit.tests.clock import at
-from campit.tests.people import make_household, make_person, make_user
+from campit.tests.people import forget_user, make_household, make_person, make_user
 from campit.tests.reads import answer
 from campit.tests.test_arrive import NOT_FOUND, ONLY_A_MANAGER, GateTestCase
 from campit.tests.test_orders import make_key
@@ -768,3 +769,21 @@ class TestWhoMay(DepartTestCase):
 		"""The role shows them their own child like any other."""
 		grant_camp_access(self.users[COUNSELOR], "Camp Gate Volunteer")
 		self.assertEqual(len(self.give(self.ben_in, self.lea.name, COUNSELOR)["released"]), 1)
+
+
+class TestAfterADeletion(DepartTestCase):
+	def test_a_parent_who_was_forgotten_breaks_no_tab(self):
+		"""Frappe empties their address and their phone, while their child is still here."""
+		forget_user(self.give_login(self.lea, "Camp Family"))
+		self.assertEqual((self.lea.reload().primary_email, self.lea.primary_phone), (None, None))
+
+		for text in ("Ben", "0199"):
+			[card] = [card for card in self.find_all(text) if "Dan" in str(card["adults"])]
+			self.assertEqual(len(card["people"]), 2)
+		self.assertEqual(self.find_all("0101"), [])
+		camper = self.call(self.users[NURSE], get_camper, self.ben.name)
+		self.assertEqual([phone["name"] for phone in camper["phones"]], ["Dan Testfamily"])
+		self.assertEqual(len(self.give(self.ben_in, self.dan.name)["released"]), 1)
+
+	def find_all(self, search: str) -> list[dict]:
+		return self.call(self.users[GATE], find_departures, search)["cards"]

@@ -20,21 +20,35 @@ from campit.tests.test_orders import OrderTestCase, make_line
 FACT = "peanuts and bee stings"
 # What families and the office write, by the names of the fields and of the parameters.
 PRIVATE_FIELDS = {
+	"action_taken",
 	"adjustment_reason",
 	"aid_reason",
 	"answer",
 	"answers",
+	"arrival_override_reason",
+	"assessment",
 	"cabin_notes",
 	"cancel_reason",
+	"complaint",
 	"correction_note",
+	"correction_reason",
+	"decision_type",
+	"first_narrative",
 	"medical_notes",
+	"narrative",
 	"note",
 	"notes",
 	"override_reason",
+	"parent_contact_notes",
 	"question",
 	"reason",
+	"refusal_reason",
 	"roommate_request",
 	"staff_note",
+	"stop_reason",
+	"swim_level",
+	"treatment",
+	"vitals",
 }
 PRIVATE_ARGUMENTS = PRIVATE_FIELDS | {"cart", "values"}
 # A file is an answer too. The first two read what is missing.

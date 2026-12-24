@@ -21,7 +21,9 @@ from campit.photos import refuse_public_photo
 
 class CmpHousehold(PrivateHistory, SharedDocument):
 	def onload(self):
-		self.set_onload("email_problems", get_email_problems([Subject(None, self.name)]))
+		# For the office alone: the list can tell of a pickup restriction, as on a registration.
+		if frappe.has_permission(self.doctype, "write", doc=self):
+			self.set_onload("email_problems", get_email_problems([Subject(None, self.name)]))
 		# Imported late, because it imports orders, which imports this module's neighbours.
 		from campit.cmp_money import office_actions
 

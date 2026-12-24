@@ -140,16 +140,17 @@ SETTLED_FIELDS = (
 
 class CmpRegistration(PrivateHistory, SharedDocument):
 	def onload(self):
-		self.set_onload("email_problems", get_email_problems([get_subject(self)]))
 		# Imported late, here and below, because it imports orders, which imports this module.
 		from campit.cmp_money import office_actions
 
 		office_actions.add_registration_onload(self)
 		# Its own `has_permission` would tell everyone who only reads it that they have no access.
 		if frappe.has_permission(self.doctype, "write", doc=self):
-			self.add_items_onload()
+			self.add_office_onload()
 
-	def add_items_onload(self):
+	def add_office_onload(self):
+		# Someone whom a pickup restriction keeps away gets no email and leaves the list, so it can tell of one.
+		self.set_onload("email_problems", get_email_problems([get_subject(self)]))
 		items = get_items(self.name)
 		can_read_checks = frappe.has_permission("Cmp Background Check", "read")
 		self.set_onload("items", [item for item in items if can_read_checks or item["kind"] != CHECK])

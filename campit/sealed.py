@@ -92,8 +92,11 @@ SEALED_MARKS = (
 	"roommate_request",
 )
 
-# Nobody gets a scheduled email with these. A Comment can be about a sealed record.
-NEVER_EMAILED = (*SEALED_DOCTYPES, "Comment")
+# These are not sealed, because the office exports and prints them, but no email that Frappe writes tells about one: who
+# took a child home and why somebody made an exception, and what a camper decided.
+QUIET_DOCTYPES = (*SEALED_DOCTYPES, "Cmp Check In", "Cmp Decision")
+# Nobody gets a scheduled email with these. A Comment can be about one of them.
+NEVER_EMAILED = (*QUIET_DOCTYPES, "Comment")
 
 # What a traceback says without a value: each place, and the type of the error.
 PLACE = re.compile(r'File ".*", line \d+, in \w+|^[\w.]+(?:Error|Exception)(?=:|$)', re.MULTILINE)
@@ -153,7 +156,7 @@ def empty_notice(notice: Document, method: str | None = None) -> None:
 	"""before_insert of a Notification Log: Frappe emails a comment to whomever it mentions, with the title of what it is
 	about, and an assignment with its description.
 	"""
-	if notice.document_type not in SEALED_DOCTYPES or notice.type not in ("Mention", "Assignment"):
+	if notice.document_type not in QUIET_DOCTYPES or notice.type not in ("Mention", "Assignment"):
 		return
 	notice.title = _("{0} asks you to open a page in Campit.").format(get_fullname(notice.from_user))
 	notice.subject = notice.title
@@ -162,7 +165,7 @@ def empty_notice(notice: Document, method: str | None = None) -> None:
 
 class CheckedReportEmail:
 	"""Added to Auto Email Report, which sends a report on a schedule to any address. Of the data of Campit it takes only
-	what whoever set it up may export, and nothing about health or safety. Reports of other apps stay as they are.
+	what whoever set it up may export, and nothing of NEVER_EMAILED. Reports of other apps stay as they are.
 	"""
 
 	def validate(self):
@@ -179,7 +182,9 @@ class CheckedReportEmail:
 		for doctype in {report.ref_doctype, get_reference_report(report).ref_doctype}:
 			if doctype in NEVER_EMAILED:
 				frappe.throw(
-					_("Campit sends no email with this report, because it can hold health or safety data."),
+					_(
+						"Campit sends no email with this report, because it can hold health, safety or other private data."
+					),
 					frappe.PermissionError,
 				)
 			if doctype.startswith("Cmp ") and not frappe.has_permission(

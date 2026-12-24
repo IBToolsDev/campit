@@ -119,7 +119,8 @@ A sealed doctype has `exclude_from_linked_with = True` in its controller, or Fra
 the person how many hidden records link to them. Its files go into `sealed.SEALED_MARKS`, by which
 `empty_error_log` knows an error from them.
 
-A report leaves by scheduled email only past `sealed.CheckedReportEmail`: never one about a sealed doctype, and of the
+`sealed.QUIET_DOCTYPES` adds the check-ins and the decisions: the office exports them, and no email of Frappe has them.
+A report leaves by scheduled email only past `sealed.CheckedReportEmail`: never one about one of these, and of the
 other data of Campit only what whoever set the email up may export.
 
 `campit/tests/test_who_reads_sealed_data.py` has tables of who reads a health fact, a restriction, or what somebody
@@ -430,18 +431,30 @@ nothing may clear it.
 
 A payment is never changed or deleted. A mistake is put right with a refund and a new payment.
 
+At the gate only a Camp Manager reads what a household owes, and only a paid camp sends it: `arrive.get_card_accounts`.
+`arrive.record_payment` compares the balance that the card showed with the one under the lock of the account, because a
+payment has no key of a tap. So a second tap, and a second gate, store nothing.
+
 Free hides all money, so Cmp Settings refuses the switch to Free while `account.get_open_accounts` finds one. When
 the camp takes no cards any more, `account.confirm_held_places` confirms everyone who still had time to pay.
 
-What a family pays is for the office and Camp Finance. Camp Health reads registrations too, so each money field
-there has permission level 1. Frappe sends the history of a form with every field in it, so a doctype with such a
-field and `track_changes` inherits from `history.PrivateHistory`. What Camp Finance may not read either has level 2
-and is in no history: which forms are missing, why someone cancelled or is an exception, the answers, the notes and
-the friends to stay with. What nobody reads, such as `key_hash`, has level 3. Each field of a table with a level needs
-that level too. Camp Finance and Camp Health read the comments, so a reason or an answer goes into the notes with
-`add_note`. Of the family itself, only `household.get_account_readers` see the money: not an Other Adult, a child, an
-adult who is no longer the guardian of the children, or one whom a pickup restriction keeps from a child on the
-account. A total also tells who is there: ask `pickup.is_kept_from` before you show what an order or a group costs.
+What a family pays is for the office and Camp Finance. Camp Health reads registrations too, so each money
+field there has permission level 1. Frappe sends the history of a form with every field in it, so a doctype
+with such a field and `track_changes` inherits from `history.PrivateHistory`. What Camp Finance may not read
+either has level 2 and is in no history: which forms are missing, why someone cancelled or is an exception,
+the answers, the notes, the friends to stay with, and the swim test, which says that someone was at camp. What
+nobody reads, such as `key_hash`, has level 3. Each field of a table with a level needs that level too. Camp
+Finance and Camp Health read the comments, so a reason or an answer goes into the notes with `add_note`.
+
+A day at camp changes nothing that Camp Finance reads (`campit/tests/test_finance_and_camp_days.py`). So only
+who may write a form gets the email problems on it: someone whom a pickup restriction keeps away is not in
+that list. What points at a person or a registration and is not for everyone who opens these has
+`exclude_from_linked_with`.
+
+Of the family itself, only `household.get_account_readers` see the money: not an Other Adult, a child, an
+adult who is no longer the guardian of the children, or one whom a pickup restriction keeps from a child on
+the account. A total also tells who is there: ask `pickup.is_kept_from` before you show what an order or a
+group costs.
 
 ## Sample data
 

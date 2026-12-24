@@ -625,6 +625,7 @@
    "label": "Swim Level",
    "no_copy": 1,
    "options": "\nNon-Swimmer\nBeginner\nSwimmer",
+   "permlevel": 2,
    "read_only": 1
   },
   {
@@ -633,6 +634,7 @@
    "hidden": 1,
    "label": "Swim Test On",
    "no_copy": 1,
+   "permlevel": 2,
    "read_only": 1
   }
  ],
@@ -643,7 +645,7 @@
    "link_fieldname": "registration"
   }
  ],
- "modified": "2026-12-24 08:44:00.000000",
+ "modified": "2026-12-24 09:20:15.000000",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Registration",

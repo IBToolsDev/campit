@@ -49,7 +49,8 @@ NO_OPEN_GROUP = N_("No open group has this code. Ask your group leader, or go on
 
 class CmpGroupReservation(SharedDocument):
 	def onload(self):
-		if self.leader:
+		# For the office alone, as on a registration.
+		if self.leader and frappe.has_permission(self.doctype, "write", doc=self):
 			self.set_onload("email_problems", get_email_problems([Subject(self.leader, None)]))
 
 	def before_insert(self):
