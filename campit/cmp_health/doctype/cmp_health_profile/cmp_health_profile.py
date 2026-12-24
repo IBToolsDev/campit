@@ -8,7 +8,7 @@ from frappe.utils import get_datetime, getdate, now_datetime
 
 from campit.cmp_camp.pickup import check_phone, find_restrictions, tell_managers
 from campit.cmp_camp.recipients import Subject, get_email_problems
-from campit.cmp_health.doctype.cmp_medication.cmp_medication import get_medications
+from campit.cmp_health.doctype.cmp_medication.cmp_medication import get_camp_answers, get_medications
 from campit.photos import refuse_public_files
 
 YES, NO = "Yes", "No"
@@ -76,9 +76,9 @@ class CmpHealthProfile(Document):
 
 	def onload(self):
 		self.set_onload("changes", self.get_changes())
-		self.set_onload(
-			"medications", get_medications(self.person, ["name", "medication_name", "dose", "status"])
-		)
+		answers = get_camp_answers(self.person)
+		rows = get_medications(self.person, ["name", "medication_name", "dose"])
+		self.set_onload("medications", [{**row, "camp": answers.get(row.name)} for row in rows])
 		if self.review_status == FOLLOW_UP:
 			self.set_onload("email_problems", get_email_problems(self.subjects))
 

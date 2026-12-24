@@ -43,7 +43,8 @@
   "stopped_by",
   "stop_reason",
   "returned_on",
-  "count_returned"
+  "count_returned",
+  "send_key"
  ],
  "fields": [
   {
@@ -103,30 +104,37 @@
    "in_standard_filter": 1,
    "label": "Status",
    "no_copy": 1,
-   "options": "Pending\nAccepted\nRefused\nStopped\nReturned"
+   "options": "Pending\nAccepted\nRefused\nStopped\nReturned",
+   "read_only": 1
   },
   {
+   "depends_on": "registration",
    "fieldname": "event",
    "fieldtype": "Link",
    "in_standard_filter": 1,
    "label": "Session",
    "no_copy": 1,
-   "options": "Cmp Session"
+   "options": "Cmp Session",
+   "read_only": 1
   },
   {
+   "depends_on": "registration",
    "fieldname": "registration",
    "fieldtype": "Link",
    "label": "Registration",
    "no_copy": 1,
-   "options": "Cmp Registration"
+   "options": "Cmp Registration",
+   "read_only": 1
   },
   {
+   "depends_on": "count_per_dose",
    "description": "Such as the number of tablets.",
    "fieldname": "count_received",
-   "fieldtype": "Int",
+   "fieldtype": "Float",
    "label": "Count Received",
    "no_copy": 1,
-   "non_negative": 1
+   "non_negative": 1,
+   "read_only": 1
   },
   {
    "fieldname": "time_section",
@@ -222,8 +230,7 @@
    "read_only": 1
   },
   {
-   "default": "1",
-   "description": "Such as 0.5 for half a tablet.",
+   "description": "Such as 0.5 for half a tablet. 0 means that nobody counts it, such as a cream.",
    "fieldname": "count_per_dose",
    "fieldtype": "Float",
    "label": "Count for Each Dose",
@@ -232,6 +239,7 @@
    "read_only": 1
   },
   {
+   "depends_on": "count_per_dose",
    "fieldname": "count_left",
    "fieldtype": "Float",
    "label": "Count Left",
@@ -309,11 +317,22 @@
    "no_copy": 1,
    "non_negative": 1,
    "read_only": 1
+  },
+  {
+   "description": "Given by the camp app, so that a second tap adds no second medicine.",
+   "fieldname": "send_key",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Send Key",
+   "no_copy": 1,
+   "print_hide": 1,
+   "read_only": 1,
+   "unique": 1
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-24 03:57:29.113798",
+ "modified": "2026-12-24 05:19:19.797422",
  "modified_by": "Administrator",
  "module": "Cmp Health",
  "name": "Cmp Medication",

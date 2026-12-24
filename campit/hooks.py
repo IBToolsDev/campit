@@ -90,6 +90,7 @@ scheduler_events = {
 		"campit.cmp_camp.readiness.refresh_open",
 		"campit.setup.demo.reload_demo",
 	],
+	"hourly": ["campit.cmp_health.med_pass.write_missed_doses"],
 	"cron": {
 		"*/5 * * * *": [
 			"campit.cmp_camp.seats.refresh_waitlists",
