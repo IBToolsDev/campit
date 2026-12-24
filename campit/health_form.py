@@ -13,7 +13,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cint, cstr, get_time, getdate, nowdate
 
-from campit.cmp_camp.derived import get_renewal_day
+from campit.cmp_camp.derived import get_renewal_day, get_season
 from campit.cmp_camp.household import (
 	check_can_edit,
 	get_editable_children,
@@ -29,6 +29,7 @@ from campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile import (
 	DOCUMENTS,
 	FAMILY_FIELDS,
 	INSURANCE,
+	NO,
 	REVIEWED,
 	SHARED_GROUPS,
 	YES,
@@ -71,7 +72,10 @@ MOST_LETTERS = 140
 @frappe.whitelist(methods=["GET"])
 @sealed_request
 def get_health_form(person: str) -> dict:
-	"""Everything on the health form of *person*, in one request. A document shows only the day it was added."""
+	"""Everything on the health form of *person*, in one request. A document shows only the day it was added.
+
+	`is_due_again` says that the family finished it for an earlier season.
+	"""
 	check_can_fill_in(person)
 	name = frappe.db.get_value(PROFILE, {"person": person}, "name")
 	profile = frappe.get_doc(PROFILE, name) if name else frappe.new_doc(PROFILE, person=person)
@@ -92,6 +96,7 @@ def get_health_form(person: str) -> dict:
 			order_by="medication_name",
 		),
 		"confirmed_on": finished,
+		"is_due_again": is_due_again(profile),
 		"waiting_for_nurse": bool(finished) and profile.review_status != REVIEWED,
 		"same_as": get_children_with_contacts(person),
 		"consents": [
@@ -181,7 +186,9 @@ def save_medication(person: str, medication: str | None, values: dict, modified:
 @retry_when_busy
 @sealed_request
 def remove_medication(person: str, medication: str, modified: str | None = None) -> str:
-	"""Take *medication* out of the health form of *person*, for good."""
+	"""Take *medication* out of the health form of *person*, for good. Without the last one, a form that is due again
+	says that they take none.
+	"""
 	profile = open_profile(person)
 	row = next((row for row in get_family_medications(person) if row["medication"] == medication), None)
 	profile.check_is_seen(modified, is_stored=not row)
@@ -193,6 +200,8 @@ def remove_medication(person: str, medication: str, modified: str | None = None)
 		MEDICATION, {"family_medication": medication}, "family_medication", None, update_modified=False
 	)
 	frappe.delete_doc(MEDICATION, medication, ignore_permissions=True, delete_permanently=True)
+	if is_due_again(profile) and not get_medications(person):
+		profile.takes_medications = NO
 	return save(profile)
 
 
@@ -248,11 +257,18 @@ def remove_document(person: str, field: str, modified: str | None = None) -> str
 @frappe.whitelist(methods=["POST"])
 @retry_when_busy
 @sealed_request
-def confirm_health_form(person: str, send_key: str, consents: list[dict], modified: str | None = None) -> str:
+def confirm_health_form(
+	person: str,
+	send_key: str,
+	consents: list[dict],
+	modified: str | None = None,
+	still_taken: list[str] | None = None,
+) -> str:
 	"""Finish the health form of *person*, with the signature on each of *consents* that is still to be signed.
 
-	A form that lacks something is refused, and `health_errors` in the response says what: {field or the name of a
-	consent: what to do}. The camp needs an answer, so an empty one is never taken for a No.
+	A form that lacks something is refused, and `health_errors` in the response says what: {field, or the name of a
+	consent or a medicine: what to do}. The camp needs an answer, so an empty one is never taken for a No. A form that
+	is due again needs one about each medicine too: *still_taken* are those that the person still takes.
 	"""
 	# Before the person, in the order of a form that is sent alone.
 	get_own_person(for_update=True)
@@ -263,6 +279,10 @@ def confirm_health_form(person: str, send_key: str, consents: list[dict], modifi
 
 	signed = {(consent.get("form"), consent.get("registration")): consent for consent in consents}
 	missing = get_missing(profile)
+	if is_due_again(profile):
+		for medication in get_medications(person):
+			if medication.name not in (still_taken or []):
+				missing[medication.name] = _("Please say whether this is still taken.")
 	for form, registration in waiting:
 		if (form.name, registration.name) not in signed:
 			missing[form.name] = _("Please read this and sign it.")
@@ -293,11 +313,7 @@ def get_waiting_consents(person: str) -> list[tuple[frappe._dict, frappe._dict]]
 	"""(form, registration) of each waiver at the end of the health form that *person* still needs signed. One for a
 	camp week of a later season waits for the health form of that season.
 	"""
-	registrations = [
-		row
-		for row in get_own_registrations({"event.end_date": (">=", nowdate())})
-		if row.attendee == person and get_renewal_day(row.start_date) <= getdate()
-	]
+	registrations = get_registrations(person)
 	return [
 		(form, registration)
 		for form in get_required_forms()
@@ -307,6 +323,24 @@ def get_waiting_consents(person: str) -> list[tuple[frappe._dict, frappe._dict]]
 		)
 		if state.state != DONE
 	]
+
+
+def get_registrations(person: str) -> list[frappe._dict]:
+	"""Those of *person* that are not over and for which the family can finish the health form now."""
+	return [
+		row
+		for row in get_own_registrations({"event.end_date": (">=", nowdate())})
+		if row.attendee == person and get_renewal_day(row.start_date) <= getdate()
+	]
+
+
+def is_due_again(profile: CmpHealthProfile) -> bool:
+	"""True for a form that was finished for an earlier season than the one of the next camp week, or of today."""
+	finished = profile.confirmed_by_family_on
+	if not finished:
+		return False
+	days = [get_renewal_day(row.start_date) for row in get_registrations(profile.person)]
+	return getdate(finished) < max(days, default=get_season(nowdate())[0])
 
 
 def check_can_fill_in(person: str, for_update: bool = False) -> None:
@@ -337,8 +371,10 @@ def change(profile: CmpHealthProfile, values: dict, modified: str | None) -> str
 
 
 def save(profile: CmpHealthProfile) -> str:
-	"""Store a change by the family. A form that lacks an answer now is not finished any more."""
-	if profile.confirmed_by_family_on and get_missing(profile):
+	"""Store a change by the family. A form that lacks an answer now is not finished any more. One that is due again
+	keeps the day, or nobody would know that it was finished before.
+	"""
+	if profile.confirmed_by_family_on and get_missing(profile) and not is_due_again(profile):
 		profile.confirmed_by_family_on = None
 	profile.flags.from_family = True
 	profile.save(ignore_permissions=True)
