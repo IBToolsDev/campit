@@ -130,7 +130,6 @@
    "allow_in_quick_entry": 1,
    "fieldname": "primary_email",
    "fieldtype": "Data",
-   "in_list_view": 1,
    "label": "Email",
    "options": "Email",
    "search_index": 1
@@ -248,7 +247,7 @@
    "table_fieldname": "members"
   }
  ],
- "modified": "2026-12-23 14:21:50.000000",
+ "modified": "2026-12-23 19:09:55.894697",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Person",
