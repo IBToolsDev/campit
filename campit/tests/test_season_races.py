@@ -12,6 +12,7 @@ import frappe
 from frappe.utils import add_days
 
 from campit.cmp_camp.copy_season import copy_season
+from campit.setup.sample_data import delete_documents
 from campit.tests.test_order_races import RaceTestCase, run_at_once
 
 
@@ -44,7 +45,7 @@ class TestSeasonRaces(RaceTestCase):
 
 	def test_two_taps_at_once_make_one_set(self):
 		def test(is_strict: bool):
-			frappe.db.delete("Cmp Session", {"copied_from": ("in", self.sessions)})
+			delete_documents("Cmp Session", {"copied_from": ("in", self.sessions)})
 			first, second = self.copy_at_once(2, is_strict)
 			self.assertEqual(first, second)
 			self.assertEqual((len(first), self.count_copies()), (2, 2))
