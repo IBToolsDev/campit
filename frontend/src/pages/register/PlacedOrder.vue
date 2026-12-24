@@ -92,36 +92,32 @@
 				>
 					{{ problem || getErrorText(leaving.error) }}
 				</p>
-				<template v-if="state === 'held'">
-					<Button
-						variant="solid"
-						size="lg"
-						class="main-action min-h-12 w-full"
-						:label="
-							data.payment
-								? __('Pay {0}', [formatMoney(data.payment.amount)])
-								: __('Pay now')
-						"
-						:loading="isPaying"
-						@click="pay"
-					/>
-					<Button
-						v-if="data.payment"
-						variant="ghost"
-						size="lg"
-						class="mt-1 min-h-11 w-full"
-						:label="__('Give up these places')"
-						:loading="leaving.loading"
-						@click="giveUp"
-					/>
-				</template>
 				<Button
-					v-else
+					v-if="state !== 'held' || !data.payment"
 					variant="solid"
 					size="lg"
 					class="main-action min-h-12 w-full"
 					:route="state === 'lost' ? '/register' : '/'"
 					:label="state === 'lost' ? __('Register again') : __('Go to Home')"
+				/>
+				<Button
+					v-if="data.payment && ['held', 'in'].includes(state)"
+					:variant="state === 'held' ? 'solid' : 'outline'"
+					size="lg"
+					class="min-h-12 w-full"
+					:class="state === 'held' ? 'main-action' : 'mt-2'"
+					:label="__('Pay {0}', [formatMoney(data.payment.amount)])"
+					:loading="isPaying"
+					@click="pay"
+				/>
+				<Button
+					v-if="state === 'held' && data.can_give_up"
+					variant="ghost"
+					size="lg"
+					class="mt-1 min-h-11 w-full"
+					:label="__('Give up these places')"
+					:loading="leaving.loading"
+					@click="giveUp"
 				/>
 			</BottomAction>
 		</PageBody>
@@ -131,7 +127,6 @@
 <script setup lang="ts">
 import { Button } from "frappe-ui";
 import { computed } from "vue";
-import { useRouter } from "vue-router";
 
 import { getErrorText, useChange, useRead } from "@/api";
 import { useCheckout, useLookAgain } from "@/checkout";
@@ -150,7 +145,6 @@ import { WAITING } from "./LinePrice.vue";
 import type { PlacedOrder, PlacedRegistration, Status } from "./types";
 
 const props = defineProps<{ orderKey: string }>();
-const router = useRouter();
 // The order is in.
 emptyCart();
 
@@ -218,16 +212,21 @@ useLookAgain(
 );
 const { isPaying, problem, checkout } = useCheckout();
 
-function pay() {
-	const { payment } = data.value;
-	// The office let them in later, so nothing waits for a card yet. The account knows what is due.
-	if (!payment) return router.push("/account");
-	checkout(async () => payment.name, `/register/done?order=${props.orderKey}`);
-}
+const { submit: makePayment } = useChange<{ payment: string }, { order_key: string }>(
+	"campit.account_page.pay_order"
+);
+/** Nothing waits for a card yet when the office let them in later. */
+const pay = () =>
+	checkout(
+		async () =>
+			data.value.payment!.name ||
+			(await makePayment({ order_key: props.orderKey }))!.payment,
+		`/register/done?order=${props.orderKey}`
+	);
 
 const leaving = useChange<null, { payment: string }>("campit.checkout.cancel_checkout");
 async function giveUp() {
-	await leaving.submit({ payment: data.value.payment!.name }).catch(() => null);
+	await leaving.submit({ payment: data.value.payment!.name! }).catch(() => null);
 	order.reload();
 }
 </script>

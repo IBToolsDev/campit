@@ -51,8 +51,9 @@
 			<Button
 				v-if="card.pay_at"
 				size="lg"
-				variant="solid"
-				class="main-action min-h-11"
+				class="min-h-11"
+				:variant="card.hold_expires_on ? 'solid' : 'subtle'"
+				:class="{ 'main-action': card.hold_expires_on }"
 				:route="card.pay_at"
 				:aria-label="__('Pay for {0} in {1}', about)"
 			>

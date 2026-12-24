@@ -143,11 +143,16 @@ def cancel_checkout(payment: str) -> None:
 
 	payment.save_by_code(status=CANCELLED)
 	if payment.order_key:
-		last = add_to_date(now_datetime(), hours=HOLD_HOURS)
-		held = [row for row in get_places(payment, PENDING) if get_datetime(row.hold_expires_on) <= last]
+		held = [row for row in get_places(payment, PENDING) if ends_with_checkout(row)]
 		lock_sessions(row.event for row in held)
 		for row in held:
 			frappe.get_doc("Cmp Registration", row.name, for_update=True).release(GAVE_UP, None)
+
+
+def ends_with_checkout(row: frappe._dict) -> bool:
+	"""True for a place that is held only while the family pays, and not for one that has days to pay for it."""
+	last = add_to_date(now_datetime(), hours=HOLD_HOURS)
+	return bool(row.hold_expires_on) and get_datetime(row.hold_expires_on) <= last
 
 
 def get_own_payment(name: str) -> Document:
@@ -164,6 +169,10 @@ def get_own_payment(name: str) -> Document:
 
 def may_pay(person: str, payment: Document) -> bool:
 	if person == payment.person:
+		return True
+	ordered = {"order_key": payment.order_key, "person": person}
+	if payment.order_key and frappe.db.exists("Cmp Registration", ordered):
+		# Someone else of the household can have begun to pay for them.
 		return True
 	if payment.household:
 		return payment.household == get_account_household(person)
@@ -208,14 +217,17 @@ def renew(payment: Document) -> Document:
 	return frappe.get_doc("Cmp Payment", name)
 
 
-def get_open_amount(payment: Document) -> float:
-	"""What is still to pay of what *payment* is for: its order, its group, or the whole account."""
+def get_open_amount(payment: Document | frappe._dict, for_update: bool = True) -> float:
+	"""What is still to pay of what *payment* is for: its order, its group, or the whole account.
+
+	*for_update* is for a read under `lock_account`.
+	"""
 	doctype, name = payment.account
 	if not (payment.order_key or payment.group_reservation):
-		due = get_due(doctype, name, for_update=True)
+		due = get_due(doctype, name, for_update)
 		return due.amount if payment.is_due_only else due.balance
 	part = "first_part" if payment.is_due_only else "share"
-	lines = [line for line in get_lines(doctype, name, for_update=True) if is_own(payment, line)]
+	lines = [line for line in get_lines(doctype, name, for_update) if is_own(payment, line)]
 	return round_money(sum(max(line[part] - line[PAID_FIELDS[doctype]], 0) for line in lines))
 
 

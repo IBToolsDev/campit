@@ -14,6 +14,7 @@ from campit.account_page import (
 	get_statement,
 	pay,
 	pay_for_group,
+	pay_order,
 	save_payment_plan,
 )
 from campit.checkout import cancel_checkout, confirm_payment
@@ -78,6 +79,7 @@ class TestFreeCamp(FamilyMoneyTestCase):
 			(get_statement, ()),
 			(get_placed_order, ("a-key-of-an-order",)),
 			(pay, ("Due",)),
+			(pay_order, ("a-key-of-an-order",)),
 			(save_payment_plan, ("Monthly",)),
 			(pay_for_group, ("CGRP-0001",)),
 		):
@@ -345,8 +347,11 @@ class TestPayingByCard(FamilyMoneyTestCase):
 		card = self.get_card(place, user=self.lodger)
 		self.assertEqual(card["pay_at"], f"/register/done?order={order['order_key']}")
 		self.assertIsNone(self.call(get_home, user=self.lodger)["account"])
+		# The hourly job cancels a payment that nobody made.
 		frappe.get_doc("Cmp Payment", order["payment"]).save_by_code(status="Cancelled")
-		self.assertIsNone(self.get_card(place, user=self.lodger)["pay_at"])
+		self.assertEqual(self.get_card(place, user=self.lodger)["pay_at"], card["pay_at"])
+		answer = self.call(pay_order, order["order_key"], user=self.lodger)
+		self.assertEqual(self.get_payment(answer)[3:], (300, "Pending", paul.name))
 
 	def test_an_order_is_for_who_made_it_and_the_adults_of_the_household(self):
 		week = self.make_week(300)
@@ -356,10 +361,11 @@ class TestPayingByCard(FamilyMoneyTestCase):
 		self.assertFalse(self.call(get_placed_order, own["order_key"], user=self.lodger)["has_account"])
 		self.assertTrue(self.call(get_placed_order, own["order_key"])["has_account"])
 		for user in (self.lodger, self.other_leader):
-			with self.subTest(user):
-				self.assertRaises(
-					frappe.PermissionError, self.call, get_placed_order, order["order_key"], user=user
-				)
+			for method in (get_placed_order, pay_order):
+				with self.subTest(user=user, method=method.__name__):
+					self.assertRaises(
+						frappe.PermissionError, self.call, method, order["order_key"], user=user
+					)
 		self.register(self.make_week(0, 40))
 		self.assertRaises(frappe.PermissionError, self.call, get_placed_order, "")
 

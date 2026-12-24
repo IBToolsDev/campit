@@ -138,8 +138,10 @@ export interface PlacedOrder extends Due {
 	registrations: PlacedRegistration[];
 	paid: number;
 	still_to_pay: number;
-	/** What waits for a card. */
-	payment: { name: string; amount: number } | null;
+	/** What the family can pay here. The name is only there when it waits for a card already. */
+	payment: { name: string | null; amount: number } | null;
+	/** Whether a place is held only while the family pays. One with days to pay stays. */
+	can_give_up: boolean;
 	/** The bank has taken the money, and the camp has not counted it yet. */
 	is_on_its_way: boolean;
 	is_refund_due: boolean;

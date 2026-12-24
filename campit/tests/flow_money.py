@@ -88,6 +88,12 @@ def confirm() -> None:
 		confirm_payment(payment)
 
 
+def help_with(amount: float) -> None:
+	"""Camp Finance helps the last family that asked with *amount* of the cost."""
+	waiting = {"aid_requested": 1, "aid_answered_on": ("is", "not set")}
+	frappe.get_last_doc("Cmp Registration", filters=waiting).award_aid(amount)
+
+
 def remove() -> None:
 	"""Remove it, and make camp free again."""
 	check_site()

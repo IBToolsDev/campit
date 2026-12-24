@@ -205,7 +205,7 @@ def test_the_office_takes_a_check_and_the_balance_falls(open_family, open_phone,
 	expect(payments).to_contain_text("$100.00")
 
 
-def test_a_family_asks_for_help_and_pays_nothing_today(open_family, camp):
+def test_a_family_asks_for_help_and_pays_after_the_answer(open_family, camp, run_on_site):
 	weeks = camp("Online")
 	family = open_family()
 	page = family.page
@@ -227,6 +227,19 @@ def test_a_family_asks_for_help_and_pays_nothing_today(open_family, camp):
 	family.see("The camp has your registration")
 	expect(page.get_by_text("Nothing to pay until the camp has said yes.")).to_be_visible()
 	check_screen(page)
+
+	# No payment waits for a card yet. The button makes it.
+	run_on_site(f"{FLOW_MONEY}.help_with", amount=150)
+	page.reload()
+	family.see(NOT_PAID)
+	check_screen(page)
+	family.tap("Pay $100.00")
+	expect(page.get_by_role("heading", name=CARD_PAGE)).to_be_visible()
+	page.go_back()
+	family.see(NOT_PAID)
+	expect(page.get_by_role("button", name="Pay $100.00")).to_be_visible()
+	# There are days to pay for this place, so it stays.
+	expect(page.get_by_role("button", name="Give up these places")).to_have_count(0)
 
 
 @pytest.mark.parametrize("color_scheme", ["light", "dark"])

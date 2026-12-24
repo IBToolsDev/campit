@@ -3,8 +3,9 @@
 
 """The Account screen of the web app, how an order stands, and paying: all of it only when families pay.
 
-Who sees the account of a household is up to `household.get_account_readers`. The server takes the household from the signed-in user, and works
-each amount out itself: the browser only says whether to pay what is due now or everything.
+Who sees the account of a household is up to `household.get_account_readers`. Someone else, such as an Other Adult
+who registers for a retreat, pays the order that they made. The server takes the household from the signed-in
+user, and works each amount out itself: the browser only says whether to pay what is due now or everything.
 """
 
 from typing import Literal
@@ -12,7 +13,7 @@ from typing import Literal
 import frappe
 from frappe import _
 
-from campit.checkout import is_on_its_way, make_payment
+from campit.checkout import ends_with_checkout, get_open_amount, is_on_its_way, make_payment
 from campit.cmp_camp.household import get_account_household, get_own_person
 from campit.cmp_camp.seats import CONFIRMED, PENDING, lock_orders, retry_when_busy
 from campit.cmp_money.account import (
@@ -102,6 +103,24 @@ def pay(amount: Literal["Balance", "Due"]) -> dict:
 
 @frappe.whitelist(methods=["POST"])
 @retry_when_busy
+def pay_order(order_key: str) -> dict:
+	"""Make a payment by card for an order, for whoever may read it: what its held places wait for, and without
+	them all that is still to pay.
+	"""
+	require_online()
+	lock_orders()
+	person, _household, rows = get_own_order(order_key)
+	lock_account(HOUSEHOLD, rows[0].household)
+	payment = get_order_payment(order_key, rows, for_update=True)
+	amount, is_due_only = refuse_nothing(payment.amount), payment.is_due_only
+	name = payment.name or make_payment(
+		payment.account, amount, person, order_key=order_key, is_due_only=is_due_only
+	)
+	return {"payment": name}
+
+
+@frappe.whitelist(methods=["POST"])
+@retry_when_busy
 def pay_for_group(group: str) -> dict:
 	"""Make a payment by card of what the organization still owes for *group*, for the leader of the group."""
 	require_online()
@@ -139,10 +158,36 @@ def get_statement() -> None:
 def get_placed_order(order_key: str) -> dict:
 	"""An order as it stands now: whether each place is sure, and what is paid.
 
-	`pay_now` is the part of this order in what the household pays next. `payment` is what waits for a card. While
-	it `is_on_its_way`, the gateway has taken the money and the camp has not counted it yet.
+	`pay_now` is the part of this order in what the household pays next. `payment` is what the family can pay here:
+	{name, amount}, the name only when it waits for a card already. While it `is_on_its_way`, the gateway has taken
+	the money and the camp has not counted it yet.
 	"""
 	require_paid()
+	_person, household, rows = get_own_order(order_key)
+	payment = get_order_payment(order_key, rows)
+	is_held = any(row.hold_expires_on for row in rows)
+	# Who sees the account pays the rest there.
+	is_paid_here = payment.amount > 0 and can_pay_online() and (is_held or not household)
+	still_to_pay = round_money(sum(get_share(row, HOUSEHOLD) - row.amount_paid for row in rows))
+	return {
+		"registrations": [describe_registration(row) for row in rows],
+		"paid": round_money(sum(row.amount_paid for row in rows)),
+		"still_to_pay": max(still_to_pay, 0.0),
+		**describe_due(get_due_of_order(order_key, rows[0].household, still_to_pay)),
+		"payment": {"name": payment.name, "amount": payment.amount} if is_paid_here else None,
+		"can_give_up": bool(payment.name and any(ends_with_checkout(row) for row in rows)),
+		"is_on_its_way": is_on_its_way(order_key=order_key),
+		"is_refund_due": any(row.payment_status == REFUND_DUE for row in rows),
+		"has_account": bool(household),
+		"can_pay_online": can_pay_online(),
+		"give_url": frappe.get_cached_doc("Cmp Settings").give_url or None,
+	}
+
+
+def get_own_order(order_key: str) -> tuple[str, str | None, list[frappe._dict]]:
+	"""(person, the household whose account they see or None, the registrations of the order), or a refusal for
+	anyone who neither ordered nor sees the account.
+	"""
 	person = get_own_person()
 	household = get_account_household(person)
 	rows = frappe.get_all(
@@ -172,21 +217,21 @@ def get_placed_order(order_key: str) -> dict:
 	)
 	if not order_key or not rows:
 		frappe.throw(_("This order is not in your family."), frappe.PermissionError)
+	return person, household, rows
 
-	still_to_pay = round_money(sum(get_share(row, HOUSEHOLD) - row.amount_paid for row in rows))
+
+def get_order_payment(order_key: str, rows: list[frappe._dict], for_update: bool = False) -> frappe._dict:
+	"""The payment that waits for the card of an order, or without a name the one that `pay_order` makes.
+
+	`amount` is what is open of it now: money that came another way since counts already.
+	"""
 	waiting = {"order_key": order_key, "status": PENDING}
-	return {
-		"registrations": [describe_registration(row) for row in rows],
-		"paid": round_money(sum(row.amount_paid for row in rows)),
-		"still_to_pay": max(still_to_pay, 0.0),
-		**describe_due(get_due_of_order(order_key, rows[0].household, still_to_pay)),
-		"payment": frappe.db.get_value("Cmp Payment", waiting, ["name", "amount"], as_dict=True),
-		"is_on_its_way": is_on_its_way(order_key=order_key),
-		"is_refund_due": any(row.payment_status == REFUND_DUE for row in rows),
-		"has_account": bool(household),
-		"can_pay_online": can_pay_online(),
-		"give_url": frappe.get_cached_doc("Cmp Settings").give_url or None,
-	}
+	fields = ["name", "is_due_only"]
+	payment = frappe.db.get_value("Cmp Payment", waiting, fields, as_dict=True, for_update=for_update)
+	payment = payment or frappe._dict(is_due_only=any(row.hold_expires_on for row in rows))
+	payment.update(order_key=order_key, account=(HOUSEHOLD, rows[0].household))
+	payment.amount = get_open_amount(payment, for_update)
+	return payment
 
 
 def get_due_of_order(order_key: str, household: str | None, still_to_pay: float) -> frappe._dict:

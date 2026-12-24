@@ -18,7 +18,7 @@ from campit.cmp_camp.doctype.cmp_registration.cmp_registration import DECLINED
 from campit.cmp_camp.eligibility import get_times
 from campit.cmp_camp.household import get_account_household, get_family_children, get_person
 from campit.cmp_camp.seats import CANCELLED, CONFIRMED, PENDING, lock_orders
-from campit.cmp_money.account import HOUSEHOLD, describe_due, get_balance, get_due
+from campit.cmp_money.account import HOUSEHOLD, describe_due, get_balance, get_due, get_share
 from campit.cmp_money.amounts import get_cancellation_fee, round_money
 from campit.orders import retry_when_busy
 from campit.payment_mode import can_pay_online, is_paid
@@ -35,6 +35,7 @@ CANCEL_REASONS = (
 # What is due within so many days asks for the payment. Until then Home only names it.
 SOON = 30
 MONEY_FIELDS = (
+	"person",
 	"household",
 	"order_key",
 	"hold_expires_on",
@@ -158,21 +159,23 @@ def get_card(row: frappe._dict) -> dict:
 
 
 def get_money(row: frappe._dict) -> dict:
-	"""{hold_expires_on, pay_at} of a place that waits for its payment, and in `cancelling` what the camp keeps of
-	the money and what goes back to the account when someone who sees it cancels now.
+	"""{hold_expires_on, pay_at, cancelling}: until when the place waits for its payment, where to pay, and what the
+	camp keeps of the money and what goes back to the account when someone who sees it cancels now.
 
-	`pay_at` is only for someone who does not see the account, which has the button of everyone else.
+	`pay_at` is only for someone who does not see the account, which has the button of everyone else, and who
+	registered this camper.
 	"""
-	has_account = row.household == get_account_household(get_person(frappe.session.user))
+	own = get_person(frappe.session.user)
+	has_account = row.household == get_account_household(own)
 	is_held = row.status == PENDING and bool(row.hold_expires_on)
 	money = {
 		"hold_expires_on": str(row.hold_expires_on) if is_held else None,
 		"pay_at": None,
 		"cancelling": None,
 	}
-	if is_held and not has_account and row.order_key:
-		if frappe.db.exists("Cmp Payment", {"order_key": row.order_key, "status": PENDING}):
-			money["pay_at"] = f"/register/done?order={row.order_key}"
+	is_open = get_share(row, HOUSEHOLD) > row.amount_paid
+	if is_open and row.person == own and row.order_key and not has_account and can_pay_online():
+		money["pay_at"] = f"/register/done?order={row.order_key}"
 	if row.status == CONFIRMED and row.amount_paid and has_account:
 		fee = get_cancellation_fee(row, frappe.get_cached_doc("Cmp Session", row.session))
 		back = max(round_money(row.amount_paid - fee), 0)
