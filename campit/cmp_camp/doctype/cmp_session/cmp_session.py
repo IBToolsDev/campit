@@ -69,6 +69,7 @@ class CmpSession(SharedDocument):
 		self.refuse_impossible_places()
 		self.refuse_repeated_selections()
 		self.refuse_removing_a_selection_in_use()
+		self.refuse_idle_prices()
 		self.refuse_idle_discounts()
 		if self.publish and self.has_value_changed("publish"):
 			self.check_before_opening()
@@ -157,6 +158,20 @@ class CmpSession(SharedDocument):
 					)
 				)
 				frappe.throw(sentence.format(frappe.bold(escape_html(row.selection)), count))
+
+	def refuse_idle_prices(self):
+		"""Refuse a price that nobody ever pays. A camp week such as a retreat can start with rows for staff only, so
+		the price of the campers would end up there.
+		"""
+		if not is_paid():
+			return
+		for row in self.selections:
+			if row.is_staff and flt(row.price):
+				frappe.throw(
+					_(
+						"{0} is for staff, and staff pay nothing for camp. Put the price into a row for campers, or take out the tick Staff."
+					).format(frappe.bold(escape_html(row.selection)))
+				)
 
 	def refuse_idle_discounts(self):
 		"""Refuse a discount that nobody can ever get. Free hides the table, so there it stops nobody."""

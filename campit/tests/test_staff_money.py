@@ -41,11 +41,10 @@ from campit.tests.people import make_person, make_user
 from campit.tests.test_navigation import set_payment_mode
 from campit.tests.test_orders import make_key, make_line
 
-# Nobody pays the price of the counselor, also when the office typed one.
 SELECTIONS = [
 	{"selection": "Camper", "price": 300},
-	{"selection": "Counselor", "is_staff": 1, "price": 250},
-	{"selection": "Cook", "is_staff": 1, "price": 40},
+	{"selection": "Counselor", "is_staff": 1},
+	{"selection": "Cook", "is_staff": 1},
 ]
 AMOUNTS = (
 	"price",
@@ -79,6 +78,12 @@ class StaffMoneyTestCase(EmailTestCase):
 			)
 			for title, first in (("Junior Week", 30), ("Teen Week", 40))
 		]
+		# The form refuses this price. One from before the camp took payments costs nobody anything either.
+		names = [week.name for week in self.weeks]
+		frappe.db.set_value("Cmp Session Selection", {"parent": ("in", names), "is_staff": 1}, "price", 250)
+		for week in self.weeks:
+			frappe.clear_document_cache(week.doctype, week.name)
+			week.reload()
 
 	def add_member(self, first_name: str, age: int, role: str):
 		person = make_person(first_name, age, primary_email=make_address(), user=make_user("Camp Family"))
@@ -151,7 +156,7 @@ class TestThePlace(StaffMoneyTestCase):
 		self.assert_free(place)
 
 	def test_offer_it_freely_counts_the_campers(self):
-		week = self.weeks[0]
+		week = self.make_week(selections=SELECTIONS)
 		self.place(self.mother, week)
 		self.register(week)
 		self.assertEqual(self.call(self.manager, week.reload().offer_it_freely), 1)

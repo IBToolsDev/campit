@@ -120,6 +120,14 @@ class TestDiscounts(MoneyTestCase):
 		set_payment_mode("Free")
 		self.make_week(300, discounts=[code])
 
+	def test_a_price_on_a_row_for_staff_is_refused(self):
+		"""The camp would think that the campers of a retreat pay it."""
+		selections = [{"selection": "Volunteer", "is_staff": 1, "price": 90}]
+		with self.assertRaisesRegex(frappe.ValidationError, "staff pay nothing for camp"):
+			self.make_week(selections=selections)
+		set_payment_mode("Free")
+		self.make_week(selections=selections)
+
 	def test_an_early_bird_registers_until_the_last_day(self):
 		for valid_until, discount in ((TODAY, 25), (YESTERDAY, 0)):
 			with self.subTest(valid_until):

@@ -30,7 +30,7 @@ Under **Ages and Grades**, set the youngest and oldest age, or the lowest and hi
 
 A free camp sees none of this. When **Payments** in [Camp Settings](camp-settings.md) is **Pay at Camp** or **Online**, a camp week has a few more fields:
 
-- **Price**, for each selection and each extra. Empty means free. Staff pay nothing, so they need no price. A new price counts for those who register from then on.
+- **Price**, for each selection and each extra. Empty means free. A new price counts for those who register from then on. Staff pay nothing, so a row with a tick at **Staff** takes no price. If your camp week has only such rows, such as a retreat, add a row **Camper** and give it the price.
 - **Deposit**: what a family pays at once to hold the place. Without one, a family that pays by card pays everything at once, and the others pay by the last day to pay.
 - **Cancellation Fee**: what the camp keeps when a family cancels.
 - **Discounts**. See [Discounts and free weeks](../money/discounts-and-free-weeks.md).
