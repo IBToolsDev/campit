@@ -1,0 +1,102 @@
+{%- from "campit/templates/prints/parts.html" import styles, head, photo -%}
+{%- set kitchen = get_kitchen() -%}
+{%- set eaters, comers = kitchen.here.campers + kitchen.here.staff, kitchen.to_come.campers + kitchen.to_come.staff -%}
+
+{%- macro numbers(people) -%}
+	{{ _("Campers: {0}").format(people.campers) }}, {{ _("Staff: {0}").format(people.staff) }}
+{%- endmacro -%}
+
+{{ styles() }}
+<style>
+	.camp-print .camp-count {
+		width: 50%;
+		border: 1.5px solid #171717;
+	}
+	.camp-print .camp-count b {
+		display: block;
+		font-size: 24pt;
+		line-height: 1.1;
+	}
+</style>
+
+<div class="camp-print">
+	{{ head(_("Kitchen Sheet"), [_("Everyone at camp, on {0} at {1}").format(frappe.format_date(kitchen.at), frappe.utils.format_time(kitchen.at, "short"))]) }}
+
+	<table>
+		<tr>
+			<td class="camp-count">{{ _("At Camp") }}<b>{{ eaters }}</b>{{ numbers(kitchen.here) }}</td>
+			<td class="camp-count">{{ _("Still to Come Today") }}<b>{{ comers }}</b>{{ numbers(kitchen.to_come) }}</td>
+		</tr>
+	</table>
+
+	<h2>{{ _("Diets") }}</h2>
+	{% if kitchen.diets %}
+	<table class="camp-lines">
+		<thead>
+			<tr>
+				<th>{{ _("Diet") }}</th>
+				<th class="camp-number">{{ _("At Camp") }}</th>
+				<th class="camp-number">{{ _("Still to Come Today") }}</th>
+			</tr>
+		</thead>
+		<tbody>
+			{% for row in kitchen.diets %}
+			<tr>
+				<td>{{ row.diet | e }}</td>
+				<td class="camp-number">{{ row.here }}</td>
+				<td class="camp-number">{{ row.to_come }}</td>
+			</tr>
+			{% endfor %}
+		</tbody>
+	</table>
+	{% else %}
+	<p>{{ _("Nobody is at camp, and nobody is still to come today.") }}</p>
+	{% endif %}
+
+	{% set ns = namespace(foods=[], asked=[]) %}
+	{% for row in kitchen.allergies %}
+		{% if row.food_allergies or row.before_change %}
+			{% set ns.foods = ns.foods + [row] %}
+		{% else %}
+			{% set ns.asked = ns.asked + [row] %}
+		{% endif %}
+	{% endfor %}
+
+	<h2>{{ _("Food Allergies") }}</h2>
+	{% if ns.foods %}
+	<table class="camp-lines">
+		<tbody>
+			{% for row in ns.foods %}
+			<tr>
+				<td class="camp-photo">{{ photo(row.photo) }}</td>
+				<td style="width: 34%">
+					<div class="camp-name">{{ row.name | e }}</div>
+					{% if row.cabin %}<div>{{ row.cabin | e }}</div>{% endif %}
+					{% if not row.is_here %}<div class="camp-small">{{ _("Still to come today") }}</div>{% endif %}
+				</td>
+				<td>
+					{% if row.needs_epinephrine %}<div><span class="camp-badge camp-red">{{ _("Needs epinephrine") }}</span></div>{% endif %}
+					{% if row.food_allergies %}<div class="camp-words">{{ row.food_allergies | e }}</div>{% endif %}
+					{% if row.before_change %}<div class="camp-small">{{ _("Before the family changed it: {0}").format(row.before_change) | e }}</div>{% endif %}
+					{% if row.ask_nurse %}<div><b>{{ _("Ask the nurse.") }}</b></div>{% endif %}
+				</td>
+			</tr>
+			{% endfor %}
+		</tbody>
+	</table>
+	{% else %}
+	<p>{{ _("Nobody on this sheet has told the camp about one.") }}</p>
+	{% endif %}
+
+	{% if ns.asked %}
+	<h2>{{ _("At Camp Without a Finished Health Form") }}</h2>
+	<p><b>{{ _("Ask the nurse.") }}</b> {{ _("Nobody knows yet what they must not eat.") }}</p>
+	{% if ns.asked | length == eaters %}
+	<p>{{ _("Everyone who is at camp") }}</p>
+	{% else %}
+	<p>
+		{% for row in ns.asked %}{{ row.name | e }}{% if row.cabin %} ({{ row.cabin | e }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}
+	</p>
+	{% endif %}
+	{% endif %}
+</div>

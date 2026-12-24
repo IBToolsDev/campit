@@ -58,8 +58,13 @@ extend_doctype_class = {
 	"Module Onboarding": "campit.navigation.ListedRolesOnly",
 }
 
-# What the statements of an account print (campit/cmp_money/statements.py).
-jinja = {"methods": ["campit.cmp_money.statements.get_camp_statement"]}
+# What the print formats of Campit call. Each one checks the user by itself, because Frappe does not.
+jinja = {
+	"methods": [
+		"campit.cmp_money.statements.get_camp_statement",
+		"campit.cmp_camp.kitchen.get_kitchen",
+	]
+}
 
 setup_wizard_requires = "/assets/campit/js/setup_wizard.js"
 setup_wizard_complete = "campit.setup.wizard.setup_wizard_complete"

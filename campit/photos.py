@@ -8,6 +8,8 @@ checks who asks.
 """
 
 import hashlib
+from base64 import b64encode
+from collections.abc import Iterable
 from io import BytesIO
 from mimetypes import guess_type
 from urllib.parse import urlencode
@@ -40,6 +42,8 @@ PRIVATE_DOCTYPES = (
 CAMP = "Administrator"
 # The longest side of a photo that a family adds, in pixels. frontend/src/photo.ts sends no larger one.
 LONGEST_SIDE = 800
+# The same for a photo on paper, so that the packet of a full camp week stays small enough to send.
+LONGEST_SIDE_ON_PAPER = 160
 # What a browser may show: a drawing (SVG) can hold a script.
 SHOWN_TYPES = ("image/jpeg", "image/png", "image/gif", "image/webp")
 
@@ -181,3 +185,25 @@ def get_small_photo(content: bytes, longest_side: int = LONGEST_SIDE) -> bytes:
 	small = BytesIO()
 	image.save(small, "JPEG", quality=85)
 	return small.getvalue()
+
+
+def embed_photos(photos: Iterable[str | None]) -> dict[str, str]:
+	"""{address of a file: the picture itself, small, for the `src` of a print}. The caller checks who may see them.
+
+	A print has no address of a private file in it, because whoever makes the PDF may not open that file. One that
+	nobody can read any more is missing here, and the print shows an empty frame.
+	"""
+	embedded = {}
+	for photo in {photo for photo in photos if photo}:
+		file = frappe.db.get_value("File", {"file_url": photo})
+		try:
+			# Without encodings, or Frappe reads a file as text when it can.
+			content = frappe.get_doc("File", file).get_content(encodings=()) if file else b""
+			picture = get_small_photo(content, LONGEST_SIDE_ON_PAPER)
+		except OSError:
+			continue
+		except frappe.ValidationError:
+			frappe.clear_last_message()
+			continue
+		embedded[photo] = f"data:image/jpeg;base64,{b64encode(picture).decode()}"
+	return embedded
