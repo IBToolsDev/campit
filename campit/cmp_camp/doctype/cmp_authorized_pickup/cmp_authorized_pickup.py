@@ -9,6 +9,8 @@ from frappe.model.document import Document
 from frappe.utils import escape_html
 
 from campit.cmp_camp.derived import ADULT, CHILD
+from campit.cmp_camp.household import members
+from campit.cmp_camp.pickup import report_pickup
 from campit.photos import refuse_public_photo
 
 
@@ -36,3 +38,6 @@ class CmpAuthorizedPickup(Document):
 			)
 		if roles.get(self.person) == CHILD:
 			frappe.throw(_("A child of this household cannot collect the others."))
+
+	def on_update(self):
+		report_pickup(self, [self.camper] if self.camper else members(self.family, [CHILD]))

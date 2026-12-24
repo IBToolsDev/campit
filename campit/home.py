@@ -3,8 +3,8 @@
 
 """Home of the web app: who of a family goes to camp and when, the pass of each one, and cancelling.
 
-A user sees the registrations that their own household made, for themselves and for the children whose guardian
-they are. A child of two households has a card in the one that registered them.
+A user sees their own registrations, and those of the children whose guardian they are and about which the camp
+writes to them (`recipients.get_readers`). A child of two households has a card in the one that registered them.
 """
 
 import frappe
@@ -15,6 +15,7 @@ from frappe.utils.print_format_generator import get_qr_code
 from campit.cmp_camp.doctype.cmp_registration.cmp_registration import DECLINED
 from campit.cmp_camp.eligibility import get_times
 from campit.cmp_camp.household import get_editable_children, get_person
+from campit.cmp_camp.recipients import Subject, get_readers
 from campit.cmp_camp.seats import CANCELLED, CONFIRMED, lock_orders
 from campit.orders import retry_when_busy
 from campit.photos import get_photo_address
@@ -96,19 +97,19 @@ def get_own_registration(name: str) -> frappe._dict:
 
 
 def get_own_registrations(filters: dict) -> list[frappe._dict]:
-	"""The registrations of the signed-in user's household that *filters* find, the next camp week first."""
+	"""The registrations that *filters* find and that the signed-in user may see, the next camp week first."""
 	own = get_person(frappe.session.user)
 	if not own:
 		return []
 	people = [own, *get_editable_children(frappe.session.user)]
-	return frappe.get_all(
+	rows = frappe.get_all(
 		"Cmp Registration",
 		filters={"attendee": ("in", people), **filters},
-		or_filters={"attendee": own, "household": frappe.db.get_value("Cmp Person", own, "family")},
 		fields=[
 			"name",
 			"attendee",
 			"attendee_name",
+			"household",
 			"attendee.photo as photo",
 			"event as session",
 			"event.title as session_title",
@@ -123,6 +124,8 @@ def get_own_registrations(filters: dict) -> list[frappe._dict]:
 		],
 		order_by="event.start_date, attendee_name, creation desc",
 	)
+	readers = get_readers(Subject(row.attendee, row.household) for row in rows)
+	return [row for row in rows if own in (row.attendee, *readers[row.attendee, row.household])]
 
 
 def get_card(row: frappe._dict) -> dict:

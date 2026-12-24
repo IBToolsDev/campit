@@ -22,9 +22,10 @@ from campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation import 
 	lock_group,
 )
 from campit.cmp_camp.household import get_person
+from campit.cmp_camp.pickup import get_restricted_children
 from campit.cmp_camp.placeholders import get_person_values, get_values, render
 from campit.cmp_camp.recipients import Recipient, get_details
-from campit.cmp_camp.seats import CANCELLED, GROUP, HELD, get_taken, lock_orders
+from campit.cmp_camp.seats import CANCELLED, CONFIRMED, GROUP, HELD, PENDING, get_taken, lock_orders
 from campit.cmp_camp.sending import queue_email, send_email
 from campit.orders import retry_when_busy
 from campit.public_pages import can_send_email
@@ -45,6 +46,8 @@ def describe_group(name: str) -> dict:
 	group = frappe.get_doc("Cmp Group Reservation", name)
 	session = frappe.get_cached_doc("Cmp Session", group.event)
 	taken = get_taken([session])[session.name]
+	kept = get_restricted_children(group.leader)
+	hidden = count_places(name, kept)
 	is_open = group.status == OPEN
 	return {
 		"name": group.name,
@@ -56,16 +59,26 @@ def describe_group(name: str) -> dict:
 		"join_code": group.join_code if is_open else None,
 		"release_on": str(group.release_on),
 		"spots_held": group.spots_held,
-		"spots_used": taken[GROUP, name],
-		"spots_free": taken[HELD, name],
+		# The numbers agree with the list, and so do not tell that somebody is missing from it.
+		"spots_used": taken[GROUP, name] - hidden,
+		"spots_free": taken[HELD, name] + (hidden if is_open else 0),
 		"cabin_notes": group.cabin_notes,
-		"campers": get_campers(name),
+		"campers": get_campers(name, kept),
 	}
 
 
-def get_campers(group: str) -> list[dict]:
-	"""Who comes with *group*. Never more than this: the leader is not their guardian."""
-	fields = ["attendee_name", "selection", "status", "forms_status", "missing_items"]
+def count_places(group: str, people: set[str]) -> int:
+	"""How many places of *group* the registrations of *people* take."""
+	statuses = ("in", (CONFIRMED, PENDING))
+	filters = {"group_reservation": group, "attendee": ("in", list(people)), "status": statuses}
+	return frappe.db.count("Cmp Registration", filters) if people else 0
+
+
+def get_campers(group: str, kept: set[str]) -> list[dict]:
+	"""Who comes with *group*, without those who are *kept* from the leader by a pickup restriction. Never more than
+	this: the leader is not their guardian.
+	"""
+	fields = ["attendee", "attendee_name", "selection", "status", "forms_status", "missing_items"]
 	filters = {"group_reservation": group, "status": ("!=", CANCELLED)}
 	rows = frappe.get_all("Cmp Registration", filters=filters, fields=fields, order_by="attendee_name, name")
 	return [
@@ -77,6 +90,7 @@ def get_campers(group: str) -> list[dict]:
 			"missing_items": (row.missing_items or "").splitlines(),
 		}
 		for row in rows
+		if row.attendee not in kept
 	]
 
 

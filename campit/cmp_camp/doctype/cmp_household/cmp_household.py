@@ -9,6 +9,7 @@ from frappe.utils import cint, escape_html
 from campit.cmp_camp.data_import import refuse_second_household
 from campit.cmp_camp.derived import ADULT, CHILD
 from campit.cmp_camp.household import get_default_role, sync_people
+from campit.cmp_camp.pickup import report_clashes
 from campit.cmp_camp.recipients import Subject, get_email_problems
 from campit.photos import refuse_public_photo
 
@@ -37,7 +38,11 @@ class CmpHousehold(Document):
 
 	def on_update(self):
 		before = self.get_doc_before_save()
-		sync_people({row.member for row in (*self.members, *(before.members if before else ()))})
+		here = {row.member for row in self.members}
+		were_here = {row.member for row in before.members} if before else set()
+		sync_people(here | were_here)
+		if new := here - were_here:
+			report_clashes(self.name, new)
 
 	def on_trash(self):
 		# Frappe refuses to delete a household that a person still links to.
@@ -61,6 +66,9 @@ class CmpHousehold(Document):
 				values = {field: row.get(field) for field in ("member", "household_role", "is_guardian")}
 				self.append("members", values)
 		self.primary_contact = self.primary_contact or doubled.primary_contact
+		# The pickup lists of both are one now. Somebody confirmed it only when each was confirmed.
+		confirmed = (self.pickup_confirmed_on, doubled.pickup_confirmed_on)
+		self.pickup_confirmed_on = min(confirmed) if all(confirmed) else None
 		self.save(ignore_permissions=True)
 
 	@property

@@ -6,12 +6,16 @@
 An Adult is responsible for the household, and a guardian too unless the office takes that away. An Other
 Adult lives there and has no say over the children. An adult is in one household. A Child can be in two, and
 then the guardians of both may change the child.
+
+A pickup restriction (campit/cmp_camp/pickup.py) takes the child from a guardian, and with the child the say over
+the household in which both are.
 """
 
 from collections.abc import Iterable
 
 import frappe
 from frappe import _
+from frappe.model.document import Document
 
 from campit.cmp_camp.derived import (
 	ADULT,
@@ -23,6 +27,7 @@ from campit.cmp_camp.derived import (
 	get_life_stage,
 	save_changes,
 )
+from campit.cmp_camp.pickup import get_restricted_children
 
 OTHER_ADULT = "Other Adult"
 
@@ -65,9 +70,38 @@ def members(household: str, roles: list[str] | None = None) -> list[str]:
 
 
 def get_guardians(household: str) -> list[str]:
-	"""The people who may change the children and the address of *household*."""
+	"""The people whom *household* names as its guardians. For what one of them may change see `can_change_household`."""
 	filters = {"parenttype": "Cmp Household", "parent": household, "is_guardian": 1}
 	return frappe.get_all("Cmp Household Member", filters=filters, order_by="idx", pluck="member")
+
+
+def can_change_household(person: str, household: str) -> bool:
+	"""True for a guardian of *household* whom no pickup restriction keeps from a child in it."""
+	return person in get_guardians(household) and get_restricted_children(person).isdisjoint(
+		members(household)
+	)
+
+
+def get_household_to_change() -> Document | None:
+	"""The household of the signed-in guardian, locked, or None for someone who is in none.
+
+	Each read before the last lock is a locking one (see `get_own_person`).
+	"""
+	own = get_own_person(for_update=True)
+	family = frappe.db.get_value("Cmp Person", own, "family", for_update=True)
+	if not family:
+		return None
+	household = frappe.get_doc("Cmp Household", family, for_update=True)
+	if not can_change_household(own, family):
+		refuse_household_change()
+	return household
+
+
+def refuse_household_change() -> None:
+	frappe.throw(
+		_("Only a guardian of the household can change this. If you should be one, please call the camp."),
+		frappe.PermissionError,
+	)
 
 
 def can_edit(user: str, person: str) -> bool:
@@ -91,7 +125,9 @@ def check_can_edit(person: str, for_update: bool = False) -> None:
 
 
 def get_editable_children(user: str) -> list[str]:
-	"""The children of the households in which *user* is a guardian, without those known to be of adult age."""
+	"""The children of the households in which *user* is a guardian, without those known to be of adult age and
+	those from whom a pickup restriction keeps the user.
+	"""
 	own = get_person(user)
 	if not own:
 		return []
@@ -107,7 +143,7 @@ def get_editable_children(user: str) -> list[str]:
 		.where((Guardian.parenttype == "Cmp Household") & (Guardian.member == own))
 		.where((Guardian.is_guardian == 1) & (Child.household_role == CHILD))
 	)
-	children = rows.run(pluck=True)
+	children = set(rows.run(pluck=True)) - get_restricted_children(own)
 	born = frappe.get_all("Cmp Person", filters={"name": ("in", children)}, fields=["name", "birth_date"])
 	return [child.name for child in born if get_life_stage(None, get_age(child.birth_date)) != ADULT]
 

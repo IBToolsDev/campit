@@ -26,7 +26,7 @@ from campit.cmp_camp.eligibility import (
 	is_open_for_sign_up,
 )
 from campit.cmp_camp.questions import attach_files, check_answers
-from campit.cmp_camp.recipients import get_email_problems
+from campit.cmp_camp.recipients import get_email_problems, replace_restricted
 from campit.cmp_camp.seats import (
 	CANCELLED,
 	CONFIRMED,
@@ -119,7 +119,8 @@ class CmpRegistration(Document):
 
 	def set_names(self):
 		"""Who registered, with their contact details of today, and the title: "Anna Smith, Junior Week"."""
-		self.person = self.person or self.attendee
+		# Who must not collect a camper neither reads nor signs for them.
+		self.person = replace_restricted(self.person or self.attendee, self.attendee, self.household)
 		fields = ["full_name", "primary_email", "primary_phone"]
 		contact = frappe.db.get_value("Cmp Person", self.person, fields)
 		self.registrant_name, self.email, self.phone = contact
