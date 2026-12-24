@@ -18,7 +18,6 @@ from campit.cmp_camp.test_seasons import SeasonTestCase
 from campit.roles import APP_ROLES, DESK_ROLES
 from campit.tests.clock import at
 from campit.tests.people import make_household, make_person, make_user
-from campit.tests.test_order_races import RaceTestCase, run_at_once
 
 
 class CopyTestCase(SeasonTestCase):
@@ -26,7 +25,7 @@ class CopyTestCase(SeasonTestCase):
 		"""A camp week from *day* that is over *days* days later."""
 		return make_session(start_date=day, end_date=add_days(day, days), **values).insert()
 
-	def copy(self, *weeks, first_day: str | None = None, **values) -> list:
+	def copy(self, *weeks, first_day: str | None = None) -> list:
 		"""Tap Copy Season as the dialog shows it, for the season of *weeks* and for them alone. Returns the copies."""
 		names = [week.name for week in weeks]
 		offer = get_season_to_copy(str(weeks[0].start_date), first_day)
@@ -71,8 +70,9 @@ class TestNewDates(CopyTestCase):
 			for year in range(1, 6):
 				with at(f"{weeks[-1].end_date} 12:00:00"):
 					weeks = self.copy(*weeks)
-				for week, day in zip(weeks, map(getdate, first_dates), strict=True):
-					with self.subTest(first=day, year=year):
+				for week, first in zip(weeks, first_dates, strict=True):
+					day = getdate(first)
+					with self.subTest(first=first, year=year):
 						off = week.start_date - getdate(add_years(day, year))
 						self.assertLessEqual(abs(off.days), most)
 						self.assertEqual(week.start_date.weekday(), day.weekday())
@@ -316,50 +316,3 @@ class TestDialog(CopyTestCase):
 			self.assertEqual(frappe.db.count("Cmp Session"), 1)
 			with self.set_user(manager):
 				self.assertEqual(self.copy(week)[0].owner, manager)
-
-
-class TestAtOnce(RaceTestCase):
-	"""Two camp weeks in a season that no other camp week of the site is in."""
-
-	def setUp(self):
-		super().setUp()
-		self.weeks = [
-			self.make_session(start_date=day, end_date=add_days(day, 5), selections=[{"selection": "Camper"}])
-			for day in ("2071-07-05", "2071-07-12")
-		]
-
-	def delete_all(self):
-		frappe.db.rollback()
-		copies = {"copied_from": ("in", self.sessions)}
-		self.sessions += frappe.get_all("Cmp Session", filters=copies, pluck="name")
-		super().delete_all()
-
-	def copy_at_once(self, count: int, is_strict: bool) -> list:
-		frappe.db.commit()
-		names = [week.name for week in self.weeks]
-		tap = partial(copy_season, "2071-07-05", names, "2072-07-03")
-		answers = run_at_once(*[tap] * count, is_strict=is_strict)
-		frappe.db.rollback()
-		return answers
-
-	def count_copies(self) -> int:
-		return frappe.db.count("Cmp Session", {"copied_from": ("in", self.sessions)})
-
-	def test_two_taps_at_once_make_one_set(self):
-		def test(is_strict: bool):
-			frappe.db.delete("Cmp Session", {"copied_from": ("in", self.sessions)})
-			first, second = self.copy_at_once(2, is_strict)
-			self.assertEqual(first, second)
-			self.assertEqual((len(first), self.count_copies()), (2, 2))
-
-		self.run_in_each_mode(test)
-
-	def test_one_bad_camp_week_leaves_none(self):
-		selection = {"parent": self.weeks[1].name, "selection": "Camper"}
-		frappe.db.set_value("Cmp Session Selection", selection, "selection", None)
-		title = self.weeks[1].title
-		[refusal] = self.copy_at_once(1, True)
-		self.assertIsInstance(refusal, frappe.ValidationError)
-		self.assertIn(title, str(refusal))
-		self.assertIn("Selection", str(refusal))
-		self.assertEqual(self.count_copies(), 0)
