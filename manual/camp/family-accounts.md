@@ -44,6 +44,13 @@ When an adult must no longer look after the children of a household, open the **
 
 To close an account, ask a System Manager to open the **User** and untick **Enabled**. It is not enough to clear **Login** on the person: the account links itself again as long as **Email** is its address.
 
+## When a parent wants their data deleted
+
+A parent can ask the site at `/request-for-account-deletion` to delete their data. A System Manager gets an email about it, and after three days it happens without them. So before that:
+
+- If the parent is the **Primary Contact** and another adult stays in the household, choose the other adult as **Primary Contact**. Else the name and address of the household go too.
+- Remove their photo from their page, and delete the file in **Attachments** there. The request leaves it.
+
 ## When someone is in CampIT twice
 
 A parent who used another email address, or a child whom two people added, can be in CampIT twice. Make one out of two:
