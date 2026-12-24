@@ -4,12 +4,15 @@
 """Family accounts: how a guest gets one, and which person a user of the web app is."""
 
 import unicodedata
+from urllib.parse import quote
 
 import frappe
 from frappe import _
 from frappe.core.doctype.user.user import STANDARD_USERS, throttle_user_creation
+from frappe.desk.doctype.notification_log.notification_log import enqueue_create_notification
 from frappe.rate_limiter import rate_limit
-from frappe.utils import EMAIL_MATCH_PATTERN, get_url
+from frappe.utils import EMAIL_MATCH_PATTERN, escape_html, get_fullname, get_url
+from frappe.utils.user import get_users_with_role
 
 from campit.cmp_camp.derived import ADULT, CHILD
 from campit.cmp_camp.household import get_person
@@ -79,8 +82,7 @@ def open_account(email: str, full_name: str) -> None:
 
 def remind_holder(name: str) -> None:
 	"""Tell the holder of an account, at most once a day, that someone asked for a second one."""
-	reminded = frappe.cache.make_key(f"campit_reminded:{name}")
-	if name in STANDARD_USERS or not frappe.cache.set(reminded, 1, nx=True, ex=DAY):
+	if name in STANDARD_USERS or not is_first_today("reminded", name):
 		return
 
 	user = frappe.get_doc("User", name)
@@ -96,6 +98,11 @@ def remind_holder(name: str) -> None:
 		with_container=True,
 		wrapper="templates/emails/auth_email.html",
 	)
+
+
+def is_first_today(what: str, user: str) -> bool:
+	"""True once a day for each *user* and *what*, such as a reminder, however often someone causes it."""
+	return bool(frappe.cache.set(frappe.cache.make_key(f"campit_{what}:{user}"), 1, nx=True, ex=DAY))
 
 
 def check_new_users() -> None:
@@ -165,9 +172,30 @@ def link_or_ask() -> dict:
 	if roles and "Camp User" not in roles:
 		return {"state": READY}
 	if people or not frappe.get_cached_doc("Cmp Settings").allow_family_accounts:
+		tell_office(user)
 		return {"state": OFFICE, **get_contact()}
 	first_name, last_name = frappe.db.get_value("User", user, ("first_name", "last_name"))
 	return {"state": ABOUT_YOU, "first_name": first_name, "last_name": last_name}
+
+
+def tell_office(user: str) -> None:
+	"""Tell the camp managers, at most once a day, that *user* waits until they choose the login of a person."""
+	if not is_first_today("waits", user):
+		return
+
+	title = _(
+		"{0} ({1}) is waiting to use the camp app. Open the right person and choose this account in Login. If they are not in CampIT yet, add them first."
+	).format(frappe.bold(escape_html(get_fullname(user))), escape_html(user))
+	notification = {
+		"type": "Alert",
+		"title": title,
+		"document_type": "Cmp Person",
+		"link": f"/desk/cmp-person?primary_email={quote(user)}",
+		"from_user": user,
+	}
+	enqueue_create_notification(get_users_with_role("Camp Manager"), notification)
+	# The user only opened a page.
+	frappe.local.flags.commit = True
 
 
 @frappe.whitelist(methods=["POST"])

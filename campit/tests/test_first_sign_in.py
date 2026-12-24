@@ -81,6 +81,20 @@ class TestFirstSignIn(IntegrationTestCase):
 		self.assertEqual(self.open_app(), "office")
 		self.assert_nobody_is_linked(person)
 
+	def test_the_office_reads_once_a_day_who_is_waiting(self):
+		self.enterContext(patch("campit.accounts.get_fullname", return_value="Ruth <b>Smith</b>"))
+		manager, nurse = make_user("Camp Office"), make_user("Camp Nurse")
+		for _load in range(2):
+			self.make_adult()
+			self.make_adult("Ben")
+			self.assertEqual(self.open_app(), "office")
+		self.assertTrue(frappe.local.flags.pop("commit", False))
+
+		self.assertFalse(frappe.db.exists("Notification Log", {"for_user": nurse}))
+		(told,) = frappe.get_all("Notification Log", filters={"for_user": manager}, fields=["title", "link"])
+		self.assertIn(f"Ruth &lt;b&gt;Smith&lt;/b&gt;</strong> ({self.user}) is waiting", told.title)
+		self.assertEqual(told.link, f"/desk/cmp-person?primary_email={self.user.replace('@', '%40')}")
+
 	def test_nobody_becomes_a_person_of_the_standard_users(self):
 		for user in ("Administrator", "Guest"):
 			address = frappe.db.get_value("User", user, "email")
