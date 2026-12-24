@@ -84,7 +84,7 @@ def get_last_answers(people: set[str], channel: str, purpose: str) -> dict[str, 
 	for row in rows:
 		before = last.get(row.person)
 		is_kept_no = before and before.purpose and before.status == WITHDRAWN
-		if row.purpose == purpose or (not row.purpose and not (is_kept_no and row.status == GIVEN)):
+		if row.purpose == purpose or not (row.purpose or is_kept_no):
 			last[row.person] = row
 	return last
 

@@ -197,14 +197,18 @@ def get_genders(people: set[str], for_update: bool) -> dict[str, str]:
 	)
 
 
-def get_spots(sessions: list[str]) -> dict[str, frappe._dict]:
+def get_spots(sessions: list[str], group: str | None = None) -> dict[str, frappe._dict]:
 	"""{session: what is left of it} for screens: a plain read, so it can be a moment old.
+
+	For a camper of the reservation *group*, the places that it still holds are left too.
 
 	`left` is None without a limit. A selection or a gender never has more left than the camp week, and the
 	camp week never more than its selections or its genders together.
 	"""
 	documents = {name: frappe.get_cached_doc("Cmp Session", name) for name in sessions}
 	taken = get_taken(documents.values())
+	for counts in taken.values():
+		counts[PLACES] -= counts[HELD, group]
 	return {name: describe_spots(session, taken[name]) for name, session in documents.items()}
 
 

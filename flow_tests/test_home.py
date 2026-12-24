@@ -15,7 +15,7 @@ def test_a_guardian_cancels_in_three_taps_and_the_next_camper_gets_the_place(
 	page = open_phone("Camp Family", color_scheme, width)
 	errors, requests = watch_errors(page), []
 	page.on("request", lambda request: "/api/" in request.url and requests.append(request.url))
-	open_tab(page, "/camp")
+	open_tab(page, "Home")
 	expect(page.get_by_text("Confirmed")).to_be_visible()
 	assert len(requests) == 1, requests
 	check_screen(page)
@@ -37,7 +37,7 @@ def test_a_guardian_cancels_in_three_taps_and_the_next_camper_gets_the_place(
 def test_the_pass_of_a_camper(open_phone, weeks, color_scheme, width):
 	page = open_phone("Camp Family", color_scheme, width)
 	errors = watch_errors(page)
-	open_tab(page, "/camp")
+	open_tab(page, "Home")
 	page.get_by_role("link", name="Show pass of Anna Flowfamily for Flow Camp Mini").tap()
 
 	code = page.get_by_role("img", name="The pass of Anna Flowfamily")
@@ -52,7 +52,7 @@ def test_the_pass_of_a_camper(open_phone, weeks, color_scheme, width):
 
 def test_an_other_adult_sees_no_card_of_the_children(open_phone, weeks):
 	page = open_phone("Camp Counselor")
-	open_tab(page, "/camp")
+	open_tab(page, "Home")
 
 	expect(page.get_by_text("Who is going to camp?")).to_be_visible()
 	expect(page.get_by_text("Anna")).to_have_count(0)

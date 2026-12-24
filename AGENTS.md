@@ -7,18 +7,18 @@ field, a hook, an endpoint or a page.
 
 ## Where things are
 
-Some of these arrive during the foundation work, so a path may not exist yet.
-
 | Path | What it holds |
 | --- | --- |
 | `campit/cmp_camp/`, `cmp_health/`, `cmp_staff/`, `cmp_money/` | The four modules, one for each sidebar. |
 | `campit/cmp_camp/household.py`, `derived.py` | Who is in a household and who may change it. Age, grade and life stage. |
 | `campit/cmp_camp/seats.py`, `eligibility.py` | The places of a camp week and its waitlist. Who may register. |
 | `campit/orders.py` | Registering several campers for several camp weeks at once. |
+| `campit/groups.py`, `inquiries.py` | What the leader of a church group sees and does in the web app. How a group asks for places. |
 | `campit/roles.py`, `payment_mode.py`, `sealed.py` | Roles, the payment switch, the sealed doctypes. |
 | `campit/navigation.py` | The dock, sidebars and workspaces, and what Free mode hides. |
 | `campit/setup/` | The setup wizard, and sample data that removes itself fully. |
 | `campit/public_pages.py`, `accounts.py` | The pages under `/camp` for a guest, family accounts, and which person a login belongs to. |
+| `campit/register.py`, `home.py` | What Register and Home of the web app show, and how a family cancels. |
 | `campit/family.py`, `photos.py` | What a family changes in the web app, and the photos of people. |
 | `campit/cmp_camp/consent.py` | Who may get which message, by email and by text. |
 | `campit/cmp_camp/recipients.py`, `sending.py` | Who reads what is about a child. Emails in the look of the camp. |
@@ -65,8 +65,9 @@ skips permissions, so a method names the fields that it returns. Delete sealed r
 
 A method takes the household from the signed-in user, never from the browser. Two parents can save at the same
 second, so a method that writes locks first (`household.get_own_person` or `check_can_edit` with
-`for_update=True`) and reads later, because a plain read answers from before the wait. The browser sends only
-the fields that changed, and a field that it leaves out keeps its value.
+`for_update=True`) and reads later, because a plain read answers from before the wait. It has
+`@orders.retry_when_busy` too. The browser sends only the fields that changed, and a field that it leaves out
+keeps its value.
 
 Anyone can type any address for an adult in their household. So nobody becomes that person before they say
 that this is their family (`accounts.is_invitation`).

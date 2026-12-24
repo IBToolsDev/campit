@@ -11,6 +11,7 @@ import frappe
 from frappe.tests import IntegrationTestCase, UnitTestCase
 
 from campit.accounts import create_account
+from campit.register import get_register
 from campit.setup import demo, sample_data
 from campit.tests.people import make_household, make_person, make_user
 from campit.tests.shipped import get_doctypes
@@ -82,6 +83,16 @@ class TestSampleData(IntegrationTestCase):
 			with self.subTest(login=login):
 				self.assertTrue(frappe.db.exists("Cmp Person", {"user": email}))
 				self.assertFalse(frappe.db.sql("select 1 from __Auth where name = %s", email))
+
+	def test_the_sample_parent_can_sign_up_each_child(self):
+		sample_data.create_sample_data()
+		with self.set_user(sample_data.get_login_emails()["parent"]):
+			register = get_register()
+		self.assertTrue(register["children"])
+		for child in register["children"]:
+			with self.subTest(child["first_name"]):
+				states = {choice["state"] for choice in register["choices"][child["name"]].values()}
+				self.assertIn("Open", states)
 
 	def test_the_camps_own_records_are_counted_then_deleted_and_other_users_stay(self):
 		user = make_user("Camp Family")

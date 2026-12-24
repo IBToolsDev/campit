@@ -7,6 +7,7 @@ import frappe
 from frappe import _
 from frappe.utils import get_url
 
+from campit.inquiries import get_form
 from campit.public_pages import open_page
 from campit.public_sessions import LIST, get_list
 
@@ -17,6 +18,7 @@ sitemap = 0
 def get_context(context):
 	open_page(context, _("Camp weeks"))
 	context.groups = get_list()
+	context.takes_inquiries = bool(get_form())
 	context.give_url = frappe.get_cached_doc("Cmp Settings").give_url
 	context.share = {
 		"title": _("Camp weeks at {0}").format(context.camp["name"]),

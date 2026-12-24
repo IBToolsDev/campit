@@ -13,6 +13,8 @@ A parent signs up their campers in the camp app, on a phone or a computer. Two c
 
 To send them to one camp week, add `?session=` and its number, such as `/camp/register?session=CSES-0001`. That week is then picked for each camper whom it fits. The number is under the title, at the side of the camp week's page.
 
+A church that brings a group has [a link of its own](groups.md#give-families-the-link).
+
 ## The steps
 
 | Step | What the parent does |
@@ -22,6 +24,11 @@ To send them to one camp week, add `?session=` and its number, such as `/camp/re
 | Questions | Answers your questions, picks extras, and can name a friend for the same cabin |
 | Review | Reads everything once more, and taps **Register now** |
 | Done | Sees how each registration stands, and what comes next. Your **Note in the Confirmation Email** for the camp week shows here too |
+
+<picture>
+  <source srcset="../../campit/public/manual/camp/register-dark.webp" media="(prefers-color-scheme: dark)">
+  <img src="../../campit/public/manual/camp/register-light.webp" alt="The step Choose the camp weeks on a phone, with two camp weeks of a boy marked Registered and a third one picked">
+</picture>
 
 A parent can go back at any step, and what they typed stays there until they close the tab. When the connection drops while they register, they tap **Register now** again. Nobody is registered twice.
 
@@ -49,6 +56,11 @@ After that, each registration has a status. [Registrations](registrations.md#wha
 ## Home and the pass
 
 **Home** in the camp app has one card for each camper and camp week. **Show pass** opens a page with a code to scan on the first day. The code holds no name.
+
+<picture>
+  <source srcset="../../campit/public/manual/camp/pass-dark.webp" media="(prefers-color-scheme: dark)">
+  <img src="../../campit/public/manual/camp/pass-light.webp" alt="The pass of a camper on a phone: the name, the camp week, the status and a code to scan">
+</picture>
 
 Each adult who is marked **Guardian** in the household sees the cards of its children, and their own. An **Other Adult** sees only their own. When a child lives in two households, only the household that registered the child sees the card.
 

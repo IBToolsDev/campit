@@ -3,8 +3,8 @@
 
 """The camp weeks and the families of flow_tests/test_register.py and test_home.py, made with bench execute.
 
-The flow user Camp Family is Ruth, with Anna and Ethan as her children and the flow user Camp Counselor as an
-Other Adult in the house. The flow user Camp User is nobody yet: that family types in who it is.
+The flow user Camp Family is Ruth, with Anna and Ethan as her children, and the flow user Camp Counselor is Paul,
+an Other Adult in the house. The flow user New Family is nobody yet.
 """
 
 import frappe
@@ -14,7 +14,8 @@ from frappe.utils import add_days, nowdate
 from campit.cmp_camp.derived import ADULT, CHILD
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import make_registration
 from campit.cmp_camp.household import OTHER_ADULT
-from campit.tests.flow_users import check_site, get_email
+from campit.tests.flow_household import LODGER, PARENT
+from campit.tests.flow_users import NEW_FAMILY, add_person, check_site, delete, get_email, remove_people
 from campit.tests.people import make_household, make_person
 
 FAMILY = "Flowfamily"
@@ -26,17 +27,16 @@ FULL_WEEK = f"{WEEK} Mini"
 
 def make() -> dict[str, str]:
 	"""Make all of it anew. Returns {title: name} of the camp weeks."""
-	check_site()
-	remove()
+	remove_all()
 	# A test site has no email account, which publishing asks for.
 	frappe.flags.campit_sample = True
 	form = make_form()
 	weeks = [make_week(f"{WEEK} {number}", 20 + 10 * number, question_set=form) for number in (1, 2)]
 	full_week = make_week(FULL_WEEK, 60, capacity=1)
 
-	parent = get_email("Camp Family")
+	parent = get_email(PARENT)
 	ruth = make_person("Ruth", 40, last_name=FAMILY, user=parent, primary_email=parent)
-	paul = make_person("Paul", 25, last_name=FAMILY, user=get_email("Camp Counselor"))
+	paul = make_person("Paul", 25, last_name=FAMILY, user=get_email(LODGER))
 	anna = make_person("Anna", 10, last_name=FAMILY, gender="Female")
 	ethan = make_person("Ethan", 8, last_name=FAMILY, gender="Male")
 	roles = {ruth.name: ADULT, paul.name: OTHER_ADULT, anna.name: CHILD, ethan.name: CHILD}
@@ -80,15 +80,23 @@ def make_week(title: str, days: int, **values) -> Document:
 
 
 def remove() -> None:
-	"""Remove it, with what the families did."""
+	"""Remove it, and make its users the people again whom the other flow tests know."""
+	remove_all()
+	for name in (PARENT, LODGER):
+		add_person(name, get_email(name))
+
+
+def remove_all() -> None:
+	"""Remove the camp weeks and the families, with what they did, and the people whom the users are elsewhere."""
 	check_site()
-	filters = {
-		"Cmp Registration": {"event.title": ("like", f"{WEEK}%")},
-		"Cmp Household": {"family_name": ("like", f"{FAMILY}%")},
-		"Cmp Person": {"last_name": FAMILY},
-		"Cmp Session": {"title": ("like", f"{WEEK}%")},
-		"Cmp Question Set": {"title": FORM},
-	}
-	for doctype, about in filters.items():
-		for name in frappe.get_all(doctype, filters=about, pluck="name"):
-			frappe.delete_doc(doctype, name, force=True, delete_permanently=True)
+	delete_where("Cmp Registration", {"event.title": ("like", f"{WEEK}%")})
+	remove_people(("in", [get_email(name) for name in (PARENT, LODGER, NEW_FAMILY)]))
+	delete_where("Cmp Household", {"family_name": ("like", f"{FAMILY}%")})
+	delete_where("Cmp Person", {"last_name": FAMILY})
+	delete_where("Cmp Session", {"title": ("like", f"{WEEK}%")})
+	delete_where("Cmp Question Set", {"title": FORM})
+
+
+def delete_where(doctype: str, filters: dict) -> None:
+	for name in frappe.get_all(doctype, filters=filters, pluck="name"):
+		delete(doctype, name)

@@ -8,15 +8,20 @@ families join with its code. On the day in Hold Until the daily job closes it, a
 waitlist and then to everyone.
 """
 
+import re
 import secrets
 
 import frappe
-from frappe import _
+from frappe import N_, _
 from frappe.model.document import Document
+from frappe.rate_limiter import rate_limit
 from frappe.utils import add_days, cint, getdate, nowdate
 
+from campit.cmp_camp.derived import CHILD
 from campit.cmp_camp.doctype.cmp_registration.cmp_registration import refuse
+from campit.cmp_camp.recipients import Subject, get_email_problems
 from campit.cmp_camp.seats import (
+	CANCELLED,
 	GROUP,
 	HELD,
 	PLACES,
@@ -31,9 +36,18 @@ REQUESTED, OPEN, CLOSED = "Requested", "Open", "Closed"
 CODE_SIGNS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 CODE_LENGTH = 8
 DAYS_BEFORE_CAMP = 14
+HOUR = 60 * 60
+# The families of a church can all open its link on the Wi-Fi of the church.
+CODES_IN_AN_HOUR = 300
+# For a wrong code and for a closed group, because the words must not tell a guesser which one it is.
+NO_OPEN_GROUP = N_("No open group has this code. Ask your group leader, or go on without the code.")
 
 
 class CmpGroupReservation(Document):
+	def onload(self):
+		if self.leader:
+			self.set_onload("email_problems", get_email_problems([Subject(self.leader, None)]))
+
 	def before_insert(self):
 		self.join_code = make_join_code()
 
@@ -43,6 +57,8 @@ class CmpGroupReservation(Document):
 		return super().save(*args, **kwargs)
 
 	def validate(self):
+		if self.leader and frappe.db.get_value("Cmp Person", self.leader, "life_stage") == CHILD:
+			frappe.throw(_("A group leader must be an adult, because they see who comes."))
 		session = lock_session(self.event)
 		self.title = get_title(self.organization, session.title)
 		self.check_release_day(session)
@@ -52,6 +68,9 @@ class CmpGroupReservation(Document):
 	def on_update(self):
 		if self.has_value_changed("status") or self.has_value_changed("spots_held"):
 			promote_waitlist(self.event)
+		if self.leader and self.status == OPEN and not frappe.flags.campit_sample:
+			if self.has_value_changed("status") or self.has_value_changed("leader"):
+				frappe.enqueue("campit.groups.send_join_link", enqueue_after_commit=True, group=self.name)
 
 	def check_release_day(self, session: Document):
 		first_day = getdate(session.start_date)
@@ -92,6 +111,32 @@ class CmpGroupReservation(Document):
 
 def make_join_code() -> str:
 	return "".join(secrets.choice(CODE_SIGNS) for _number in range(CODE_LENGTH))
+
+
+@rate_limit(limit=CODES_IN_AN_HOUR, seconds=HOUR, user_based=True)
+def find_open_group(join_code: str, for_update: bool = False) -> frappe._dict | None:
+	"""{name, event, join_code, organization, organization_name} of the open reservation that has *join_code*.
+
+	None for a wrong code and for a closed group. Every way to try a code counts for one limit. *for_update* is
+	for an order, under `seats.lock_sessions`.
+	"""
+	filters = {"join_code": re.sub(r"[\s-]", "", join_code).upper(), "status": OPEN}
+	fields = ["name", "event", "join_code", "organization"]
+	group = frappe.db.get_value("Cmp Group Reservation", filters, fields, as_dict=True, for_update=for_update)
+	if group:
+		name = frappe.db.get_value("Cmp Organization", group.organization, "organization_name")
+		group.organization_name = name
+	return group
+
+
+def get_led_groups(person: str | None) -> list[str]:
+	"""The reservations of which *person* is the leader, until their camp week is over, the next one first."""
+	if not person:
+		return []
+	filters = {"leader": person, "status": ("!=", CANCELLED), "event.end_date": (">=", nowdate())}
+	return frappe.get_all(
+		"Cmp Group Reservation", filters=filters, order_by="event.start_date, name", pluck="name"
+	)
 
 
 def lock_group(name: str) -> Document:

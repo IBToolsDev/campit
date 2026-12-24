@@ -20,9 +20,12 @@ export function getErrorText(error: unknown): string {
 /** Whether the session is over, or someone signed out in another tab. */
 export const isSignedOut = (): boolean => !/(^|; )user_id=(?!Guest)/.test(document.cookie);
 
-/** Read from the server at once. New data takes the place of the old, which stays when a later read fails. */
-export function useRead<T>(method: string, params?: Record<string, string>) {
-	return useCall<T, Record<string, string> | undefined>({
+type Params = Record<string, string | null | undefined> | undefined;
+
+/** Read from the server at once. New data takes the place of the old, which stays when a later read fails. Each
+ * reload() asks *params* anew when it is a function. */
+export function useRead<T>(method: string, params?: Params | (() => Params)) {
+	return useCall<T, Params>({
 		url: `/api/v2/method/${method}`,
 		method: "GET",
 		params,

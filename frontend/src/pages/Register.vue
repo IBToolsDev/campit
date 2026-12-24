@@ -58,10 +58,11 @@ const here = computed(() =>
 
 // The camp week that the family came for, and the code of a group.
 const { session, join } = route.query as Record<string, string | undefined>;
-const register = useRead<Register>(
-	"campit.register.get_register",
-	session ? { session } : undefined
-);
+if (join) cart.join_code = join;
+const register = useRead<Register>("campit.register.get_register", () => ({
+	session,
+	join_code: cart.join_code,
+}));
 
 const isReady = ref(false);
 watch(
@@ -71,10 +72,12 @@ watch(
 		openCart(data);
 		if (!isReady.value && (session || join)) {
 			cart.wanted = session || cart.wanted;
-			cart.join_code = join || cart.join_code;
 			// The cart knows them now, and Back leads to an address without them.
 			router.replace(here.value);
 		}
+		// A group can close while the family registers.
+		cart.join_code = data.group?.join_code || null;
+		cart.wanted = data.group?.session || cart.wanted;
 		isReady.value = true;
 	}
 );

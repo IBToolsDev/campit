@@ -14,6 +14,10 @@ from frappe.model.document import Document
 from frappe.utils import formatdate, now_datetime, nowdate
 
 from campit.cmp_camp.derived import CHILD, get_grade_choices
+from campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation import (
+	NO_OPEN_GROUP,
+	find_open_group,
+)
 from campit.cmp_camp.eligibility import (
 	get_camper,
 	get_double_booking,
@@ -25,7 +29,6 @@ from campit.cmp_camp.household import get_editable_children, get_guardians, get_
 from campit.cmp_camp.questions import get_questions
 from campit.cmp_camp.seats import CANCELLED, FEW_LEFT, GENDERS, counts_genders, get_least, get_spots
 from campit.family import get_people
-from campit.payment_mode import is_paid
 
 OPEN, FEW, WAITLIST, REGISTERED, NOT_ELIGIBLE = (
 	"Open",
@@ -40,8 +43,10 @@ PERSON_FIELDS = ("name", "first_name", "full_name", "grade", "age", "photo")
 
 
 @frappe.whitelist(methods=["GET"])
-def get_register(session: str | None = None) -> dict:
-	"""Everything that Register shows. *session* is the camp week that the family came for."""
+def get_register(session: str | None = None, join_code: str | None = None) -> dict:
+	"""Everything that Register shows. *session* is the camp week that the family came for, and *join_code* the
+	code of the group with which it comes.
+	"""
 	user = frappe.session.user
 	own = get_person(user)
 	fields = ["last_name", "family", "life_stage"]
@@ -50,7 +55,8 @@ def get_register(session: str | None = None) -> dict:
 	adults = [own] if own and me.life_stage != CHILD else []
 	children = get_people(get_editable_children(user))
 	sessions = get_open_sessions()
-	spots = get_spots([open_session.name for open_session in sessions])
+	group = find_open_group(join_code) if join_code else None
+	spots = get_spots([open_session.name for open_session in sessions], group.name if group else None)
 	choices = get_choices(adults + [child.name for child in children], sessions, spots)
 	# An adult reads their own name only where an adult can come.
 	campers = [
@@ -70,8 +76,16 @@ def get_register(session: str | None = None) -> dict:
 		"can_add_child": own in get_guardians(me.family) if me.family else bool(adults),
 		"grades": get_grade_choices(),
 		"cabin_label": settings.cabin_label or _("Cabin"),
-		"give_url": None if is_paid() else settings.give_url or None,
-		"notice": get_notice(own, session, sessions),
+		"give_url": settings.give_url or None,
+		"group": group
+		and {
+			"join_code": group.join_code,
+			"organization": group.organization_name,
+			"session": group.event,
+		},
+		"notice": _(NO_OPEN_GROUP)
+		if join_code and not group
+		else get_notice(own, group.event if group else session, sessions),
 	}
 
 

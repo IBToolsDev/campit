@@ -35,6 +35,8 @@ export interface Boot {
 	user: { first_name: string; full_name: string; image: string | null; has_desk_access: boolean };
 	/** Whether the app opens, or what comes first (campit/accounts.py). */
 	account: { state: "ready" } | AboutYou | Invitation | OfficeLinks;
+	/** Whether the camp named the user the leader of a church group. */
+	leads_group: boolean;
 	/** The user's Camp roles, such as "Camp Staff". */
 	roles: string[];
 	translations: Record<string, string>;

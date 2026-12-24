@@ -1,7 +1,7 @@
 ---
 title: Sample data
 emoji: 🧪
-sidebar_position: 4
+sidebar_position: 7
 ---
 The sample data is a made-up camp, so that you can try CampIT before you type in your own families. It holds ten households, a few staff members and five sample logins: a camp director, a nurse, a counselor, a gate volunteer and a parent. Only a person with the System Manager role can add or delete it.
 
@@ -11,9 +11,16 @@ Tick **Add a sample camp so I can try CampIT** in the setup wizard, or open **Ca
 
 Every sample person has an address that ends in campit.example.com. CampIT never sends email to these addresses.
 
+<picture>
+  <source srcset="../../campit/public/manual/camp/sample-data-dark.webp" media="(prefers-color-scheme: dark)">
+  <img src="../../campit/public/manual/camp/sample-data-light.webp" alt="The Sample Data card on Camp Setup, with the five sample logins and Delete All Data">
+</picture>
+
 ## Try a role
 
 A sample login has no password, so nobody can sign in with a known one. To see CampIT as one of them, open that **User** from the **Sample Data** card and choose **Impersonate**.
+
+As the parent, open `/camp` and [sign up a child](family-registration.md) for Day Camp 1. No other family has done so yet.
 
 ## Delete all data
 

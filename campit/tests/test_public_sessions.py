@@ -35,7 +35,7 @@ def have_spots(**spot):
 	"""Every camp week has this much room."""
 	spot = {"left": None, "is_full": False, "is_few": False, **spot}
 	spot = {"selections": {}, "genders": {}, "items": {}, **spot}
-	return patch(SPOTS, lambda names: {name: frappe._dict(spot) for name in names})
+	return patch(SPOTS, lambda names, group=None: {name: frappe._dict(spot) for name in names})
 
 
 class TestSessionPages(PageTestCase):

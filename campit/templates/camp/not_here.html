@@ -6,7 +6,7 @@
 		<path fill="var(--accent)" stroke="var(--accent)" d="M63 37H35l-7 6 7 6h28Z" />
 	</svg>
 	<h1>{{ _("This page is not here") }}</h1>
-	<p>{{ _("The address may have a mistake in it, or the page has moved.") }}</p>
+	<p>{{ reason or _("The address may have a mistake in it, or the page has moved.") }}</p>
 	{% if back %}
 	<a class="button" href="{{ back.address }}">{{ back.label }}</a>
 	{% else %}

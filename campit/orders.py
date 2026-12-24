@@ -3,9 +3,11 @@
 
 """Registering one or more campers for one or more camp weeks at once: every line of a cart, or none.
 
-A cart says who comes, to which camp week, with which selection, answers and extras. The server decides
-everything else. Each order has a key, which the browser makes once. When the connection breaks and the family
-sends the order again, the key finds the first one, and nobody is registered twice.
+A cart says who comes, to which camp week, with which selection, answers and extras. With the code of a group in
+it, the lines for the camp week of the group belong to that group. The server decides everything else.
+
+Each order has a key, which the browser makes once. When the connection breaks and the family sends the order
+again, the key finds the first one, and nobody is registered twice.
 """
 
 import re
@@ -18,6 +20,10 @@ from frappe import _
 from frappe.utils import cstr, escape_html, strip_html
 
 from campit.cmp_camp.derived import CHILD
+from campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation import (
+	NO_OPEN_GROUP,
+	find_open_group,
+)
 from campit.cmp_camp.doctype.cmp_registration.cmp_registration import CAMP_APP, refuse
 from campit.cmp_camp.household import get_editable_children, get_person
 from campit.cmp_camp.seats import lock_orders, lock_sessions
@@ -89,15 +95,18 @@ def make_order(
 	One refused line refuses all, and `frappe.local.response["order_errors"]` then holds {line, message,
 	answers} for each such line: its number from 0, a sentence, and {question: sentence}.
 	"""
-	lines = read_lines(cart)
+	lines, join_code = read_cart(cart)
 	if not ORDER_KEY.fullmatch(order_key):
 		refuse_unreadable()
 
 	sessions = lock_sessions(line.session for line in lines)
+	group = find_open_group(join_code, for_update=True) if join_code else None
 	if household:
 		frappe.db.get_value("Cmp Household", household, "name", for_update=True)
 	if order := get_order(order_key, person):
 		return order
+	if join_code and not group:
+		refuse(_(NO_OPEN_GROUP))
 
 	values.update(source=source, person=person, household=household, order_key=order_key)
 	errors = []
@@ -110,7 +119,8 @@ def make_order(
 				refuse(_("This person is not in your family."))
 			if line.session not in sessions:
 				refuse(_("This camp week is not open for registration."))
-			insert_registration(line, values)
+			is_in_group = group and line.session == group.event
+			insert_registration(line, {**values, "group_reservation": group.name} if is_in_group else values)
 		except frappe.ValidationError as error:
 			frappe.local.message_log = messages
 			answers = (frappe.local.response.pop("answer_errors", None) or {}).get("errors", {})
@@ -125,8 +135,8 @@ def make_order(
 	return get_order(order_key, person)
 
 
-def read_lines(cart: str | dict) -> list[frappe._dict]:
-	"""The lines of *cart*, each with what a family may choose and nothing else."""
+def read_cart(cart: str | dict) -> tuple[list[frappe._dict], str | None]:
+	"""The lines of *cart*, each with what a family may choose and nothing else, and the code of a group."""
 	try:
 		cart = frappe.parse_json(cart)
 	except ValueError:
@@ -134,7 +144,10 @@ def read_lines(cart: str | dict) -> list[frappe._dict]:
 	lines = cart.get("lines") if isinstance(cart, dict) else None
 	if not isinstance(lines, list) or not 0 < len(lines) <= MOST_LINES:
 		refuse_unreadable()
-	return [read_line(line) for line in lines]
+	join_code = cart.get("join_code")
+	if not isinstance(join_code, str | None):
+		refuse_unreadable()
+	return [read_line(line) for line in lines], join_code
 
 
 def read_line(line: dict) -> frappe._dict:

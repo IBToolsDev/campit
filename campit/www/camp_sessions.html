@@ -29,6 +29,9 @@
 	<p>{{ _("No camp week is open for registration yet. Please look again soon.") }}</p>
 </section>
 {% endfor %}
+{% if takes_inquiries %}
+<p class="give"><a class="link" href="/camp/inquire">{{ _("Bringing a group? Ask us for places.") }}</a></p>
+{% endif %}
 {% if give_url %}
 <p class="give"><a class="link" href="{{ give_url | e }}">{{ _("Help another camper come to camp") }}</a></p>
 {% endif %}

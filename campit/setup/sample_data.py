@@ -153,6 +153,11 @@ SESSIONS = (
 )
 # The church group: its camp week, the places that it holds, and how many of the children come with it.
 GROUP = (1, 12, 2)
+# Nobody comes to these yet, so whoever tries the camp app can sign a child up.
+OPEN_SESSIONS = (
+	("Day Camp 1", "Day Camp Week", 58, 4, "Kindergarten", "Grade 5", 30),
+	("Day Camp 2", "Day Camp Week", 65, 4, "Kindergarten", "Grade 5", 30),
+)
 # As many more children than the Canoe Trip has places want to come. They are on its waitlist.
 MOST_WAITING = 2
 QUESTIONS = (
@@ -286,11 +291,11 @@ def add_consents() -> None:
 
 
 def add_sessions() -> list[str]:
-	"""Make the camp weeks that a family can register for, with the questions that they ask."""
+	"""Make the camp weeks with the questions that they ask. Returns those to which the children come."""
 	sessions = []
 	form = {"doctype": "Cmp Question Set", "title": "Camper Questions", "questions": QUESTIONS}
 	form = frappe.get_doc(form).insert(ignore_permissions=True)
-	for title, session_type, in_days, nights, min_grade, max_grade, capacity in SESSIONS:
+	for title, session_type, in_days, nights, min_grade, max_grade, capacity in (*SESSIONS, *OPEN_SESSIONS):
 		start = add_days(getdate(), in_days)
 		session = {
 			"doctype": "Cmp Session",
@@ -312,7 +317,7 @@ def add_sessions() -> list[str]:
 			sessions.append(session.insert(ignore_permissions=True).name)
 		finally:
 			frappe.flags.campit_sample = False
-	return sessions
+	return sessions[: len(SESSIONS)]
 
 
 def add_group(session: str) -> str:

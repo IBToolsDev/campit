@@ -34,6 +34,9 @@
 					<p v-if="line.selection || line.items.length">
 						{{ [line.selection, ...line.items].filter(Boolean).join(", ") }}
 					</p>
+					<p v-if="register.group?.session === line.session">
+						{{ __("With {0}", [register.group.organization]) }}
+					</p>
 					<StatusText class="mt-1.5" v-bind="getExpected(line)" />
 					<div
 						v-if="getRefusal(line)"
@@ -89,6 +92,9 @@ function getExpected(line: Line) {
 	if (isFull) return { ...STATUSES.Waitlisted, label: __("Goes on the waitlist") };
 	if (choice.needs_approval)
 		return { ...STATUSES.Pending, label: __("The camp looks at it first") };
+	// Another family, or the next line of this one, can take the last place first.
+	if (choice.state === "Few left")
+		return { ...STATUSES.Confirmed, label: __("Confirmed if a place is still free") };
 	return { ...STATUSES.Confirmed, label: __("Confirmed at once") };
 }
 
@@ -104,6 +110,8 @@ async function send() {
 	isSending.value = false;
 	if (answer === true) return router.replace("/register/done");
 	problem.value = answer;
+	// The group may be closed, and then its code leaves the cart.
+	if (cart.join_code) await props.reload();
 	await nextTick();
 	document.querySelector(".refusal")?.scrollIntoView({ block: "center" });
 }
