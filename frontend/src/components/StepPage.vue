@@ -29,6 +29,7 @@
 					:loading="isBusy"
 					:loading-text="busyText"
 				/>
+				<slot name="action" />
 			</BottomAction>
 		</PageBody>
 	</form>

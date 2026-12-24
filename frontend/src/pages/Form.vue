@@ -24,11 +24,13 @@
 			<p v-if="form.data!.description" class="whitespace-pre-line text-p-lg text-ink-gray-7">
 				{{ form.data!.description }}
 			</p>
+			<AnswerList v-if="parts" :rows="getRows(parts.kept, answers, last)" />
 			<FormQuestions
 				v-if="hasQuestions"
 				v-model:answers="answers"
-				:questions="form.data!.questions"
+				:questions="parts?.open || form.data!.questions"
 				:errors="answerErrors"
+				:last="last"
 				@uploading="isUploading = $event"
 			/>
 			<SignedText v-if="form.data!.body" :body="form.data!.body" />
@@ -83,12 +85,21 @@
 					:error="hasAgreed ? '' : errors.agreed"
 				/>
 			</template>
+			<template v-if="parts" #action>
+				<Button
+					size="lg"
+					variant="ghost"
+					class="mt-1 min-h-11 w-full"
+					:label="__('Change something')"
+					@click="parts = null"
+				/>
+			</template>
 		</StepPage>
 	</LoadState>
 </template>
 
 <script setup lang="ts">
-import { Avatar, Checkbox, TextInput, toast } from "frappe-ui";
+import { Avatar, Button, Checkbox, TextInput, toast } from "frappe-ui";
 import { computed, nextTick, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -96,8 +107,10 @@ import { getErrorText, post, Refusal, useKey, useRead } from "@/api";
 import LoadState from "@/components/LoadState.vue";
 import PickRow from "@/components/PickRow.vue";
 import StepPage from "@/components/StepPage.vue";
+import AnswerList from "@/forms/AnswerList.vue";
 import { getErrors } from "@/forms/errors";
 import FormQuestions from "@/forms/FormQuestions.vue";
+import { getRows, splitOpen, type LastAnswers } from "@/forms/lastTime";
 import { getSent, type Answers } from "@/forms/rule";
 import SignedText from "@/forms/SignedText.vue";
 import { __ } from "@/translate";
@@ -121,7 +134,18 @@ const asked = computed(() => people.value.find((one) => one.registration === reg
 /** An answer about one child is none about another, so such a form is for one person. */
 const hasQuestions = computed(() => form.data!.questions.length > 0);
 const needsSignature = computed(() => form.data!.requires_signature);
-const action = computed(() => (needsSignature.value ? __("Sign") : __("Send")));
+const action = computed(() => {
+	if (parts.value) return __("Nothing changed");
+	return needsSignature.value ? __("Sign") : __("Send");
+});
+
+/** What the answers started from. A correction starts from what the camp sent back, which was not last time. */
+const last = computed<LastAnswers>(() => {
+	const { is_again, answers, open } = form.data!;
+	return { answers: is_again ? answers : {}, open };
+});
+/** A form that is due again shows its answers in plain words first, with only what is open to fill in. */
+const parts = ref<ReturnType<typeof splitOpen> | null>(null);
 
 const stopWaiting = watch(
 	() => form.data,
@@ -132,6 +156,9 @@ const stopWaiting = watch(
 		// Another camp week of the same person takes its place in the list now.
 		if (!asked.value) return router.replace("/forms");
 		answers.value = data.answers;
+		// Nobody signs a waiver again without reading it.
+		if (data.is_again && !data.body && Object.keys(data.answers).length)
+			parts.value = splitOpen(data.questions, data.answers, data);
 		const open = data.people.filter((one) => one.state !== "Done");
 		for (const one of hasQuestions.value ? [asked.value] : open) picked.add(one.registration);
 	},
@@ -210,7 +237,10 @@ async function explain(error: unknown) {
 		return;
 	}
 	answerErrors.value = error.answer.answer_errors?.errors || {};
-	if (Object.keys(answerErrors.value).length) return;
+	const refused = Object.keys(answerErrors.value);
+	if (parts.value?.kept.some((question) => refused.includes(question.fieldname)))
+		parts.value = null;
+	if (refused.length) return;
 	problem.value = getErrorText(error);
 	// The camp may have changed the text, and then nobody has agreed to it yet.
 	const { version } = form.data!;

@@ -22,6 +22,7 @@
 				:questions="form.questions"
 				:answers="answers[form.name] || {}"
 				:errors="errors[form.name]"
+				:last="getLast(register, person, form.name)"
 				@update:answers="answers[form.name] = $event"
 				@uploading="$event ? uploading.add(form.name) : uploading.delete(form.name)"
 			/>
@@ -67,11 +68,7 @@
 			v-if="lines.some(({ place }) => asksRoommate(place))"
 			v-model="cart.roommates[person]"
 			maxlength="140"
-			:label="
-				isOwn
-					? __('{0}: whom would you like to be with?', [register.cabin_label])
-					: __('{0}: whom would {1} like to be with?', [register.cabin_label, name])
-			"
+			:label="getRoommateQuestion(register, person, name)"
 			:description="__('One or two friends. The camp tries, but cannot promise it.')"
 		/>
 	</StepPage>
@@ -88,13 +85,21 @@ import { getErrors } from "@/forms/errors";
 import FormQuestions from "@/forms/FormQuestions.vue";
 import { formatMoney } from "@/money";
 
-import { asksRoommate, cart, getLine, getLines, refusals, type Line } from "./cart";
-import { isPaidByGroup, type Step } from "./types";
+import {
+	asksRoommate,
+	cart,
+	getForms,
+	getLast,
+	getLine,
+	getLines,
+	refusals,
+	type Line,
+} from "./cart";
+import { getRoommateQuestion, isPaidByGroup, type Step } from "./types";
 
 const props = defineProps<Step>();
 const router = useRouter();
 
-const isOwn = props.person === props.register.person;
 const name = [...props.register.children, ...props.register.people].find(
 	(one) => one.name === props.person
 )!.first_name;
@@ -102,15 +107,10 @@ const name = [...props.register.children, ...props.register.people].find(
 const lines = computed(() =>
 	getLines(props.register).filter((line) => line.attendee === props.person)
 );
-/** Camp weeks with the same form ask its questions once. */
-const forms = computed(() => {
-	const all = lines.value.map(({ place }) => place.question_set).filter((form) => form !== null);
-	return all.filter(
-		(form, index) =>
-			form.questions.length && all.findIndex((other) => other.name === form.name) === index
-	);
-});
+const forms = computed(() => getForms(props.register, props.person));
 
+// From now on the steps of the family have this screen.
+if (!cart.opened.includes(props.person)) cart.opened.push(props.person);
 cart.answers[props.person] ||= {};
 cart.roommates[props.person] ||= "";
 const answers = cart.answers[props.person];

@@ -4,9 +4,10 @@
 import { reactive, ref, watch } from "vue";
 
 import type { Sent } from "@/api";
+import { getOpen, type LastAnswers } from "@/forms/lastTime";
 import { getSent, type Answers } from "@/forms/rule";
 
-import { canJoin, type Register, type Registration, type Session } from "./types";
+import { canJoin, type Again, type Register, type Registration, type Session } from "./types";
 
 /** One person in one session. */
 export interface Line {
@@ -23,11 +24,15 @@ interface Cart {
 	/** The session that the family came for, from the address. */
 	wanted: string | null;
 	join_code: string | null;
+	/** It began with Register Again. */
+	again: boolean;
 	people: string[];
 	lines: Line[];
 	/** By person and form: sessions with the same form ask its questions once. */
 	answers: Record<string, Record<string, Answers>>;
 	roommates: Record<string, string>;
+	/** Whose questions the family has looked at. */
+	opened: string[];
 	/** Only when families pay for camp. */
 	discount_code: string | null;
 	pay: "Deposit" | "Full";
@@ -38,6 +43,8 @@ interface Cart {
 	/** The answer to the order, while Done shows it. */
 	registrations: Registration[] | null;
 }
+
+type Form = NonNullable<Session["question_set"]>;
 
 /** What the server refused about one line. */
 export interface LineRefusal {
@@ -61,10 +68,12 @@ const getEmpty = (): Cart => ({
 	owner: null,
 	wanted: null,
 	join_code: null,
+	again: false,
 	people: [],
 	lines: [],
 	answers: {},
 	roommates: {},
+	opened: [],
 	discount_code: null,
 	pay: "Deposit",
 	aid: null,
@@ -104,6 +113,26 @@ export function openCart(register: Register): void {
 	);
 }
 
+/** Tick whom the family can register again, and fill in what it answered last time. A cart that it has begun stays. */
+export function startAgain(register: Register): void {
+	const again = Object.entries(register.again || {});
+	if (cart.people.length || !again.length) return;
+	cart.again = true;
+	for (const [person, { answers }] of again) {
+		cart.answers[person] = Object.fromEntries(
+			Object.entries(answers).map(([form, last]) => [form, { ...last.answers }]),
+		);
+		setPerson(register, person, true);
+	}
+}
+
+/** What the camp knows of *person* from last season, in a cart of Register Again. */
+export const getAgain = (register: Register, person: string): Again | undefined =>
+	cart.again ? register.again?.[person] : undefined;
+
+export const getLast = (register: Register, person: string, form: string): LastAnswers | undefined =>
+	getAgain(register, person)?.answers[form];
+
 export const getLine = (person: string, session: string): Line | undefined =>
 	cart.lines.find((line) => line.attendee === person && line.session === session);
 
@@ -111,8 +140,13 @@ export function setPerson(register: Register, person: string, isGoing: boolean):
 	cart.people = cart.people.filter((name) => name !== person);
 	if (isGoing) cart.people.push(person);
 	else cart.lines = cart.lines.filter((line) => line.attendee !== person);
-	if (isGoing && cart.wanted && canJoin(register.choices[person]?.[cart.wanted]))
-		setSession(register, person, cart.wanted, true);
+	if (!isGoing) return;
+	if (cart.wanted && canJoin(register.choices[person]?.[cart.wanted]))
+		return setSession(register, person, cart.wanted, true);
+	for (const { session, selection } of getAgain(register, person)?.weeks || []) {
+		setSession(register, person, session, true);
+		getLine(person, session)!.selection = selection;
+	}
 }
 
 export function setSession(register: Register, person: string, session: string, isGoing: boolean): void {
@@ -145,6 +179,22 @@ export function getPeopleWithQuestions(register: Register): string[] {
 		.map((line) => line.attendee);
 	return [...new Set(people)];
 }
+
+/** The forms of the camp weeks of *person*. Weeks with the same form ask its questions once. */
+export function getForms(register: Register, person: string): Form[] {
+	const forms = getLines(register)
+		.filter(({ attendee }) => attendee === person)
+		.flatMap(({ place }) => (place.question_set?.questions.length ? [place.question_set] : []));
+	return forms.filter((form, index) => forms.findIndex(({ name }) => name === form.name) === index);
+}
+
+/** Whether the camp has every answer of *person* from last time, so that Review alone shows them. */
+export const isAnswered = (register: Register, person: string): boolean =>
+	!!getAgain(register, person) &&
+	getForms(register, person).every(
+		({ name, questions }) =>
+			!getOpen(questions, cart.answers[person]?.[name] || {}, getLast(register, person, name)).length,
+	);
 
 /** The lines as campit.orders.place_order() takes them. */
 export function getOrderLines(register: Register) {

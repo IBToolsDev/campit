@@ -16,8 +16,13 @@
 			/>
 		</RouterLink>
 		<LoadState :resource="home">
+			<AgainCard
+				v-if="home.data!.again.length"
+				:people="home.data!.again"
+				:is-strong="!asksToPay"
+			/>
 			<EmptyState
-				v-if="!home.data!.cards.length"
+				v-else-if="!home.data!.cards.length"
 				drawing="backpack"
 				:title="__('Who is going to camp?')"
 				:body="
@@ -34,23 +39,23 @@
 					:label="__('See which weeks are open')"
 				/>
 			</EmptyState>
-			<template v-else>
+			<template v-if="home.data!.cards.length">
 				<AccountStrip v-if="home.data!.account" :account="home.data!.account" />
 				<ul class="mt-5 space-y-4">
 					<li v-for="card in home.data!.cards" :key="card.registration">
 						<CampCard :card="card" @cancel="ask(card)" />
 					</li>
 				</ul>
-				<Button
-					v-if="home.data!.can_register"
-					size="lg"
-					class="mt-6 min-h-12 w-full"
-					:class="{ 'main-action': !asksToPay }"
-					:variant="asksToPay ? 'outline' : 'solid'"
-					route="/register"
-					:label="__('Register for a camp week')"
-				/>
 			</template>
+			<Button
+				v-if="home.data!.can_register && (hasNext || home.data!.cards.length)"
+				size="lg"
+				class="mt-6 min-h-12 w-full"
+				:class="{ 'main-action': !hasNext }"
+				:variant="hasNext ? 'outline' : 'solid'"
+				route="/register"
+				:label="__('Register for a camp week')"
+			/>
 			<!-- For someone who came to serve and made an account first, which leads to this page. -->
 			<RouterLink
 				v-if="boot.takes_applications && !boot.has_staff_page"
@@ -80,6 +85,7 @@ import EmptyState from "@/components/EmptyState.vue";
 import LoadState from "@/components/LoadState.vue";
 import PageBody from "@/components/PageBody.vue";
 
+import AgainCard from "./home/AgainCard.vue";
 import AccountStrip from "./home/AccountStrip.vue";
 import CampCard from "./home/CampCard.vue";
 import CancelSheet from "./home/CancelSheet.vue";
@@ -93,6 +99,9 @@ const asksToPay = computed(
 		!!home.data!.account?.asks_to_pay ||
 		home.data!.cards.some((card) => card.pay_at && card.hold_expires_on)
 );
+
+/** A step that comes before a new registration has the strong button. */
+const hasNext = computed(() => asksToPay.value || !!home.data!.again.length);
 
 /** The card that the family is about to cancel. It stays while the sheet closes. */
 const leaving = ref<Card>();

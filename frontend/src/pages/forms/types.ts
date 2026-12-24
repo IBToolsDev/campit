@@ -1,6 +1,7 @@
 // This source code is freely given for the sake of the gospel (Matthew 10:8)
 // and is licensed under MIT No Attribution (MIT-0).
 
+import type { LastAnswers } from "@/forms/lastTime";
 import type { Question } from "@/forms/rule";
 
 /** Only a staff check waits, or keeps someone from serving. */
@@ -54,8 +55,9 @@ export interface Signee {
 	state: State;
 }
 
-/** A form or a waiver, as campit.form_page.get_form() sends it. */
-export interface Form {
+/** A form or a waiver, as campit.form_page.get_form() sends it. The answers are those of last time, for a correction or
+ * for a form that is due again. */
+export interface Form extends LastAnswers {
 	name: string;
 	title: string;
 	description: string | null;
@@ -66,7 +68,7 @@ export interface Form {
 	requires_signature: boolean;
 	/** What the camp wants corrected. */
 	note: string | null;
-	/** The last answers, when they need a correction. */
-	answers: Record<string, string>;
+	/** Whether it was answered for an earlier camp week, and this user may read that. */
+	is_again: boolean;
 	people: Signee[];
 }
