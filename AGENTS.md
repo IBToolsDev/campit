@@ -158,6 +158,11 @@ A photo stays a private file. `photos.get_photo` shows it to those who may regis
 family adds goes through `uploads.save_upload`, never through Frappe's own upload, which takes more kinds of
 files and keeps the place where a photo was taken.
 
+Frappe opens a private file for its owner for ever, and lets them delete it. So a file on a record of
+`photos.PRIVATE_DOCTYPES` belongs to Administrator (`photos.keep_file`), and only who may read the record opens it.
+A new doctype with files goes into that list, and into `keep_files` in `hooks.py` when it has a field for one. Never
+look for the owner of a file to learn who added it: ask `questions.get_own_file`.
+
 ## Forms and signatures
 
 What a family signed may matter in court, so nothing changes a stored Cmp Form Response. Each of its fields is Set
