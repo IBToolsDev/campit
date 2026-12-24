@@ -16,6 +16,9 @@ field, a hook, an endpoint or a page.
 | `campit/office.py`, `connections.py` | Registering a camper for a family that calls, and approving several at once. What Connections counts on a person. |
 | `campit/office_notices.py` | The notices in the app when registrations or inquiries wait for the office. |
 | `campit/cmp_camp/reports.py`, `numbers.py` | What the reports share. The number cards of the office. |
+| `campit/cmp_money/amounts.py`, `account.py` | What a registration costs and who pays it. What an account owes, what its payments cover, and what is due when. |
+| `campit/checkout.py` | Paying by card. |
+| `campit/account_page.py`, `frontend/src/money.ts` | What the web app shows a family about its account and an order, and paying from there. An amount is written only with `format_money` and `formatMoney`, and a free camp sends the browser none. |
 | `campit/groups.py`, `inquiries.py` | What the leader of a church group sees and does in the web app. How a group asks for places. |
 | `campit/plain_text.py` | Keeps what people type as text, so that no page reads HTML in it. |
 | `campit/roles.py`, `payment_mode.py`, `sealed.py` | Roles, the payment switch, the sealed doctypes. |
@@ -85,7 +88,7 @@ ends at the adult age. A registration that is not over follows its camper into a
 A method takes the household from the signed-in user, never from the browser. Two parents can save at the same
 second, so a method that writes locks first (`household.get_own_person` or `check_can_edit` with
 `for_update=True`) and reads later, because a plain read answers from before the wait. It has
-`@orders.retry_when_busy` too. The browser sends only the fields that changed, and a field that it leaves out
+`@seats.retry_when_busy` too. The browser sends only the fields that changed, and a field that it leaves out
 keeps its value.
 
 Anyone can type any address for an adult in their household. So nobody becomes that person before they say
@@ -127,15 +130,16 @@ entry of a module only when the user can open its workspace, so give a new works
 Two families can want the last place at the same second. So a change that takes or frees a place calls
 `seats.lock_sessions` before it reads anything, and counts with `for_update=True`, because a plain read
 answers from before the wait. The count has the places that a group still holds too, which only its own campers
-get. Locks go in one order: all orders, sessions by name, cabins, group reservations, the household,
-registrations.
+get. Locks go in one order: all orders, sessions by name, cabins, group reservations, the household or the
+organization that pays, registrations, payments.
 
 The web app, the office and groups register people through `orders.make_order`: every line or none, and one
 result for each order key, however often it is sent. A method that takes these locks for a family has
-`@orders.retry_when_busy`, because the database can stop a request to let another one finish.
+`@seats.retry_when_busy`, because the database can stop a request to let another one finish.
 
 Only `approve`, `decline`, `cancel`, `reinstate`, `move` and `promote_waitlist` change the status of a
-registration. Each of them gives a freed place to the waitlist and queues the message to the family.
+registration, and for a place that waits for a payment `account.allocate`, which confirms it, and `checkout.py`.
+Each of them gives a freed place to the waitlist and queues the message to the family.
 
 ## The payment switch
 
@@ -145,6 +149,28 @@ Camp is free unless the camp turns payments on. Free mode shows no money at all.
 prints a field without reading its `depends_on`, so a doctype with a money field, its own or in a table, also
 has the `before_print` hook `navigation.hide_money_in_print`. The flow tests fail when a page or an email of a
 free camp has a word of `MONEY` in `flow_tests/conftest.py`.
+
+## Money
+
+The account of a household or an organization is nothing but its registrations and its payments. After each
+change of one of them, `account.allocate` works out again from nothing which registrations the money covers. So
+never write `amount_paid`, `sponsor_paid` or `payment_status` yourself, and change a registration or a payment
+with its `save_by_code`, which allocates. Prices and discounts come only from `amounts.py`, and what is due when
+only from `account.get_due`.
+
+The browser and the callback of a card payment can say anything. Only `checkout.confirm_payment` marks one as
+Paid, for a Completed Integration Request with its amount and currency. It works in every payment mode, because a
+charge is a fact. Hold no lock while a gateway answers, and call none in a test
+(`campit/tests/payment_gateway.py`). `problem` of a payment names the charges that Camp Finance heard of, so
+nothing may clear it.
+
+A payment is never changed or deleted. A mistake is put right with a refund and a new payment.
+
+Free hides all money, so Cmp Settings refuses the switch to Free while `account.get_open_accounts` finds one. When
+the camp takes no cards any more, `account.confirm_held_places` confirms everyone who still had time to pay.
+
+What a family pays is for the office and Camp Finance. Camp Health reads registrations too, so each money field
+there has permission level 1.
 
 ## Sample data
 

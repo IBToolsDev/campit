@@ -3,20 +3,24 @@
 
 """One camper or staff member in one camp week, and what moves them from one status to the next.
 
-Pending waits for the office, and later for a payment. Waitlisted waits for a free place. A registration that
-the camp declines is Cancelled too, with DECLINED as its reason.
+Pending waits for the office, or with `hold_expires_on` for a payment. Waitlisted waits for a free place. A
+registration that the camp declines is Cancelled too, with DECLINED as its reason.
 
 Who waits for the office: everyone where the camp week asks for it, everyone in a staff selection, and a camper
 of unknown gender where the camp week counts girls and boys. What the office enters itself is approved, and a
 reason for an exception lets someone in past the capacity, the dates of registration and the ages.
+
+Who waits for a payment: whoever registers in the web app, when families pay by card and something is due today.
+The allocation of the payment (`account.allocate`) then confirms them.
 """
 
 from collections import Counter
+from datetime import datetime
 
 import frappe
 from frappe import N_, _
 from frappe.model.document import Document
-from frappe.utils import cint, cstr, escape_html, get_datetime, now_datetime
+from frappe.utils import add_to_date, cint, cstr, escape_html, flt, get_datetime, now_datetime
 
 from campit.cmp_camp.eligibility import (
 	get_camper,
@@ -48,11 +52,26 @@ from campit.cmp_camp.seats import (
 	promote_waitlist,
 )
 from campit.cmp_camp.sending import get_subject, send_again
+from campit.cmp_money.account import settle
+from campit.cmp_money.amounts import (
+	PRICED_FIELDS,
+	get_cancellation_fee,
+	get_code_refusal,
+	get_deposit,
+	get_earlier,
+	set_amounts,
+	set_due,
+)
+from campit.payment_mode import can_pay_online, is_paid
 
 CAMP_APP, DESK = "Camp App", "Office"
 DECLINED = N_("Declined by the camp")
 HOLD_OVER = N_("The time to pay ran out")
+GAVE_UP = N_("The family stopped before paying")
 PASS_KEY_LENGTH = 20
+# How long a place waits for the payment of a family that is registering, and of one that nobody asked just now.
+HOLD_HOURS = 1
+LATER_HOLD_DAYS = 2
 # Only code sets these. A save from the form puts the stored value back.
 PROTECTED_FIELDS = (
 	"status",
@@ -68,21 +87,35 @@ PROTECTED_FIELDS = (
 	"missing_items",
 	"swim_level",
 	"swim_tested_on",
+	"price",
 	"discount",
 	"adjustment",
 	"adjustment_reason",
+	"cancellation_fee",
 	"amount_due",
 	"amount_paid",
 	"payment_status",
 	"sponsor",
 	"sponsor_amount",
+	"sponsor_paid",
 	"aid_requested",
 	"aid_amount_requested",
 	"aid_reason",
 	"aid_amount",
+	"aid_answered_on",
 )
 # These too, once the registration is stored.
 FIXED_FIELDS = ("event", "attendee")
+# What `account.settle` changes while a registration is saved.
+SETTLED_FIELDS = (
+	"amount_paid",
+	"sponsor_paid",
+	"payment_status",
+	"status",
+	"hold_expires_on",
+	"modified",
+	"modified_by",
+)
 
 
 class CmpRegistration(Document):
@@ -92,6 +125,12 @@ class CmpRegistration(Document):
 	def before_insert(self):
 		# Before Frappe locks its counter of registration numbers, because an order locks in this sequence.
 		lock_orders()
+
+	def save(self, *args, **kwargs) -> Document:
+		if is_paid():
+			# Before Frappe locks the registration, because a payment locks in this sequence.
+			lock_orders()
+		return super().save(*args, **kwargs)
 
 	def validate(self):
 		self.restore_protected_fields()
@@ -103,12 +142,28 @@ class CmpRegistration(Document):
 			self.overridden_by = frappe.session.user if self.override_reason else None
 		if self.is_new():
 			self.register()
-		elif self.status != CANCELLED and not self.flags.set_by_code:
-			self.check_changes()
+		else:
+			if self.status != CANCELLED and not self.flags.set_by_code:
+				self.check_changes()
+			if is_paid():
+				self.set_money(frappe.get_cached_doc("Cmp Session", self.event))
 
 	def after_insert(self):
 		if self.answers:
 			attach_files(self, frappe.db.get_value("Cmp Session", self.event, "question_set"))
+
+	def on_update(self):
+		if is_paid() and not self.flags.is_settled:
+			settle(self)
+			self.update(frappe.db.get_value(self.doctype, self.name, SETTLED_FIELDS, as_dict=True))
+
+	def on_trash(self):
+		if is_paid():
+			lock_orders()
+
+	def after_delete(self):
+		if is_paid():
+			settle(self)
 
 	def restore_protected_fields(self):
 		if self.flags.set_by_code:
@@ -136,8 +191,34 @@ class CmpRegistration(Document):
 		refuse(get_item_refusal(session, self.item_claims, taken))
 		if self.source == DESK and self.needs_approval(session):
 			self.approved_by = frappe.session.user
-		self.status = self.get_status(session, taken)
+		if is_paid():
+			self.set_money(session)
+		self.update(self.get_standing(session, taken))
 		self.pass_key = frappe.generate_hash(length=PASS_KEY_LENGTH)
+
+	def set_money(self, session: Document):
+		"""Work out what this registration costs in *session*, and who pays it."""
+		before = self.get_doc_before_save()
+		if self.discount_code and self.has_value_changed("discount_code"):
+			refuse(get_code_refusal(self.discount_code, [session]))
+		if (
+			before
+			and before.item_claims == self.item_claims
+			# A form sends an empty field as "".
+			and all(cstr(before.get(field)) == cstr(self.get(field)) for field in PRICED_FIELDS)
+		):
+			set_due(self, before)
+		else:
+			set_amounts(self, session, get_earlier(self, session), before)
+		if self.amount_due and not self.household and before and self.flags.set_by_code:
+			# Someone left a household and is in no other one yet. It still owes what it registered for.
+			self.household = before.household
+		if self.amount_due and not self.household:
+			refuse(
+				_("There is something to pay for {0}, who is in no household. Add them to one first.").format(
+					self.attendee_name
+				)
+			)
 
 	def check_changes(self):
 		"""Check another selection or group, or more extras, on the form of a stored registration."""
@@ -193,15 +274,57 @@ class CmpRegistration(Document):
 		is_asked = question_set and (answers or self.source != DESK)
 		self.set("answers", check_answers(question_set, answers) if is_asked else [])
 
+	def save_standing(self, session: Document, taken: Counter, **values):
+		"""Save *values*, and the status and the time to pay that this registration then gets in *session*."""
+		self.update(values)
+		if is_paid():
+			# What is due decides whether the place waits for a payment.
+			self.load_doc_before_save()
+			self.set_money(session)
+		self.save_by_code(**self.get_standing(session, taken))
+
+	def get_standing(self, session: Document, taken: Counter) -> dict:
+		"""What `get_status` says, and until when the place waits for a payment. Its amounts are set already."""
+		status = self.get_status(session, taken)
+		hold = self.get_hold(session) if status == CONFIRMED else None
+		return {"status": PENDING if hold else status, "hold_expires_on": hold}
+
+	def get_hold(self, session: Document) -> datetime | None:
+		"""The end of the time to pay, or None when this place needs no payment before it is Confirmed.
+
+		Whom the office registers pays later, and so does whoever was Confirmed before.
+		"""
+		is_new = self.is_new()
+		if self.source == DESK or self.override_reason or (self.status == CONFIRMED and not is_new):
+			return None
+		if not can_pay_online() or not get_deposit(self, session):
+			return None
+		now = now_datetime()
+		if is_new:
+			return add_to_date(now, hours=HOLD_HOURS)
+		# Nobody may sit in front of the checkout now, but the camp needs to know who comes.
+		start = get_datetime(session.start_date)
+		return min(add_to_date(now, days=LATER_HOLD_DAYS), start) if start > now else None
+
 	def get_status(self, session: Document, taken: Counter) -> str:
-		"""The status that this registration gets now in *session*, of which the others take *taken*."""
+		"""The status that this registration gets now in *session*, of which the others take *taken*, before money."""
 		if self.override_reason:
 			return CONFIRMED
 		if self.has_no_place(session, taken):
 			return WAITLISTED
 		if self.needs_gender(session) or (self.needs_approval(session) and not self.approved_by):
 			return PENDING
-		return CONFIRMED
+		return PENDING if self.waits_for_help else CONFIRMED
+
+	@property
+	def waits_for_help(self) -> bool:
+		"""True while Camp Finance has not said with how much of the cost the camp helps."""
+		is_asked = self.aid_requested and not self.aid_answered_on and self.status != CONFIRMED
+		return bool(is_asked and flt(self.amount_due) and is_paid())
+
+	@property
+	def is_waiting_for_office(self) -> bool:
+		return self.status == PENDING and not self.hold_expires_on
 
 	def has_no_place(self, session: Document, taken: Counter) -> bool:
 		claims = get_claims(session, self.selection, get_camper(self.attendee).gender)
@@ -223,7 +346,8 @@ class CmpRegistration(Document):
 	def approve(self) -> None:
 		"""Say yes to a registration that waits for the office. Sends messages.
 
-		It waits for a place instead when the camper turns out to need a girls' or a boys' place and there is none.
+		It waits for a place instead when the camper turns out to need a girls' or a boys' place and there is none,
+		and for Camp Finance while the family's request for help with the cost has no answer.
 		"""
 		session = lock_for_change(self)
 		self.refuse_unless_waiting_for_office()
@@ -231,9 +355,15 @@ class CmpRegistration(Document):
 			if self.needs_gender(session):
 				refuse(_("First set the gender of {0} on their own page.").format(self.attendee_name))
 			refuse(get_gender_misfit(get_camper(self.attendee), session))
-		self.approved_by = frappe.session.user
-		self.save_by_code(status=self.get_status(session, self.get_taken(session)))
-		queue_change(self.name, "Approved")
+		self.save_standing(session, self.get_taken(session), approved_by=frappe.session.user)
+		if self.is_waiting_for_office:
+			frappe.msgprint(
+				_("{0} waits until Camp Finance answers the request for help with the cost.").format(
+					escape_html(self.attendee_name)
+				)
+			)
+		else:
+			queue_change(self.name, "Approved")
 
 	@frappe.whitelist(methods=["POST"])
 	def decline(self, reason: str | None = None) -> None:
@@ -249,13 +379,16 @@ class CmpRegistration(Document):
 
 	@frappe.whitelist(methods=["POST"])
 	def cancel(self, reason: str = "") -> None:
-		"""Cancel, and give the place to the waitlist. Sends messages. A second call changes nothing."""
-		lock_for_change(self)
+		"""Cancel, and give the place to the waitlist. Sends messages. A second call changes nothing.
+
+		The camp keeps the fee of the camp week, and the rest of what was paid goes back to the account.
+		"""
+		session = lock_for_change(self)
 		if self.status == CANCELLED:
 			return
 		if not cstr(reason).strip():
 			frappe.throw(_("Give a reason for the cancellation."))
-		self.release(cstr(reason).strip(), "Cancelled")
+		self.release(cstr(reason).strip(), "Cancelled", get_cancellation_fee(self, session))
 
 	@frappe.whitelist(methods=["POST"])
 	def reinstate(self) -> None:
@@ -266,7 +399,7 @@ class CmpRegistration(Document):
 		refuse(get_double_booking(self.attendee, session, for_update=True))
 		taken = self.get_taken(session)
 		refuse(get_item_refusal(session, self.item_claims, taken))
-		self.save_by_code(status=self.get_status(session, taken), cancel_reason=None, cancelled_on=None)
+		self.save_standing(session, taken, cancel_reason=None, cancelled_on=None, cancellation_fee=0)
 		queue_change(self.name, "Reinstated")
 
 	@frappe.whitelist(methods=["POST"])
@@ -307,11 +440,15 @@ class CmpRegistration(Document):
 		if not reason and self.has_no_place(new, taken):
 			refuse(_("There is no free place in that camp week. Give a reason to move them anyway."))
 
-		self.event, self.override_reason = session, reason
 		if self.needs_approval(new) and (reason or self.status != PENDING):
 			self.approved_by = frappe.session.user
-		self.save_by_code(
-			status=self.get_status(new, taken), overridden_by=frappe.session.user if reason else None
+		self.save_standing(
+			new,
+			taken,
+			event=session,
+			group_reservation=None,
+			override_reason=reason,
+			overridden_by=frappe.session.user if reason else None,
 		)
 		old_title, new_title = (frappe.db.get_value("Cmp Session", name, "title") for name in (old, session))
 		note = _("Moved from {0} to {1}.").format(old_title, new_title)
@@ -346,17 +483,24 @@ class CmpRegistration(Document):
 
 	def promote(self, session: Document, taken: Counter) -> bool:
 		"""Give a waitlisted registration its place in *session*, of which the others take *taken*. False: it waits."""
-		status = self.get_status(session, taken)
+		standing = self.find_place(session, taken)
+		if not standing:
+			return False
+		self.save_by_code(**standing)
+		queue_change(self.name, "Promoted")
+		return True
+
+	def find_place(self, session: Document, taken: Counter) -> dict | None:
+		"""What `get_standing` gives when *session* has a place for this registration now, or None."""
+		standing = self.get_standing(session, taken)
 		if (
-			status == WAITLISTED
+			standing["status"] == WAITLISTED
 			or get_item_refusal(session, self.item_claims, taken)
 			# The office can have changed the days of a camp week.
 			or get_double_booking(self.attendee, session, exclude=self.name, for_update=True)
 		):
-			return False
-		self.save_by_code(status=status)
-		queue_change(self.name, "Promoted")
-		return True
+			return None
+		return standing
 
 	def release_expired_hold(self):
 		"""Cancel when the time to pay is over, for `seats.refresh_waitlists`, which has locked the session."""
@@ -365,15 +509,23 @@ class CmpRegistration(Document):
 			self.release(HOLD_OVER, "Cancelled")
 
 	def refuse_unless_waiting_for_office(self):
-		if self.status != PENDING or self.hold_expires_on:
+		if not self.is_waiting_for_office:
 			frappe.throw(_("This registration is not waiting for the office."))
 
-	def release(self, reason: str, kind: str):
-		"""Cancel under the lock of the session, and give the place to the waitlist."""
+	def release(self, reason: str, kind: str | None, fee: float = 0):
+		"""Cancel under the lock of the session, and give the place to the waitlist. The camp keeps *fee*.
+
+		*kind* is that of `queue_change`. Without it the family gets no email.
+		"""
 		self.save_by_code(
-			status=CANCELLED, cancel_reason=reason, cancelled_on=now_datetime(), hold_expires_on=None
+			status=CANCELLED,
+			cancel_reason=reason,
+			cancelled_on=now_datetime(),
+			hold_expires_on=None,
+			cancellation_fee=fee,
 		)
-		queue_change(self.name, kind)
+		if kind:
+			queue_change(self.name, kind)
 		promote_waitlist(self.event)
 
 	def save_by_code(self, **values):

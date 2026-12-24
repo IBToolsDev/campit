@@ -37,7 +37,7 @@ Campit starts with **Payments** on **Free**, and then shows no money at all. "Fr
 | Families Make Their Own Accounts | The sign-in page offers **Create an account**. | Only the office adds families. |
 
 :::note
-Payments, health visits, staff applications, decisions and pickup codes are not built yet. Their switches are ready for them.
+Health visits, staff applications, decisions and pickup codes are not built yet. Their switches are ready for them.
 :::
 
 ## People
@@ -57,6 +57,10 @@ This section shows only when **Payments** is not **Free**.
 | Card Payments | For **Online**: the Stripe or PayPal account that takes the payments. A System Manager adds it first. |
 | Balance Is Due (Days Before) | How many days before a camp week a family pays the rest. |
 | Account Number for Camp Fees | Your bookkeeper's number for income from registrations. |
+
+You can go back to **Free** once no family or group still has something to pay or gets something back. Until then, Campit names these accounts with a link to each one.
+
+When you change **Online** to **Pay at Camp**, everyone who still had time to pay by card gets their place, and pays at camp.
 
 ## Medicine times
 

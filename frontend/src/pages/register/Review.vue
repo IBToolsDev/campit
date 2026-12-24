@@ -6,11 +6,11 @@
 		:step="step"
 		:steps="steps"
 		:back="back"
-		:action="__('Register now')"
-		:problem="problem"
-		:is-busy="isSending"
-		:busy-text="__('Registering...')"
-		@next="send"
+		:action="action"
+		:problem="problem || priceProblem"
+		:is-busy="isSending || isReading || isPaying"
+		:busy-text="isReading ? __('Adding up...') : __('Registering...')"
+		@next="priceProblem ? lookAgain() : send()"
 	>
 		<section v-for="one in people" :key="one.name">
 			<div class="flex items-center justify-between gap-3">
@@ -31,13 +31,16 @@
 				>
 					<p class="text-lg-medium text-ink-gray-9">{{ line.place.title }}</p>
 					<p>{{ formatDays(line.place.start_date, line.place.end_date) }}</p>
-					<p v-if="line.selection || line.items.length">
-						{{ [line.selection, ...line.items].filter(Boolean).join(", ") }}
-					</p>
+					<p v-if="getChoices(line).length">{{ getChoices(line).join(", ") }}</p>
 					<p v-if="register.group?.session === line.session">
 						{{ __("With {0}", [register.group.organization]) }}
 					</p>
 					<StatusText class="mt-1.5" v-bind="getExpected(line)" />
+					<LinePrice
+						v-if="getQuoted(line)"
+						:line="getQuoted(line)!"
+						:selection="line.selection"
+					/>
 					<div
 						v-if="getRefusal(line)"
 						class="refusal mt-3 rounded-5 border border-outline-red-3 p-3 text-ink-gray-8"
@@ -54,6 +57,15 @@
 				</li>
 			</ul>
 		</section>
+		<Total
+			v-if="quote?.lines.some(hasBill)"
+			:quote="quote"
+			:today="today"
+			:code-error="codeError"
+			:aid-error="aidError"
+			:is-reading="isReading"
+			:read-quote="readQuote"
+		/>
 	</StepPage>
 </template>
 
@@ -62,14 +74,19 @@ import { Button } from "frappe-ui";
 import { computed, nextTick, ref } from "vue";
 import { useRouter } from "vue-router";
 
+import { useCheckout } from "@/checkout";
 import StatusText, { STATUSES } from "@/components/StatusText.vue";
 import { formatDays } from "@/dates";
+import { formatMoney, isPaid } from "@/money";
 import { __ } from "@/translate";
 
 import { cart, getLines, isAboutQuestions, refusals, type Line, type Refusal } from "./cart";
-import { placeOrder } from "./order";
+import LinePrice from "./LinePrice.vue";
+import { LOST, placeOrder } from "./order";
+import { getSureDue, hasBill, useQuote } from "./quote";
 import StepPage from "./StepPage.vue";
-import type { Step } from "./types";
+import Total from "./Total.vue";
+import type { Order, Step } from "./types";
 
 const props = defineProps<Step>();
 const router = useRouter();
@@ -83,8 +100,52 @@ const people = computed(() =>
 	)
 );
 
+// A free camp asks for no price, and `quote` stays empty.
+const {
+	quote,
+	isReading,
+	problem: priceProblem,
+	codeError,
+	today,
+	readQuote,
+} = useQuote(() => props.register);
+if (isPaid) readQuote();
+const { isPaying, checkout } = useCheckout();
+const aidError = ref("");
+
+const getQuoted = (line: Line) =>
+	quote.value?.lines.find(
+		({ attendee, session }) => attendee === line.attendee && session === line.session
+	);
+
+/** What the camper comes as, and the extras. What has a price stands beside it. */
+function getChoices(line: Line): (string | null)[] {
+	const quoted = getQuoted(line);
+	const priced =
+		quoted && hasBill(quoted)
+			? quoted.items.filter(({ amount }) => amount).map(({ item }) => item)
+			: [];
+	const selection = quoted?.price && hasBill(quoted) ? null : line.selection;
+	return [selection, ...line.items.filter((item) => !priced.includes(item))].filter(Boolean);
+}
+
+/** What the button does. */
+const action = computed(() => {
+	if (priceProblem.value) return __("Look again");
+	if (cart.aid) return __("Ask the camp");
+	if (today.value) return __("Pay {0}", [formatMoney(today.value)]);
+	const paysAtCamp = quote.value?.mode === "Pay at Camp" && getSureDue(quote.value);
+	return paysAtCamp ? __("Register, pay at camp") : __("Register now");
+});
+
 /** What the family can expect. The server decides when it takes the order. */
 function getExpected(line: Line) {
+	const priced = getQuoted(line);
+	if (priced?.status === "Confirmed" && priced.due) {
+		if (cart.aid)
+			return { ...STATUSES.Pending, label: __("Waits for the answer of the camp") };
+		if (today.value) return { ...STATUSES.Confirmed, label: __("Confirmed after you pay") };
+	}
 	const choice = props.register.choices[line.attendee][line.session];
 	const isFull = line.selection
 		? choice.full_selections.includes(line.selection)
@@ -105,15 +166,42 @@ const getRefusal = (line: Line) =>
 
 async function send() {
 	problem.value = "";
+	aidError.value =
+		cart.aid && !(Number(cart.aid.amount) > 0) ? __("Enter an amount above 0.") : "";
+	if (aidError.value) {
+		await nextTick();
+		return document.querySelector<HTMLElement>("main [aria-invalid=true]")?.focus();
+	}
 	isSending.value = true;
-	const answer = await placeOrder(props.register);
+	const answer = await placeOrder(props.register, quote.value?.due);
+	if (typeof answer !== "string") return finish(answer);
 	isSending.value = false;
-	if (answer === true) return router.replace("/register/done");
 	problem.value = answer;
 	// The group may be closed, and then its code leaves the cart.
 	if (cart.join_code) await props.reload();
+	// The price may be another one now. After a lost connection the order may be in, and has no price any more.
+	if (quote.value && answer && answer !== LOST) await readQuote();
 	await nextTick();
 	document.querySelector(".refusal")?.scrollIntoView({ block: "center" });
+}
+
+/** Everybody is registered: on to the card page when something is to pay now, or else to Done. */
+async function finish(order: Order) {
+	if (!isPaid) {
+		cart.registrations = order.registrations;
+		return router.replace("/register/done");
+	}
+	const done = `/register/done?order=${order.order_key}`;
+	if (order.payment) await checkout(async () => order.payment!, done);
+	// Only when the card page did not open. Done has the way to try again.
+	if (!isPaying.value) router.replace(done);
+}
+
+/** Read everything again after the price could not be read. A camp week can have closed. */
+async function lookAgain() {
+	await props.reload();
+	await nextTick();
+	if (cart.lines.length) readQuote();
 }
 
 /** To the place where the family can change what was refused, with what the server says now. */

@@ -13,7 +13,7 @@ from campit.cmp_camp.doctype.cmp_group_reservation import cmp_group_reservation
 from campit.cmp_camp.doctype.cmp_registration import cmp_registration
 from campit.cmp_camp.eligibility import get_double_booking, get_times
 from campit.cmp_camp.seats import CANCELLED, PLACES, get_taken
-from campit.payment_mode import is_online
+from campit.payment_mode import get_card_problem, get_test_gateways, is_online
 from campit.public_pages import can_send_email
 
 SESSION_TYPE_OF_CAMP_TYPE = {
@@ -183,6 +183,15 @@ class CmpSession(Document):
 		steps = self.get_missing_steps()
 		if steps:
 			frappe.throw(steps, title=_("Before you publish"), as_list=True)
+		if is_online() and (gateways := get_test_gateways()):
+			# Not refused, because a camp tries a payment before it opens.
+			frappe.msgprint(
+				_(
+					"{0} takes test cards, so anyone can register without paying. Give it your live keys before families register."
+				).format(frappe.bold(escape_html(", ".join(gateways)))),
+				title=_("Test payments"),
+				indicator="orange",
+			)
 
 	def get_missing_steps(self) -> list[str]:
 		"""One sentence for each step that is still to do, with a link to where it is done."""
@@ -206,9 +215,8 @@ def get_missing_site_steps() -> list[str]:
 	if not can_send_email():
 		link = f'<a href="{get_url_to_list("Email Account")}">{_("Email Account")}</a>'
 		steps.append(_("Families get their news by email. Add an outgoing {0}.").format(link))
-	if is_online() and not frappe.get_cached_doc("Cmp Settings").payment_gateway:
-		link = get_link_to_form("Cmp Settings", "Cmp Settings", _("Camp Settings"))
-		steps.append(_("Families pay online. Choose a Payment Gateway in {0}.").format(link))
+	if is_online() and (problem := get_card_problem()):
+		steps.append(problem)
 	return steps
 
 

@@ -48,6 +48,9 @@ doctype_js = {
 extend_bootinfo = ["campit.navigation.extend_bootinfo"]
 extend_doctype_class = {"Module Onboarding": "campit.navigation.ListedRolesOnly"}
 
+# What the statements of an account print (campit/cmp_money/statements.py).
+jinja = {"methods": ["campit.cmp_money.statements.get_camp_statement"]}
+
 setup_wizard_requires = "/assets/campit/js/setup_wizard.js"
 setup_wizard_complete = "campit.setup.wizard.setup_wizard_complete"
 
@@ -84,7 +87,9 @@ scheduler_events = {
 		"campit.cmp_camp.derived.refresh_people",
 		"campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation.close_due_groups",
 		"campit.setup.demo.reload_demo",
+		"campit.cmp_money.reminders.send_balance_reminders",
 	],
+	"hourly": ["campit.checkout.reconcile_payments"],
 	"cron": {
 		"*/5 * * * *": [
 			"campit.cmp_camp.seats.refresh_waitlists",
@@ -103,7 +108,7 @@ doc_events = {
 	"File": {"before_insert": "campit.photos.refuse_public_upload"},
 	"Personal Data Deletion Request": {"on_change": "campit.inquiries.forget_phone"},
 	# Each doctype outside Camp Money that has money fields.
-	("Cmp Group Reservation", "Cmp Registration", "Cmp Session"): {
+	("Cmp Group Reservation", "Cmp Household", "Cmp Registration", "Cmp Session"): {
 		"before_print": "campit.navigation.hide_money_in_print"
 	},
 }
@@ -162,5 +167,10 @@ user_data_fields = [
 			"roommate_request",
 			"notes",
 		],
+	},
+	{
+		"doctype": "Cmp Payment",
+		"filter_by": "person.user",
+		"redact_fields": ["payer_name", "email", "title", "notes"],
 	},
 ]

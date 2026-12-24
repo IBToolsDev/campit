@@ -3,7 +3,8 @@
 
 """The camp weeks that a guest sees, at /camp/sessions and /camp/sessions/<name>: published and not over.
 
-Nothing here tells of a camper, and the number of places left shows only when it is small.
+Nothing here tells of a camper, and the number of places left shows only when it is small. A price shows only
+when families pay for camp.
 """
 
 from datetime import date, datetime
@@ -17,6 +18,8 @@ from frappe.utils.response import send_private_file
 
 from campit.cmp_camp.eligibility import is_open_for_sign_up
 from campit.cmp_camp.seats import FEW_LEFT, get_spots
+from campit.cmp_money.amounts import format_money, get_paying_organization, get_price
+from campit.payment_mode import is_paid
 from campit.public_pages import HOUR, get_sign_in_address
 
 LIST = "/camp/sessions"
@@ -88,6 +91,7 @@ def get_page(name: str, group: frappe._dict | None = None) -> dict | None:
 	return {
 		**page,
 		"register": get_sign_in_address(register) if is_guest else register,
+		"group_pays": bool(group and is_paid() and get_paying_organization(group.name)),
 		"times": get_times(session),
 		"genders": get_gender_places(spot),
 		"selections": get_selections(session.name, spot),
@@ -107,7 +111,26 @@ def describe(session: frappe._dict, spot: frappe._dict) -> dict:
 		"picture": get_picture_address(session),
 		"can_register": can_register,
 		"state": get_state(session, spot, can_register),
+		"price": describe_price(session.name),
 	}
+
+
+def describe_price(session: str) -> str | None:
+	"""Such as "$300.00", or "From $250.00" when it depends on who comes. None when no family pays for camp."""
+	if not is_paid():
+		return None
+	doc = frappe.get_cached_doc("Cmp Session", session)
+	prices = {get_price(row, doc) for row in doc.selections if not row.is_staff}
+	if not any(prices):
+		return _("Free")
+	lowest = format_money(min(prices))
+	return lowest if len(prices) == 1 else _("From {0}").format(lowest)
+
+
+def describe_row_price(row: frappe._dict, session: str) -> str | None:
+	"""The price beside a selection or an extra, or None for one that costs nothing."""
+	price = get_price(row, frappe.get_cached_doc("Cmp Session", session)) if is_paid() else 0
+	return format_money(price) if price else None
 
 
 def get_dates(start: date, end: date) -> str:
@@ -200,13 +223,14 @@ def get_selections(session: str, spot: frappe._dict) -> list[dict]:
 	rows = frappe.get_all(
 		"Cmp Session Selection",
 		filters={"parent": session, "parenttype": "Cmp Session", "is_staff": 0},
-		fields=["selection", "description"],
+		fields=["selection", "description", "price"],
 		order_by="idx",
 	)
 	return [
 		{
 			"name": row.selection,
 			"description": row.description,
+			"price": describe_row_price(row, session),
 			"places": get_tighter_places(spot.selections.get(row.selection), spot),
 		}
 		for row in rows
@@ -217,13 +241,14 @@ def get_extras(session: str, spot: frappe._dict) -> list[dict]:
 	rows = frappe.get_all(
 		"Cmp Session Item",
 		filters={"parent": session, "parenttype": "Cmp Session"},
-		fields=["item", "description"],
+		fields=["item", "description", "price"],
 		order_by="idx",
 	)
 	return [
 		{
 			"name": row.item,
 			"description": row.description,
+			"price": describe_row_price(row, session),
 			"places": _("None left") if spot["items"].get(row.item, {}).get("is_full") else None,
 		}
 		for row in rows

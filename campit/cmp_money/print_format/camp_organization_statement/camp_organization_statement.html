@@ -1,0 +1,27 @@
+{%- set statement = get_camp_statement(doc.doctype, doc.name) -%}
+<h2>{{ statement.camp }}</h2>
+{% if statement.phone %}<p>{{ statement.phone }}</p>{% endif %}
+<h3>{{ _("Statement for {0}").format(doc.get_title()) }}</h3>
+<p>{{ frappe.utils.formatdate(frappe.utils.nowdate()) }}</p>
+<table class="table" cellpadding="4" cellspacing="0">
+	<thead>
+		<tr>
+			<th align="left">{{ _("Date") }}</th>
+			<th align="left">{{ _("What") }}</th>
+			<th align="right">{{ _("Amount") }}</th>
+			<th align="right">{{ _("Balance") }}</th>
+		</tr>
+	</thead>
+	<tbody>
+		{% for entry in statement.entries %}
+		<tr>
+			<td>{{ entry.date }}</td>
+			<td>{{ entry.kind }}: {{ entry.description | e }}</td>
+			<td align="right">{{ entry.amount }}</td>
+			<td align="right">{{ entry.balance }}</td>
+		</tr>
+		{% endfor %}
+	</tbody>
+</table>
+<p><b>{{ _("Still to pay: {0}").format(statement.balance) }}</b></p>
+{% if statement.credit %}<p><b>{{ _("Credit: {0}").format(statement.credit) }}</b></p>{% endif %}
