@@ -40,6 +40,7 @@
   "activity_limits",
   "medication_section",
   "takes_medications",
+  "medication_list",
   "column_break_medication",
   "otc_permission",
   "contact_section",
@@ -273,11 +274,15 @@
    "label": "Medicines"
   },
   {
-   "description": "Each medicine is on its own page. See Medications at the top.",
    "fieldname": "takes_medications",
    "fieldtype": "Select",
    "label": "Any Medicines at Camp?",
    "options": "\nYes\nNo"
+  },
+  {
+   "fieldname": "medication_list",
+   "fieldtype": "HTML",
+   "label": "Medicines of This Person"
   },
   {
    "fieldname": "column_break_medication",
@@ -303,7 +308,7 @@
   {
    "fieldname": "emergency_contact_phone",
    "fieldtype": "Data",
-   "label": "Phone",
+   "label": "Phone of the First Contact",
    "options": "Phone"
   },
   {
@@ -318,7 +323,7 @@
   {
    "fieldname": "emergency_contact_2_phone",
    "fieldtype": "Data",
-   "label": "Phone",
+   "label": "Phone of the Second Contact",
    "options": "Phone"
   },
   {
@@ -330,7 +335,7 @@
   {
    "fieldname": "immunizations_up_to_date",
    "fieldtype": "Select",
-   "label": "Up to Date?",
+   "label": "Immunizations Up to Date?",
    "options": "\nYes\nNo\nNot Sure"
   },
   {
@@ -381,7 +386,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-23 20:53:28.180241",
+ "modified": "2026-12-23 21:00:36.115202",
  "modified_by": "Administrator",
  "module": "Cmp Health",
  "name": "Cmp Health Profile",

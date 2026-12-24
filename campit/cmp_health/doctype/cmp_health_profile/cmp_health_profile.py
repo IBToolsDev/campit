@@ -6,6 +6,9 @@ from frappe import N_, _
 from frappe.model.document import Document
 from frappe.utils import get_datetime, getdate
 
+from campit.cmp_camp.recipients import Subject, get_email_problems
+from campit.cmp_health.doctype.cmp_medication.cmp_medication import get_medications
+
 YES, NO = "Yes", "No"
 NOT_REVIEWED, REVIEWED, FOLLOW_UP = "Not Reviewed", "Reviewed", "Needs Follow-Up"
 
@@ -58,18 +61,31 @@ REVIEW_FIELDS = (
 )
 CHANGED_MEANWHILE = N_("Someone changed this form in the meantime. Please look at it again.")
 
+# Frappe's list of linked records would count it for everyone who can open the person.
+exclude_from_linked_with = True
+
 
 class CmpHealthProfile(Document):
 	"""The health form of one person, for all camp weeks.
 
-	Code that saves for the family sets `flags.from_family`, and the review sets `flags.in_review`.
+	Code that saves a change of the family sets `flags.from_family`, and the review sets `flags.in_review`.
 	"""
+
+	def onload(self):
+		self.set_onload("changes", self.get_changes())
+		self.set_onload(
+			"medications", get_medications(self.person, ["name", "medication_name", "dose", "status"])
+		)
+		if self.review_status == FOLLOW_UP:
+			self.set_onload("email_problems", get_email_problems(self.subjects))
 
 	def validate(self):
 		self.restore_review_fields()
 		self.tidy_answers()
 		if self.confirmed_by_family_on and getdate(self.confirmed_by_family_on) > getdate():
 			frappe.throw(_("The day on which the form was finished is in the future."))
+		if self.takes_medications == NO and get_medications(self.person):
+			frappe.throw(_("There are medicines in this health form. Remove them before you answer No."))
 		self.keep_review_true()
 
 	def restore_review_fields(self):
@@ -91,12 +107,9 @@ class CmpHealthProfile(Document):
 
 	def keep_review_true(self):
 		"""A change by the family waits for the nurse again. What the nurse changes, she has seen."""
-		if self.is_new() or self.flags.in_review:
-			return
 		if self.flags.from_family:
-			if any(self.has_value_changed(field) for field in (*FAMILY_FIELDS, *DOCUMENTS)):
-				self.review_status = NOT_REVIEWED
-		elif self.reviewed_facts:
+			self.review_status = NOT_REVIEWED
+		elif self.reviewed_facts and not self.flags.in_review:
 			changed = {field: self.get(field) for field in WARNINGS if self.has_value_changed(field)}
 			self.reviewed_facts = frappe.as_json({**self.get_reviewed(), **changed})
 
@@ -104,18 +117,39 @@ class CmpHealthProfile(Document):
 		"""{field: value} of WARNINGS at the last review, or nothing when there was none."""
 		return frappe.parse_json(self.reviewed_facts or "{}")
 
+	def get_changes(self) -> list[dict]:
+		"""[{label, before, now}] of the warnings that differ from the last review; nothing before the first one."""
+		reviewed = self.get_reviewed()
+		return [
+			{
+				"label": self.meta.get_translated_label(field),
+				"before": reviewed[field],
+				"now": self.get(field),
+			}
+			for field in WARNINGS
+			if reviewed and reviewed[field] != (self.get(field) or None)
+		]
+
 	@property
-	def version(self) -> str:
-		"""The last change, as the web app and the review send it back."""
-		return get_version(self.modified)
+	def subjects(self) -> list[Subject]:
+		"""The person in each of their households, for `recipients.get_readers`. A child can be in two."""
+		filters = {"parenttype": "Cmp Household", "member": self.person}
+		households = frappe.get_all(
+			"Cmp Household Member", filters=filters, pluck="parent", order_by="parent"
+		)
+		return [Subject(self.person, household) for household in households or [None]]
+
+	@property
+	def version(self) -> str | None:
+		"""The last change, as the web app and the review send it back. None before the first save."""
+		return None if self.is_new() else get_version(self.modified)
 
 	def check_is_seen(self, modified: str | None, is_stored: bool) -> None:
 		"""Refuse a change by someone who read this form before its last change, at *modified*.
 
 		A second try passes: *is_stored* says that the change is made already, and the same user made it.
 		"""
-		seen = None if self.is_new() else self.version
-		if seen == (get_version(modified) if modified else None):
+		if self.version == (get_version(modified) if modified else None):
 			return
 		if not (is_stored and self.modified_by == frappe.session.user):
 			frappe.throw(_(CHANGED_MEANWHILE))
