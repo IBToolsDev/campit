@@ -3,6 +3,8 @@
 
 """Registrations: what a save may change, how each status follows the last one, and who may do that."""
 
+from unittest.mock import patch
+
 import frappe
 from frappe.client import insert, set_value
 from frappe.tests import IntegrationTestCase
@@ -14,6 +16,7 @@ from campit.cmp_camp.doctype.cmp_registration.cmp_registration import (
 	FIXED_FIELDS,
 	PROTECTED_FIELDS,
 )
+from campit.cmp_camp.doctype.cmp_session.cmp_session import CmpSession
 from campit.cmp_camp.doctype.cmp_session.test_cmp_session import make_session
 from campit.cmp_camp.test_questions import make_form
 from campit.tests.people import make_household, make_person, make_user
@@ -22,7 +25,9 @@ from campit.tests.people import make_household, make_person, make_user
 def make_open_session(**values):
 	"""A camp week that takes registrations, for everyone unless *values* say more."""
 	values = {"publish": 1, "session_type": "Retreat", "selections": [{"selection": "Camper"}], **values}
-	return make_session(**values).insert()
+	# The check before publishing has its own tests. Here a week can have no limit and the site no email.
+	with patch.object(CmpSession, "check_before_opening"):
+		return make_session(**values).insert()
 
 
 def make_registration(session, attendee, by_code: bool = True, **values):

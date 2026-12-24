@@ -147,7 +147,7 @@
    "label": "Places"
   },
   {
-   "description": "The most people who can register. 0 means no limit.",
+   "description": "The most people who can register. A camp week needs it before you publish it.",
    "fieldname": "capacity",
    "fieldtype": "Int",
    "in_list_view": 1,
@@ -393,7 +393,7 @@
    "link_fieldname": "event"
   }
  ],
- "modified": "2026-12-23 15:04:18.614788",
+ "modified": "2026-12-23 15:07:31.722469",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Session",
