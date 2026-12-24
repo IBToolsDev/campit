@@ -18,6 +18,7 @@ from collections.abc import Hashable, Iterable
 
 import frappe
 from frappe import N_, _
+from frappe.core.doctype.access_log.access_log import make_access_log
 from frappe.model.document import Document
 from frappe.utils import escape_html, getdate
 
@@ -229,3 +230,27 @@ def mark_for_correction(response: str, note: str) -> None:
 	if newest.name != doc.name:
 		frappe.throw(_("There is a newer one of this form for {0}.").format(escape_html(doc.full_name)))
 	doc.update({"status": NEEDS_CORRECTION, "correction_note": note}).save()
+
+
+@frappe.whitelist(methods=["POST"])
+def delete_response(response: str) -> None:
+	"""Delete *response* with its files for good, such as an old waiver that the camp need not show any more.
+
+	No role may delete one, because Frappe would keep a copy in Deleted Document.
+	"""
+	frappe.only_for("Camp Manager")
+	doc = frappe.get_doc("Cmp Form Response", response)
+	frappe.delete_doc(doc.doctype, doc.name, ignore_permissions=True, delete_permanently=True)
+	filters = {"question_set": doc.question_set, "subject": doc.subject}
+	make_access_log(doctype=doc.doctype, document=doc.name, method="Delete Form", filters=filters)
+
+
+def forget_names(request: Document, method: str | None = None) -> None:
+	"""on_change of Frappe's request to delete personal data: blank the name on what this person sent without a
+	signature. `user_data_fields` cannot tell the two apart."""
+	if request.status != "Deleted":
+		return
+	# Frappe has put the name of the request in place of the user's.
+	filters = {"person.user": request.name, "signed_on": ("is", "not set")}
+	for name in frappe.get_all("Cmp Form Response", filters=filters, pluck="name"):
+		frappe.db.set_value("Cmp Form Response", name, "full_name", None, update_modified=False)

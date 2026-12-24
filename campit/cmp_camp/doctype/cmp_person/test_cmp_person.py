@@ -4,7 +4,6 @@
 """What a save works out for a person, what it refuses, and that a family reaches no person through Frappe."""
 
 import json
-from unittest.mock import patch
 
 import frappe
 from frappe.api import handle
@@ -15,7 +14,7 @@ from frappe.website.doctype.personal_data_download_request.personal_data_downloa
 
 from campit.accounts import get_address
 from campit.cmp_camp.test_questions import make_form
-from campit.tests.people import make_household, make_person, make_user
+from campit.tests.people import forget_user, make_household, make_person, make_user
 
 
 class TestCmpPerson(IntegrationTestCase):
@@ -180,20 +179,13 @@ class TestPrivacy(IntegrationTestCase):
 		data = json.loads(get_user_data(user))
 		self.assertEqual([form["name"] for form in data["Cmp Form Response"]], [response.name])
 
-		self.forget(user)
+		forget_user(user)
 		kept = str(response.reload().as_dict())
 		for value in ("Isaac", "Hale", "555 010 0002", get_address(other)):
 			with self.subTest(value):
 				self.assertNotIn(value, kept)
 		self.assertIn("In July", kept)
 		self.assertIn("555 010 0002", str(others.reload().as_dict()))
-
-	def forget(self, user: str):
-		request = {"doctype": "Personal Data Deletion Request", "email": get_address(user)}
-		request = frappe.get_doc(request)
-		with patch.object(type(request), "send_verification_mail"):
-			request.insert()
-		request._anonymize_data()
 
 	def test_a_user_who_asks_is_forgotten(self):
 		user = make_user("Camp Family")
@@ -208,7 +200,7 @@ class TestPrivacy(IntegrationTestCase):
 			address_line1="2 Well Road",
 		)
 		address = get_address(user)
-		self.forget(user)
+		forget_user(user)
 
 		kept = str([father.reload().as_dict(), household.reload().as_dict()])
 		for value in ("Isaac", "555 010 0001", "Beersheba", "2 Well Road", address):
