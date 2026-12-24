@@ -152,4 +152,9 @@ user_data_fields = [
 			"notes",
 		],
 	},
+	{
+		"doctype": "Cmp Form Response",
+		"filter_by": "person.user",
+		"redact_fields": ["full_name", "signer_name", "signed_ip", "correction_note"],
+	},
 ]

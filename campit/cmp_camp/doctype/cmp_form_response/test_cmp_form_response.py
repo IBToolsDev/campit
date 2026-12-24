@@ -4,16 +4,21 @@
 """What a family signed stays as it is, whoever tries to change it and however."""
 
 import json
+from html import unescape
 from unittest.mock import patch
 
 import frappe
 from frappe.client import bulk_update, insert, set_value
 from frappe.desk.form.save import savedocs
-from frappe.utils import add_days, now_datetime, nowdate
+from frappe.utils import add_days, now_datetime, nowdate, strip_html
+from frappe.website.doctype.personal_data_download_request.personal_data_download_request import (
+	get_user_data,
+)
 
 from campit.cmp_camp.doctype.cmp_form_response.cmp_form_response import PROOF_FIELDS
 from campit.cmp_camp.doctype.cmp_question_set.test_cmp_question_set import make_waiver
 from campit.cmp_camp.required_forms import add_response, get_form_state, receive_on_paper
+from campit.cmp_camp.test_questions import make_form
 from campit.cmp_camp.test_required_forms import FormTestCase
 from campit.tests.people import make_user
 from campit.tests.test_photos import get_picture
@@ -219,3 +224,68 @@ class TestResponseOfTheOffice(ResponseTestCase):
 				set_value("Cmp Form Response", name, field, value)
 		with self.assertRaisesRegex(frappe.ValidationError, "is public"):
 			set_value("Cmp Form Response", name, "paper_scan", "/files/scan.jpg")
+
+
+class TestPrintedForm(ResponseTestCase):
+	def print(self, name: str) -> str:
+		"""The words of the printed form *name*, one space between them."""
+		html = self.call(self.office, frappe.get_print, "Cmp Form Response", name, "Camp Signed Form")
+		self.assertNotIn("<b>Ruth", html)
+		body = html[html.index('<div class="camp-signed">') :]
+		return " ".join(unescape(strip_html(body.replace("<", " <"))).split())
+
+	def test_it_shows_the_text_and_the_signature_of_that_day(self):
+		self.waiver.reload().update({"body": "<p>A new text.</p>"}).save()
+		printed = self.print(self.signed.name)
+		for words in (
+			self.waiver.title,
+			"For Ben Testfamily",
+			"Junior Week",
+			'Ben & his "friends" may swim at',
+			"Swims Yes",
+			"Signed By Anna Smith",
+			"Version of the Text 1",
+			"192.0.2.7",
+			self.signed.get_formatted("signed_on"),
+			self.signed.name,
+		):
+			with self.subTest(words):
+				self.assertIn(words, printed)
+		self.assertNotIn("A new text", printed)
+		self.assertNotIn("Received", printed)
+
+	def test_typed_words_are_no_code_and_a_file_shows_its_name(self):
+		slip = {"doctype": "File", "file_name": "slip.jpg", "content": get_picture(), "is_private": 1}
+		slip = frappe.get_doc(slip).insert()
+		form = make_form([{"label": "Name <b>Ruth</b>"}, {"label": "Slip", "question_type": "Attach"}])
+		answers = [
+			{"question": form.questions[0].fieldname, "answer": "<b>Ruth</b>"},
+			{"question": "slip", "answer": slip.file_url},
+		]
+		printed = self.print(add_response(form, self.registration, answers=answers))
+		self.assertIn(f"Slip {slip.file_url.removeprefix('/private/files/')}", printed)
+		self.assertIn("Name <b>Ruth</b> <b>Ruth</b>", printed)
+
+	def test_a_paper_has_no_signature_of_the_camp_app(self):
+		name = receive_on_paper(self.waiver.name, self.register_for("2040-10-02").name, nowdate())
+		printed = self.print(name)
+		self.assertIn("Received on Paper", printed)
+		self.assertNotIn("Signed", printed)
+
+	def test_only_the_office_prints_it(self):
+		for profile in ("Camp Family", "Camp Nurse", "Camp Counselor"):
+			with self.subTest(profile), self.assertRaises(frappe.PermissionError):
+				self.call(make_user(profile), frappe.get_print, "Cmp Form Response", self.signed.name)
+
+
+class TestDataRequest(ResponseTestCase):
+	def test_a_parent_gets_and_loses_only_their_own_signatures(self):
+		neighbor = get_user_data(self.neighbor)
+		self.assertNotIn(self.signed.name, neighbor)
+		self.assertIn(self.signed.name, get_user_data(self.parent))
+
+		[entry] = [
+			row for row in frappe.get_hooks("user_data_fields") if row["doctype"] == "Cmp Form Response"
+		]
+		fields = frappe.get_meta("Cmp Form Response").get_valid_columns()
+		self.assertLessEqual(set(entry["redact_fields"]), set(fields))
