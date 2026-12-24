@@ -16,6 +16,11 @@ The switch **Decisions** in [Camp Settings](camp-settings.md#switches) turns thi
 3. Choose what the camper decided: **Salvation**, **Rededication**, **Baptism Request**, **Call to Ministry**, **Question About Faith** or **Other**.
 4. Write a note if it helps, and choose **Save**.
 
+<picture>
+  <source srcset="../../campit/public/manual/camp/decision-dark.webp" media="(prefers-color-scheme: dark)">
+  <img src="../../campit/public/manual/camp/decision-light.webp" alt="The window Record a Decision on a phone, with Salvation chosen and a note">
+</picture>
+
 Write only what the camper would be glad for the director to read. The card shows what you wrote yourself, until the camp week is over. Another counselor does not see it.
 
 ## Who reads it

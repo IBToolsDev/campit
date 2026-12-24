@@ -9,6 +9,11 @@ Some things are better on paper: the numbers for the kitchen, the schedule on th
 2. Choose **Print** at the top, and then what you need.
 3. A new page opens with the window of your printer. To keep a file, choose **Save as PDF** there.
 
+<picture>
+  <source srcset="../../campit/public/manual/camp/print-menu-dark.webp" media="(prefers-color-scheme: dark)">
+  <img src="../../campit/public/manual/camp/print-menu-light.webp" alt="A camp week with the menu Print open: Session Packet, Cabin Roster, Daily Schedule, Pickup Sheet, Kitchen Sheet, Health Sheets and MAR Sheets">
+</picture>
+
 | Print | What it is | Who can print it |
 | --- | --- | --- |
 | Session Packet | All that you need [without a network](#a-morning-without-a-network): the rosters, the staff, the pickup sheet and the schedule | Director, office |
@@ -25,9 +30,19 @@ There is one kitchen, so the **Kitchen Sheet** counts everyone at camp, whicheve
 
 Someone whose health form is not finished stands there too, because nobody knows yet what they can't eat. Ask the nurse.
 
+<picture>
+  <source srcset="../../campit/public/manual/camp/kitchen-sheet-dark.webp" media="(prefers-color-scheme: dark)">
+  <img src="../../campit/public/manual/camp/kitchen-sheet-light.webp" alt="A Kitchen Sheet: 24 people at camp and 3 still to come today, the diets with their numbers, a camper with a food allergy, and four people without a finished health form">
+</picture>
+
 Print a new one when campers come or go, above all on the first day and the last. The top of the sheet says when it was printed.
 
 ## For the counselors
+
+<picture>
+  <source srcset="../../campit/public/manual/camp/cabin-roster-dark.webp" media="(prefers-color-scheme: dark)">
+  <img src="../../campit/public/manual/camp/cabin-roster-light.webp" alt="The page of the cabin Eagle on the Cabin Roster, with a place for the photo, the name, the age and the swim level of each camper, and what staff must know">
+</picture>
 
 Print the **Cabin Roster** and give each counselor the page of their cabin. It has what they see in [the staff app](../staff/your-cabin.md), and never a diagnosis or a medicine. Campers without a cabin stand on the last page.
 
