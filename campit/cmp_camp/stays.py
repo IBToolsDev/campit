@@ -87,22 +87,25 @@ def lock_stays(check_ins: Iterable[str]) -> list[frappe._dict]:
 
 
 def lock_people(people: Iterable[str]) -> None:
-	"""Lock the households of *people* and the lists of who may collect them and who must not, their registrations and
-	their stays, in the order that campit/cmp_camp/seats.py gives.
+	"""Lock the households of *people* with everyone in them, the lists of who may collect them and who must not, their
+	registrations and their stays, in the order that campit/cmp_camp/seats.py gives.
 	"""
-	people = sorted(set(people))
+	people = set(people)
 	if not people:
 		return
-	own = {"parenttype": "Cmp Household", "member": ("in", people)}
-	homes = sorted(set(frappe.get_all("Cmp Household Member", filters=own, pluck="parent")))
+	member = {"parenttype": "Cmp Household", "member": ("in", sorted(people))}
+	homes = sorted(set(frappe.get_all("Cmp Household Member", filters=member, pluck="parent")))
 	if homes:
+		inside = {"parenttype": "Cmp Household", "parent": ("in", homes)}
 		lock_rows("Cmp Household", {"name": ("in", homes)})
-		lock_rows("Cmp Household Member", {"parenttype": "Cmp Household", "parent": ("in", homes)})
+		lock_rows("Cmp Household Member", inside)
 		lock_rows(PICKUP, {"family": ("in", homes)})
-	lock_rows("Cmp Household Member", own)
-	lock_rows(RESTRICTION, {"child": ("in", people)})
-	lock_rows("Cmp Registration", {"attendee": ("in", people)})
-	lock_rows(CHECK_IN, {"person": ("in", people)})
+		# The brothers and sisters have one day code (campit/cmp_camp/day_codes.py).
+		people.update(frappe.get_all("Cmp Household Member", filters=inside, pluck="member"))
+	lock_rows("Cmp Household Member", member)
+	lock_rows(RESTRICTION, {"child": ("in", sorted(people))})
+	lock_rows("Cmp Registration", {"attendee": ("in", sorted(people))})
+	lock_rows(CHECK_IN, {"person": ("in", sorted(people))})
 
 
 def lock_rows(doctype: str, filters: dict) -> None:

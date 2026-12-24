@@ -18,12 +18,17 @@ from frappe.desk.form.linked_with import get as get_linked
 from frappe.desk.form.load import getdoc
 from frappe.desk.query_report import run
 from frappe.handler import run_doc_method
-from frappe.utils import add_years, nowdate, set_request
+from frappe.utils import add_days, add_years, nowdate, set_request
 from frappe.utils.global_search import search
 from frappe.utils.response import download_private_file
 
+from campit.cmp_camp.doctype.cmp_check_in.test_cmp_check_in import make_check_in
 from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation import make_group
 from campit.cmp_camp.doctype.cmp_question_set.test_cmp_question_set import make_waiver
+from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
+	make_open_session,
+	make_registration,
+)
 from campit.cmp_camp.required_forms import add_response
 from campit.cmp_camp.test_pickup import add_pickup, restrict
 from campit.cmp_health.doctype.cmp_health_profile.test_cmp_health_profile import make_medication, make_profile
@@ -31,6 +36,7 @@ from campit.cmp_health.review import review
 from campit.home import CANCEL_REASONS
 from campit.roles import APP_ROLES, DESK_ROLES
 from campit.sealed import SEALED_DOCTYPES
+from campit.tests.people import make_person
 from campit.tests.shipped import get_app_source, get_decorator, get_doctypes, get_shipped
 from campit.tests.test_orders import make_key
 from campit.tests.test_photos import get_picture
@@ -53,6 +59,11 @@ NO_FACTS = {
 	"accounts.answer_invitation",
 	"accounts.create_account",
 	"accounts.save_about_you",
+	"arrive.check_in",
+	"arrive.confirm_place",
+	"arrive.find_arrivals",
+	"arrive.get_not_here_yet",
+	"arrive.undo",
 	"cmp_camp.doctype.cmp_form_response.cmp_form_response.CmpFormResponse.make_reservation",
 	"cmp_camp.doctype.cmp_message.cmp_message.CmpMessage.back_to_draft",
 	"cmp_camp.doctype.cmp_message.cmp_message.CmpMessage.send",
@@ -396,6 +407,30 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 			"send_inquiry": {"answers": inquiry},
 			"settle": {"answers": [clash]},
 			"take_gate_away": {"person": self.anna},
+			**self.prepare_gate(),
+		}
+
+	def prepare_gate(self) -> dict:
+		"""A camp week that runs now, with Ben, Lily who is here, and Anna whom the office has not confirmed. The gate
+		volunteer is somebody whom the camp knows. Returns the parameters of the methods of the gate.
+		"""
+		frappe.db.set_value("Cmp Background Check Type", {"is_active": 1}, "is_active", 0)
+		make_person("Joel", 30, user=self.users["Camp Gate"])
+		days = {"start_date": add_days(nowdate(), -1), "end_date": add_days(nowdate(), 1)}
+		week = make_open_session(title="Family Camp", health_form_needed="Not Needed", **days)
+		bens, lilys, annas = (
+			make_registration(
+				week, frappe.get_doc("Cmp Person", person), household=self.home, override_reason="Late"
+			)
+			for person in (self.ben, self.lily, self.anna)
+		)
+		annas.db_set("status", "Pending")
+		return {
+			"check_in": {"registrations": [bens.name], "client_key": make_key(), "override_reason": None},
+			"confirm_place": {"registration": annas.name},
+			"find_arrivals": {"search": "Ben"},
+			"get_not_here_yet": {"session": week.name},
+			"undo": {"check_in": make_check_in(lilys).name, "status": "On Site"},
 		}
 
 	def test_each_record(self):
