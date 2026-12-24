@@ -32,6 +32,7 @@ from campit.cmp_camp.doctype.cmp_question_set.cmp_question_set import (
 	NOT_REQUIRED,
 	PER_SESSION,
 )
+from campit.cmp_camp.household import get_forgotten_users
 from campit.cmp_camp.questions import is_own_private_file
 from campit.cmp_camp.seats import CONFIRMED, is_staff_selection
 from campit.sealed import sealed_request
@@ -261,8 +262,6 @@ def forget_names(request: Document, method: str | None = None) -> None:
 	signature. `user_data_fields` cannot tell the two apart."""
 	if request.status != "Deleted":
 		return
-	# Frappe has put the name of the request in place of the user's. Frappe 17 keeps a random user ID.
-	users = [user for user in (request.name, request.get("user")) if user]
-	filters = {"person.user": ("in", users), "signed_on": ("is", "not set")}
+	filters = {"person.user": ("in", get_forgotten_users(request)), "signed_on": ("is", "not set")}
 	for name in frappe.get_all("Cmp Form Response", filters=filters, pluck="name"):
 		frappe.db.set_value("Cmp Form Response", name, "full_name", None, update_modified=False)

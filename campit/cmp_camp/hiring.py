@@ -26,6 +26,7 @@ from campit.accounts import get_address
 from campit.cmp_camp import email_templates
 from campit.cmp_camp.consent import is_globally_unsubscribed
 from campit.cmp_camp.doctype.cmp_question_set.cmp_question_set import APPLICATION, REFERENCE
+from campit.cmp_camp.household import get_forgotten_users
 from campit.cmp_camp.pickup import RESTRICTION, get_active_restrictions, get_details, get_names, is_meant
 from campit.cmp_camp.placeholders import get_person_values, render
 from campit.cmp_camp.recipients import Recipient
@@ -129,10 +130,11 @@ def forget_answers(request: Document, method: str | None = None) -> None:
 	"""
 	if request.status != "Deleted":
 		return
-	# Frappe has put the name of the request in place of the user's, and of their address.
+	# Frappe has put the name of the request in place of the address.
 	asked = {"email": request.name, "kind": REFERENCE, "status": REQUESTED}
 	frappe.db.set_value(RESPONSE, asked, {"key_hash": None, "requested_on": None}, update_modified=False)
-	filters = {"person.user": request.name, "kind": APPLICATION, "stage": ("!=", HIRED)}
+	users = get_forgotten_users(request)
+	filters = {"person.user": ("in", users), "kind": APPLICATION, "stage": ("!=", HIRED)}
 	applications = frappe.get_all(RESPONSE, filters=filters, pluck="name")
 	if not applications:
 		return

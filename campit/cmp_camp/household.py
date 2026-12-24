@@ -37,6 +37,13 @@ from campit.cmp_camp.seats import CANCELLED
 OTHER_ADULT = "Other Adult"
 
 
+def get_forgotten_users(request: Document) -> list[str]:
+	"""The user IDs that a Cmp Person can still have after Frappe's *request* to delete personal data. Frappe 16 puts the
+	name of the request in place of the user's, and Frappe 17 keeps a random user ID.
+	"""
+	return [user for user in (request.name, request.get("user")) if user]
+
+
 def get_person(user: str) -> str | None:
 	"""The person who signs in as *user*, or None."""
 	return user and frappe.db.get_value("Cmp Person", {"user": user}, "name")
