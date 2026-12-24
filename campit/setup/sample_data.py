@@ -350,7 +350,17 @@ def delete_logins() -> None:
 		("Comment", {"reference_doctype": "User", "reference_name": ("in", names)}),
 		("Deleted Document", {"deleted_doctype": "User", "deleted_name": ("in", names)}),
 	):
+		delete_rows(doctype, filters)
+
+
+def delete_rows(doctype: str, filters: dict) -> None:
+	"""Delete what Frappe keeps in *doctype*, without a copy."""
+	if not frappe.get_meta(doctype).is_virtual:
 		frappe.db.delete(doctype, filters)
+		return
+	# Frappe 17 keeps its logs in a database of their own.
+	for name in frappe.get_all(doctype, filters=filters, pluck="name"):
+		frappe.get_doc(doctype, name).delete()
 
 
 def delete_traces() -> None:
@@ -376,7 +386,7 @@ def delete_traces() -> None:
 		# The link of a Contact or an Address, which itself stays.
 		("Dynamic Link", "link_doctype"),
 	):
-		frappe.db.delete(doctype, {field: ("in", RECORD_TYPES)})
+		delete_rows(doctype, {field: ("in", RECORD_TYPES)})
 
 	queued = set(
 		frappe.get_all("Email Queue", filters={"reference_doctype": ("in", RECORD_TYPES)}, pluck="name")
