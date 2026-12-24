@@ -3,8 +3,10 @@ title: Staff
 workspace: campit/cmp_staff/workspace/camp_manual:_staff/camp_manual:_staff.json
 desk_title: 🙋Staff Manual
 ---
-The Staff part is about the people who serve at camp: their background checks, certificates and training. The director and the office (the Camp Manager role) look after them. Start with [Staff checks](staff-checks.md).
+The Staff part is about the people who serve at camp: how they apply, who knows them, and their background checks, certificates and training. The director and the office (the Camp Manager role) look after them.
 
-:::note
-Staff applications and references are not in Campit yet.
-:::
+| Page | What it is about |
+| --- | --- |
+| [Staff checks](staff-checks.md) | Who is cleared to serve in a camp week |
+| [Applications](applications.md) | Taking applications, and moving them from Applied to Hired |
+| [References](references.md) | What the people who know the applicant write |
