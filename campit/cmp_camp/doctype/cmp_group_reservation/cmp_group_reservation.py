@@ -8,11 +8,13 @@ families join with its code. On the day in Hold Until the daily job closes it, a
 waitlist and then to everyone.
 """
 
+import re
 import secrets
 
 import frappe
-from frappe import _
+from frappe import N_, _
 from frappe.model.document import Document
+from frappe.rate_limiter import rate_limit
 from frappe.utils import add_days, cint, getdate, nowdate
 
 from campit.cmp_camp.doctype.cmp_registration.cmp_registration import refuse
@@ -31,6 +33,11 @@ REQUESTED, OPEN, CLOSED = "Requested", "Open", "Closed"
 CODE_SIGNS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 CODE_LENGTH = 8
 DAYS_BEFORE_CAMP = 14
+HOUR = 60 * 60
+# The families of a church can all open its link on the Wi-Fi of the church.
+CODES_IN_AN_HOUR = 300
+# For a wrong code and for a closed group, because the words must not tell a guesser which one it is.
+NO_OPEN_GROUP = N_("No open group has this code. Ask your group leader, or go on without the code.")
 
 
 class CmpGroupReservation(Document):
@@ -92,6 +99,22 @@ class CmpGroupReservation(Document):
 
 def make_join_code() -> str:
 	return "".join(secrets.choice(CODE_SIGNS) for _number in range(CODE_LENGTH))
+
+
+@rate_limit(limit=CODES_IN_AN_HOUR, seconds=HOUR, user_based=True)
+def find_open_group(join_code: str, for_update: bool = False) -> frappe._dict | None:
+	"""{name, event, join_code, organization, organization_name} of the open reservation that has *join_code*.
+
+	None for a wrong code and for a closed group. Every way to try a code counts for one limit. *for_update* is
+	for an order, under `seats.lock_sessions`.
+	"""
+	filters = {"join_code": re.sub(r"[\s-]", "", join_code).upper(), "status": OPEN}
+	fields = ["name", "event", "join_code", "organization"]
+	group = frappe.db.get_value("Cmp Group Reservation", filters, fields, as_dict=True, for_update=for_update)
+	if group:
+		name = frappe.db.get_value("Cmp Organization", group.organization, "organization_name")
+		group.organization_name = name
+	return group
 
 
 def lock_group(name: str) -> Document:

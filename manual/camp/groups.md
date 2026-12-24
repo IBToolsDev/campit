@@ -34,6 +34,18 @@ On this day the group closes, and the places that nobody took go to the [waitlis
 
 To give places back sooner, type a smaller number in **Places Held**. The campers who wait get them at once.
 
+## Give families the link
+
+Open the group and choose **Copy Link for Families**. Send this link to the leader of the church, or put it in the church's own message to its families.
+
+A family that opens the link sees the camp week and the name of the church, and taps **Register**. A family can also open `/camp/register` at your site's address, tap **I have a group code**, and type the **Group Code** of the reservation. Then it registers [as every family does](family-registration.md).
+
+Each camper of the group takes one of the places that are held. When they are all taken, the next camper takes a normal place or goes on the waitlist.
+
+:::note
+Anyone with the link can register with the group. Once the group closes, the link and the code no longer work, and families register without them.
+:::
+
 ## Put a camper in a group
 
-The office can choose the **Group** on a **Registration**. When the group has more campers than places, the next one takes a normal place or goes on the waitlist. A camper who moves to another camp week leaves the group.
+When a family registered without the link, choose the **Group** on its **Registration**. A camper who moves to another camp week leaves the group.

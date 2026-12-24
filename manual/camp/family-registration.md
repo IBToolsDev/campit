@@ -13,6 +13,8 @@ A parent signs up their campers in the camp app, on a phone or a computer. Two c
 
 To send them to one camp week, add `?session=` and its number, such as `/camp/register?session=CSES-0001`. That week is then picked for each camper whom it fits. The number is under the title, at the side of the camp week's page.
 
+A church that brings a group has [a link of its own](groups.md#give-families-the-link).
+
 ## The steps
 
 | Step | What the parent does |

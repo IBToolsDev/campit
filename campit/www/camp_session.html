@@ -25,6 +25,7 @@
 <p><a class="link" href="/camp/sessions">{{ _("All camp weeks") }}</a></p>
 {% if session.picture %}<img class="picture" src="{{ session.picture | e }}" alt="" />{% endif %}
 <h1>{{ session.title | e }}</h1>
+{% if group %}<p class="card-title">{{ _("With {0}").format(group.organization_name) | e }}</p>{% endif %}
 <p>{{ session.dates | e }}</p>
 {% if session.times %}<p>{{ session.times | join(" · ") | e }}</p>{% endif %}
 {% if session.who %}<p>{{ session.who | e }}</p>{% endif %}
