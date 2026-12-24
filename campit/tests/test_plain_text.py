@@ -39,7 +39,8 @@ class TestPlainText(RegistrationTestCase):
 	def print(self, doc: Document) -> BeautifulSoup:
 		"""The print of *doc* as a browser reads it, without the page around it."""
 		page = BeautifulSoup(frappe.get_print(doc.doctype, doc.name), "html5lib")
-		return page.select_one(".print-format")
+		# Frappe 17 names it print-format-doc.
+		return page.select_one(".print-format, .print-format-doc")
 
 	def assert_shown(self, doc: Document, text: str):
 		"""The print of *doc* shows *text*, and nobody added an element to it."""
