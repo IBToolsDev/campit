@@ -18,7 +18,7 @@ import frappe
 from frappe import _
 from frappe.core.utils import html_to_plain_text
 from frappe.email.doctype.email_account.email_account import EmailAccount
-from frappe.utils import comma_and, escape_html, get_url, now_datetime
+from frappe.utils import comma_and, escape_html, flt, fmt_money, format_datetime, get_url, now_datetime
 from markupsafe import Markup
 
 from campit.cmp_camp import email_templates
@@ -32,12 +32,17 @@ from campit.cmp_camp.recipients import (
 	get_readers,
 )
 from campit.cmp_camp.seats import CANCELLED, CONFIRMED, PENDING, WAITLISTED
+from campit.cmp_money.account import HOUSEHOLD, get_share
+from campit.cmp_money.amounts import round_money
+from campit.payment_mode import is_online, is_paid
 from campit.public_sessions import PICTURE_TYPES, get_dates, get_times
 from campit.web_app import get_camp
 
 # The kinds of `send_change` after which the family does not come. Another change in between has its own email.
 ENDS = ("Cancelled", "Declined", "Paid Too Late")
 LINK = re.compile(r'<a\b[^>]*href="([^"]+)"[^>]*>(.*?)</a>', re.DOTALL)
+# An amount of money in an email, which `hide_amounts` takes out of the copy that the camp keeps.
+AMOUNT = re.compile(r'(<span class="camp-money">)[^<]*(</span>)')
 
 
 def send_order(order_key: str) -> None:
@@ -96,6 +101,10 @@ def get_registrations(**filters: str) -> list[frappe._dict]:
 		"selection",
 		"status",
 		"hold_expires_on",
+		"sponsor_amount",
+		"amount_due",
+		"cancellation_fee",
+		"amount_paid",
 	]
 	rows = frappe.get_all("Cmp Registration", filters=filters, fields=fields, order_by="attendee_name, name")
 	fields = ["name", "title", "start_date", "end_date", "start_time", "end_time", "confirmation_text"]
@@ -128,7 +137,7 @@ def send_registrations(rows: list[frappe._dict], template: str | None = None, ch
 			**names[recipient.person],
 			"campers": comma_and(list(dict.fromkeys(row.attendee_name for row in about)), add_quotes=False),
 			"camp_weeks": comma_and(list(dict.fromkeys(row.week.title for row in about)), add_quotes=False),
-			"registrations": Markup(render_registrations(about)),
+			"registrations": Markup(render_registrations(about, recipient.person)),
 			"change": change,
 		}
 		send_email(
@@ -175,16 +184,61 @@ def get_change(row: frappe._dict, kind: str) -> str:
 	return sentences[kind].format(row.attendee_name, row.week.title)
 
 
-def render_registrations(rows: list[frappe._dict]) -> str:
-	"""The camp weeks of *rows* with their campers, as HTML. Never an answer, a note or a reason: those can be private."""
+def render_registrations(rows: list[frappe._dict], reader: str) -> str:
+	"""The camp weeks of *rows* with their campers, as HTML for *reader*. Never an answer, a note or a reason:
+	those can be private.
+	"""
 	weeks = {}
 	for row in rows:
 		weeks.setdefault(row.event, []).append(row)
 	# nosemgrep: frappe-ssti (a template of CampIT)
 	return frappe.render_template(
 		"campit/templates/emails/camp_registrations.html",
-		{"weeks": [describe_week(week) for week in weeks.values()]},
+		{"weeks": [describe_week(week) for week in weeks.values()], "money": get_money_notes(rows, reader)},
 	)
+
+
+def get_money_notes(rows: list[frappe._dict], reader: str) -> list[Markup]:
+	"""What the emails about *rows* say about money. Amounts are for the Adults of the household."""
+	if not is_paid():
+		return []
+	rows = [row for row in rows if row.status != CANCELLED]
+	notes = []
+	held = [row.hold_expires_on for row in rows if is_waiting_for_payment(row)]
+	if held:
+		sentence = Markup(_("Your place is held until {0}. Please pay before then."))
+		notes.append(sentence.format(format_datetime(min(held))))
+
+	filters = {"parenttype": "Cmp Household", "member": reader, "household_role": "Adult"}
+	own = set(frappe.get_all("Cmp Household Member", filters=filters, pluck="parent"))
+	rows = [row for row in rows if row.household in own]
+	paid = round_money(sum(flt(row.amount_paid) for row in rows))
+	still = round_money(sum(max(get_share(row, HOUSEHOLD) - flt(row.amount_paid), 0) for row in rows))
+	if paid:
+		notes.append(Markup(_("Paid: {0}")).format(show_amount(paid)))
+	if still:
+		notes.append(Markup(_("Still to pay: {0}")).format(show_amount(still)))
+		notes.append(get_how_to_pay())
+	return notes
+
+
+def get_how_to_pay() -> Markup:
+	"""One sentence about how a family pays, which names a card only where the camp takes one."""
+	if not is_online():
+		return Markup.escape(_("You can pay at camp."))
+	link = Markup('<a href="{}">{}</a>').format(get_url("/camp/account"), _("Your account"))
+	return Markup(_("You can pay here: {0}")).format(link)
+
+
+def show_amount(amount: float) -> Markup:
+	"""*amount* for an email: the reader sees it, and the copy that the camp keeps does not."""
+	money = fmt_money(amount, currency=frappe.db.get_default("currency"))
+	return Markup('<span class="camp-money">{}</span>').format(money)
+
+
+def hide_amounts(message: str) -> str:
+	"""*message* for the timeline, which Camp Health reads too: the money of a family is private."""
+	return AMOUNT.sub(r"\1***\2", message)
 
 
 def describe_week(rows: list[frappe._dict]) -> dict:
@@ -241,7 +295,7 @@ def send_email(
 		about,
 		communication_medium="Email",
 		subject=subject,
-		content=message,
+		content=hide_amounts(message),
 		recipients=recipient.address,
 		email_template=template,
 	)
