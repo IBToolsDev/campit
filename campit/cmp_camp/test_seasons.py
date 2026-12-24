@@ -19,6 +19,7 @@ from campit.cmp_camp.seasons import (
 	RETREAT,
 	get_back,
 	get_campers,
+	get_closing_season,
 	get_coming_season,
 	get_kind,
 	get_last_season,
@@ -187,6 +188,9 @@ class TestSeasons(SeasonTestCase):
 			later.delete()
 			self.assertEqual(get_last_season(), getdate("2026-09-01"))
 
+		# As a message sees it that was written before (Cmp Message.season_start).
+		self.assertEqual(get_last_season(getdate("2026-09-01")), getdate("2024-09-01"))
+
 		# And it stays the last one after a retreat in October.
 		self.register(anna, self.make_week("2027-10-08", "Retreat"))
 		with at("2027-10-14 12:00:00"):
@@ -218,13 +222,29 @@ class TestFilter(SeasonTestCase):
 		self.make_weeks("2024-07-07", "2025-10-10", "2026-07-05", "2026-07-12", "2027-07-04")
 		with self.set_user(make_user("Camp Office")):
 			self.assertEqual(
-				get_seasons(),
+				[(row["season"], row["name"]) for row in get_seasons()],
 				[
-					{"season": getdate("2026-09-01"), "name": "2027"},
-					{"season": getdate("2025-09-01"), "name": "2025/2026"},
-					{"season": getdate("2023-09-01"), "name": "2024"},
+					(getdate("2026-09-01"), "2027"),
+					(getdate("2025-09-01"), "2025/2026"),
+					(getdate("2023-09-01"), "2024"),
 				],
 			)
+
+	def test_which_seasons_have_a_camp_week_behind_them_or_before_them(self):
+		self.make_weeks("2026-07-05", "2026-07-12", "2027-07-04")
+		for today, seasons, closing in (
+			("2026-07-04", [(False, True), (False, True)], None),
+			("2026-07-10", [(False, True), (False, True)], None),
+			("2026-07-11", [(False, True), (True, True)], "2025-09-01"),
+			# The last camp week began.
+			("2026-07-12", [(False, True), (True, False)], "2025-09-01"),
+			("2027-07-09", [(False, False), (True, False)], "2025-09-01"),
+			("2027-07-10", [(True, False), (True, False)], "2026-09-01"),
+		):
+			with self.subTest(today), at(f"{today} 12:00:00"):
+				found = [(row["has_past_week"], row["has_week_to_come"]) for row in get_seasons()]
+				self.assertEqual(found, seasons)
+				self.assertEqual(get_closing_season(), closing and getdate(closing))
 
 	def test_two_seasons_of_one_year_have_different_names(self):
 		self.make_weeks("2025-07-06", "2026-06-14", "2026-07-05", "2026-10-09")

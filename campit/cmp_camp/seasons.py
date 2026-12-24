@@ -58,11 +58,12 @@ def get_coming_season() -> date:
 	return max(get_season(latest)[1] + timedelta(days=1), current) if latest else current
 
 
-def get_last_season() -> date | None:
-	"""The newest season before the coming one in which a camper had a Confirmed place."""
+def get_last_season(coming: date | None = None) -> date | None:
+	"""The newest season before *coming*, or else before the coming one, in which a camper had a Confirmed place."""
+	first_day = get_season(coming)[0] if coming else get_coming_season()
 	rows = frappe.get_all(
 		"Cmp Registration",
-		filters={"status": CONFIRMED, "is_staff": 0, "event.start_date": ("<", get_coming_season())},
+		filters={"status": CONFIRMED, "is_staff": 0, "event.start_date": ("<", first_day)},
 		fields=["event.start_date as start_date"],
 		order_by="event.start_date desc",
 		limit=1,
@@ -76,6 +77,19 @@ def get_next_season(season: date | None) -> date | None:
 		return None
 	start = get_nearest_start((">", get_season(season)[1]), "start_date asc")
 	return get_season(start)[0] if start else None
+
+
+def get_closing_season() -> date | None:
+	"""The newest season with a camp week that is over."""
+	today = getdate()
+	start = get_nearest_start(("<", today), "start_date desc", end_date=("<", today))
+	return get_season(start)[0] if start else None
+
+
+def get_chosen_season(filters: dict | None) -> date | None:
+	"""The season in the filters of a report, or else the newest one with a camp week that is over."""
+	season = (filters or {}).get("season")
+	return get_season(getdate(season))[0] if season else get_closing_season()
 
 
 def get_nearest_start(days: tuple, order_by: str, **filters: tuple) -> date | None:
@@ -98,22 +112,33 @@ def name_years(days: list[date]) -> str | None:
 
 @frappe.whitelist(methods=["GET"])
 def get_seasons() -> list[dict]:
-	"""{season, name} of each season with a camp week, the newest first.
+	"""{season, name, has_past_week, has_week_to_come} of each season with a camp week, the newest first. A camp week is
+	past when its last day is, and to come until its first day.
 
 	A retreat in October 2026 is in another season than the summer of 2026, and both have the name 2026 until the camp
 	has a camp week in 2027. Such a pair gets its first month too.
 	"""
 	frappe.only_for("Camp Manager")
 	seasons = {}
-	for day in frappe.get_list("Cmp Session", pluck="start_date", order_by="start_date desc", limit=0):
-		seasons.setdefault(get_season(day)[0], []).append(day)
-	count = Counter(name_years(days) for days in seasons.values())
+	fields = ["start_date", "end_date"]
+	for week in frappe.get_list("Cmp Session", fields=fields, order_by="start_date desc", limit=0):
+		seasons.setdefault(get_season(week.start_date)[0], []).append(week)
+	names = {season: name_years([week.start_date for week in weeks]) for season, weeks in seasons.items()}
+	count = Counter(names.values())
+	today = getdate()
 	rows = []
-	for season, days in seasons.items():
-		name = name_years(days)
+	for season, weeks in seasons.items():
+		name = names[season]
 		if count[name] > 1:
-			name = _("{0} ({1})").format(name, format_date(min(days), "MMMM"))
-		rows.append({"season": season, "name": name})
+			name = _("{0} ({1})").format(name, format_date(weeks[-1].start_date, "MMMM"))
+		rows.append(
+			{
+				"season": season,
+				"name": name,
+				"has_past_week": any(week.end_date < today for week in weeks),
+				"has_week_to_come": weeks[0].start_date > today,
+			}
+		)
 	return rows
 
 
