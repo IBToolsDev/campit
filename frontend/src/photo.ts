@@ -23,12 +23,12 @@ export async function shrink(file: File): Promise<Blob> {
 	);
 }
 
-/** Give *person* this photo instead of the one before (campit/photos.py). */
-export async function savePhoto(person: string, photo: Blob): Promise<void> {
+/** Send *photo* to *method*, which gives it to *record*, such as {person: "CPER-0001"}, instead of the one before. */
+export async function savePhoto(method: string, record: Record<string, string>, photo: Blob): Promise<void> {
 	const body = new FormData();
-	body.append("person", person);
+	for (const [name, value] of Object.entries(record)) body.append(name, value);
 	body.append("file", photo, "photo.jpg");
-	const answer = await fetch("/api/method/campit.photos.save_photo", {
+	const answer = await fetch(`/api/method/${method}`, {
 		method: "POST",
 		headers: {
 			"X-Frappe-CSRF-Token": window.csrf_token || "",
