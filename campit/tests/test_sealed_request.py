@@ -38,3 +38,28 @@ class TestSealedRequest(IntegrationTestCase):
 		for error in (frappe.ValidationError, frappe.PermissionError, frappe.QueryDeadlockError):
 			self.assertRaises(error, fail, error("Please call the camp."))
 		self.assertEqual(fail(), FACT)
+
+	def test_the_error_log_keeps_the_place_and_no_value(self):
+		for error, title in (
+			(self.get_traceback(KeyError(FACT)), f"KeyError: {FACT}"),
+			(
+				f'File "document.py", line 10, in save\n{{"doctype": "Cmp Health Profile", "allergies": "{FACT}"}}',
+				"x",
+			),
+		):
+			with self.subTest(title):
+				log = frappe.log_error(title=title, message=error).reload()
+				self.assertNotIn(FACT, frappe.as_json(log.as_dict()))
+				self.assertIn("line", log.error)
+
+	def test_every_other_error_stays_as_it_is(self):
+		log = frappe.log_error(title="No printer", message="Traceback of the printer").reload()
+		self.assertEqual((log.method, log.error), ("No printer", "Traceback of the printer"))
+
+	def get_traceback(self, error: Exception) -> str:
+		"""What Frappe writes down when a lock wait ends a sealed method, which `sealed_request` lets pass."""
+		with patch.object(frappe, "logger"), patch("campit.sealed.EXPECTED_ERRORS", (KeyError,)):
+			try:
+				fail(error)
+			except KeyError:
+				return frappe.get_traceback(with_context=True)

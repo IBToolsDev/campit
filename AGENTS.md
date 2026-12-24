@@ -75,6 +75,7 @@ skips permissions, so a method names the fields that it returns. Delete sealed r
 Frappe copies the whole request into its Error Log when a server error happens. So a method that takes or
 returns such data has `@sealed.sealed_request`, under `@orders.retry_when_busy`, and never calls
 `frappe.log_error`.
+The office saves these records with Frappe's own methods: for them `sealed.empty_error_log` empties the row.
 
 ## What a family changes
 

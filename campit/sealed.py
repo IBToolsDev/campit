@@ -8,10 +8,12 @@ keeps Track Views on and Track Changes off (a Version row copies the data to eve
 global search field, no web view, no Web Form and no place on a dashboard.
 campit/tests/test_sealed_hygiene.py checks each of these for each sealed doctype that exists.
 
-Frappe copies the whole request into its Error Log when a server error happens. So each method that takes or
-returns such data has `@sealed_request`.
+Frappe copies the whole request into its Error Log when a server error happens, and every System Manager reads
+it. So each method that takes or returns such data has `@sealed_request`, and `empty_error_log` empties the row
+when Frappe's own methods fail, such as the save of a form.
 """
 
+import re
 import traceback
 from collections.abc import Callable
 from functools import wraps
@@ -19,6 +21,7 @@ from pathlib import Path
 
 import frappe
 from frappe import _
+from frappe.model.document import Document
 
 SEALED_DOCTYPES: dict[str, tuple[str, ...]] = {
 	"Cmp Health Profile": ("Camp Health",),
@@ -32,6 +35,9 @@ SEALED_DOCTYPES: dict[str, tuple[str, ...]] = {
 }
 # The Health Sheet and the MAR Sheet print from these two. No other sealed doctype prints.
 PRINTABLE_DOCTYPES = ("Cmp Health Profile", "Cmp Medication")
+
+# A line of a traceback that says where, and holds no value.
+PLACE = re.compile(r'File ".*", line \d+, in \w+')
 
 # What a method refuses by itself, and what `orders.retry_when_busy` tries again.
 EXPECTED_ERRORS = (
@@ -69,3 +75,13 @@ def sealed_request(function: Callable) -> Callable:
 		frappe.throw(_("Something went wrong at the camp's website. Please try again."), SealedError)
 
 	return run
+
+
+def empty_error_log(log: Document, method: str | None = None) -> None:
+	"""Take the request, the values and the title out of a new row of Error Log that is about sealed data."""
+	text = f"{log.method} {log.error} {log.metadata}"
+	if "campit/sealed.py" not in text and not any(doctype in text for doctype in SEALED_DOCTYPES):
+		return
+	log.method = "An error with health or safety data"
+	log.error = "\n".join(PLACE.findall(log.error or ""))
+	log.metadata = None

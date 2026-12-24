@@ -99,6 +99,7 @@ doc_events = {
 	"Email Template": {"validate": "campit.cmp_camp.email_templates.check_template"},
 	# No email to a sample address, and none from a demo site.
 	"Email Queue": {"before_insert": "campit.setup.demo.hold_back_email"},
+	"Error Log": {"before_insert": "campit.sealed.empty_error_log"},
 	"File": {"before_insert": "campit.photos.refuse_public_upload"},
 }
 
