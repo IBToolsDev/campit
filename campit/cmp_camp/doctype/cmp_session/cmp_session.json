@@ -40,6 +40,7 @@
   "column_break_registration",
   "question_set",
   "sign_up_requires_approval",
+  "before_camp_section",
   "health_form_needed",
   "about_section",
   "description",
@@ -275,10 +276,15 @@
    "label": "Registrations Need Approval"
   },
   {
+   "fieldname": "before_camp_section",
+   "fieldtype": "Section Break",
+   "label": "Before Camp"
+  },
+  {
    "default": "Every Camper",
+   "description": "Who fills in the health form before camp. Each other form says for itself who needs it.",
    "fieldname": "health_form_needed",
    "fieldtype": "Select",
-   "hidden": 1,
    "label": "Health Form",
    "options": "Every Camper\nChildren Only\nNot Needed"
   },
@@ -405,7 +411,7 @@
    "link_fieldname": "event"
   }
  ],
- "modified": "2026-12-24 01:19:19.000000",
+ "modified": "2026-12-24 01:51:48.537405",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Session",

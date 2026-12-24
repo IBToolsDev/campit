@@ -87,8 +87,8 @@ def get_items(registration: str) -> list[dict]:
 	"""What *registration* needs, done or not. Nothing before it is confirmed and nothing after the camp week.
 
 	Each item has its key, kind, label, state, note, due_on, blocks_check_in and is_confidential, the form,
-	registration, person, session and session_title that it is about, and what it `opens` in the web app: form,
-	health, pickup, or None while nobody can do it yet.
+	registration, person, session and session_title that it is about, the newest response, and what it `opens` in
+	the web app: form, health, pickup, or None while nobody can do it yet.
 	"""
 	return get_all_items(get_rows({"name": registration}))[registration]
 
@@ -174,6 +174,7 @@ def get_form_items(registration: frappe._dict | Document, facts: frappe._dict) -
 				label=form.title,
 				state=state.state,
 				form=form.name,
+				response=state.response,
 				note=state.note,
 				due_days=form.due_days_before,
 				blocks_check_in=bool(form.blocks_check_in),
@@ -219,6 +220,7 @@ def make_item(
 	kind: str,
 	due_days: int = DUE_DAYS,
 	form: str | None = None,
+	response: str | None = None,
 	note: str | None = None,
 	blocks_check_in: bool = False,
 	is_confidential: bool = False,
@@ -228,6 +230,7 @@ def make_item(
 	return {
 		"kind": kind,
 		"form": form,
+		"response": response,
 		"registration": registration.name,
 		"person": registration.attendee,
 		"session": session.name,

@@ -18,10 +18,18 @@ from campit.cmp_camp.readiness import (
 	refresh_open,
 	save_summaries,
 )
-from campit.cmp_camp.required_forms import add_response, mark_for_correction
+from campit.cmp_camp.required_forms import add_response, mark_for_correction, receive_on_paper
 from campit.cmp_camp.test_questions import make_form
 from campit.cmp_camp.test_required_forms import FormTestCase
 from campit.cmp_health.doctype.cmp_health_profile.test_cmp_health_profile import make_profile
+from campit.tests.people import make_person, make_user
+
+
+def get_onload(registration: str) -> dict:
+	"""What the page of *registration* gets with it."""
+	doc = frappe.get_doc("Cmp Registration", registration)
+	doc.run_method("onload")
+	return doc.get("__onload")
 
 
 class TestItems(FormTestCase):
@@ -48,6 +56,7 @@ class TestItems(FormTestCase):
 			"session": self.session.name,
 			"session_title": "Junior Week",
 			"state": "Missing",
+			"response": None,
 			"note": None,
 			"blocks_check_in": True,
 			"is_confidential": False,
@@ -164,6 +173,39 @@ class TestItems(FormTestCase):
 			if item["form"] == form.name
 		}
 		self.assertEqual(len(keys), 2)
+
+
+class TestOffice(FormTestCase):
+	"""What the office reads on the page of a registration."""
+
+	def open(self, user: str, registration=None) -> dict:
+		return self.call(user, get_onload, (registration or self.registration).name)
+
+	def test_the_office_sees_the_items_and_nobody_else(self):
+		mark_for_correction(add_response(self.waiver, self.registration), "Please type your full name.")
+		opened = self.open(make_user("Camp Office"))
+		self.assertEqual(
+			[(item["label"], item["state"], item["note"]) for item in opened["items"]],
+			[
+				("Health form", "Missing", None),
+				("Release Waiver", "Needs Correction", "Please type your full name."),
+			],
+		)
+		self.assertFalse(opened["needs_account"])
+		for profile in ("Camp Nurse", "Camp Treasurer"):
+			with self.subTest(profile):
+				self.assertNotIn("items", self.open(make_user(profile)))
+
+	def test_the_office_reads_that_an_adult_cannot_sign(self):
+		"""Nobody else signs for them, so they need an account or a paper."""
+		session = make_open_session(start_date=add_days(nowdate(), 90), end_date=None)
+		session.update({"health_form_needed": "Not Needed"}).save()
+		emma = make_person("Emma", 18).name
+		registration = self.register(emma, session, household=self.home)
+		office = make_user("Camp Office")
+		self.assertTrue(self.open(office, registration)["needs_account"])
+		receive_on_paper(self.waiver.name, registration.name, nowdate())
+		self.assertFalse(self.open(office, registration)["needs_account"])
 
 
 class TestSummary(FormTestCase):
