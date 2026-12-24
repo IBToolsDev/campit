@@ -139,6 +139,18 @@ class TestAllocation(MoneyTestCase):
 		registration.delete()
 		self.assertEqual(self.get_totals(other), (0, 0))
 
+	def test_who_left_a_household_owes_it_the_money_until_there_is_another_one(self):
+		"""As when a child moves: out of the one household first, and then into the other."""
+		other = make_household("Otherfamily", {make_person("Peter", 40).name: "Adult"})
+		registration = self.register(self.make_week(300))
+		frappe.db.set_value("Cmp Person", self.anna.name, "family", None)
+		registration.save_by_code(household=None)
+		self.assertEqual(self.get_money(registration, "household"), (self.household.name,))
+		registration.save_by_code(household=other.name)
+		self.assertEqual((self.get_totals(), self.get_totals(other)), ((0, 0), (300, 0)))
+		registration.reload().household = None
+		self.assertRaises(frappe.ValidationError, registration.save)
+
 	def test_two_households_that_become_one_have_one_account(self):
 		twin = make_household("Testfamily", {make_person("Peter", 40).name: "Adult"})
 		registration = self.register(self.make_week(300))

@@ -55,6 +55,7 @@ from campit.cmp_camp.sending import get_subject, send_again
 from campit.cmp_money.account import settle
 from campit.cmp_money.amounts import (
 	PRICED_FIELDS,
+	get_cancellation_fee,
 	get_code_refusal,
 	get_deposit,
 	get_earlier,
@@ -141,8 +142,8 @@ class CmpRegistration(Document):
 			self.overridden_by = frappe.session.user if self.override_reason else None
 		if self.is_new():
 			self.register()
-		elif self.status != CANCELLED:
-			if not self.flags.set_by_code:
+		else:
+			if self.status != CANCELLED and not self.flags.set_by_code:
 				self.check_changes()
 			if is_paid():
 				self.set_money(frappe.get_cached_doc("Cmp Session", self.event))
@@ -214,6 +215,9 @@ class CmpRegistration(Document):
 			set_due(self, before)
 		else:
 			set_amounts(self, session, get_earlier(self, session), before)
+		if self.amount_due and not self.household and before and self.flags.set_by_code:
+			# Someone left a household and is in no other one yet. It still owes what it registered for.
+			self.household = before.household
 		if self.amount_due and not self.household:
 			refuse(
 				_("There is something to pay for {0}, who is in no household. Add them to one first.").format(
@@ -320,7 +324,7 @@ class CmpRegistration(Document):
 	@property
 	def waits_for_help(self) -> bool:
 		"""True while Camp Finance has not said with how much of the cost the camp helps."""
-		is_asked = self.aid_requested and not self.aid_answered_on
+		is_asked = self.aid_requested and not self.aid_answered_on and self.status != CONFIRMED
 		return bool(is_asked and flt(self.amount_due) and is_paid())
 
 	@property
@@ -380,13 +384,16 @@ class CmpRegistration(Document):
 
 	@frappe.whitelist(methods=["POST"])
 	def cancel(self, reason: str = "") -> None:
-		"""Cancel, and give the place to the waitlist. Sends messages. A second call changes nothing."""
-		lock_for_change(self)
+		"""Cancel, and give the place to the waitlist. Sends messages. A second call changes nothing.
+
+		The camp keeps the fee of the camp week, and the rest of what was paid goes back to the account.
+		"""
+		session = lock_for_change(self)
 		if self.status == CANCELLED:
 			return
 		if not cstr(reason).strip():
 			frappe.throw(_("Give a reason for the cancellation."))
-		self.release(cstr(reason).strip(), "Cancelled")
+		self.release(cstr(reason).strip(), "Cancelled", get_cancellation_fee(self, session))
 
 	@frappe.whitelist(methods=["POST"])
 	def reinstate(self) -> None:
@@ -397,7 +404,7 @@ class CmpRegistration(Document):
 		refuse(get_double_booking(self.attendee, session, for_update=True))
 		taken = self.get_taken(session)
 		refuse(get_item_refusal(session, self.item_claims, taken))
-		self.save_standing(session, taken, cancel_reason=None, cancelled_on=None)
+		self.save_standing(session, taken, cancel_reason=None, cancelled_on=None, cancellation_fee=0)
 		queue_change(self.name, "Reinstated")
 
 	@frappe.whitelist(methods=["POST"])
@@ -510,13 +517,17 @@ class CmpRegistration(Document):
 		if not self.is_waiting_for_office:
 			frappe.throw(_("This registration is not waiting for the office."))
 
-	def release(self, reason: str, kind: str | None):
-		"""Cancel under the lock of the session, and give the place to the waitlist.
+	def release(self, reason: str, kind: str | None, fee: float = 0):
+		"""Cancel under the lock of the session, and give the place to the waitlist. The camp keeps *fee*.
 
 		*kind* is that of `queue_change`. Without it the family gets no email.
 		"""
 		self.save_by_code(
-			status=CANCELLED, cancel_reason=reason, cancelled_on=now_datetime(), hold_expires_on=None
+			status=CANCELLED,
+			cancel_reason=reason,
+			cancelled_on=now_datetime(),
+			hold_expires_on=None,
+			cancellation_fee=fee,
 		)
 		if kind:
 			queue_change(self.name, kind)

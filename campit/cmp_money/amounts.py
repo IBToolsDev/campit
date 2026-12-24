@@ -19,6 +19,7 @@ from frappe.utils import cint, cstr, flt, formatdate, getdate, nowdate
 
 from campit.cmp_camp.derived import get_year_start
 from campit.cmp_camp.seats import CANCELLED, CONFIRMED, is_staff_selection
+from campit.payment_mode import is_paid
 
 CODE, EARLY_BIRD, GROUP, FREELY_GIVEN, SIBLING, MULTI_SESSION = (
 	"Code",
@@ -121,6 +122,20 @@ def get_deposit(registration: Document, session: Document) -> float:
 
 def get_first_part(amount: float, session: Document | frappe._dict) -> float:
 	return min(round_money(session.deposit_amount) or flt(amount), flt(amount))
+
+
+def get_cancellation_fee(registration: Document | frappe._dict, session: Document) -> float:
+	"""What the camp keeps of a registration for *session* that is cancelled now: never more than was paid for it.
+
+	`account.get_share` takes it from the family first, and so the sponsor's money counts only when the family has
+	paid its own share. Else a family that paid nothing would owe the fee.
+	"""
+	if registration.status != CONFIRMED or not is_paid():
+		return 0.0
+	paid = round_money(registration.amount_paid)
+	if paid >= round_money(registration.amount_due):
+		paid += flt(registration.sponsor_paid)
+	return round_money(min(flt(session.cancellation_fee), paid))
 
 
 def get_discount(

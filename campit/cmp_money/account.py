@@ -137,6 +137,28 @@ def confirm(lines: list[frappe._dict], told: Collection[str]) -> None:
 			queue("campit.cmp_camp.sending.send_change", registration=line.name, kind="Approved")
 
 
+def confirm_held_places() -> None:
+	"""Confirm who still had time to pay by card, now that the camp takes no cards. They owe the money."""
+	lock_orders()
+	held = {"status": PENDING, "hold_expires_on": (">=", now_datetime())}
+	fields = ["name", "order_key"]
+	confirm(
+		frappe.db.get_values(
+			"Cmp Registration", held, fields, order_by="name asc", for_update=True, as_dict=True
+		),
+		told=(),
+	)
+
+
+def allocate_all() -> None:
+	"""Allocate each account that ever paid, after a time in which camp was free and nothing did it."""
+	lock_orders()
+	for doctype, link in PAYMENT_LINKS.items():
+		paid = {link: EVERY, "status": ("in", RECEIVED)}
+		for name in frappe.get_all("Cmp Payment", filters=paid, pluck=link, distinct=True, order_by=link):
+			allocate(doctype, name)
+
+
 def is_held(line: frappe._dict) -> bool:
 	"""True while a place waits for its payment. Once that time is over, no money alone gives it back."""
 	return (
@@ -281,11 +303,11 @@ def get_balance(doctype: str, name: str, for_update: bool = False) -> frappe._di
 	return add_up(get_lines(doctype, name, for_update), get_payments(doctype, name, for_update))
 
 
-def get_balances(doctype: str) -> dict[str, frappe._dict]:
+def get_balances(doctype: str, for_update: bool = False) -> dict[str, frappe._dict]:
 	"""{account: what `get_balance` gives} of every account of *doctype* that has a registration or a payment."""
 	lines, payments = defaultdict(list), defaultdict(list)
-	for rows, found in ((get_lines(doctype, EVERY), lines), (get_payments(doctype, EVERY), payments)):
-		for row in rows:
+	for get_rows, found in ((get_lines, lines), (get_payments, payments)):
+		for row in get_rows(doctype, EVERY, for_update):
 			found[row.account].append(row)
 	return {name: add_up(lines[name], payments[name]) for name in sorted({*lines, *payments})}
 
@@ -407,21 +429,28 @@ def get_month(balance: float, payments: list[frappe._dict], last_day: date) -> t
 
 	since = getdate(add_months(last_day, -len(days)))
 	paid = sum(row.money for row in payments if not row.order_key and getdate(row.received_on) > since)
-	part = round_money(math.ceil((balance + paid) / len(days)) - paid)
+	part = round_money(math.ceil(round_money(balance + paid) / len(days)) - paid)
 	if part <= 0 and len(days) > 1:
 		days.pop(0)
 		part = flt(math.ceil(balance / len(days)))
 	return min(part, balance), days[0]
 
 
-def get_open_accounts() -> list[frappe._dict]:
-	"""{doctype, name, title, balance, credit, has_pending_payment} of each account that is not settled."""
+def get_open_accounts(for_update: bool = False) -> list[frappe._dict]:
+	"""{doctype, name, title, balance, credit, has_pending_payment} of each account that is not settled.
+
+	*for_update* is for a read under `lock_orders`.
+	"""
 	accounts = []
 	for doctype, title_field in ((HOUSEHOLD, "family_name"), (ORGANIZATION, "organization_name")):
 		link = PAYMENT_LINKS[doctype]
 		filters = {"status": PENDING, link: ("is", "set")}
-		waiting = set(frappe.get_all("Cmp Payment", filters=filters, pluck=link))
-		balances = get_balances(doctype)
+		waiting = set(
+			frappe.db.get_values(
+				"Cmp Payment", filters, link, order_by="name asc", for_update=for_update, pluck=True
+			)
+		)
+		balances = get_balances(doctype, for_update)
 		settled = frappe._dict(balance=0.0, credit=0.0)
 		for name in sorted({*balances, *waiting}):
 			row = balances.get(name, settled)

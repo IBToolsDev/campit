@@ -29,7 +29,7 @@ def change_settings(**values) -> None:
 class MoneyTestCase(OrderTestCase):
 	"""The Testfamily of `OrderTestCase` (Ruth, Anna and Ben) at a camp that takes money."""
 
-	mode = "Pay at Camp"
+	mode, gateway = "Pay at Camp", GATEWAY
 
 	@classmethod
 	def setUpClass(cls):
