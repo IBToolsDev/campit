@@ -6,8 +6,6 @@
 These tests store real records and delete them at the end.
 """
 
-from collections.abc import Callable
-
 import frappe
 from frappe.utils import add_to_date, now_datetime
 
@@ -15,38 +13,27 @@ from campit.checkout import reconcile_payments, start_checkout
 from campit.cmp_camp.seats import lock_orders, refresh_waitlists
 from campit.orders import place_order
 from campit.setup.sample_data import delete_documents
-from campit.tests.money import GATEWAY, change_settings
 from campit.tests.payment_gateway import CHECKOUT_URL, mock_gateway
 from campit.tests.test_checkout import log_charge
-from campit.tests.test_order_races import STRICT, RaceTestCase, run_at_once
+from campit.tests.test_money_races import MoneyRaceTestCase
+from campit.tests.test_order_races import run_at_once
 
 
-class TestCheckoutRaces(RaceTestCase):
+class TestCheckoutRaces(MoneyRaceTestCase):
+	mode = "Online"
+
 	def setUp(self):
 		super().setUp()
 		self.gateway = self.enterContext(mock_gateway())
-		self.had_currency = bool(frappe.db.get_default("currency"))
-		if not self.had_currency:
-			frappe.db.set_default("currency", "USD")
-		if not frappe.db.exists("Payment Gateway", GATEWAY):
-			frappe.get_doc({"doctype": "Payment Gateway", "gateway": GATEWAY}).insert()
-		change_settings(payment_mode="Online", payment_gateway=GATEWAY)
 
 	def delete_all(self):
 		frappe.db.rollback()
-		payments = {"household": ("in", self.households)}
-		names = frappe.get_all("Cmp Payment", filters=payments, pluck="name")
+		names = frappe.get_all("Cmp Payment", {"household": ("in", self.households)}, pluck="name")
 		delete_documents(
 			"Integration Request", {"reference_doctype": "Cmp Payment", "reference_docname": ("in", names)}
 		)
-		delete_documents("Cmp Payment", payments)
 		frappe.db.commit()
 		super().delete_all()
-		change_settings(payment_mode="Free", payment_gateway=None)
-		delete_documents("Payment Gateway", {"name": GATEWAY})
-		if not self.had_currency:
-			frappe.db.set_default("currency", None)
-		frappe.db.commit()
 
 	def make_order(self) -> tuple[str, str, str, str]:
 		"""(login, payment, registration, camp week) of a child who waits for a payment of 300."""
@@ -73,12 +60,6 @@ class TestCheckoutRaces(RaceTestCase):
 
 	def get_statuses(self, *registrations: str) -> list[str]:
 		return [frappe.db.get_value("Cmp Registration", name, "status") for name in registrations]
-
-	def run_in_each_mode(self, test: Callable):
-		for is_strict in (False, True) if frappe.db.sql("show variables like %s", STRICT) else (False,):
-			with self.subTest(is_strict=is_strict):
-				test(is_strict)
-				frappe.db.rollback()
 
 	def test_the_callback_and_the_job_book_a_charge_once(self):
 		def book(is_strict: bool):

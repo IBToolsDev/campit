@@ -25,6 +25,10 @@ class MoneyRaceTestCase(RaceTestCase):
 	def setUp(self):
 		self.addCleanup(self.make_free)
 		super().setUp()
+		self.had_currency = bool(frappe.db.get_default("currency"))
+		if not self.had_currency:
+			# Frappe's setup wizard sets it, and a test site often never ran it.
+			frappe.db.set_default("currency", "USD")
 		if self.mode == "Online" and not frappe.db.exists("Payment Gateway", GATEWAY):
 			frappe.get_doc({"doctype": "Payment Gateway", "gateway": GATEWAY}).insert()
 		change_settings(payment_mode=self.mode, payment_gateway=GATEWAY if self.mode == "Online" else None)
@@ -32,6 +36,8 @@ class MoneyRaceTestCase(RaceTestCase):
 
 	def make_free(self):
 		set_payment_mode("Free")
+		if not self.had_currency:
+			frappe.db.set_default("currency", None)
 		frappe.db.commit()
 
 	def delete_all(self):
