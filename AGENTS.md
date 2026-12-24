@@ -13,6 +13,7 @@ field, a hook, an endpoint or a page.
 | `campit/cmp_camp/household.py`, `derived.py` | Who is in a household and who may change it. Age, grade and life stage. |
 | `campit/cmp_camp/seats.py`, `eligibility.py` | The places of a camp week and its waitlist. Who may register. |
 | `campit/orders.py` | Registering several campers for several camp weeks at once. |
+| `campit/cmp_money/amounts.py`, `account.py` | What a registration costs and who pays it. What an account owes, what its payments cover, and what is due when. |
 | `campit/groups.py`, `inquiries.py` | What the leader of a church group sees and does in the web app. How a group asks for places. |
 | `campit/roles.py`, `payment_mode.py`, `sealed.py` | Roles, the payment switch, the sealed doctypes. |
 | `campit/navigation.py` | The dock, sidebars and workspaces, and what Free mode hides. |
@@ -113,21 +114,35 @@ entry of a module only when the user can open its workspace, so give a new works
 Two families can want the last place at the same second. So a change that takes or frees a place calls
 `seats.lock_sessions` before it reads anything, and counts with `for_update=True`, because a plain read
 answers from before the wait. The count has the places that a group still holds too, which only its own campers
-get. Locks go in one order: all orders, sessions by name, cabins, group reservations, the household,
-registrations.
+get. Locks go in one order: all orders, sessions by name, cabins, group reservations, the household or the
+organization that pays, registrations, payments.
 
 The web app, the office and groups register people through `orders.make_order`: every line or none, and one
 result for each order key, however often it is sent. A method that takes these locks for a family has
 `@orders.retry_when_busy`, because the database can stop a request to let another one finish.
 
 Only `approve`, `decline`, `cancel`, `reinstate`, `move` and `promote_waitlist` change the status of a
-registration. Each of them gives a freed place to the waitlist and queues the message to the family.
+registration, and `account.allocate`, which confirms a held place once it is paid. Each of them gives a freed
+place to the waitlist and queues the message to the family.
 
 ## The payment switch
 
 Camp is free unless the camp turns payments on. Free mode shows no money at all. A money field has a
 `depends_on` that reads `frappe.boot.campit_paid`, and a money method or report calls
 `payment_mode.require_paid()` first. A money number card or chart sits only on a money workspace.
+
+## Money
+
+The account of a household or an organization is nothing but its registrations and its payments. After each
+change of one of them, `account.allocate` works out again from nothing which registrations the money covers. So
+never write `amount_paid`, `sponsor_paid` or `payment_status` yourself, and change a registration or a payment
+with its `save_by_code`, which allocates. Prices and discounts come only from `amounts.py`, and what is due when
+only from `account.get_due`.
+
+A payment is never changed or deleted. A mistake is put right with a refund and a new payment.
+
+What a family pays is for the office and Camp Finance. Camp Health reads registrations too, so each money field
+there has permission level 1.
 
 ## Sample data
 

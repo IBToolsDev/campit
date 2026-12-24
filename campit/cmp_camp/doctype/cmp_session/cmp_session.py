@@ -11,7 +11,7 @@ from frappe.utils.data import get_url_to_list
 
 from campit.cmp_camp.doctype.cmp_group_reservation import cmp_group_reservation
 from campit.cmp_camp.doctype.cmp_registration import cmp_registration
-from campit.payment_mode import is_online
+from campit.payment_mode import can_pay_online, is_online
 from campit.public_pages import can_send_email
 
 SESSION_TYPE_OF_CAMP_TYPE = {
@@ -144,7 +144,7 @@ def get_missing_site_steps() -> list[str]:
 	if not can_send_email():
 		link = f'<a href="{get_url_to_list("Email Account")}">{_("Email Account")}</a>'
 		steps.append(_("Families get their news by email. Add an outgoing {0}.").format(link))
-	if is_online() and not frappe.get_cached_doc("Cmp Settings").payment_gateway:
+	if is_online() and not can_pay_online():
 		link = get_link_to_form("Cmp Settings", "Cmp Settings", _("Camp Settings"))
 		steps.append(_("Families pay online. Choose a Payment Gateway in {0}.").format(link))
 	return steps

@@ -1,24 +1,242 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""What one registration costs: its price, extras and discount, worked out from its camp week."""
+"""What one registration costs and who pays it, worked out only from what the camp stored.
 
+The price of the selection and of each extra is the one of the day on which it was chosen: a new price of the
+camp week changes nothing for those who come already. One discount comes off, the largest that applies. Then
+comes what Camp Finance added or took off, and its help with the cost. A sponsor pays a part of that total or
+all of it, and `amount_due` is what is left for the family.
+"""
+
+from datetime import date
+
+import frappe
+from frappe import _
 from frappe.model.document import Document
+from frappe.model.meta import get_field_precision
+from frappe.utils import cint, cstr, flt, formatdate, getdate, nowdate
+
+from campit.cmp_camp.derived import get_year_start
+from campit.cmp_camp.seats import CANCELLED, CONFIRMED, is_staff_selection
+
+CODE, EARLY_BIRD, GROUP, FREELY_GIVEN, SIBLING, MULTI_SESSION = (
+	"Code",
+	"Early Bird",
+	"Group",
+	"Freely Given",
+	"Sibling",
+	"Multi-Session",
+)
+GROUP_PAYS = "Group Pays"
+# A change of one of these, or of the extras, works the price and the discount out again.
+PRICED_FIELDS = ("event", "selection", "group_reservation", "discount_code")
 
 
-def set_amounts(registration: Document, session: Document, earlier: list[dict]) -> None:
+def round_money(amount: float | str | None) -> float:
+	"""*amount* as the currency of the site counts it, such as in whole cents."""
+	return flt(amount, get_field_precision(frappe._dict(fieldtype="Currency")))
+
+
+def set_amounts(
+	registration: Document,
+	session: Document,
+	earlier: list[Document | frappe._dict],
+	before: Document | None = None,
+) -> None:
 	"""Set the price, the prices of the extras, the discount and the amount due of *registration*.
 
-	*earlier* holds {attendee, household, event} of the registrations that count for Sibling and Multi-Session.
+	*earlier* comes from `get_earlier`. *before* is the registration as it is stored: what it has already keeps
+	its price.
 	"""
-	raise NotImplementedError
+	is_same_week = before and before.event == registration.event
+	if not (is_same_week and before.selection == registration.selection):
+		prices = {row.selection: row.price for row in session.selections}
+		registration.price = round_money(prices.get(registration.selection))
+
+	prices = {row.item: row.price for row in session.items}
+	if is_same_week:
+		prices.update({row.item: row.price for row in before.items})
+	for row in registration.items:
+		row.price = round_money(prices.get(row.item))
+
+	_kind, registration.discount = get_discount(registration, session, earlier)
+	set_due(registration, before)
+
+
+def set_due(registration: Document, before: Document | None = None) -> None:
+	"""Share the total between the sponsor and the family."""
+	total = get_total(registration)
+	set_group_sponsor(registration, before, total)
+	if not registration.sponsor:
+		registration.sponsor_amount = registration.sponsor_paid = 0
+	registration.sponsor_amount = min(round_money(registration.sponsor_amount), total)
+	registration.amount_due = round_money(total - registration.sponsor_amount)
+
+
+def set_group_sponsor(registration: Document, before: Document | None, total: float) -> None:
+	"""A group that pays is the sponsor of the whole *total*, also when it changes, until the camper leaves it.
+
+	Once Camp Finance shared the cost in another way, that holds.
+	"""
+	old_group = before.group_reservation if before else None
+	has_joined = registration.group_reservation != old_group
+	if has_joined and registration.sponsor and registration.sponsor == get_paying_organization(old_group):
+		registration.sponsor = None
+	payer = get_paying_organization(registration.group_reservation)
+	if not payer:
+		return
+	if has_joined:
+		registration.sponsor = payer
+	is_unchanged = before and flt(registration.sponsor_amount) == flt(before.sponsor_amount)
+	paid_all = is_unchanged and not flt(before.amount_due)
+	if has_joined or (paid_all and registration.sponsor == payer):
+		registration.sponsor_amount = total
+
+
+def get_paying_organization(group: str | None) -> str | None:
+	"""The organization of the reservation *group* when it pays for its campers."""
+	if not group:
+		return None
+	values = frappe.db.get_value("Cmp Group Reservation", group, ["payer", "organization"], as_dict=True)
+	return values.organization if values and values.payer == GROUP_PAYS else None
+
+
+def get_total(registration: Document) -> float:
+	"""What the family and the sponsor pay together."""
+	total = get_subtotal(registration) - flt(registration.discount) + flt(registration.adjustment)
+	return max(round_money(total - flt(registration.aid_amount)), 0)
+
+
+def get_subtotal(registration: Document) -> float:
+	"""The price with the extras, before anything comes off."""
+	extras = sum(flt(row.price) * cint(row.my_quantity) for row in registration.items)
+	return round_money(flt(registration.price) + extras)
 
 
 def get_deposit(registration: Document, session: Document) -> float:
 	"""What the family pays to get the place: the deposit of *session*, or everything when it has none."""
-	raise NotImplementedError
+	return get_first_part(registration.amount_due, session)
+
+
+def get_first_part(amount: float, session: Document | frappe._dict) -> float:
+	return min(round_money(session.deposit_amount) or flt(amount), flt(amount))
+
+
+def get_discount(
+	registration: Document, session: Document, earlier: list[Document | frappe._dict]
+) -> tuple[str | None, float]:
+	"""The kind and the amount of the largest discount of *session* that applies, at most price and extras."""
+	subtotal = get_subtotal(registration)
+	kind, most = None, 0.0
+	for row in session.discounts:
+		amount = min(round_money(flt(row.amount) or subtotal * flt(row.percent) / 100), subtotal)
+		if amount > most and is_applicable(row, registration, earlier):
+			kind, most = row.kind, amount
+	return kind, most
+
+
+def is_applicable(row: Document, registration: Document, earlier: list[Document | frappe._dict]) -> bool:
+	if row.kind == CODE:
+		# Whoever typed it was in time (`get_code_refusal`), and keeps the discount after its last day.
+		return bool(row.code) and get_code_key(row.code) == get_code_key(registration.discount_code)
+	if not is_valid_on(row, getdate(registration.creation or nowdate())):
+		return False
+	if row.kind == EARLY_BIRD:
+		return bool(row.valid_until)
+	if row.kind == GROUP:
+		group = registration.group_reservation
+		places = group and frappe.db.get_value("Cmp Group Reservation", group, "spots_held")
+		return bool(group) and cint(places) >= cint(row.min_attendees)
+	if row.kind == SIBLING:
+		return bool(registration.household) and any(
+			other.household == registration.household and other.attendee != registration.attendee
+			for other in earlier
+		)
+	if row.kind == MULTI_SESSION:
+		return any(
+			other.attendee == registration.attendee and other.event != registration.event for other in earlier
+		)
+	return row.kind == FREELY_GIVEN
+
+
+def is_valid_on(row: Document, day: date) -> bool:
+	return not row.valid_until or day <= getdate(row.valid_until)
 
 
 def is_freely_given(session: Document) -> bool:
-	"""True when a Freely Given discount takes off the whole price for everyone."""
-	raise NotImplementedError
+	"""True when a Freely Given discount takes the whole price off for everyone who registers today."""
+	return any(
+		row.kind == FREELY_GIVEN
+		and flt(row.percent) >= 100
+		and not flt(row.amount)
+		and is_valid_on(row, getdate())
+		for row in session.discounts
+	)
+
+
+def get_code_key(code: str | None) -> str:
+	return cstr(code).strip().casefold()
+
+
+def takes_code(session: Document, code: str) -> bool:
+	"""True when *code* gives a discount in *session* to someone who types it today."""
+	return any(is_valid_on(row, getdate()) for row in get_code_rows([session], code))
+
+
+def get_code_refusal(code: str | None, sessions: list[Document]) -> str | None:
+	"""Why none of *sessions* takes *code* today, or None. No code is right too."""
+	if not get_code_key(code) or any(takes_code(session, code) for session in sessions):
+		return None
+	last_days = [getdate(row.valid_until) for row in get_code_rows(sessions, code)]
+	if last_days:
+		return _("The code {0} was good until {1}.").format(code.strip(), formatdate(max(last_days)))
+	return _("The camp does not know the code {0}. Please check it, or go on without it.").format(
+		code.strip()
+	)
+
+
+def get_code_rows(sessions: list[Document], code: str) -> list[Document]:
+	key = get_code_key(code)
+	return [
+		row
+		for session in sessions
+		for row in session.discounts
+		if key and row.kind == CODE and get_code_key(row.code) == key
+	]
+
+
+def get_earlier(registration: Document, session: Document, for_update: bool = True) -> list[frappe._dict]:
+	"""{attendee, household, event, selection} of what counts for the Sibling and the Multi-Session discount of *registration*.
+
+	That is each camper of the same household, and the same camper, who was confirmed for a camp week of the
+	season before this registration was made, or who stands above it in the same order. *for_update* is for a
+	registration under `seats.lock_orders`.
+	"""
+	if not {SIBLING, MULTI_SESSION}.intersection(row.kind for row in session.discounts):
+		return []
+
+	Registration = frappe.qb.DocType("Cmp Registration")
+	is_related = Registration.attendee == registration.attendee
+	if registration.household:
+		is_related |= Registration.household == registration.household
+	counts = Registration.status == CONFIRMED
+	if registration.order_key:
+		counts |= (Registration.order_key == registration.order_key) & (Registration.status != CANCELLED)
+	query = (
+		frappe.qb.from_(Registration)
+		.select(Registration.attendee, Registration.household, Registration.event, Registration.selection)
+		.where((Registration.name != (registration.name or "")) & is_related & counts)
+	)
+	if not registration.is_new():
+		query = query.where(Registration.creation < registration.creation)
+	rows = (query.for_update() if for_update else query).run(as_dict=True)
+	return [row for row in rows if is_camper_of_season(row, session)]
+
+
+def is_camper_of_season(row: Document | frappe._dict, session: Document) -> bool:
+	"""True when *row* is for a camp week in the season of *session*, and not for someone who serves there."""
+	other = frappe.get_cached_doc("Cmp Session", row.event)
+	month = frappe.get_cached_doc("Cmp Settings").season_start_month
+	seasons = {get_year_start(month, getdate(week.start_date)) for week in (session, other)}
+	return len(seasons) == 1 and not is_staff_selection(other, row.selection)

@@ -7,6 +7,7 @@ import frappe
 from frappe import _
 
 FREE = "Free"
+PAY_AT_CAMP = "Pay at Camp"
 ONLINE = "Online"
 
 
@@ -20,8 +21,13 @@ def is_paid() -> bool:
 
 
 def is_online() -> bool:
-	"""True when families can pay by card."""
+	"""True in the mode in which families pay by card."""
 	return get_payment_mode() == ONLINE
+
+
+def can_pay_online() -> bool:
+	"""True when families pay by card and the camp has chosen who takes the cards."""
+	return is_online() and bool(frappe.get_cached_doc("Cmp Settings").payment_gateway)
 
 
 def require_paid() -> None:

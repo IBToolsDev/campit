@@ -68,6 +68,8 @@ class TestExport(UnitTestCase):
 				continue
 			role = "Camp Finance" if name in MONEY_DOCTYPES else "Camp Manager"
 			for row in doctype["permissions"]:
-				if row["role"] == role and not (row.get("report") and row.get("export")):
+				# A higher level only opens more fields.
+				is_main = row["role"] == role and not row.get("permlevel")
+				if is_main and not (row.get("report") and row.get("export")):
 					missing.append(name)
 		self.assertEqual(missing, [])

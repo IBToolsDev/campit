@@ -1,7 +1,7 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""Permission rules that fail with no error: hook pairs, change tracking and public attachments."""
+"""Permission rules that fail with no error: hook pairs, change tracking, public attachments and who sees money."""
 
 from frappe.tests import UnitTestCase
 
@@ -18,6 +18,10 @@ TRACKED_DOCTYPES = (
 )
 # The logo, which guests see.
 PUBLIC_ATTACHMENTS = ("Cmp Settings",)
+# Only these see what a family pays, and that a family asked for help.
+MONEY_ROLES = {"Camp Manager", "Camp Finance"}
+# What everyone sees: the prices of a camp week, and the settings of the camp.
+OPEN_PRICES = ("Cmp Session", "Cmp Settings")
 
 
 def get_one_sided_hooks(has_permission: dict, query_conditions: dict) -> list[str]:
@@ -32,6 +36,20 @@ def get_problems(name: str, data: dict) -> list[str]:
 	if name not in PUBLIC_ATTACHMENTS and data.get("make_attachments_public"):
 		problems.append("keep attachments private")
 	return problems
+
+
+def get_open_money(name: str, data: dict) -> list[str]:
+	"""The money fields of a doctype that a role reads who has nothing to do with money."""
+	if name in OPEN_PRICES:
+		return []
+	levels = {
+		row.get("permlevel", 0) for row in data.get("permissions", []) if row["role"] not in MONEY_ROLES
+	}
+	return [
+		field["fieldname"]
+		for field in data["fields"]
+		if "campit_paid" in field.get("depends_on", "") and field.get("permlevel", 0) in levels
+	]
 
 
 class TestPermissions(UnitTestCase):
@@ -49,6 +67,25 @@ class TestPermissions(UnitTestCase):
 			name: problems for name, data in get_doctypes().items() if (problems := get_problems(name, data))
 		}
 		self.assertEqual(found, {})
+
+	def test_only_the_office_and_camp_finance_read_what_a_family_pays(self):
+		found = {
+			name: fields for name, data in get_doctypes().items() if (fields := get_open_money(name, data))
+		}
+		self.assertEqual(found, {}, "Give these fields permission level 1")
+
+	def test_an_open_money_field_is_found(self):
+		paid = "eval:frappe.boot.campit_paid"
+		fields = [
+			{"fieldname": "title"},
+			{"fieldname": "amount_due", "depends_on": paid},
+			{"fieldname": "price", "depends_on": paid, "permlevel": 1},
+		]
+		data = {"fields": fields, "permissions": [{"role": "Camp Manager"}, {"role": "Camp Health"}]}
+		self.assertEqual(get_open_money("Cmp Registration", data), ["amount_due"])
+		self.assertEqual(get_open_money("Cmp Session", data), [])
+		data["permissions"].pop()
+		self.assertEqual(get_open_money("Cmp Registration", data), [])
 
 	def test_a_breach_is_found(self):
 		self.assertEqual(get_problems("Cmp Person", {}), ["turn Track Changes on"])

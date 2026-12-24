@@ -41,8 +41,12 @@ LINK = re.compile(r'<a\b[^>]*href="([^"]+)"[^>]*>(.*?)</a>', re.DOTALL)
 
 
 def send_order(order_key: str) -> None:
-	"""Tell the guardians what one order gave: the registrations with *order_key*, each with its status."""
-	send_registrations(get_registrations(order_key=order_key))
+	"""Tell the guardians what one order gave: the registrations with *order_key*, each with its status.
+
+	One that waits for its payment is left out. Once the payment is there, this runs again.
+	"""
+	rows = get_registrations(order_key=order_key)
+	send_registrations([row for row in rows if not is_waiting_for_payment(row)])
 
 
 def send_change(registration: str, kind: str) -> None:
@@ -83,7 +87,16 @@ def get_registrations(**filters: str) -> list[frappe._dict]:
 	"""The registrations that *filters* find, the first camp week first. A cancelled one only when asked by name."""
 	if "name" not in filters:
 		filters["status"] = ("!=", CANCELLED)
-	fields = ["name", "event", "attendee", "attendee_name", "household", "selection", "status"]
+	fields = [
+		"name",
+		"event",
+		"attendee",
+		"attendee_name",
+		"household",
+		"selection",
+		"status",
+		"hold_expires_on",
+	]
 	rows = frappe.get_all("Cmp Registration", filters=filters, fields=fields, order_by="attendee_name, name")
 	fields = ["name", "title", "start_date", "end_date", "start_time", "end_time", "confirmation_text"]
 	weeks = frappe.get_all(
@@ -96,6 +109,10 @@ def get_registrations(**filters: str) -> list[frappe._dict]:
 	for row in rows:
 		row.week = order[row.event][1]
 	return sorted(rows, key=lambda row: order[row.event][0])
+
+
+def is_waiting_for_payment(row: frappe._dict) -> bool:
+	return row.status == PENDING and bool(row.hold_expires_on)
 
 
 def send_registrations(rows: list[frappe._dict], template: str | None = None, change: str = "") -> list[str]:
@@ -168,7 +185,8 @@ def render_registrations(rows: list[frappe._dict]) -> str:
 
 
 def describe_week(rows: list[frappe._dict]) -> dict:
-	week, statuses = rows[0].week, {row.status for row in rows}
+	week = rows[0].week
+	statuses = {row.status for row in rows if not is_waiting_for_payment(row)}
 	return {
 		"title": week.title,
 		"dates": get_dates(week.start_date, week.end_date),

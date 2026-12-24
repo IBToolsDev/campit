@@ -16,7 +16,8 @@ know yet who comes.
 
 How two orders for the last place stay apart: each change takes `lock_sessions` first, and then counts with
 locking reads. A plain read would answer from before the wait. The order of the locks is the line of all orders,
-sessions by name, cabins, group reservations, the household, registrations.
+sessions by name, cabins, group reservations, the household or the organization that pays, registrations,
+payments.
 """
 
 from collections import Counter
