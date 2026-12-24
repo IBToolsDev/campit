@@ -3,7 +3,7 @@ title: The schedule of a camp week
 emoji: 🗓️
 sidebar_position: 9
 ---
-Each camp week has a schedule: what happens when, where, and for whom. The director or the office writes it, and the counselors see it in [the staff app](../staff/staff-app.md) on their phone. You can also [print it](prints.md) for the wall.
+Each camp week has a schedule: what happens when, where, and for whom. The director or the office writes it, and the counselors see it in [the staff app](../staff/staff-app.md) on their phone. You can also [print it](prints.md) for them.
 
 :::note
 Families do not see the schedule, in the camp app or on the page of the camp week. Put what they need to know into **Note in the Confirmation Email**.

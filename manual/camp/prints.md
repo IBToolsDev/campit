@@ -13,7 +13,7 @@ Some things are better on paper: the numbers for the kitchen, the schedule on th
 | --- | --- | --- |
 | Session Packet | All that you need [without a network](#a-morning-without-a-network): the rosters, the staff, the pickup sheet and the schedule | Director, office |
 | Cabin Roster | A page for each cabin, with the photo, the name, the age and the swim level of each camper, and what staff must know about allergies, diet and activity limits | Director, office, nurse |
-| Daily Schedule | A page for each day, without names, so you can hang it on the wall | Director, office, nurse |
+| Daily Schedule | A page for each day, without the name of any camper | Director, office, nurse |
 | Pickup Sheet | With whom each child may leave, with the photos | Director, office |
 | Kitchen Sheet | For how many the cook cooks, and who must not eat what | Director, office, nurse |
 
@@ -31,7 +31,7 @@ Print a new one when campers come or go, above all on the first day and the last
 
 Print the **Cabin Roster** and give each counselor the page of their cabin. It has what they see in [the staff app](../staff/your-cabin.md), and never a diagnosis or a medicine. Campers without a cabin stand on the last page.
 
-The **Daily Schedule** shows the [schedule](schedule.md) of the camp week. What the cabins do at the same time stands side by side in a table.
+The **Daily Schedule** shows the [schedule](schedule.md) of the camp week. What the cabins do at the same time stands side by side in a table. The lines for the staff are on it too, with their notes, so hang it where only the staff pass by.
 
 ## A morning without a network
 
