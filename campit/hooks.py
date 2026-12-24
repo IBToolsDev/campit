@@ -83,13 +83,15 @@ scheduler_events = {
 	"daily": [
 		"campit.cmp_camp.derived.refresh_people",
 		"campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation.close_due_groups",
+		"campit.cmp_camp.readiness.refresh_open",
 		"campit.setup.demo.reload_demo",
 	],
 	"cron": {
 		"*/5 * * * *": [
 			"campit.cmp_camp.seats.refresh_waitlists",
 			"campit.cmp_camp.delivery.send_due_messages",
-		]
+		],
+		"0 9 * * 1": ["campit.cmp_camp.forms_reminder.send_forms_reminder"],
 	},
 }
 
@@ -102,6 +104,20 @@ doc_events = {
 	"Email Queue": {"before_insert": "campit.setup.demo.hold_back_email"},
 	"Error Log": {"before_insert": "campit.sealed.empty_error_log"},
 	"File": {"before_insert": "campit.photos.refuse_public_upload"},
+	# What a registration still needs. The registration itself looks before each save.
+	"Cmp Form Response": {
+		"on_update": "campit.cmp_camp.readiness.refresh_subject",
+		"after_delete": "campit.cmp_camp.readiness.refresh_subject",
+	},
+	"Cmp Health Profile": {
+		"on_update": "campit.cmp_camp.readiness.refresh_person",
+		"after_delete": "campit.cmp_camp.readiness.refresh_person",
+	},
+	"Cmp Household": {"on_update": "campit.cmp_camp.readiness.refresh_household"},
+	("Cmp Question Set", "Cmp Session"): {
+		"on_update": "campit.cmp_camp.readiness.queue_refresh",
+		"after_delete": "campit.cmp_camp.readiness.queue_refresh",
+	},
 	"Personal Data Deletion Request": {"on_change": "campit.inquiries.forget_phone"},
 	# Each doctype outside Camp Money that has money fields.
 	("Cmp Group Reservation", "Cmp Registration", "Cmp Session"): {

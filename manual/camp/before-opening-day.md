@@ -34,8 +34,9 @@ Skip this part when you start with no list.
 3. **The confirmation email says what to bring and where to arrive.** Fill in **Note in the Confirmation Email**. See [Registrations](registrations.md#change-the-words).
 4. **Someone reads the list each day** when **Registrations Need Approval** is ticked. See [Registrations](registrations.md#what-each-status-means).
 5. **Churches have their places.** Hold them before families come, and set each group to **Open**. See [Church groups](groups.md#hold-places-for-a-group).
-6. **Health forms, cabins and arrival are ready on paper.** Campit does not do these yet.
-7. **Publish** is ticked. See [Camp weeks](camp-weeks.md#publish-it).
+6. **Families get the forms that you need.** Tick **Active** on each waiver that a lawyer or your insurance company has read, and choose who fills in the health form. See [What is still missing](missing-forms.md).
+7. **Cabins and arrival are ready on paper.** Campit does not do these yet.
+8. **Publish** is ticked. See [Camp weeks](camp-weeks.md#publish-it).
 
 :::note[Only you know the address yet]
 Leave **Registration Opens** empty until your test is done, because the camp app registers nobody before that time. Do not share the link yet.

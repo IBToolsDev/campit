@@ -182,6 +182,13 @@ def speaks_for_themselves(person: str) -> bool:
 	return life_stage != CHILD or get_life_stage(None, get_age(birth_date)) == ADULT
 
 
+def signs_for(person: str) -> bool:
+	"""True when the signed-in user fills in and signs the forms of *person*: an adult their own, and a guardian
+	those of a younger child. The user must be one who sees the registrations of *person*.
+	"""
+	return speaks_for_themselves(person) == (person == get_person(frappe.session.user))
+
+
 def get_default_role(person: str) -> str:
 	"""Child for someone under the adult age or still in school, else Other Adult, who gets no rights."""
 	values = frappe.db.get_value("Cmp Person", person, ["birth_date", "graduation_year"], as_dict=True)
