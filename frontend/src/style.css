@@ -62,6 +62,23 @@ body {
 	color: var(--ink-red-7);
 	font-size: 0.9375rem;
 }
+input[data-slot="control"][type="checkbox"] {
+	width: 1.25rem;
+	height: 1.25rem;
+	border-color: var(--outline-gray-5);
+}
+[data-slot="description"] {
+	font-size: 0.875rem;
+	line-height: 1.5;
+}
+
+/* On in the accent, and off in a gray that is easy to see. frappe-ui's own colors have a rule for each state. */
+[data-slot="control"][role="switch"][data-state="checked"]:enabled {
+	background-color: var(--accent);
+}
+[data-slot="control"][role="switch"][data-state="unchecked"]:enabled {
+	background-color: var(--outline-gray-5);
+}
 
 /* The page the user is on has its icon in the accent. */
 :is([data-slot="mobile-nav-item"], [data-slot="sidebar-item"])[data-state="active"] [class*="lucide-"] {

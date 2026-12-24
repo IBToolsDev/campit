@@ -12,8 +12,9 @@ from frappe.model.document import Document
 from frappe.rate_limiter import rate_limit
 from frappe.utils import EMAIL_MATCH_PATTERN, get_url
 
+from campit.cmp_camp.consent import allow_texts, get_text_terms
 from campit.cmp_camp.derived import ADULT, CHILD
-from campit.cmp_camp.household import get_person
+from campit.cmp_camp.household import OTHER_ADULT, get_person, members
 from campit.public_pages import (
 	APP,
 	CALLS_FROM_ONE_PLACE,
@@ -32,9 +33,9 @@ NAME_LENGTH = 80
 # join letters in Persian and Indic scripts.
 NAME_SIGNS = " .,-'\u2018\u2019\u00b7\u200c\u200d"
 
-# What a user sees when they open the web app: the app itself, the screen About you, or "The office will link your
-# account".
-READY, ABOUT_YOU, OFFICE = "ready", "about_you", "office"
+# What a user sees when they open the web app: the app itself, the screen "Is this your family?", the screen About
+# you, or "The office will link your account".
+READY, INVITED, ABOUT_YOU, OFFICE = "ready", "invited", "about_you", "office"
 
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])
@@ -137,17 +138,22 @@ def link_or_ask() -> dict:
 
 	The address of an account is proven: its password came by email, or the office made it. The unique `user` keeps
 	two loads at once from making two people. It can link in a read, so the page commits.
+
+	But anyone can add an adult with this address to their own household (campit/family.py). So the user is asked
+	before they become such a person: a guardian there would see and change each child that they add.
 	"""
 	user = frappe.session.user
 	if user in STANDARD_USERS or get_person(user):
 		return {"state": READY}
 
 	people = get_people_with_address(user)
+	invitations = [person for person in people if is_invitation(person, user)]
+	if invitations and len(invitations) == len(people):
+		return {"state": INVITED, **get_invitation(invitations[0])}
+
+	people = [person for person in people if person not in invitations]
 	if len(people) == 1 and people[0].life_stage == ADULT:
-		person = frappe.get_doc("Cmp Person", people[0].name)
-		person.user = user
-		person.save(ignore_permissions=True)
-		let_in(user)
+		link(user, people[0].name)
 		frappe.local.flags.commit = True
 		return {"state": READY}
 
@@ -157,12 +163,63 @@ def link_or_ask() -> dict:
 	if people or not frappe.get_cached_doc("Cmp Settings").allow_family_accounts:
 		return {"state": OFFICE, **get_contact()}
 	first_name, last_name = frappe.db.get_value("User", user, ("first_name", "last_name"))
-	return {"state": ABOUT_YOU, "first_name": first_name, "last_name": last_name}
+	return {
+		"state": ABOUT_YOU,
+		"first_name": first_name,
+		"last_name": last_name,
+		"text_terms": get_text_terms(),
+	}
+
+
+def link(user: str, person: str) -> None:
+	"""Make *user* the login of *person*."""
+	doc = frappe.get_doc("Cmp Person", person)
+	doc.user = user
+	doc.save(ignore_permissions=True)
+	let_in(user)
+
+
+def is_invitation(person: frappe._dict, user: str) -> bool:
+	"""True when another family put *user*'s address on *person* in their household, and not the office."""
+	is_from_family = person.owner != user and not frappe.has_permission(
+		"Cmp Person", "create", user=person.owner
+	)
+	return is_from_family and bool(person.family)
+
+
+def get_invitation(person: frappe._dict) -> dict:
+	"""Whose household *person* was added to, for whoever has their address."""
+	adults = [name for name in members(person.family, [ADULT, OTHER_ADULT]) if name != person.name]
+	return {
+		"person": person.name,
+		"family_name": frappe.db.get_value("Cmp Household", person.family, "family_name"),
+		"adults": [frappe.db.get_value("Cmp Person", name, "full_name") for name in adults],
+	}
 
 
 @frappe.whitelist(methods=["POST"])
-def save_about_you(first_name: str, last_name: str, primary_phone: str) -> None:
-	"""Make the person and the household of a user whom the camp does not know. The app then loads again."""
+def answer_invitation(person: str, is_my_family: bool) -> None:
+	"""Become the *person* whom someone added with the user's address, or take the address off them. The app then
+	loads again."""
+	user = frappe.session.user
+	invitations = [row.name for row in get_people_with_address(user) if is_invitation(row, user)]
+	if get_person(user) or person not in invitations:
+		# A second tap, or the office was faster.
+		return
+	if is_my_family:
+		link(user, person)
+	else:
+		doc = frappe.get_doc("Cmp Person", person)
+		doc.primary_email = None
+		doc.save(ignore_permissions=True)
+
+
+@frappe.whitelist(methods=["POST"])
+def save_about_you(first_name: str, last_name: str, primary_phone: str, text_me: bool = False) -> None:
+	"""Make the person and the household of a user whom the camp does not know. The app then loads again.
+
+	With *text_me* the camp may send texts to *primary_phone*.
+	"""
 	first_name, last_name, primary_phone = first_name.strip(), last_name.strip(), primary_phone.strip()
 	if not first_name:
 		frappe.throw(_("Enter your first name."))
@@ -184,6 +241,8 @@ def save_about_you(first_name: str, last_name: str, primary_phone: str) -> None:
 		}
 	).insert(ignore_permissions=True)
 	open_household(person)
+	if text_me:
+		allow_texts(person.name)
 	let_in(user)
 
 
@@ -207,7 +266,8 @@ def get_people_with_address(email: str) -> list[frappe._dict]:
 	people = frappe.get_all(
 		"Cmp Person",
 		filters={"primary_email": email, "user": ("is", "not set")},
-		fields=["name", "primary_email", "life_stage"],
+		fields=["name", "primary_email", "life_stage", "family", "owner"],
+		order_by="creation",
 	)
 	return [
 		person

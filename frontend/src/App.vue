@@ -7,6 +7,7 @@
 				<AppHeader />
 				<main class="h-full">
 					<AboutYou v-if="boot.account.state === 'about_you'" />
+					<Invitation v-else-if="boot.account.state === 'invited'" />
 					<OfficeLinks v-else />
 				</main>
 			</MobileShell>
@@ -40,6 +41,7 @@ import PageView from "./layouts/PageView.vue";
 import PullToRefresh from "./layouts/PullToRefresh.vue";
 import { useIsMobile } from "./layouts/useIsMobile";
 import AboutYou from "./pages/AboutYou.vue";
+import Invitation from "./pages/Invitation.vue";
 import OfficeLinks from "./pages/OfficeLinks.vue";
 
 const isMobile = useIsMobile();

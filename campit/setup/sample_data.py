@@ -14,10 +14,16 @@ from frappe.model.naming import NamingSeries
 from frappe.utils import add_days, add_years, getdate, now
 from frappe.utils.background_jobs import is_job_enqueued
 
+from campit.cmp_camp.consent import allow_texts, record
 from campit.cmp_camp.derived import ADULT, CHILD, FINAL_GRADE, get_school_year_end
+from campit.cmp_camp.doctype.cmp_communication_consent.cmp_communication_consent import (
+	EMAIL,
+	WITHDRAWN,
+)
+from campit.cmp_camp.doctype.cmp_communication_purpose.cmp_communication_purpose import CAMP_PROMOTIONS
 from campit.cmp_camp.doctype.cmp_registration.cmp_registration import CAMP_APP
 from campit.cmp_camp.eligibility import get_fitting_selections, get_refusal
-from campit.cmp_camp.household import OTHER_ADULT
+from campit.cmp_camp.household import OTHER_ADULT, get_person
 from campit.roles import grant_camp_access
 from campit.web_app import get_camp
 
@@ -30,6 +36,7 @@ STARTED, ENDED = "campit_sample_start", "campit_sample_end"
 
 # What Delete All Data empties, in the order in which it deletes.
 RECORD_TYPES = (
+	"Cmp Communication Consent",
 	"Cmp Form Response",
 	"Cmp Registration",
 	"Cmp Session",
@@ -39,7 +46,7 @@ RECORD_TYPES = (
 	"Cmp Person",
 )
 # What it keeps: the camp's settings and starter lists.
-KEPT_TYPES = ("Cmp Settings", "Cmp Relation Type")
+KEPT_TYPES = ("Cmp Settings", "Cmp Relation Type", "Cmp Communication Purpose")
 
 # The sample logins: role profile, first name, last name, age.
 LOGINS = {
@@ -190,6 +197,7 @@ def create_sample_data() -> None:
 	add_logins()
 	show_progress(40, _("Adding the sample camp"))
 	children = add_households()
+	add_consents()
 	staff = add_staff()
 	add_registrations(add_sessions(), children, staff[-1])
 	add_organization()
@@ -261,6 +269,13 @@ def add_households() -> list[str]:
 		}
 		frappe.get_doc(household).insert(ignore_permissions=True)
 	return children
+
+
+def add_consents() -> None:
+	"""The parent with a login wants texts, but no email about offers."""
+	parent = get_person(get_login_emails()["parent"])
+	allow_texts(parent)
+	record(parent, EMAIL, CAMP_PROMOTIONS, WITHDRAWN, CAMP_APP)
 
 
 def add_sessions() -> list[str]:

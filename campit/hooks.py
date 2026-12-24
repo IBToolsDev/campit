@@ -16,6 +16,7 @@ app_include_css = ["/assets/campit/css/desk.css"]
 after_install = [
 	"campit.cmp_camp.doctype.cmp_settings.cmp_settings.save_defaults",
 	"campit.cmp_camp.doctype.cmp_relation_type.cmp_relation_type.insert_starter_list",
+	"campit.cmp_camp.doctype.cmp_communication_purpose.cmp_communication_purpose.insert_starter_purposes",
 	"campit.navigation.apply_payment_mode",
 ]
 after_sync = ["campit.cmp_camp.data_import.allow_office_to_import"]
@@ -109,6 +110,11 @@ user_data_fields = [
 			"state",
 			"pincode",
 		],
+	},
+	{
+		"doctype": "Cmp Communication Consent",
+		"filter_by": "person.user",
+		"redact_fields": ["person_name", "phone", "notes"],
 	},
 	{
 		"doctype": "Cmp Registration",

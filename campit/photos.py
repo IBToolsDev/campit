@@ -67,10 +67,10 @@ def get_photo(person: str) -> None:
 @frappe.whitelist(methods=["POST"])
 def save_photo(person: str) -> str:
 	"""Take the uploaded file as the photo of *person*, instead of the one before. Returns its address."""
-	check_can_edit(person)
+	check_can_edit(person, for_update=True)
 	upload = frappe.request.files.get("file")
 	content = get_small_photo(upload.stream.read() if upload else b"")
-	doc = frappe.get_doc("Cmp Person", person, for_update=True)
+	doc = frappe.get_doc("Cmp Person", person)
 	file = frappe.get_doc(
 		{
 			"doctype": "File",
@@ -88,8 +88,8 @@ def save_photo(person: str) -> str:
 
 @frappe.whitelist(methods=["POST"])
 def remove_photo(person: str) -> None:
-	check_can_edit(person)
-	replace_photo(frappe.get_doc("Cmp Person", person, for_update=True), None)
+	check_can_edit(person, for_update=True)
+	replace_photo(frappe.get_doc("Cmp Person", person), None)
 
 
 def replace_photo(person: Document, photo: str | None) -> None:
