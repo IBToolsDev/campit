@@ -14,6 +14,7 @@ field, a hook, an endpoint or a page.
 | `campit/cmp_camp/seats.py`, `eligibility.py` | The places of a camp week and its waitlist. Who may register. |
 | `campit/cmp_camp/cabins.py`, `campit/public/js/cabin_dialogs.js` | Who sleeps in which cabin, what the cabin board shows, and the schedule of a cabin. The dialogs of the office for them. |
 | `campit/cmp_camp/seasons.py` | Which season comes and which was the last one. Who was at camp in a season, and who is back. |
+| `campit/cmp_camp/copy_season.py` | Copy Season: the camp weeks of a season once more, a year later. Which camp weeks a copy comes from. |
 | `campit/orders.py` | Registering several campers for several camp weeks at once. |
 | `campit/office.py`, `connections.py` | Registering a camper for a family that calls, and approving several at once. What Connections counts on a person. |
 | `campit/cmp_camp/staff.py` | Placing one person of the staff in several camp weeks at once, and who is placed. |
@@ -249,6 +250,9 @@ signature whole. `required_forms.delete_response` deletes one for good.
 empty. Forms shows the registrations that Home shows, both from `home.get_own_registrations`.
 
 The newest response decides, and it counts for the season of its camp week, never of today.
+
+A form for one camp week (`event`) is for the copies of that camp week too, and Copy Season never copies the form. So
+ask `copy_season.get_origins` which camp weeks it is for, and don't compare `event` with the camp week.
 
 `readiness.get_items` says what a registration still needs, and it is always right. A new kind of item is one more
 function in `readiness.KINDS`: the web app, the registration, the reports and the weekly email then have it. Lists

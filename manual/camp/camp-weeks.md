@@ -73,6 +73,8 @@ Campit saves your change and says whom it touches: how many registered, who is t
 
 Open a camp week, choose **Duplicate** in the menu, and set the new title and dates. The copy has the same selections, extras, discounts and schedule. It is not published.
 
+For all the camp weeks of a season at once, [copy the season](copy-a-season.md).
+
 ## Churches, schools and groups
 
 In the sidebar, open **Organizations** to keep a church, school, agency, rental group or sponsor, with its contact person, phone and address. [Church groups](groups.md) says how to hold places for one.
