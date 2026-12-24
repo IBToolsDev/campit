@@ -43,6 +43,13 @@ export function formatTime(time: string): string {
 	});
 }
 
+/** The end of a time to pay, such as "3:45 PM" today and "Sat, Jul 10, 3:45 PM" on another day. The camp's own
+ * time, as "2027-07-10 15:45:00". */
+export function formatMoment(moment: string): string {
+	const [day, time] = moment.split(" ");
+	return day === getToday() ? formatTime(time) : __("{0}, {1}", [formatDay(day), formatTime(time)]);
+}
+
 /** Today here, as "2027-07-05". */
 export function getToday(): string {
 	const now = new Date();

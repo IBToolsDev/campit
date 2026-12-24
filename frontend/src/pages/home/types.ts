@@ -19,6 +19,23 @@ export interface Card {
 	to_do: { label: string; route: string }[];
 	/** Until the session starts, and only for a guardian or the person. */
 	can_cancel: boolean;
+	/** The end of the time to pay. This and the next two are there only when families pay for camp. */
+	hold_expires_on?: string | null;
+	/** The page on which the family pays for this place. */
+	pay_at?: string | null;
+	/** What becomes of the money that is paid, when the family cancels now. */
+	cancelling?: { kept: number; back: number } | null;
+}
+
+/** What the household of an Adult still has to pay. */
+export interface AccountLine {
+	balance: number;
+	credit: number;
+	/** What is due next, and until when. */
+	pay_now: number;
+	due_on: string | null;
+	/** It is due soon, and the camp takes cards. */
+	asks_to_pay: boolean;
 }
 
 export interface Home {
@@ -26,6 +43,7 @@ export interface Home {
 	cards: Card[];
 	/** Whether a camp week takes registrations now. */
 	can_register: boolean;
+	account?: AccountLine | null;
 	cancel_reasons: { value: string; label: string }[];
 }
 

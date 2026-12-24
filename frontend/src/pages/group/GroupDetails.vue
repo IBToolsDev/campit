@@ -50,6 +50,13 @@
 				</template>
 			</section>
 
+			<GroupBill
+				v-if="group.account"
+				:group="group.name"
+				:organization="group.organization"
+				:account="group.account"
+			/>
+
 			<InviteFamilies
 				v-if="group.join_code"
 				:group="group.name"
@@ -161,6 +168,7 @@ import { formatDay, formatDays } from "@/dates";
 import { __ } from "@/translate";
 
 import ChangeSheet from "./ChangeSheet.vue";
+import GroupBill from "./GroupBill.vue";
 import InviteFamilies from "./InviteFamilies.vue";
 import type { Group } from "./types";
 
