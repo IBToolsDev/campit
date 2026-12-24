@@ -3,7 +3,6 @@
 
 import frappe
 from frappe import _
-from frappe.model.document import Document
 from frappe.utils import escape_html, getdate
 
 from campit.accounts import get_address
@@ -19,13 +18,14 @@ from campit.cmp_camp.pickup import (
 	report_clashes,
 	report_second_records,
 )
+from campit.cmp_camp.seats import SharedDocument
 from campit.cmp_health import records
 from campit.photos import refuse_public_photo
 
 NAME_FIELDS = ("first_name", "middle_name", "last_name", "nickname")
 
 
-class CmpPerson(Document):
+class CmpPerson(SharedDocument):
 	def onload(self):
 		if frappe.has_permission(RESTRICTION, "read"):
 			names = [row.name for row in get_active_restrictions(self.name)]

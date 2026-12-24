@@ -14,7 +14,7 @@ The narrow bar at the left has one icon for each part. A person sees only the pa
 | Camp | People, households, settings | Director, office, safeguarding lead |
 | Camp Health | [Health forms](../health/health-forms.md) and medicines | Director, nurse |
 | Camp Staff | Staff, when it is built | Director, office |
-| Camp Money | Money, when it is built. Hidden while camp is free. | Director, office, treasurer |
+| Camp Money | What families owe and what they paid. Hidden while camp is free. | Director, office, treasurer |
 
 <picture>
   <source srcset="../../campit/public/manual/camp/office-pages-dark.webp" media="(prefers-color-scheme: dark)">

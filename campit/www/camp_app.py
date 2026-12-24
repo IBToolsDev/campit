@@ -13,7 +13,8 @@ import frappe
 
 from campit.accounts import link_or_ask
 from campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation import get_led_groups
-from campit.cmp_camp.household import get_person
+from campit.cmp_camp.household import get_account_household, get_person
+from campit.payment_mode import is_paid
 from campit.public_pages import get_sign_in_address
 from campit.web_app import get_boot, get_camp
 
@@ -34,9 +35,10 @@ def get_context(context):
 
 	context.camp = get_camp()
 	context.boot = get_boot()
-	context.boot["campit"].update(
-		account=account, leads_group=bool(get_led_groups(get_person(frappe.session.user)))
-	)
+	person = get_person(frappe.session.user)
+	context.boot["campit"].update(account=account, leads_group=bool(get_led_groups(person)))
+	if is_paid():
+		context.boot["campit"]["has_account"] = bool(get_account_household(person))
 
 
 def get_path() -> str:

@@ -5,15 +5,15 @@
 
 import frappe
 from frappe import _
-from frappe.model.document import Document
-from frappe.utils import cint, escape_html, get_datetime, get_link_to_form, get_time, getdate, nowdate
+from frappe.utils import cint, escape_html, flt, get_datetime, get_link_to_form, get_time, getdate, nowdate
 from frappe.utils.data import get_url_to_list, quote
 
 from campit.cmp_camp.doctype.cmp_group_reservation import cmp_group_reservation
 from campit.cmp_camp.doctype.cmp_registration import cmp_registration
 from campit.cmp_camp.eligibility import get_double_booking, get_times
-from campit.cmp_camp.seats import CANCELLED, PLACES, get_taken
-from campit.payment_mode import is_online
+from campit.cmp_camp.seats import CANCELLED, PLACES, SharedDocument, get_taken, retry_when_busy
+from campit.cmp_money.amounts import CODE, EARLY_BIRD
+from campit.payment_mode import get_card_problem, get_test_gateways, is_online, is_paid
 from campit.public_pages import can_send_email
 
 SESSION_TYPE_OF_CAMP_TYPE = {
@@ -24,7 +24,22 @@ SESSION_TYPE_OF_CAMP_TYPE = {
 }
 
 
-class CmpSession(Document):
+class CmpSession(SharedDocument):
+	def onload(self):
+		# Imported late, here and below, to keep the money and order code out of this module's imports.
+		from campit.cmp_money import office_actions
+
+		office_actions.add_session_onload(self)
+
+	@frappe.whitelist(methods=["POST"])
+	@retry_when_busy
+	def offer_it_freely(self) -> int:
+		"""Take the whole price off for everyone. Camp Manager. Returns how many registrations become free."""
+		frappe.only_for("Camp Manager")
+		from campit.cmp_money import office_actions
+
+		return office_actions.offer_it_freely(self.name)
+
 	def before_insert(self):
 		self.session_type = self.session_type or get_default_session_type()
 		# The form shows the preset rows before the first save. A file of camp weeks has no form.
@@ -53,6 +68,7 @@ class CmpSession(Document):
 		self.refuse_impossible_places()
 		self.refuse_repeated_selections()
 		self.refuse_removing_a_selection_in_use()
+		self.refuse_idle_discounts()
 		if self.publish and self.has_value_changed("publish"):
 			self.check_before_opening()
 
@@ -136,6 +152,22 @@ class CmpSession(Document):
 					).format(frappe.bold(escape_html(row.selection)), count)
 				)
 
+	def refuse_idle_discounts(self):
+		"""Refuse a discount that nobody can ever get. Free hides the table, so there it stops nobody."""
+		if not is_paid():
+			return
+		for row in self.discounts:
+			if row.kind == CODE and not (row.code or "").strip():
+				frappe.throw(_("Row {0} of Discounts needs a Code for families to type.").format(row.idx))
+			if row.kind == EARLY_BIRD and not row.valid_until:
+				frappe.throw(_("Row {0} of Discounts needs its last day in Valid Until.").format(row.idx))
+			if not (flt(row.amount) or flt(row.percent)):
+				frappe.throw(
+					_("Row {0} of Discounts takes nothing off. Give it an Amount or a Percent.").format(
+						row.idx
+					)
+				)
+
 	def tell_whom_the_change_touches(self):
 		"""Families are not told by themselves, so say whom new days, fewer places or unpublishing touch."""
 		filters = {"event": self.name, "status": ("!=", CANCELLED)}
@@ -185,6 +217,15 @@ class CmpSession(Document):
 			frappe.throw(steps, title=_("Before you publish"), as_list=True)
 		if not frappe.flags.campit_sample:
 			warn_about_samples()
+		if is_online() and (gateways := get_test_gateways()):
+			# Not refused, because a camp tries a payment before it opens.
+			frappe.msgprint(
+				_(
+					"{0} takes test cards, so anyone can register without paying. Give it your live keys before families register."
+				).format(frappe.bold(escape_html(", ".join(gateways)))),
+				title=_("Test payments"),
+				indicator="orange",
+			)
 
 	def get_missing_steps(self) -> list[str]:
 		"""One sentence for each step that is still to do, with a link to where it is done."""
@@ -208,9 +249,8 @@ def get_missing_site_steps() -> list[str]:
 	if not can_send_email():
 		link = f'<a href="{get_url_to_list("Email Account")}">{_("Email Account")}</a>'
 		steps.append(_("Families get their news by email. Add an outgoing {0}.").format(link))
-	if is_online() and not frappe.get_cached_doc("Cmp Settings").payment_gateway:
-		link = get_link_to_form("Cmp Settings", "Cmp Settings", _("Camp Settings"))
-		steps.append(_("Families pay online. Choose a Payment Gateway in {0}.").format(link))
+	if is_online() and (problem := get_card_problem()):
+		steps.append(problem)
 	return steps
 
 

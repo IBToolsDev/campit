@@ -5,22 +5,26 @@
 
 A user sees their own registrations, and those of the children whose guardian they are and about which the camp
 writes to them (`recipients.get_readers`), also after a birthday that makes one of these an adult. A child of two
-households has a card in the one that registered them.
+households has a card in the one that registered them. When families pay for camp, who sees the account of the
+household also reads what is still to pay and what cancelling costs.
 """
 
 import frappe
 from frappe import N_, _
-from frappe.utils import now_datetime, nowdate
+from frappe.utils import date_diff, now_datetime, nowdate
 from frappe.utils.print_format_generator import get_qr_code
 
 from campit.cmp_camp.doctype.cmp_registration.cmp_registration import DECLINED
 from campit.cmp_camp.eligibility import get_times
-from campit.cmp_camp.household import get_family_children, get_person
+from campit.cmp_camp.household import get_account_household, get_family_children, get_person
 from campit.cmp_camp.readiness import get_family_items
 from campit.cmp_camp.recipients import Subject, get_readers
 from campit.cmp_camp.required_forms import DONE
-from campit.cmp_camp.seats import CANCELLED, CONFIRMED, lock_orders
+from campit.cmp_camp.seats import CANCELLED, CONFIRMED, PENDING, lock_orders
+from campit.cmp_money.account import HOUSEHOLD, describe_due, get_balance, get_due, get_share
+from campit.cmp_money.amounts import get_cancellation_fee, round_money
 from campit.orders import retry_when_busy
+from campit.payment_mode import can_pay_online, is_paid
 from campit.photos import get_photo_address
 from campit.register import get_open_sessions
 
@@ -30,6 +34,18 @@ CANCEL_REASONS = (
 	N_("Another camp week fits better"),
 	N_("We cannot get there"),
 	N_("Another reason"),
+)
+# What is due within so many days asks for the payment. Until then Home only names it.
+SOON = 30
+MONEY_FIELDS = (
+	"person",
+	"household",
+	"order_key",
+	"hold_expires_on",
+	"amount_due",
+	"sponsor_amount",
+	"amount_paid",
+	"sponsor_paid",
 )
 
 
@@ -48,6 +64,7 @@ def get_home() -> dict:
 		"cards": list(cards.values()),
 		"can_register": bool(get_open_sessions()),
 		"cancel_reasons": get_cancel_reasons(),
+		**({"account": get_account_line()} if is_paid() else {}),
 	}
 
 
@@ -125,6 +142,7 @@ def get_own_registrations(filters: dict) -> list[frappe._dict]:
 			"status",
 			"cancel_reason",
 			"pass_key",
+			*(MONEY_FIELDS if is_paid() else ()),
 		],
 		order_by="event.start_date, attendee_name, creation desc",
 	)
@@ -144,6 +162,49 @@ def get_card(row: frappe._dict, items: list[dict]) -> dict:
 		"note": note if row.status == CANCELLED and row.cancel_reason == DECLINED else None,
 		"to_do": [{"label": _("{0} to do").format(open_count), "route": "/forms"}] if open_count else [],
 		"can_cancel": row.status != CANCELLED and not has_started(row),
+		**(get_money(row) if is_paid() else {}),
+	}
+
+
+def get_money(row: frappe._dict) -> dict:
+	"""{hold_expires_on, pay_at, cancelling}: until when the place waits for its payment, where to pay, and what the
+	camp keeps of the money and what goes back to the account when someone who sees it cancels now.
+
+	`pay_at` is only for someone who does not see the account, which has the button of everyone else, and who
+	registered this camper.
+	"""
+	own = get_person(frappe.session.user)
+	has_account = row.household == get_account_household(own)
+	is_held = row.status == PENDING and bool(row.hold_expires_on)
+	money = {
+		"hold_expires_on": str(row.hold_expires_on) if is_held else None,
+		"pay_at": None,
+		"cancelling": None,
+	}
+	is_open = get_share(row, HOUSEHOLD) > row.amount_paid
+	if is_open and row.person == own and row.order_key and not has_account and can_pay_online():
+		money["pay_at"] = f"/register/done?order={row.order_key}"
+	if row.status == CONFIRMED and row.amount_paid and has_account:
+		fee = get_cancellation_fee(row, frappe.get_cached_doc("Cmp Session", row.session))
+		back = max(round_money(row.amount_paid - fee), 0)
+		money["cancelling"] = {"kept": round_money(row.amount_paid - back), "back": back}
+	return money
+
+
+def get_account_line() -> dict | None:
+	"""{balance, credit, asks_to_pay} and what `describe_due` gives, for someone who sees the account of their
+	household, when it has a balance or a credit."""
+	household = get_account_household(get_person(frappe.session.user))
+	if not household:
+		return None
+	balance, due = get_balance(HOUSEHOLD, household), get_due(HOUSEHOLD, household)
+	if not (balance.balance or balance.credit):
+		return None
+	return {
+		"balance": balance.balance,
+		"credit": balance.credit,
+		**describe_due(due),
+		"asks_to_pay": bool(due.due_on and can_pay_online() and date_diff(due.due_on, nowdate()) <= SOON),
 	}
 
 

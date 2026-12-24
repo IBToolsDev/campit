@@ -58,6 +58,12 @@
 								)
 							}}
 						</span>
+						<span
+							v-if="isPaid && getState(one.name, session) !== 'Registered'"
+							class="block text-base-medium text-ink-gray-8"
+						>
+							{{ getPrice(one.name, session) }}
+						</span>
 						<StatusText
 							v-if="getWords(one.name, session)"
 							class="mt-1"
@@ -74,7 +80,7 @@
 						variant="outline"
 						class="col-span-2 w-full pb-2"
 						:label="__('{0} comes to {1} as', [one.first_name, session.title])"
-						:options="getChoice(one.name, session.name).selections"
+						:options="getOptions(one.name, session)"
 						:placeholder="__('Choose one')"
 						:error="
 							isChecked && !getOpenLine(one.name, session)!.selection
@@ -96,11 +102,12 @@ import { useRouter } from "vue-router";
 import PickRow from "@/components/PickRow.vue";
 import StatusText, { STATUSES } from "@/components/StatusText.vue";
 import { formatDays, formatShortDays } from "@/dates";
+import { formatMoney, formatPrices, isPaid } from "@/money";
 import { __ } from "@/translate";
 
 import { cart, getLine, getLines, isAboutQuestions, refusals, setSession } from "./cart";
 import StepPage from "./StepPage.vue";
-import { canJoin, getAbout, type Session, type State, type Step } from "./types";
+import { canJoin, getAbout, isPaidByGroup, type Session, type State, type Step } from "./types";
 
 const props = defineProps<Step>();
 const router = useRouter();
@@ -142,6 +149,27 @@ const getOpenLine = (person: string, session: Session) =>
 	getChoice(person, session.name).selections.length > 1
 		? getLine(person, session.name)
 		: undefined;
+
+const getPrices = (session: Session, selections: string[]) =>
+	session.selections
+		.filter(({ selection }) => selections.includes(selection))
+		.map(({ price }) => price || 0);
+
+/** What the session costs this person: the price of the selection, or of those to choose from. */
+function getPrice(person: string, session: Session): string {
+	if (isPaidByGroup(props.register, session.name))
+		return __("{0} pays for this.", [props.register.group!.organization]);
+	const picked = getLine(person, session.name)?.selection;
+	const { selections } = getChoice(person, session.name);
+	return formatPrices(getPrices(session, picked ? [picked] : selections));
+}
+
+const getOptions = (person: string, session: Session) =>
+	getChoice(person, session.name).selections.map((selection) => {
+		const [price] = getPrices(session, [selection]);
+		const label = price ? `${selection}, ${formatMoney(price)}` : selection;
+		return { label, value: selection };
+	});
 
 const isChecked = ref(false);
 const checked = ref<Record<string, string>>({});

@@ -101,7 +101,7 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Send To",
-   "options": "Session\nGroup Reservation\nOne Household\nEveryone This Season\nMissing Forms",
+   "options": "Session\nGroup Reservation\nOne Household\nEveryone This Season\nMissing Forms\nUnpaid Balance",
    "reqd": 1
   },
   {
@@ -126,7 +126,7 @@
    "search_index": 1
   },
   {
-   "depends_on": "eval:doc.send_to==\"One Household\"",
+   "depends_on": "eval:[\"One Household\",\"Unpaid Balance\"].includes(doc.send_to)",
    "description": "Its guardians get the message.",
    "fieldname": "household",
    "fieldtype": "Link",
@@ -205,7 +205,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-24 01:59:33.140211",
+ "modified": "2026-12-24 04:58:02.376938",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Message",

@@ -3,9 +3,9 @@
 
 """Who is in a household, what part they play in it, and who may change whom.
 
-An Adult is responsible for the household, and a guardian too unless the office takes that away. An Other
-Adult lives there and has no say over the children. An adult is in one household. A Child can be in two, and
-then the guardians of both may change the child.
+An Adult is responsible for the household and its account, and a guardian too unless the office takes that away.
+An Other Adult lives there and has no say over the children. An adult is in one household. A Child can be in
+two, and then the guardians of both may change the child.
 
 The role decides, and not a birthday: a guardian registers a Child of 18 years who is still in school. But from
 the adult age on such a child speaks for themselves too, and only they and the office change their details.
@@ -32,6 +32,7 @@ from campit.cmp_camp.derived import (
 	save_changes,
 )
 from campit.cmp_camp.pickup import get_restricted_children, is_restricted
+from campit.cmp_camp.seats import CANCELLED
 
 OTHER_ADULT = "Other Adult"
 
@@ -112,6 +113,25 @@ def refuse_household_change() -> None:
 		_("Only a guardian of the household can change this. If you should be one, please call the camp."),
 		frappe.PermissionError,
 	)
+
+
+def get_account_readers(household: str) -> list[str]:
+	"""Who sees and pays the account of *household*, the primary contact first. This is the only place that knows.
+
+	They are its Adults. Where children belong to it, whom the office took the guardianship from is left out: the
+	account names each child and their camp weeks.
+	"""
+	adults = members(household, [ADULT])
+	if not members(household, [CHILD]):
+		return adults
+	guardians = get_guardians(household)
+	return [person for person in adults if person in guardians]
+
+
+def get_account_household(person: str | None) -> str | None:
+	"""The household whose account *person* sees and pays, or None."""
+	household = person and frappe.db.get_value("Cmp Person", person, "family")
+	return household if household and person in get_account_readers(household) else None
 
 
 def can_edit(user: str, person: str) -> bool:
@@ -198,8 +218,9 @@ def get_default_role(person: str) -> str:
 	return CHILD if stage == CHILD else OTHER_ADULT
 
 
-def sync_people(people: Iterable[str], is_moved: bool = True) -> None:
-	"""Bring *people* in step with the households that they are in, and when someone *is_moved* their registrations.
+def sync_people(people: Iterable[str], household: str, is_moved: bool = True) -> None:
+	"""Bring *people* in step with the households that they are in, after a change of *household*, and when someone
+	*is_moved* their registrations too.
 
 	`family` stays one of them, and the oldest of them when it is not.
 	"""
@@ -217,12 +238,14 @@ def sync_people(people: Iterable[str], is_moved: bool = True) -> None:
 		role = rows[0].household_role if rows else None
 		save_changes(person, {"family": family, **get_derived_values(person, role)})
 		if is_moved:
-			move_registrations(name, role, households, family)
+			move_registrations(name, role, households, family, household)
 
 
-def move_registrations(person: str, role: str | None, households: list[str], family: str | None) -> None:
-	"""Let the registrations of *person* that are not over follow them out of a household into *family*, so that the
-	guardians who have a child now see them and get the emails.
+def move_registrations(
+	person: str, role: str | None, households: list[str], family: str | None, left: str
+) -> None:
+	"""Let the registrations of *person* that are not over follow them out of the household *left* into *family*, so
+	that the guardians who have a child now see them, get the emails and owe the money.
 
 	In one of *households* a registration stays with the one that made it.
 	"""
@@ -233,18 +256,32 @@ def move_registrations(person: str, role: str | None, households: list[str], fam
 	for row in frappe.get_all(
 		"Cmp Registration",
 		filters={"attendee": person, "event.end_date": (">=", nowdate())},
-		fields=["name", "household", "person"],
+		fields=["name", "household", "person", "cancellation_fee", "payment_status", "status"],
 		order_by="name",
 	):
-		household = row.household if row.household in households else family
-		registered_by = row.person
+		household, registered_by = row.household, row.person
+		if household not in households:
+			if stays_behind(row, person, left):
+				continue
+			household = family
 		if role == CHILD:
 			guardians = get_guardians_for(person, household)
-			if guardians and registered_by not in (person, *guardians):
+			is_own = registered_by == person and speaks_for_themselves(person)
+			if guardians and not is_own and registered_by not in guardians:
 				registered_by = min(guardians, key=members(household).index)
 		elif role and household != row.household:
 			registered_by = person
 		if (household, registered_by) != (row.household, row.person):
 			# The right to change the household is the one that counts.
 			registration = frappe.get_doc("Cmp Registration", row.name, for_update=True)
-			registration.save_by_code(household=household, person=registered_by)
+			registration.follow_camper(household, registered_by)
+
+
+def stays_behind(registration: frappe._dict, person: str, left: str) -> bool:
+	"""True for a cancelled registration that cost something, and for one that someone from outside the household
+	*left* pays, such as a grandparent.
+	"""
+	if registration.status == CANCELLED and (registration.cancellation_fee or registration.payment_status):
+		return True
+	# While *person* is in no household, they are the one who registered (`follow_camper`).
+	return registration.household not in (None, left) and registration.person != person

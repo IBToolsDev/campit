@@ -10,6 +10,7 @@ import {
 
 import { boot } from "./boot";
 import LoadState from "./components/LoadState.vue";
+import { isPaid } from "./money";
 import { __ } from "./translate";
 
 declare module "vue-router" {
@@ -88,6 +89,16 @@ const router = createRouter({
 			component: page(() => import("./pages/Family.vue")),
 			meta: { title: __("Family") },
 		},
+		...(isPaid
+			? [
+					{
+						path: "/account",
+						name: "account",
+						component: page(() => import("./pages/Account.vue")),
+						meta: { title: __("Your account") },
+					},
+				]
+			: []),
 		{
 			path: "/:path(.*)*",
 			component: page(() => import("./pages/NotFound.vue")),

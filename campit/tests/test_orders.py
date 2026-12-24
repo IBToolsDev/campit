@@ -15,9 +15,11 @@ from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
 	make_open_session,
 	make_registration,
 )
+from campit.cmp_camp.seats import ATTEMPTS
 from campit.cmp_camp.test_questions import make_form
-from campit.orders import ATTEMPTS, MOST_LINES, make_order, place_order, retry_when_busy
+from campit.orders import MOST_LINES, make_order, place_order, retry_when_busy
 from campit.tests.people import make_household, make_person, make_user
+from campit.tests.test_navigation import set_payment_mode
 
 CARE = {"item": "Before Care", "is_limited": 1, "quantity_needed": 1}
 
@@ -65,6 +67,8 @@ class OrderTestCase(RegistrationTestCase):
 
 class TestPlaceOrder(OrderTestCase):
 	def test_two_children_in_two_sessions_make_four_registrations(self):
+		# A free camp's answer has no word about money.
+		set_payment_mode("Free")
 		first, second = self.make_session(30, title="Junior Week"), self.make_session(40)
 		key = make_key()
 		order = self.order(
@@ -72,6 +76,7 @@ class TestPlaceOrder(OrderTestCase):
 			key=key,
 		)
 
+		self.assertEqual(set(order), {"order_key", "registrations"})
 		rows = order["registrations"]
 		self.assertEqual(order["order_key"], key)
 		self.assertEqual([row["attendee_name"] for row in rows], ["Anna Testfamily", "Ben Testfamily"] * 2)
@@ -323,3 +328,44 @@ class TestRetry(OrderTestCase):
 					always_busy()
 				self.assertIn("Please try again", str(refusal.exception))
 				self.assertEqual((len(calls), rollback.call_count), (runs, runs))
+
+	def test_only_the_outer_one_of_two_starts_over(self):
+		"""What the outer one did before must not be lost while the inner one goes on."""
+		calls = []
+
+		@retry_when_busy
+		def approve_one():
+			calls.append("one")
+			if calls.count("one") == 1:
+				raise frappe.QueryDeadlockError
+
+		@retry_when_busy
+		def approve_all():
+			calls.append("all")
+			approve_one()
+
+		with patch.object(frappe.db, "rollback"):
+			approve_all()
+			self.assertEqual(calls, ["all", "one", "all", "one"])
+			self.assertRaises(frappe.ValidationError, self.raise_always)
+			# Each of them starts over by itself again.
+			calls.clear()
+			approve_one()
+			self.assertEqual(calls, ["one", "one"])
+
+	@staticmethod
+	@retry_when_busy
+	def raise_always():
+		raise frappe.QueryDeadlockError
+
+	def test_the_save_of_a_form_says_so_and_code_hears_the_error(self):
+		for doctype in ("Cmp Registration", "Cmp Payment", "Cmp Household", "Cmp Person", "Cmp Session"):
+			document = frappe.new_doc(doctype)
+			with (
+				self.subTest(doctype=doctype),
+				patch("frappe.model.document.Document.save", side_effect=frappe.QueryDeadlockError),
+			):
+				with self.assertRaisesRegex(frappe.ValidationError, "Please try again"):
+					document.save()
+				document.flags.set_by_code = True
+				self.assertRaises(frappe.QueryDeadlockError, document.save)

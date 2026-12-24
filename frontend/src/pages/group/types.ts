@@ -29,4 +29,17 @@ export interface Group {
 	spots_free: number;
 	cabin_notes: string | null;
 	campers: Camper[];
+	/** Only for a group that pays for its campers: all of them together. */
+	account?: GroupAccount;
+}
+
+export interface GroupAccount {
+	total: number;
+	paid: number;
+	still_to_pay: number;
+	due_on: string | null;
+	is_due_now: boolean;
+	can_pay_online: boolean;
+	/** The card is charged, and the camp has not counted it yet. */
+	is_on_its_way: boolean;
 }

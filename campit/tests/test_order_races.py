@@ -37,10 +37,11 @@ def has_strict_mode() -> bool:
 	return bool(frappe.db.sql("show variables like %s", STRICT))
 
 
-def run_at_once(*calls: Callable, is_strict: bool = True) -> list:
+def run_at_once(*calls: Callable, is_strict: bool = True, starts_over: bool = True) -> list:
 	"""Run each of *calls* like a request of its own, all at once. Returns what each gave, or its exception.
 
-	A call starts over when the database stops it, as every method for the web app and every background job does.
+	A call starts over when the database stops it, as every method for the web app does. Without *starts_over* it
+	does so only by itself, and the save of a form does not.
 	"""
 	site, sites_path = frappe.local.site, frappe.local.sites_path
 	start = threading.Barrier(len(calls), timeout=30)
@@ -55,7 +56,7 @@ def run_at_once(*calls: Callable, is_strict: bool = True) -> list:
 			# From here on a plain read answers from before the others stored anything.
 			frappe.db.get_value("Cmp Registration", {}, "name")
 			start.wait()
-			results[number] = retry_when_busy(call)()
+			results[number] = retry_when_busy(call)() if starts_over else call()
 			frappe.db.commit()
 		except Exception as error:
 			results[number] = error
