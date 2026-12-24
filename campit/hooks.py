@@ -85,6 +85,7 @@ override_whitelisted_methods = {
 	"payments.overrides.payment_webform.accept": "frappe.website.doctype.web_form.web_form.accept",
 	# Frappe counts the Connections of a form without the reader's permissions.
 	"frappe.desk.notifications.get_open_count": "campit.connections.get_open_count",
+	"frappe.desk.doctype.dashboard_chart.dashboard_chart.get": "campit.charts.get_chart",
 }
 
 scheduler_events = {

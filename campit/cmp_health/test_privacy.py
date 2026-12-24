@@ -186,9 +186,7 @@ class TestReading(PrivacyTestCase):
 		for role, user in self.others.items():
 			for doctype in (PROFILE, MEDICATION):
 				with self.subTest(role=role, doctype=doctype), self.set_user(user):
-					self.assertRaises(
-						(*REFUSED, TypeError), self.get_chart, doctype, chart_type="Count", type="Heatmap"
-					)
+					self.assertRaises(REFUSED, self.get_chart, doctype, chart_type="Count", type="Heatmap")
 
 	def test_nothing_about_health_is_found_elsewhere(self):
 		for role, user in self.others.items():

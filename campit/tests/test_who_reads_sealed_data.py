@@ -70,6 +70,7 @@ NO_FACTS = {
 	"accounts.answer_invitation",
 	"accounts.create_account",
 	"accounts.save_about_you",
+	"charts.get_chart",
 	"checkout.cancel_checkout",
 	"checkout.start_checkout",
 	"cmp_camp.doctype.cmp_form_response.cmp_form_response.CmpFormResponse.make_reservation",
@@ -426,6 +427,16 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 		inquiry = {"organization": "Hill Chapel", "phone": "+1 555 010 0123", "group_size": "30"}
 		# By the name of the method.
 		self.special = {
+			"get_chart": {
+				"chart": {
+					"document_type": "Cmp Registration",
+					"chart_type": "Count",
+					"type": "Bar",
+					"based_on": "creation",
+					"timespan": "Last Year",
+					"time_interval": "Yearly",
+				}
+			},
 			"cancel_registration": {"reason": CANCEL_REASONS[0]},
 			"get_placed_order": {"order_key": self.order_key},
 			"invite_families": {"emails": ["olive@example.com"]},
