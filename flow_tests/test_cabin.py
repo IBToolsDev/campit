@@ -1,8 +1,9 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""A counselor's day on a phone: the cabin, a headcount, Report Missing, and the swim levels."""
+"""A counselor's day on a phone: the cabin, a headcount, Report Missing, the swim levels and a report."""
 
+import re
 import time
 
 import pytest
@@ -11,6 +12,8 @@ from test_camp_app import check_screen, watch_errors
 
 COUNSELOR = "Camp Counselor"
 ALL_TOLD = "The camp managers have been told."
+# What a report tells, which must be nowhere on the phone after the send.
+STORY = "Jonah slipped on the wet steps"
 
 
 @pytest.fixture
@@ -44,6 +47,7 @@ def test_each_screen_fits_and_is_accessible(open_phone, cabin, run_on_site, colo
 		f"camper/{cabin['Ben']}": "What You Need to Know",
 		"headcount": "Not in the Count",
 		"swim-levels": "Not tested: 2",
+		"report": "What happened?",
 	}.items():
 		page.goto(f"/camp/staff/{path}")
 		expect(page.get_by_text(words).first).to_be_visible()
@@ -186,3 +190,66 @@ def test_a_level_that_does_not_reach_the_camp_goes_back(phone, cabin):
 	phone.get_by_role("radio", name="Beginner").tap()
 	expect(phone.get_by_role("radio", name="Beginner")).to_be_checked()
 	expect(phone.get_by_text("This did not work.")).to_have_count(0)
+
+
+def write_report(page: Page) -> None:
+	page.get_by_role("radio", name="Injury").tap()
+	page.get_by_role("radio", name=re.compile("^Minor")).tap()
+	page.get_by_label("What happened?").fill(STORY)
+
+
+def test_a_counselor_reports_and_nothing_of_it_stays_on_the_phone(phone, run_on_site):
+	phone.goto("/camp/staff/report")
+	expect(phone.get_by_text("Is someone in danger now? Call the emergency number first.")).to_be_visible()
+	phone.get_by_role("button", name="Send Report").tap()
+	expect(phone.get_by_text("Tell the camp what happened.")).to_be_visible()
+	write_report(phone)
+	for name in ("Jonah Reed", None):
+		phone.get_by_role("button", name="Add Someone").tap()
+		if name:
+			phone.get_by_role("button", name=name).tap()
+		else:
+			phone.get_by_label("Someone else").fill("Peter Lane")
+			phone.get_by_role("button", name="Add", exact=True).tap()
+	phone.get_by_role("radio", name="Peter Lane: Saw it").tap()
+	check_screen(phone)
+	phone.get_by_role("button", name="Send Report").tap()
+	expect(phone.get_by_text("Thank you. The camp has your report.")).to_be_visible()
+	check_screen(phone)
+
+	incident = run_on_site("campit.tests.flow_cabin.get_incident")
+	assert incident["narrative"] == STORY
+	assert incident["people"] == ["Jonah", "Peter Lane"]
+	kept = phone.evaluate(
+		"() => document.documentElement.outerHTML + JSON.stringify({...localStorage, ...sessionStorage})"
+	)
+	assert STORY not in kept
+	phone.go_back()
+	phone.go_forward()
+	expect(phone.get_by_label("What happened?")).to_have_value("")
+
+
+def test_whoever_leaves_a_report_is_asked_first(phone):
+	phone.goto("/camp/staff/report")
+	write_report(phone)
+	asked = []
+	phone.on("dialog", lambda dialog: (asked.append(dialog.message), dialog.dismiss()))
+	phone.get_by_role("navigation").get_by_text("Me", exact=True).tap()
+	expect(phone.get_by_label("What happened?")).to_have_value(STORY)
+	assert len(asked) == 1
+
+
+def test_a_gate_volunteer_reports_from_me(open_phone, cabin, run_on_site):
+	page = open_phone("Camp Gate Volunteer")
+	page.goto("/camp/staff/me")
+	page.get_by_role("link", name="Report an Incident").tap()
+	write_report(page)
+	page.get_by_role("button", name="Add Someone").tap()
+	expect(page.get_by_text("Ben Carter")).to_have_count(0)
+	page.get_by_label("First and last name").fill("Ben Carter")
+	page.get_by_role("button", name="Add", exact=True).tap()
+	page.get_by_role("checkbox", name="Confidential").tap()
+	page.get_by_role("button", name="Send Report").tap()
+	expect(page.get_by_text("Thank you. The camp has your report.")).to_be_visible()
+	incident = run_on_site("campit.tests.flow_cabin.get_incident")
+	assert (incident["is_confidential"], incident["people"]) == (1, ["Ben Carter"])
