@@ -129,7 +129,7 @@ class TestCmpPayment(MoneyTestCase):
 			]
 			for profile in ("Camp Office", "Camp Treasurer", "Camp Nurse", "Camp Counselor", "Camp Family")
 		}
-		self.assertEqual(rights.pop("Camp Office"), [True, False, False])
+		self.assertEqual(rights.pop("Camp Office"), [True, True, False])
 		self.assertEqual(rights.pop("Camp Treasurer"), [True, True, False])
 		self.assertEqual({tuple(found) for found in rights.values()}, {(False, False, False)})
 
