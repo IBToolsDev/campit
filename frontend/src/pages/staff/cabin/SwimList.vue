@@ -12,7 +12,11 @@
 				</span>
 			</h2>
 			<p v-if="!found.length" class="mt-3 text-p-lg text-ink-gray-7">
-				{{ search ? __("No camper has this name.") : __("Nobody is registered yet.") }}
+				{{
+					search
+						? __("Nobody of this name is registered.")
+						: __("Nobody is registered yet.")
+				}}
 			</p>
 			<ul
 				v-else
@@ -24,11 +28,10 @@
 						class="flex min-h-16 w-full items-center gap-3 px-4 py-2 text-start hover:bg-surface-gray-2 active:bg-surface-gray-3"
 						@click="open(camper)"
 					>
-						<Avatar
-							class="size-11 shrink-0 text-lg-medium"
-							:label="camper.first_name"
-							:image="getPhoto(camper)"
-							aria-hidden="true"
+						<PersonPhoto
+							class="size-11"
+							:name="camper.first_name"
+							:photo="getPhoto(camper)"
 						/>
 						<span class="min-w-0 flex-1 break-words text-lg-medium text-ink-gray-9">
 							{{ getName(camper) }}
@@ -44,12 +47,11 @@
 			</ul>
 		</section>
 		<AppSheet v-if="chosen" v-model:open="isOpen" :title="getName(chosen)">
-			<Avatar
+			<PersonPhoto
 				v-if="chosen.has_photo"
 				class="mx-auto mb-4 !block size-28"
-				:label="chosen.first_name"
-				:image="getPhoto(chosen)"
-				aria-hidden="true"
+				:name="chosen.first_name"
+				:photo="getPhoto(chosen)"
 			/>
 			<SwimLevelField
 				:key="chosen.registration"
@@ -62,7 +64,6 @@
 </template>
 
 <script setup lang="ts">
-import { Avatar } from "frappe-ui";
 import { computed, reactive, ref, shallowRef } from "vue";
 
 import { useRead } from "@/api";
@@ -70,6 +71,8 @@ import AppSheet from "@/components/AppSheet.vue";
 import LoadState from "@/components/LoadState.vue";
 import { __ } from "@/translate";
 
+import { fits } from "../names";
+import PersonPhoto from "../PersonPhoto.vue";
 import type { Week } from "../staff";
 import { getName, getPhoto, saveSwimLevel, type Face } from "./camper";
 import SwimLevelField from "./SwimLevelField.vue";
@@ -85,19 +88,9 @@ const getLevel = (camper: Swimmer): string =>
 	saved[camper.registration] ?? camper.swim_level ?? "";
 const untested = computed(() => list.data?.filter((camper) => !getLevel(camper)).length ?? 0);
 
-/** Without accents, because a lifeguard types with wet hands. */
-const simplify = (text: string): string =>
-	text
-		.normalize("NFD")
-		.replace(/\p{Diacritic}/gu, "")
-		.toLowerCase();
-const found = computed(() => {
-	const words = simplify(props.search).split(/\s+/).filter(Boolean);
-	return (list.data ?? []).filter((camper) => {
-		const name = simplify(getName(camper));
-		return words.every((word) => name.includes(word));
-	});
-});
+const found = computed(() =>
+	(list.data ?? []).filter((camper) => fits(getName(camper), props.search))
+);
 
 const chosen = shallowRef<Swimmer>();
 const isOpen = ref(false);

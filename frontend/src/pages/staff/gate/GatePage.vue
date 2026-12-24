@@ -43,7 +43,7 @@
 		</form>
 		<ScanSheet v-model:open="isScanning" @found="search.askFor({ pass_key: $event })" />
 
-		<LoadState v-if="!found.error" :resource="found">
+		<LoadState v-if="!found.error || isFirstKept" :resource="found">
 			<slot v-if="search.isFirst.value" name="first" />
 			<div v-else class="pb-10" :aria-busy="found.loading">
 				<p class="sr-only" role="status">{{ __("Found: {0}", [count]) }}</p>
@@ -78,6 +78,7 @@ import EmptyState from "@/components/EmptyState.vue";
 import LoadState from "@/components/LoadState.vue";
 import PageBody from "@/components/PageBody.vue";
 
+import { useFresh } from "../useFresh";
 import type { Search } from "./gate";
 import ScanSheet from "./ScanSheet.vue";
 
@@ -86,13 +87,17 @@ const props = defineProps<{
 	label: string;
 	/** What somebody can try when nobody was found. */
 	nobody: string;
-	search: Search<{ cards: unknown[]; has_more: boolean }>;
+	search: Search<{ cards: unknown[]; has_more: boolean; weeks: unknown[] }>;
 }>();
 
 const isScanning = ref(false);
 const field = useTemplateRef<InstanceType<typeof TextInput>>("field");
 const found = props.search.found;
 const count = computed(() => found.data?.cards.length ?? 0);
+
+/** The first page stays when a later read of it gets no answer. An answer to a search has no camp weeks. */
+const isFirstKept = computed(() => props.search.isFirst.value && !!found.data?.weeks.length);
+useFresh(() => props.search.isFirst.value && found.reload());
 
 /** The cursor in the field, and the card where it is, so that the staff member sees what the tap did. */
 const focus = () => field.value?.focus({ preventScroll: true });

@@ -172,7 +172,7 @@ def show_rotation(page) -> None:
 def give_as_needed(page) -> None:
 	"""Choose a medicine of the camp for the first camper, whose family wants a call first."""
 	page.locator("main li button").first.tap()
-	page.get_by_text("In the Last 24 Hours").wait_for()
+	page.get_by_text("In the last 24 hours").wait_for()
 	page.get_by_role("dialog").get_by_role("radio").last.check()
 
 

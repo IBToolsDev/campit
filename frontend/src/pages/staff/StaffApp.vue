@@ -75,7 +75,7 @@ import {
 	SidebarHeader,
 	SidebarItem,
 } from "frappe-ui";
-import { computed, onBeforeUnmount, watch } from "vue";
+import { computed, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { boot } from "@/boot";
@@ -87,6 +87,7 @@ import ConnectionStatus from "./ConnectionStatus.vue";
 import { chooseJob, getFirstScreen, job, JOBS, staff, tabs } from "./staff";
 import StaffHeader from "./StaffHeader.vue";
 import StaffPage from "./StaffPage.vue";
+import { useFresh } from "./useFresh";
 
 const isMobile = useIsMobile();
 const route = useRoute();
@@ -114,12 +115,5 @@ watch(
 
 /** How often an open app asks again, in ms: a camp week ends at midnight, and the office can take a job away. */
 const EACH = 5 * 60_000;
-const timer = window.setInterval(() => document.hidden || staff.reload(), EACH);
-/** A phone comes back from a pocket. */
-const comeBack = () => document.hidden || staff.reload();
-document.addEventListener("visibilitychange", comeBack);
-onBeforeUnmount(() => {
-	window.clearInterval(timer);
-	document.removeEventListener("visibilitychange", comeBack);
-});
+useFresh(() => staff.reload(), EACH);
 </script>

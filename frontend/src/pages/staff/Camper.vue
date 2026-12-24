@@ -6,15 +6,14 @@
 		<PageBody v-if="camper" :title="getName(camper)">
 			<template #top>
 				<BackLink to="/staff/cabin" />
-				<Avatar
-					class="mb-3 size-24 text-3xl-medium"
-					:label="camper.first_name"
-					:image="getPhoto(camper)"
-					aria-hidden="true"
+				<PersonPhoto
+					class="mb-3 size-24"
+					:name="camper.first_name"
+					:photo="getPhoto(camper)"
 				/>
 			</template>
 			<p v-if="camper.age !== null" class="mt-1 text-p-lg text-ink-gray-7">
-				{{ __("{0} years old", [camper.age]) }}
+				{{ __("Age {0}", [camper.age]) }}
 			</p>
 			<p v-if="camper.birthday" class="text-p-lg text-ink-gray-7">
 				{{
@@ -24,7 +23,7 @@
 				}}
 			</p>
 			<StatusText
-				v-if="camper.place !== 'here'"
+				v-if="camper.place && camper.place !== 'here'"
 				class="mt-1"
 				v-bind="PLACES[camper.place]"
 			/>
@@ -62,7 +61,6 @@
 </template>
 
 <script setup lang="ts">
-import { Avatar } from "frappe-ui";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 
@@ -79,6 +77,7 @@ import { getName, getPhoto, PLACES, saveSwimLevel, useCabin } from "./cabin/camp
 import CamperDecisions from "./cabin/CamperDecisions.vue";
 import CamperFlags from "./cabin/CamperFlags.vue";
 import SwimLevelField from "./cabin/SwimLevelField.vue";
+import PersonPhoto from "./PersonPhoto.vue";
 
 const PHOTOS: Record<string, string> = {
 	Allowed: __("The family allows photos of this camper."),

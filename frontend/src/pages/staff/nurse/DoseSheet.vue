@@ -3,7 +3,7 @@
 <template>
 	<!-- What happened with a dose when it was not simply given now, or what really happened, when somebody wrote
 	     down something wrong. -->
-	<AppSheet v-model:open="isOpen" :title="recorded?.by ? __('Correct') : __('What Happened?')">
+	<AppSheet v-model:open="isOpen" :title="recorded?.by ? __('Correct') : __('What happened?')">
 		<form ref="form" class="space-y-5" novalidate @submit.prevent="save">
 			<p class="text-p-lg text-ink-gray-8">{{ about }}</p>
 			<ChoiceField
@@ -56,11 +56,12 @@ import { computed, reactive, ref, useTemplateRef, watch } from "vue";
 import { getErrorText, Refusal } from "@/api";
 import AppSheet from "@/components/AppSheet.vue";
 import ChoiceField from "@/components/ChoiceField.vue";
-import { getNow } from "@/dates";
+import { fromField, getNow, toField } from "@/dates";
+import { showError } from "@/forms/showError";
 import { __ } from "@/translate";
 
 import AskSheet from "./AskSheet.vue";
-import { showError, type Answer, type Recorded, type Status } from "./nurse";
+import type { Answer, Recorded, Status } from "./nurse";
 import { useAsk } from "./useAsk";
 
 const props = defineProps<{
@@ -97,10 +98,9 @@ const choices = computed(() => [
 watch(isOpen, () => {
 	if (!isOpen.value) return;
 	status.value = reason.value = problem.value = errors.status = errors.reason = "";
-	givenOn.value = toInput(props.recorded?.given_on) || getNow();
+	const given = props.recorded?.given_on;
+	givenOn.value = given ? toField(given) : getNow();
 });
-
-const toInput = (moment?: string | null) => moment?.slice(0, 16).replace(" ", "T");
 
 async function save() {
 	errors.status = status.value ? "" : __("Choose what happened with this dose.");
@@ -121,7 +121,7 @@ async function save() {
 }
 
 function sendStatus(status: Status): Promise<Answer | false> {
-	const given_on = status === "Given" ? givenOn.value.replace("T", " ") : null;
+	const given_on = status === "Given" ? fromField(givenOn.value) : null;
 	if (isCorrection.value)
 		return send("campit.cmp_health.med_pass.correct_dose", {
 			dose: props.recorded!.dose,

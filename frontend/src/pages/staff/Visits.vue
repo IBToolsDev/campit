@@ -4,14 +4,7 @@
 	<!-- The visits to the health center: who is there now, and who was there in the last 24 hours. -->
 	<PageBody :title="chosen ? __('Visit') : __('Visits')" class="!pb-0">
 		<template v-if="chosen" #top>
-			<button
-				type="button"
-				class="-ms-1 mb-1 inline-flex min-h-11 items-center gap-1 self-start pe-3 text-base-medium text-ink-gray-7"
-				@click="chosen = undefined"
-			>
-				<span class="lucide-chevron-left size-5 rtl:-scale-x-100" aria-hidden="true" />
-				{{ __("Back") }}
-			</button>
+			<BackLink @back="chosen = undefined" />
 		</template>
 		<LoadState :resource="visits">
 			<VisitForm
@@ -29,7 +22,7 @@
 					:aria-labelledby="`${id}-open`"
 				>
 					<h2 :id="`${id}-open`" class="text-xl-semibold text-ink-gray-9">
-						{{ __("In the Health Center") }}
+						{{ __("In the health center") }}
 					</h2>
 					<ul class="mt-3 space-y-3">
 						<li v-for="visit in visits.data!.open" :key="visit.visit">
@@ -38,11 +31,10 @@
 								class="flex min-h-14 w-full items-center gap-3 rounded-6 border border-outline-gray-3 px-4 py-3 text-start hover:bg-surface-gray-2 active:bg-surface-gray-3"
 								@click="chosen = visit"
 							>
-								<Avatar
-									class="size-14 shrink-0 text-xl-medium"
-									:label="people[visit.person].name"
-									:image="people[visit.person].photo || undefined"
-									aria-hidden="true"
+								<PersonPhoto
+									class="size-14"
+									:name="people[visit.person].name"
+									:photo="people[visit.person].photo"
 								/>
 								<span class="min-w-0 flex-1 break-words">
 									<span class="block text-lg-medium text-ink-gray-9">
@@ -83,7 +75,7 @@
 					:aria-labelledby="`${id}-closed`"
 				>
 					<h2 :id="`${id}-closed`" class="text-xl-semibold text-ink-gray-9">
-						{{ __("In the Last 24 Hours") }}
+						{{ __("In the last 24 hours") }}
 					</h2>
 					<ul class="mt-3 divide-y divide-outline-gray-2 border-y border-outline-gray-2">
 						<li v-for="visit in visits.data!.closed" :key="visit.visit">
@@ -102,7 +94,7 @@
 					/>
 				</BottomAction>
 			</template>
-			<AppSheet v-model:open="isPicking" :title="__('Who Is It?')">
+			<AppSheet v-model:open="isPicking" :title="__('Who is it?')">
 				<CamperPicker :campers="visits.data!.campers" @pick="begin" />
 			</AppSheet>
 		</LoadState>
@@ -110,11 +102,12 @@
 </template>
 
 <script setup lang="ts">
-import { Avatar, Button } from "frappe-ui";
+import { Button } from "frappe-ui";
 import { computed, ref, useId } from "vue";
 
 import { useRead } from "@/api";
 import AppSheet from "@/components/AppSheet.vue";
+import BackLink from "@/components/BackLink.vue";
 import BottomAction from "@/components/BottomAction.vue";
 import EmptyState from "@/components/EmptyState.vue";
 import LoadState from "@/components/LoadState.vue";
@@ -124,9 +117,11 @@ import { __ } from "@/translate";
 
 import CamperPicker from "./nurse/CamperPicker.vue";
 import ClosedVisit from "./nurse/ClosedVisit.vue";
-import { useFresh, type Camper } from "./nurse/nurse";
+import type { Camper } from "./nurse/nurse";
 import type { Visit } from "./nurse/visit";
 import VisitForm from "./nurse/VisitForm.vue";
+import PersonPhoto from "./PersonPhoto.vue";
+import { useFresh } from "./useFresh";
 
 const id = useId();
 /** What campit.cmp_health.visits.get_visits() answers. */

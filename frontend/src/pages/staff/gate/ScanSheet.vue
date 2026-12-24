@@ -14,7 +14,7 @@
 			size="lg"
 			variant="ghost"
 			class="mt-3 min-h-11 w-full"
-			:label="__('Search by name')"
+			:label="__('Search by Name')"
 			@click="isOpen = false"
 		/>
 	</AppSheet>

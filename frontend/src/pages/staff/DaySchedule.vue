@@ -48,15 +48,15 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, ref, watch } from "vue";
+import { onBeforeUnmount, ref } from "vue";
 
 import { useRead } from "@/api";
 import EmptyState from "@/components/EmptyState.vue";
 import LoadState from "@/components/LoadState.vue";
-import { formatTime, getToday } from "@/dates";
+import { formatTime, getNow, toField } from "@/dates";
 import { __ } from "@/translate";
 
-import { staff } from "./staff";
+import { useFresh } from "./useFresh";
 
 /** A line of the schedule. The times are such as "2027-07-05 08:00:00", by the clock of the camp. */
 interface Line {
@@ -85,18 +85,14 @@ const schedule = useRead<Line[]>("campit.cmp_camp.cabins.get_schedule", {
 	session: props.session,
 	day: props.day,
 });
-// The office changes a schedule during the camp week. The staff app asks again each few minutes, and this with it.
-watch(
-	() => staff.data,
-	() => schedule.reload()
-);
+// The office changes a schedule during the camp week.
+useFresh(() => schedule.reload());
 
-/** The time here, written as in a line. */
-const getNow = () => `${getToday()} ${new Date().toTimeString().slice(0, 8)}`;
 const now = ref(getNow());
 const timer = window.setInterval(() => (now.value = getNow()), 60_000);
 onBeforeUnmount(() => window.clearInterval(timer));
 
-const isNow = ({ start, end }: Line) => Boolean(end) && start <= now.value && now.value < end!;
+const isNow = ({ start, end }: Line) =>
+	!!end && toField(start) <= now.value && now.value < toField(end);
 const getTime = (moment: string) => formatTime(moment.split(" ")[1]);
 </script>

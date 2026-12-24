@@ -4,13 +4,7 @@
 	<!-- Someone on a card of the gate, with a photo that is large enough to know them by. -->
 	<li class="py-3 text-base text-ink-gray-7">
 		<div class="flex items-center gap-3">
-			<Avatar
-				class="size-14 shrink-0"
-				size="3xl"
-				:label="person.name"
-				:image="person.photo || undefined"
-				aria-hidden="true"
-			/>
+			<PersonPhoto class="size-14" :name="person.name" :photo="person.photo" />
 			<div class="min-w-0 flex-1">
 				<p class="break-words text-lg-semibold text-ink-gray-9">{{ person.name }}</p>
 				<p v-if="place">{{ place }}</p>
@@ -23,11 +17,11 @@
 </template>
 
 <script setup lang="ts">
-import { Avatar } from "frappe-ui";
 import { computed } from "vue";
 
 import { __ } from "@/translate";
 
+import PersonPhoto from "../PersonPhoto.vue";
 import { staff } from "../staff";
 import { hasNights, hasSeveralWeeks } from "./gate";
 import type { Person } from "./types";
@@ -38,6 +32,6 @@ const place = computed(() => {
 	const { position, cabin, session, session_title } = props.person;
 	const noCabin = props.needsCabin && !position && hasNights(session);
 	const where = (cabin || noCabin) && `${staff.data!.cabin_label}: ${cabin || __("none yet")}`;
-	return [position, where, hasSeveralWeeks.value && session_title].filter(Boolean).join(", ");
+	return [position, where, hasSeveralWeeks.value && session_title].filter(Boolean).join(" · ");
 });
 </script>

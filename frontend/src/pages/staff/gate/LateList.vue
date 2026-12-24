@@ -30,7 +30,7 @@
 								__("since {0}", [formatMoment(stay.since)]),
 							]
 								.filter(Boolean)
-								.join(", ")
+								.join(" · ")
 						}}
 					</span>
 					<span

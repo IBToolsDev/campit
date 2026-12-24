@@ -98,7 +98,7 @@
 			</li>
 		</ul>
 
-		<p v-if="problem" role="alert" class="mt-3 text-p-base text-ink-red-7">{{ problem }}</p>
+		<p v-if="problem" role="alert" class="mt-3 text-base text-ink-red-7">{{ problem }}</p>
 		<div class="mt-3 flex flex-wrap gap-2">
 			<Button
 				v-if="kept.length && (isLeaving || card.has_left)"

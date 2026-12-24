@@ -55,7 +55,7 @@ import { computed, ref } from "vue";
 
 import { __ } from "@/translate";
 
-import { fits } from "./nurse";
+import { fits } from "../names";
 
 const props = defineProps<{
 	campers: { person: string; name: string; cabin: string | null; lines?: string[] }[];

@@ -135,7 +135,7 @@ def test_an_answer_that_is_lost_on_the_way(open_nurse, make_camp, count_doses):
 def test_a_round_with_everything_that_can_happen(open_nurse, make_camp, count_doses, color_scheme, width):
 	make_camp()
 	page = open_nurse("med-pass", color_scheme, width)
-	expect(page.locator("main h2").first).to_have_text("Late")
+	expect(page.locator("main h2").nth(1)).to_have_text("Late")
 	check_screen(page)
 
 	late = get_card(page, "Clara", "Late")
@@ -277,14 +277,14 @@ def test_a_visit_with_a_medicine_until_the_camper_goes_home(
 def test_the_table_on_the_day_of_arrival(open_nurse, make_camp, color_scheme, width):
 	make_camp()
 	page = open_nurse("arrivals", color_scheme, width)
-	ben = get_card(page, "Ben", "Waiting for You")
+	ben = get_card(page, "Ben", "Waiting for you")
 	expect(ben.get_by_text("Vitamin D, 1 drop")).to_be_visible()
 	check_screen(page)
 	tap(ben, "Accept")
 	page.get_by_label("How many are there?").fill("20")
 	check_screen(page)
 	tap(get_sheet(page), "Accept")
-	expect(page.get_by_role("region", name="Waiting for You")).to_have_count(0)
+	expect(page.get_by_role("region", name="Waiting for you")).to_have_count(0)
 	ben = get_card(page, "Ben")
 	expect(ben.get_by_text("Left: 20")).to_be_visible()
 
@@ -299,7 +299,7 @@ def test_the_table_on_the_day_of_arrival(open_nurse, make_camp, color_scheme, wi
 	page.get_by_label("How much?").fill("1 mg")
 	tap(page, "Add")
 	tap(get_sheet(page), "Accept")
-	expect(page.get_by_role("heading", name="First Dose at Camp")).to_be_visible()
+	expect(page.get_by_role("heading", name="First dose at camp")).to_be_visible()
 	check_screen(page)
 	tap(page, "Save")
 	expect(clara.get_by_text("Melatonin")).to_be_visible()
@@ -318,7 +318,7 @@ def test_the_table_on_the_day_of_arrival(open_nurse, make_camp, color_scheme, wi
 def test_the_camp_refuses_a_medicine_and_takes_it_after_all(open_nurse, make_camp):
 	make_camp()
 	page = open_nurse("arrivals")
-	tap(get_card(page, "Ben", "Waiting for You"), "Refuse")
+	tap(get_card(page, "Ben", "Waiting for you"), "Refuse")
 	page.get_by_label("Why does the camp not take it?").fill("No label on the bottle")
 	tap(get_sheet(page), "Refuse")
 	page.get_by_label("Find a camper").fill("ben")
@@ -334,7 +334,7 @@ def test_a_camper_stays_for_the_next_camp_week(open_nurse, make_camp, count_dose
 	make_camp()
 	run_on_site("campit.tests.flow_nurse.stay_on")
 	page = open_nurse("arrivals")
-	anna = get_card(page, "Anna", "Waiting for You")
+	anna = get_card(page, "Anna", "Waiting for you")
 	expect(anna.get_by_text("The camp still has the medicines: 2")).to_be_visible()
 	check_screen(page)
 	tap(anna, "Take Over")
@@ -357,7 +357,7 @@ def test_what_is_still_open_after_the_camp_week(open_nurse, make_camp, run_on_si
 
 	page.goto("/camp/staff")
 	expect(page.locator("main h1")).to_have_text("You have no work here right now")
-	card = page.get_by_role("region", name="Still Open")
+	card = page.get_by_role("region", name="Still open")
 	expect(card).not_to_contain_text("Flownurse")
 	tap(card, "Show Them")
 	rows = card.get_by_role("listitem")

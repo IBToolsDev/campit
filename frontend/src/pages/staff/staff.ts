@@ -13,9 +13,10 @@ export type Job = "Counselor" | "Gate" | "Nurse" | "Director";
 export interface Week {
 	name: string;
 	title: string;
-	session_type: string;
 	start_date: string;
 	end_date: string;
+	/** Whether the campers sleep at camp. */
+	has_nights: boolean;
 	registration: string | null;
 	selection: string | null;
 	cabin: string | null;

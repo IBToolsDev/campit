@@ -306,7 +306,7 @@ def test_without_a_camera_the_search_stays(open_phone, camp):
 	gate.tap("Scan")
 	expect(page.get_by_role("alert")).to_contain_text("The camera did not open.")
 	check_screen(page)
-	gate.tap("Search by name")
+	gate.tap("Search by Name")
 	gate.search("Leo")
 
 

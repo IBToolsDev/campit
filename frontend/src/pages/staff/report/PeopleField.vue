@@ -61,11 +61,10 @@
 							class="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-start text-lg-medium text-ink-gray-9 hover:bg-surface-gray-2 active:bg-surface-gray-3"
 							@click="add(getName(camper), camper.registration)"
 						>
-							<Avatar
-								class="size-9 shrink-0 text-base-medium"
-								:label="camper.first_name"
-								:image="getPhoto(camper)"
-								aria-hidden="true"
+							<PersonPhoto
+								class="size-9"
+								:name="camper.first_name"
+								:photo="getPhoto(camper)"
 							/>
 							<span class="min-w-0 break-words">{{ getName(camper) }}</span>
 						</button>
@@ -96,13 +95,14 @@ export interface Someone {
 </script>
 
 <script setup lang="ts">
-import { Avatar, Button, TextInput } from "frappe-ui";
+import { Button, TextInput } from "frappe-ui";
 import { computed, ref, useId } from "vue";
 
 import AppSheet from "@/components/AppSheet.vue";
 import { __ } from "@/translate";
 
 import { getName, getPhoto, type Camper } from "../cabin/camper";
+import PersonPhoto from "../PersonPhoto.vue";
 
 const props = defineProps<{ campers: Camper[] }>();
 const people = defineModel<Someone[]>({ required: true });

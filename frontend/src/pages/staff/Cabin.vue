@@ -40,11 +40,10 @@
 								:to="`/staff/camper/${camper.registration}`"
 								class="flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-surface-gray-2 active:bg-surface-gray-3"
 							>
-								<Avatar
-									class="size-14 shrink-0 text-xl-medium"
-									:label="camper.first_name"
-									:image="getPhoto(camper)"
-									aria-hidden="true"
+								<PersonPhoto
+									class="size-14"
+									:name="camper.first_name"
+									:photo="getPhoto(camper)"
 								/>
 								<span class="min-w-0 flex-1">
 									<span class="flex items-baseline justify-between gap-2">
@@ -95,7 +94,7 @@
 </template>
 
 <script setup lang="ts">
-import { Avatar, Button } from "frappe-ui";
+import { Button } from "frappe-ui";
 import { computed } from "vue";
 
 import BottomAction from "@/components/BottomAction.vue";
@@ -106,6 +105,7 @@ import StatusText from "@/components/StatusText.vue";
 import { __ } from "@/translate";
 
 import { getMarks, getName, getPhoto, useCabin, type Camper } from "./cabin/camper";
+import PersonPhoto from "./PersonPhoto.vue";
 import { staff, weeks } from "./staff";
 
 const cabin = useCabin();

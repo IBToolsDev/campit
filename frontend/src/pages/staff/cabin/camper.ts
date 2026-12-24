@@ -1,11 +1,12 @@
 // This source code is freely given for the sake of the gospel (Matthew 10:8)
 // and is licensed under MIT No Attribution (MIT-0).
 
-import { onBeforeUnmount } from "vue";
-
 import { post, useRead } from "@/api";
 import { formatDay, getToday } from "@/dates";
 import { __ } from "@/translate";
+
+import { hasAllergy, isKnown, isSevere, needsEpinephrine, type Allergies } from "../allergies";
+import { useFresh } from "../useFresh";
 
 /** What campit.cabin_life.get_cabin() answers (campit/cabin_life.py). */
 export interface Cabin {
@@ -22,7 +23,8 @@ export interface Camper extends Face {
 	/** Empty until someone tests them in this camp week. */
 	swim_level: string | null;
 	swim_tested_on: string | null;
-	place: "here" | "health_center" | "left" | "not_here";
+	/** Nothing while nobody of the camp week was checked in, as in a camp that does not use Arrive. */
+	place: "here" | "health_center" | "left" | "not_here" | null;
 }
 
 /** Someone in a list: a name with a photo. */
@@ -34,21 +36,10 @@ export interface Face {
 	has_photo: boolean;
 }
 
-/** What the family said, as campit/cmp_health/flags.py lets the staff read it. */
-interface Words {
-	allergies: string | null;
-	food_allergies: string | null;
-	allergy_severity: "Mild" | "Moderate" | "Severe" | null;
-	needs_epinephrine: boolean | null;
-	diet: string | null;
-}
-
-export interface Flags extends Words {
-	is_confirmed: boolean;
+/** What the staff may know about the health of a camper (campit/cmp_health/flags.py). */
+export interface Flags extends Allergies<{ diet: string | null }> {
 	is_reviewed: boolean;
-	has_allergies: boolean | null;
-	/** The last value that a nurse read, of each one that the family changed since. */
-	before_change: Partial<Words>;
+	diet: string | null;
 	staff_note: string | null;
 	staff_activity_limits: string | null;
 	ask_nurse: boolean;
@@ -61,12 +52,10 @@ export const getPhoto = (of: Face): string | undefined =>
 		? `/api/method/campit.staff_app.get_camper_photo?person=${encodeURIComponent(of.person)}`
 		: undefined;
 
-/** The own campers. It asks again when the phone comes out of a pocket, because they come and go. */
+/** The own campers, who come and go. */
 export function useCabin() {
 	const cabin = useRead<Cabin>("campit.cabin_life.get_cabin");
-	const comeBack = () => document.hidden || cabin.reload();
-	document.addEventListener("visibilitychange", comeBack);
-	onBeforeUnmount(() => document.removeEventListener("visibilitychange", comeBack));
+	useFresh(() => cabin.reload());
 	return cabin;
 }
 
@@ -84,34 +73,24 @@ const RED = "text-ink-red-8";
 const AMBER = "text-ink-amber-8";
 const GRAY = "text-ink-gray-7";
 
-export const PLACES: Record<Exclude<Camper["place"], "here">, Mark> = {
+export const PLACES: Record<Exclude<NonNullable<Camper["place"]>, "here">, Mark> = {
 	health_center: { label: __("In the health center"), icon: "lucide-heart-pulse", ink: AMBER },
 	left: { label: __("Has left"), icon: "lucide-log-out", ink: GRAY },
 	not_here: { label: __("Not here yet"), icon: "lucide-hourglass", ink: GRAY },
 };
 
-/** Also when the family took it out since a nurse read it, until she reads it again. */
-export const needsEpinephrine = ({ needs_epinephrine, before_change }: Flags): boolean =>
-	!!(needs_epinephrine || before_change.needs_epinephrine);
-
-export const hasAllergy = ({ before_change, ...now }: Flags): boolean =>
-	!!now.has_allergies ||
-	[now, before_change].some((words) => words.allergies || words.food_allergies);
-
 /** What a counselor must know at a glance, the most urgent first. The card of the camper has the rest. */
 export function getMarks({ flags, place, birthday, swim_level, photo_permission }: Camper): Mark[] {
-	const isSevere = [flags, flags.before_change].some((words) => words.allergy_severity === "Severe");
-	const isKnown = flags.is_confirmed && flags.has_allergies !== null;
 	return [
-		place !== "here" && PLACES[place],
+		place && place !== "here" && PLACES[place],
 		needsEpinephrine(flags) && { label: __("Epinephrine"), icon: "lucide-syringe", ink: RED },
 		hasAllergy(flags)
 			? {
-					label: isSevere ? __("Severe allergy") : __("Allergy"),
+					label: isSevere(flags) ? __("Severe allergy") : __("Allergy"),
 					icon: "lucide-triangle-alert",
-					ink: isSevere ? RED : AMBER,
+					ink: isSevere(flags) ? RED : AMBER,
 			  }
-			: !isKnown && { label: __("Allergies not known"), icon: "lucide-circle-help", ink: AMBER },
+			: !isKnown(flags) && { label: __("Allergies not known"), icon: "lucide-circle-help", ink: AMBER },
 		(flags.staff_activity_limits || flags.ask_nurse) && {
 			label: __("Activity limits"),
 			icon: "lucide-hand",

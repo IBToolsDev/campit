@@ -4,33 +4,13 @@
 	<!-- The round of the nurse: first what is late, then the campers of one pass by cabin. One tap for each dose. -->
 	<PageBody :title="__('Med Pass')" class="!pb-0">
 		<LoadState :resource="pass">
-			<div class="mt-2 flex items-center justify-between gap-2">
-				<Button
-					size="lg"
-					variant="ghost"
-					class="size-11 rtl:-scale-x-100"
-					icon="lucide-chevron-left"
-					:label="__('The day before')"
-					:disabled="pass.data!.day <= addDays(getToday(), -DAYS_BACK)"
-					@click="open(addDays(pass.data!.day, -1))"
-				/>
-				<p class="text-lg-medium text-ink-gray-9" aria-live="polite">
-					{{
-						pass.data!.day === getToday()
-							? __("Today, {0}", [formatDay(pass.data!.day)])
-							: formatDay(pass.data!.day)
-					}}
-				</p>
-				<Button
-					size="lg"
-					variant="ghost"
-					class="size-11 rtl:-scale-x-100"
-					icon="lucide-chevron-right"
-					:label="__('The day after')"
-					:disabled="pass.data!.day > getToday()"
-					@click="open(addDays(pass.data!.day, 1))"
-				/>
-			</div>
+			<DayPicker
+				class="mt-3"
+				:model-value="pass.data!.day"
+				:first="addDays(getToday(), -DAYS_BACK)"
+				:last="addDays(getToday(), 1)"
+				@update:model-value="open"
+			/>
 			<div v-if="passes.length" class="mt-2 flex flex-wrap gap-2">
 				<button
 					v-for="one in passes"
@@ -147,20 +127,21 @@ import BottomAction from "@/components/BottomAction.vue";
 import EmptyState from "@/components/EmptyState.vue";
 import LoadState from "@/components/LoadState.vue";
 import PageBody from "@/components/PageBody.vue";
-import { addDays, formatDay, formatMoment, getToday } from "@/dates";
+import { addDays, formatMoment, getToday } from "@/dates";
 import { __ } from "@/translate";
 
+import DayPicker from "./DayPicker.vue";
+import { fits } from "./names";
 import {
-	fits,
 	getPassName,
 	isWaiting,
-	useFresh,
 	type Answer,
 	type Camper,
 	type Dose,
 	type Group,
 } from "./nurse/nurse";
 import PassCard from "./nurse/PassCard.vue";
+import { useFresh } from "./useFresh";
 
 /** What campit.cmp_health.med_pass.get_pass() answers. */
 interface Pass {

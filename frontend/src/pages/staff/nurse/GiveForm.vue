@@ -13,7 +13,7 @@
 
 			<section :aria-labelledby="`${id}-given`">
 				<h3 :id="`${id}-given`" class="text-base-semibold text-ink-gray-9">
-					{{ __("In the Last 24 Hours") }}
+					{{ __("In the last 24 hours") }}
 				</h3>
 				<ul v-if="camper.data!.given.length" class="divide-y divide-outline-gray-2">
 					<li
@@ -144,20 +144,14 @@ import { computed, reactive, ref, useId, useTemplateRef } from "vue";
 import { getErrorText, useKey, useRead } from "@/api";
 import ChoiceField from "@/components/ChoiceField.vue";
 import LoadState from "@/components/LoadState.vue";
-import { formatMoment, getNow } from "@/dates";
+import { formatMoment, fromField, getNow } from "@/dates";
+import { showError } from "@/forms/showError";
 import { __ } from "@/translate";
 
 import AskSheet from "./AskSheet.vue";
 import CamperHead from "./CamperHead.vue";
 import DoseSheet from "./DoseSheet.vue";
-import {
-	showError,
-	type Answer,
-	type Camper,
-	type Label,
-	type Phone,
-	type Recorded,
-} from "./nurse";
+import type { Answer, Camper, Label, Phone, Recorded } from "./nurse";
 import PhoneList from "./PhoneList.vue";
 import { useAsk } from "./useAsk";
 
@@ -281,7 +275,7 @@ async function give() {
 		health_visit: props.visit ?? null,
 		...values,
 		parent_called: needsCall.value && values.parent_called,
-		given_on: values.given_on.replace("T", " ") || null,
+		given_on: fromField(values.given_on) || null,
 	};
 	problem.value = "";
 	try {

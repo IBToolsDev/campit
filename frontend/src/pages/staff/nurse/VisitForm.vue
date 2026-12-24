@@ -65,7 +65,7 @@
 				size="lg"
 				class="min-h-11"
 				icon-left="lucide-clock"
-				:label="__('It was earlier')"
+				:label="__('It Was Earlier')"
 				@click="isLater = true"
 			/>
 
@@ -122,12 +122,13 @@ import AppSheet from "@/components/AppSheet.vue";
 import BottomAction from "@/components/BottomAction.vue";
 import ChoiceField from "@/components/ChoiceField.vue";
 import LoadState from "@/components/LoadState.vue";
-import { formatMoment, getNow } from "@/dates";
+import { formatMoment, fromField, getNow, toField } from "@/dates";
+import { showError } from "@/forms/showError";
 import { __ } from "@/translate";
 
 import CamperHead from "./CamperHead.vue";
 import GiveForm from "./GiveForm.vue";
-import { showError, type Camper, type Phone } from "./nurse";
+import type { Camper, Phone } from "./nurse";
 import PhoneList from "./PhoneList.vue";
 import { leavesCamp, OUTCOMES, type Visit } from "./visit";
 
@@ -145,7 +146,7 @@ const camper = useRead<Camper & { phones: Phone[] }>("campit.cmp_health.visits.g
 	person: props.person,
 });
 const values = reactive({
-	visit_on: props.visit?.visit_on.slice(0, 16).replace(" ", "T") ?? "",
+	visit_on: props.visit ? toField(props.visit.visit_on) : "",
 	complaint: props.visit?.complaint ?? "",
 	assessment: props.visit?.assessment ?? "",
 	treatment: props.visit?.treatment ?? "",
@@ -176,7 +177,7 @@ async function store(outcome: string): Promise<boolean> {
 	const change = {
 		visit: visit?.visit ?? null,
 		person: props.person,
-		values: { ...values, outcome, visit_on: values.visit_on.replace("T", " ") },
+		values: { ...values, outcome, visit_on: fromField(values.visit_on) },
 		modified: visit?.modified ?? null,
 	};
 	// An untouched time stays as exact as it was.

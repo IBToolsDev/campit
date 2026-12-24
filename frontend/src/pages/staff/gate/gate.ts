@@ -80,13 +80,9 @@ export const isManager = computed(() => staff.data!.jobs.includes("Director"));
 /** Whether a card has to say to which camp week someone belongs. */
 export const hasSeveralWeeks = computed(() => weeks.value.length > 1);
 
-const DAY_CAMPS = ["Day Camp Week", "Day"];
-
 /** Whether the campers of *session* sleep at camp, where someone without a cabin has no bed yet. */
-export function hasNights(session: string): boolean {
-	const week = weeks.value.find((one) => one.name === session);
-	return !!week && week.start_date !== week.end_date && !DAY_CAMPS.includes(week.session_type);
-}
+export const hasNights = (session: string): boolean =>
+	!!weeks.value.find((week) => week.name === session)?.has_nights;
 
 const list = new Intl.ListFormat(document.documentElement.lang);
 

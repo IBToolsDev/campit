@@ -23,7 +23,7 @@
 
 		<section v-if="staff.data!.jobs.length > 1" class="mt-8" :aria-labelledby="switchId">
 			<h2 :id="switchId" class="mb-3 text-xl-semibold text-ink-gray-9">
-				{{ __("Switch Job") }}
+				{{ __("Switch job") }}
 			</h2>
 			<ul class="space-y-2">
 				<li v-for="one in staff.data!.jobs" :key="one">

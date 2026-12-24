@@ -18,7 +18,7 @@
 					:medication="one.medication"
 					:name="one.medication_name"
 					:count-left="one.count_left"
-					:count-per-dose="one.count_left === null ? null : 1"
+					:count-per-dose="one.count_per_dose"
 					@changed="again"
 				/>
 			</li>
@@ -37,7 +37,7 @@
 				/>
 			</li>
 		</ul>
-		<p v-if="problem" role="alert" class="text-p-base text-ink-red-7">{{ problem }}</p>
+		<p v-if="problem" role="alert" class="text-base text-ink-red-7">{{ problem }}</p>
 		<AskSheet :asked="asked" />
 	</LoadState>
 </template>
@@ -75,6 +75,7 @@ const read = useRead<{
 		name: string;
 		week: string;
 		count_left: number | null;
+		count_per_dose: number | null;
 	}[];
 	visits: OpenVisit[];
 }>("campit.cmp_health.after_camp.get_still_open");

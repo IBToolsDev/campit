@@ -67,7 +67,7 @@
 		</ul>
 
 		<StoppedList :stopped="stopped" />
-		<p v-if="problem" role="alert" class="mt-3 text-base text-ink-red-8">{{ problem }}</p>
+		<p v-if="problem" role="alert" class="mt-3 text-base text-ink-red-7">{{ problem }}</p>
 		<div v-if="ready.length || overridable.length" class="gate-actions">
 			<Button
 				v-if="ready.length"

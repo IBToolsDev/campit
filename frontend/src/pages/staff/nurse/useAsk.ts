@@ -31,7 +31,7 @@ export interface Asked extends Question {
 /** What the camp asks before it writes something down, by the word in `asks`: the name of the answer in the next
  * try, and the question around the sentence of the camp. */
 const QUESTIONS: Record<string, [string, Question]> = {
-	early: ["confirmed", { kind: "yes", title: __("Too Early?"), action: __("Yes, Given") }],
+	early: ["confirmed", { kind: "yes", title: __("Too early?"), action: __("Yes, Given") }],
 	same: ["confirmed", { kind: "yes", title: __("Twice?"), action: __("Yes, Add It") }],
 	count: [
 		"new_count",
@@ -41,9 +41,9 @@ const QUESTIONS: Record<string, [string, Question]> = {
 			label: __("Count before this dose"),
 		},
 	],
-	most: ["why_more", { kind: "text", title: __("One More Dose?"), label: __("Why?") }],
-	reason: ["reason", { kind: "text", title: __("Another Number"), label: __("Why?") }],
-	first_dose: ["first_dose_on", { kind: "choice", title: __("First Dose at Camp"), label: __("When?") }],
+	most: ["why_more", { kind: "text", title: __("One more dose?"), label: __("Why?") }],
+	reason: ["reason", { kind: "text", title: __("Another number"), label: __("Why?") }],
+	first_dose: ["first_dose_on", { kind: "choice", title: __("First dose at camp"), label: __("When?") }],
 };
 
 export const getFirstDoses = (doses: FirstDose[]): { value: string; label: string }[] =>

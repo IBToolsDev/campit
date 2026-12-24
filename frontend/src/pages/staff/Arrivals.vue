@@ -63,9 +63,11 @@ import PageBody from "@/components/PageBody.vue";
 import { getToday } from "@/dates";
 import { __ } from "@/translate";
 
+import { fits } from "./names";
 import ArrivalCard from "./nurse/ArrivalCard.vue";
-import { fits, isKept, useFresh, type Camper, type Card } from "./nurse/nurse";
+import { isKept, type Camper, type Card } from "./nurse/nurse";
 import { weeks } from "./staff";
+import { useFresh } from "./useFresh";
 
 const arrivals = useRead<{ people: Record<string, Camper>; cards: Card[] }>(
 	"campit.cmp_health.arrivals.get_arrivals"
@@ -98,17 +100,17 @@ const groups = computed(() => {
 		(card.has_left || leaving.value.includes(card.event)) && card.decided.some(isKept);
 	const isKnown = (card: Card) => isOpen(card) || goesHome(card);
 	return [
-		{ title: __("Waiting for You"), cards: shown.value.filter(isOpen) },
+		{ title: __("Waiting for you"), cards: shown.value.filter(isOpen) },
 		{
-			title: __("Medicines That Go Home"),
+			title: __("Medicines that go home"),
 			cards: shown.value.filter((card) => goesHome(card) && !isOpen(card)),
 		},
 		{
-			title: __("Not Here Yet"),
+			title: __("Not here yet"),
 			cards: shown.value.filter((card) => !card.is_here && !isKnown(card)),
 		},
 		{
-			title: __("At Camp"),
+			title: __("At camp"),
 			cards: shown.value.filter((card) => card.is_here && !isKnown(card)),
 		},
 	].filter((group) => group.cards.length);

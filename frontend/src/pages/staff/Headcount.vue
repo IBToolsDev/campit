@@ -43,11 +43,10 @@
 								class="absolute end-1.5 top-1.5 size-6 rounded-full border-outline-gray-5 bg-surface-base text-accent"
 								:value="camper.registration"
 							/>
-							<Avatar
-								class="size-16 shrink-0 text-2xl-medium"
-								:label="camper.first_name"
-								:image="getPhoto(camper)"
-								aria-hidden="true"
+							<PersonPhoto
+								class="size-16"
+								:name="camper.first_name"
+								:photo="getPhoto(camper)"
 							/>
 							<span class="w-full text-base-medium leading-tight text-ink-gray-9">
 								<span class="block break-words">{{ camper.first_name }}</span>
@@ -58,8 +57,8 @@
 						</label>
 					</li>
 				</ul>
-				<section v-if="elsewhere.length" class="mt-6" :aria-label="__('Not in the Count')">
-					<h2 class="text-lg-semibold text-ink-gray-9">{{ __("Not in the Count") }}</h2>
+				<section v-if="elsewhere.length" class="mt-6" :aria-label="__('Not in the count')">
+					<h2 class="text-lg-semibold text-ink-gray-9">{{ __("Not in the count") }}</h2>
 					<ul class="mt-1 divide-y divide-outline-gray-2">
 						<li
 							v-for="camper in elsewhere"
@@ -101,7 +100,7 @@
 </template>
 
 <script setup lang="ts">
-import { Avatar, Button } from "frappe-ui";
+import { Button } from "frappe-ui";
 import { computed, ref } from "vue";
 
 import BackLink from "@/components/BackLink.vue";
@@ -115,6 +114,7 @@ import { __ } from "@/translate";
 
 import { getName, getPhoto, PLACES, useCabin } from "./cabin/camper";
 import MissingSheet from "./cabin/MissingSheet.vue";
+import PersonPhoto from "./PersonPhoto.vue";
 
 const cabin = useCabin();
 const campers = computed(() => cabin.data?.weeks.flatMap((week) => week.campers) ?? []);

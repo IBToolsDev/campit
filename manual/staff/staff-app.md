@@ -16,7 +16,7 @@ Someone who works at camp and has no family in Campit starts there when they sig
 | Nurse | Everyone with the Camp Health role, while the health center is on in **Settings** | [Med Pass](../health/med-pass.md), [Visits](../health/visits.md), [Arrivals](../health/medicines.md#when-campers-arrive) |
 | Director | Everyone with the Camp Manager role | Today, Message |
 
-Each job also has the tab **Me**. It shows the camp weeks in which you serve, and has the buttons [Report an Incident](incidents.md), **My Family** and **Sign Out**. Someone with several jobs finds **Switch Job** there. The phone remembers which one they chose last.
+Each job also has the tab **Me**. It shows the camp weeks in which you serve, and has the buttons [Report an Incident](incidents.md), **My Family** and **Sign Out**. Someone with several jobs finds **Switch job** there. The phone remembers which one they chose last.
 
 ## When it opens
 

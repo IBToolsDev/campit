@@ -44,6 +44,10 @@ export function getNow(): string {
 	return `${getToday()}T${now.toTimeString().slice(0, 5)}`;
 }
 
+/** A moment of the server as such a field wants it, and what somebody typed there for the server. */
+export const toField = (moment: string): string => moment.slice(0, 16).replace(" ", "T");
+export const fromField = (moment: string): string => moment.replace("T", " ");
+
 function format(day: string, more: Intl.DateTimeFormatOptions = {}): string {
 	return toDate(day).toLocaleDateString(language, { ...SHORT, ...more });
 }

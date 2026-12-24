@@ -11,7 +11,7 @@
 			type="search"
 			class="mt-4"
 			autocomplete="off"
-			:label="__('Search for a name')"
+			:label="__('Find a camper')"
 		/>
 		<SwimList v-for="week in weeks" :key="week.name" :week="week" :search="search" />
 	</PageBody>

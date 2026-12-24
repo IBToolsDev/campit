@@ -2,7 +2,7 @@
      and is licensed under MIT No Attribution (MIT-0). -->
 <template>
 	<!-- The questions of a report. What is typed stays only in here, and goes with this component. -->
-	<form class="mt-4 space-y-7" novalidate @submit.prevent="send">
+	<form ref="form" class="mt-4 space-y-7" novalidate @submit.prevent="send">
 		<p class="flex gap-2 rounded-5 bg-surface-red-2 px-4 py-3 text-lg-medium text-ink-red-8">
 			<span class="lucide-siren mt-0.5 size-5 shrink-0" aria-hidden="true" />
 			{{ __("Is someone in danger now? Call the emergency number first.") }}
@@ -51,6 +51,7 @@
 		<TextInput
 			v-model="values.occurred_on"
 			type="datetime-local"
+			:max="getNow()"
 			:label="__('When?')"
 			:description="__('Leave it empty if it was just now.')"
 		/>
@@ -94,11 +95,13 @@
 
 <script setup lang="ts">
 import { Button, Checkbox, Textarea, TextInput } from "frappe-ui";
-import { computed, nextTick, reactive, ref } from "vue";
+import { computed, reactive, ref, useTemplateRef } from "vue";
 import { onBeforeRouteLeave } from "vue-router";
 
 import { getErrorText, post, useKey } from "@/api";
 import ChoiceField from "@/components/ChoiceField.vue";
+import { fromField, getNow } from "@/dates";
+import { showError } from "@/forms/showError";
 import { __ } from "@/translate";
 
 import { useCabin } from "../cabin/camper";
@@ -116,6 +119,7 @@ const KINDS = [
 	{ value: "Other", label: __("Other") },
 ];
 
+const form = useTemplateRef<HTMLElement>("form");
 const values = reactive({
 	incident_type: "",
 	severity: "",
@@ -172,11 +176,11 @@ async function send() {
 	errors.incident_type = values.incident_type ? "" : __("Choose one.");
 	errors.severity = values.severity ? "" : __("Choose one.");
 	errors.narrative = values.narrative.trim() ? "" : __("Tell the camp what happened.");
-	if (Object.values(errors).some(Boolean)) return goToError();
+	if (Object.values(errors).some(Boolean)) return showError(form.value);
 	problem.value = "";
 	isSending.value = true;
 	const change = {
-		values: { ...values, occurred_on: values.occurred_on.replace("T", " ") },
+		values: { ...values, occurred_on: fromField(values.occurred_on) },
 		people: people.value.map(({ name, registration, role }) =>
 			registration ? { registration, role } : { person_name: name, role }
 		),
@@ -189,10 +193,5 @@ async function send() {
 		problem.value = getErrorText(error);
 	}
 	isSending.value = false;
-}
-
-async function goToError() {
-	await nextTick();
-	document.querySelector<HTMLElement>("form [aria-invalid=true]")?.focus();
 }
 </script>

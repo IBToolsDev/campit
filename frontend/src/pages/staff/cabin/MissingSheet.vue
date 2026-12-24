@@ -33,11 +33,10 @@
 						@update:model-value="pick(camper.registration, $event)"
 					>
 						<template #prefix>
-							<Avatar
-								class="size-10 shrink-0 text-lg-medium"
-								:label="camper.first_name"
-								:image="getPhoto(camper)"
-								aria-hidden="true"
+							<PersonPhoto
+								class="size-10"
+								:name="camper.first_name"
+								:photo="getPhoto(camper)"
 							/>
 						</template>
 					</PickRow>
@@ -67,7 +66,7 @@
 </template>
 
 <script setup lang="ts">
-import { Avatar, Button } from "frappe-ui";
+import { Button } from "frappe-ui";
 import { ref, watch } from "vue";
 
 import { getErrorText, post, useKey } from "@/api";
@@ -75,6 +74,7 @@ import AppSheet from "@/components/AppSheet.vue";
 import PickRow from "@/components/PickRow.vue";
 import { __ } from "@/translate";
 
+import PersonPhoto from "../PersonPhoto.vue";
 import CallButton from "./CallButton.vue";
 import { getName, getPhoto, type Camper } from "./camper";
 

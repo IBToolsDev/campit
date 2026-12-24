@@ -12,7 +12,7 @@ Families write down each medicine that their child brings to camp. It stays on t
   <img src="../../campit/public/manual/health/arrivals-light.webp" alt="Arrivals on a phone, with a camper whose medicine waits, and the buttons Accept and Refuse">
 </picture>
 
-Open the tab **Arrivals** in [the staff app](../staff/staff-app.md). Under **Waiting for You** stand the campers with a medicine that you have not decided about, and the campers with a question that you asked the family.
+Open the tab **Arrivals** in [the staff app](../staff/staff-app.md). Under **Waiting for you** stand the campers with a medicine that you have not decided about, and the campers with a question that you asked the family.
 
 1. Compare the medicine with the label.
 2. Choose **Accept**. Count the tablets and type the number. Leave it empty for a cream or anything else that you do not count.
@@ -38,9 +38,9 @@ The medicines of the week before stand on top, with the button **Take Over**. On
 
 ## When medicines go home
 
-On the last day of a camp week, **Arrivals** shows **Medicines That Go Home**. Give the bag to the parent and choose **Everything Went Home**. For one medicine alone, choose **Returned** in its menu, or **Not Returned** when it does not go home, and write down where it is.
+On the last day of a camp week, **Arrivals** shows **Medicines that go home**. Give the bag to the parent and choose **Everything Went Home**. For one medicine alone, choose **Returned** in its menu, or **Not Returned** when it does not go home, and write down where it is.
 
-What you forgot shows as **Still Open** on the tab **Me** [after the camp week](visits.md#after-the-camp-week). On the office pages, open **Medications**, tick several and choose **Actions**, then **Returned**.
+What you forgot shows as **Still open** on the tab **Me** [after the camp week](visits.md#after-the-camp-week). On the office pages, open **Medications**, tick several and choose **Actions**, then **Returned**.
 
 ## Add a medicine before camp
 

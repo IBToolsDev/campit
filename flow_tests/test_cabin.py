@@ -44,8 +44,8 @@ def test_each_screen_fits_and_is_accessible(open_phone, cabin, run_on_site, colo
 	errors = watch_errors(page)
 	for path, words in {
 		"cabin": "Ben Carter",
-		f"camper/{cabin['Ben']}": "What You Need to Know",
-		"headcount": "Not in the Count",
+		f"camper/{cabin['Ben']}": "What you need to know",
+		"headcount": "Not in the count",
 		"swim-levels": "Not tested: 2",
 		"report": "What happened?",
 	}.items():
@@ -166,13 +166,13 @@ def test_the_lifeguard_finds_a_camper_and_taps_a_level(phone, cabin, run_on_site
 	expect(rows).to_have_count(10)
 	expect(rows.first).to_contain_text("Daniel Hughes")
 
-	phone.get_by_label("Search for a name").fill("lévi")
+	phone.get_by_label("Find a camper").fill("lévi")
 	expect(rows).to_have_count(1)
 	rows.first.tap()
 	phone.get_by_role("radio", name="Beginner").tap()
 	expect(phone.get_by_role("radio")).to_have_count(0)
 	expect(rows.first).to_contain_text("Beginner")
-	phone.get_by_label("Search for a name").fill("")
+	phone.get_by_label("Find a camper").fill("")
 	expect(phone.get_by_text("Not tested: 1")).to_be_visible()
 	assert run_on_site("campit.tests.flow_cabin.get_swim_level", registration=cabin["Levi"]) == {
 		"swim_level": "Beginner"

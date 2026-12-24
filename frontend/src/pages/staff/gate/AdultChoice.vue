@@ -15,13 +15,7 @@
 				:key="adult.key"
 				class="pick flex min-h-14 cursor-pointer items-center gap-3 rounded-5 border border-outline-gray-3 px-3 py-3 text-base text-ink-gray-7"
 			>
-				<Avatar
-					class="size-16 shrink-0"
-					size="3xl"
-					:label="adult.name"
-					:image="adult.photo || undefined"
-					aria-hidden="true"
-				/>
+				<PersonPhoto class="size-16" :name="adult.name" :photo="adult.photo" />
 				<span class="min-w-0 flex-1">
 					<span class="block break-words text-lg-medium text-ink-gray-9">
 						{{ adult.name }}
@@ -45,9 +39,9 @@
 </template>
 
 <script setup lang="ts">
-import { Avatar } from "frappe-ui";
 import { useId } from "vue";
 
+import PersonPhoto from "../PersonPhoto.vue";
 import { joinNames } from "./gate";
 import type { Adult, Departure } from "./types";
 

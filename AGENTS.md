@@ -337,6 +337,10 @@ guardian sees that they serve. `recipients.get_subject` therefore needs `is_staf
 - The phone keeps the last job and nothing else: no camper in `localStorage`, in a cache, in an address or in a page title.
   A module of `pages/staff/` keeps no camper either, only the page that shows them, or the next user of the phone reads it.
 - A new tab goes into `JOBS` and `TABS` in `staff.ts` and into `staffPages` in `router.ts`.
+- One part does one job on every tab: `useFresh` reads a page again each minute, `DayPicker` goes from day to day,
+  `PersonPhoto` shows a face, `names.fits` finds a name and `allergies.ts` says what an allergy means.
+- Page titles, tabs and buttons are in Title Case. The heading of a section, the question of a sheet and an empty page are
+  in sentence case.
 
 ## Who is at camp
 
@@ -377,7 +381,8 @@ a test for each refusal that it touches.
   anyone is told, and each message is a job of its own, so that a text that fails stops no email.
 - `decisions.require_decisions` comes after the guard in each method and report. A counselor reads what they wrote
   themselves, and no family, email or export hears of a decision.
-- `orders.insert_once` stores a record once for each `send_key`, also when two taps come at the same moment.
+- `orders.insert_once` stores a record once for each `send_key`, also when two taps come at the same moment. What stores
+  something else checks its key with `orders.check_key`.
 - `navigation.SWITCHED_LINKS` takes the links of a tool out of the sidebars while its switch is off.
 
 ## The payment switch

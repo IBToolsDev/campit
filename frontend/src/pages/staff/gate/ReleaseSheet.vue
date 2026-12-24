@@ -4,7 +4,7 @@
 	<!-- A Camp Manager releases children to somebody who is not on their list, with a name and a reason. -->
 	<ReasonSheet
 		v-model:open="isOpen"
-		:title="__('Somebody else')"
+		:title="__('Somebody Else')"
 		:action="__('Release {0}', [names])"
 		:is-disabled="!!question && !isSure"
 		:send="release"

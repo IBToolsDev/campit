@@ -53,7 +53,7 @@
 				@click="isOpen = true"
 			/>
 		</div>
-		<p v-if="problem" role="alert" class="mt-2 text-p-base text-ink-red-7">{{ problem }}</p>
+		<p v-if="problem" role="alert" class="mt-2 text-base text-ink-red-7">{{ problem }}</p>
 		<DoseSheet
 			v-model:open="isOpen"
 			:about="[name, dose.medication_name, getPassMoment(dose, dose.due_on)].join(', ')"

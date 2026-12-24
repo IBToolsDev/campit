@@ -147,12 +147,12 @@ def test_a_counselor_reads_the_schedule_of_their_cabin(open_phone, week, color_s
 	]
 	check_screen(page)
 
-	page.get_by_role("button", name="Day after").tap()
+	page.get_by_role("button", name="The day after").tap()
 	expect(page.locator("main ol")).to_contain_text("Night Hike")
-	page.get_by_role("button", name="Day after").tap()
+	page.get_by_role("button", name="The day after").tap()
 	expect(page.get_by_text("Nothing on this day yet")).to_be_visible()
 	check_screen(page)
 	for _day in range(3):
-		page.get_by_role("button", name="Day before").tap()
-	expect(page.get_by_role("button", name="Day before")).to_be_disabled()
+		page.get_by_role("button", name="The day before").tap()
+	expect(page.get_by_role("button", name="The day before")).to_be_disabled()
 	assert errors == []
