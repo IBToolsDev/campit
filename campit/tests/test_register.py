@@ -6,7 +6,7 @@
 import json
 
 import frappe
-from frappe.utils import add_days, add_to_date, now_datetime, nowdate
+from frappe.utils import add_days, add_to_date, add_years, now_datetime, nowdate
 
 from campit.cmp_camp.derived import CHILD
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
@@ -49,6 +49,18 @@ class TestWhoRegisters(RegisterTestCase):
 		self.assertEqual((register["children"], register["can_add_child"]), ([], False))
 		self.assertEqual([person["name"] for person in register["people"]], [self.paul])
 		self.assertEqual(list(register["choices"]), [self.paul])
+
+	def test_a_pupil_of_eighteen_registers_and_so_does_a_parent(self):
+		session = make_open_session(session_type="Resident Week", min_age=14, max_age=18)
+		own = make_user("Camp Family")
+		values = {"birth_date": add_years(nowdate(), -18), "user": own}
+		frappe.get_doc("Cmp Person", self.ben).update(values).save()
+		register = self.get_register()
+		self.assertEqual([child["name"] for child in register["children"]], [self.ben])
+		self.assertEqual(self.get_choice(session)["state"], "Open")
+		register = self.get_register(own)
+		self.assertEqual([person["name"] for person in register["people"]], [self.ben])
+		self.assertEqual((register["children"], register["can_add_child"]), ([], False))
 
 	def test_a_child_who_left_the_household_is_not_there(self):
 		household = frappe.get_doc("Cmp Household", self.home)

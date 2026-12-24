@@ -10,7 +10,7 @@ from frappe.utils import add_years, getdate, nowdate
 from campit.accounts import get_address
 from campit.cmp_camp.consent import allowed, record
 from campit.cmp_camp.derived import ADULT, CHILD
-from campit.cmp_camp.household import OTHER_ADULT, can_edit, get_guardians
+from campit.cmp_camp.household import OTHER_ADULT, can_edit, get_family_children, get_guardians
 from campit.family import add_person, get_family, save_household, save_person, save_preferences
 from campit.tests.people import make_household, make_person, make_user
 
@@ -91,6 +91,17 @@ class TestAddPerson(FamilyTestCase):
 		lily = self.call(user, add_person, **self.child)["name"]
 		home = frappe.db.get_value("Cmp Person", person, "family")
 		self.assertEqual(self.get_members(home), {person: ADULT, lily: CHILD})
+
+	def test_a_pupil_of_eighteen_is_a_child_of_the_family(self):
+		self.child["birth_date"] = add_years(nowdate(), -18)
+		this_year = getdate().year
+		for year in (None, this_year - 2):
+			with self.subTest(year), self.assertRaisesRegex(frappe.ValidationError, "Add them as an adult"):
+				self.call(self.parent, add_person, **self.child, graduation_year=year)
+		lily = self.call(self.parent, add_person, **self.child, graduation_year=this_year + 1)["name"]
+		self.assertEqual(self.get_members(self.home)[lily], CHILD)
+		self.assertIn(lily, get_family_children(self.parent))
+		self.assertFalse(can_edit(self.parent, lily))
 
 	def test_what_the_camp_needs_is_asked(self):
 		grown = add_years(nowdate(), -30)

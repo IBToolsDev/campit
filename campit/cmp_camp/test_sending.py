@@ -6,7 +6,7 @@
 from email import message_from_string, policy
 
 import frappe
-from frappe.utils import add_days, nowdate
+from frappe.utils import add_days, add_years, nowdate
 
 from campit.cmp_camp import email_templates
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
@@ -15,7 +15,8 @@ from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
 	make_registration,
 )
 from campit.cmp_camp.email_templates import insert_starter_templates
-from campit.cmp_camp.sending import send_change, send_order
+from campit.cmp_camp.recipients import get_email_problems
+from campit.cmp_camp.sending import get_subject, send_change, send_order
 from campit.tests.people import make_household, make_person, make_user
 from campit.tests.test_sample_data import make_email_account
 
@@ -146,6 +147,27 @@ class TestOrder(SendingTestCase):
 			with self.subTest(address=address):
 				self.assertEqual(len(get_queued(address)), count)
 		self.assertIn("Hello Peter", get_queued(self.other_address)[0]["html"])
+
+	def test_a_camper_of_eighteen_reads_along_with_the_guardians(self):
+		week = self.make_week()
+		for address in (None, self.other_address):
+			with self.subTest(address=address):
+				values = {"birth_date": add_years(nowdate(), -18), "primary_email": address}
+				self.anna.reload().update(values).save()
+				before = len(get_queued(self.address))
+				registration = make_registration(week, self.anna, household=self.household.name)
+				self.assertEqual(get_email_problems([get_subject(registration)]), [])
+				send_change(registration.name, "Approved")
+				self.assertEqual(len(get_queued(self.address)), before + 1)
+				registration.delete(force=True, ignore_permissions=True)
+		self.assertIn("Hello Anna", get_queued(self.other_address)[0]["html"])
+
+	def test_a_young_parent_reads_their_own(self):
+		"""The part in the household decides, and not the age."""
+		young = make_person("Lea", 17, primary_email=make_address())
+		household = make_household("Young", {young.name: "Adult"})
+		send_change(make_registration(self.make_week(), young, household=household.name).name, "Approved")
+		self.assertEqual(len(get_queued(young.primary_email)), 1)
 
 	def test_two_parents_with_one_address_get_one_email_about_both(self):
 		father = self.add_adult("Peter", primary_email=self.address.upper())

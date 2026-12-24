@@ -7,7 +7,7 @@ import json
 from unittest.mock import patch
 
 import frappe
-from frappe.utils import add_days, nowdate
+from frappe.utils import add_days, add_years, nowdate
 
 from campit.cmp_camp.doctype.cmp_registration.cmp_registration import DESK
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
@@ -215,6 +215,16 @@ class TestWhoMayOrder(OrderTestCase):
 		self.assert_refused(make_line(self.anna, session), user=user)
 		order = self.order(make_line(aunt, session), user=user)
 		self.assertEqual(order["registrations"][0]["attendee"], aunt.name)
+
+	def test_a_pupil_of_eighteen_registers_and_so_does_a_parent(self):
+		user = make_user("Camp Family")
+		self.anna.reload().update({"user": user, "birth_date": add_years(nowdate(), -18)})
+		self.anna.save()
+		self.order(make_line(self.anna, self.make_session(30)))
+		order = self.order(make_line(self.anna, self.make_session(60)), user=user)
+		stored = frappe.get_doc("Cmp Registration", order["registrations"][0]["name"])
+		self.assertEqual((stored.person, stored.household), (self.anna.name, self.household.name))
+		self.assert_refused(make_line(self.ben, self.make_session(90)), user=user)
 
 	def test_a_child_with_a_login_asks_a_parent(self):
 		user = make_user("Camp Family")

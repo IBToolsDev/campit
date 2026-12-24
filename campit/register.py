@@ -13,7 +13,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import formatdate, now_datetime, nowdate
 
-from campit.cmp_camp.derived import CHILD, get_grade_choices
+from campit.cmp_camp.derived import get_grade_choices
 from campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation import (
 	NO_OPEN_GROUP,
 	find_open_group,
@@ -25,7 +25,12 @@ from campit.cmp_camp.eligibility import (
 	get_times,
 	is_open_for_sign_up,
 )
-from campit.cmp_camp.household import get_editable_children, get_guardians, get_person
+from campit.cmp_camp.household import (
+	get_family_children,
+	get_guardians,
+	get_person,
+	speaks_for_themselves,
+)
 from campit.cmp_camp.questions import get_questions
 from campit.cmp_camp.seats import CANCELLED, FEW_LEFT, GENDERS, counts_genders, get_least, get_spots
 from campit.family import get_people
@@ -49,11 +54,11 @@ def get_register(session: str | None = None, join_code: str | None = None) -> di
 	"""
 	user = frappe.session.user
 	own = get_person(user)
-	fields = ["last_name", "family", "life_stage"]
+	fields = ["last_name", "family"]
 	me = frappe.db.get_value("Cmp Person", own, fields, as_dict=True) if own else frappe._dict()
 	# A child with a login asks a parent, also in campit.orders.place_order.
-	adults = [own] if own and me.life_stage != CHILD else []
-	children = get_people(get_editable_children(user))
+	adults = [own] if own and speaks_for_themselves(own) else []
+	children = get_people(get_family_children(user))
 	sessions = get_open_sessions()
 	group = find_open_group(join_code) if join_code else None
 	spots = get_spots([open_session.name for open_session in sessions], group.name if group else None)

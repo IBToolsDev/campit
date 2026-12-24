@@ -32,6 +32,8 @@ A church that brings a group has [a link of its own](groups.md#give-families-the
 
 A parent can go back at any step, and what they typed stays there until they close the tab. When the connection drops while they register, they tap **Register now** again. Nobody is registered twice.
 
+A parent registers everyone whose role in the household is **Child**, also a child of 18 who is still in school. A child of that age with an account of their own can do it too.
+
 A parent registers themselves only for a camp week that takes adults, such as a family camp or a retreat. Each adult does this from their own account. Families cannot pick a selection marked **Staff**.
 
 ## What the words mean

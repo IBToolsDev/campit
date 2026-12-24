@@ -75,6 +75,11 @@ skips permissions, so a method names the fields that it returns. Delete sealed r
 
 ## What a family changes
 
+The household role decides, not the birthday. `household.get_family_children` says whom a guardian registers and
+whose registrations they see: each Child, of any age. `get_editable_children` says whose details they change, which
+ends at the adult age. A registration that is not over follows its camper into another household
+(`household.move_registrations`).
+
 A method takes the household from the signed-in user, never from the browser. Two parents can save at the same
 second, so a method that writes locks first (`household.get_own_person` or `check_can_edit` with
 `for_update=True`) and reads later, because a plain read answers from before the wait. It has

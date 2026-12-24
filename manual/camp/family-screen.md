@@ -19,6 +19,8 @@ A parent opens the camp app, taps the round button with their initial or photo a
 
 A guardian is an adult with a tick in **Guardian** in the **Household**. Untick it, and this adult no longer changes the children. Only the office can do that.
 
+From the 18th birthday on, only the child and the office change the child's details. The guardians still register them, see the registration and get the emails, as long as the household has them as a **Child**. A parent can also add a child of 18 who is still in school.
+
 ## Add a child
 
 A parent chooses **Add a child** and gives the name, the birth date and whether it is a girl or a boy. CampIT works out the grade from the birth date, and the parent changes it when the child is in another one.

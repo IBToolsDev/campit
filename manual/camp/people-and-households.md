@@ -23,13 +23,15 @@ A **Person** is each parent, child and staff member. A **Household** is one fami
 | --- | --- | --- |
 | Adult | A parent or other adult who is responsible | Yes, while **Guardian** is ticked |
 | Other Adult | Someone who lives there, such as a lodger or a grown brother | No |
-| Child | A camper or a younger child | No |
+| Child | A camper or a younger child, also one of 18 who is still in school | No |
 
 A **guardian** may look after the children's details and the address. Untick **Guardian** for an adult who must not. The camp app does not show households yet, so today the office makes these changes.
 
 ## A child with two homes
 
 Add the child on the page of the second household too, with the role **Child**. The guardians of both may then look after the child. Do not change **Household** on the child's own page: that moves them.
+
+A registration belongs to the household that made it. When the child leaves that household, each registration for a camp week that is not over goes along to the household where the child is now. Its guardians then see it in the camp app and get the emails, and the others no longer do.
 
 An adult can be in one household only. To move an adult, choose the other **Household** on their own page.
 
