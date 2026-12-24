@@ -66,7 +66,7 @@ jobs:
           bench --site test_site set-config allow_tests true
           # No worker runs here, so every job of the tests waits: 550 are too few.
           bench --site test_site set-config max_queued_jobs 20000
-          # Frappe allows 60 new users an hour, and each test makes its own. It needs a number, so --parse.
+          # Frappe allows 60 new users an hour. It needs a number, so --parse.
           bench --site test_site set-config --parse throttle_user_limit 100000
           bench --site test_site execute frappe.utils.install.complete_setup_wizard
         env:
