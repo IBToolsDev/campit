@@ -2,10 +2,11 @@
 # and is licensed under MIT No Attribution (MIT-0).
 
 """The network goes in the middle of a tap: each tap of the staff app that writes something, once with a request that
-never reaches the camp, and once with an answer that gets lost. The screen says so, somebody taps again, and it has
-happened once.
+never reaches the camp, and once with an answer that gets lost. The screen says so, also to a screen reader, somebody
+taps again, and it has happened once.
 
-test_gate.py does the same with a payment, and test_urgent.py with an urgent message that stopped on its way.
+test_gate.py does the same with a payment, and campit/tests/test_urgent.py with an urgent message that stopped on its
+way.
 """
 
 import re
@@ -14,6 +15,7 @@ from pathlib import Path
 
 import pytest
 from playwright.sync_api import Locator, Page, Route, expect
+from test_camp_app import check_screen
 from test_gate import MANAGER, open_gate
 from test_nurse import NURSE, get_card, get_sheet, tap, tap_menu
 
@@ -45,6 +47,7 @@ class Network:
 		act()
 		expect(done.or_(sorry).first).to_be_visible()
 		assert cut == ["POST"]
+		check_screen(self.page)
 		try:
 			# Some screens load again by themselves, and show what the camp has.
 			expect(done).to_be_visible(timeout=1_000)
