@@ -3,11 +3,13 @@
 
 """The Camp roles, how a user gets them beside the roles that they have, and where a user lands after sign-in."""
 
+from unittest.mock import patch
+
 import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.website.utils import get_home_page
 
-from campit.roles import APP_ROLES, DESK_ROLES, grant_camp_access
+from campit.roles import APP_ROLES, DESK_ROLES, add_missing_roles, grant_camp_access
 
 
 class TestRoles(IntegrationTestCase):
@@ -44,6 +46,34 @@ class TestRoles(IntegrationTestCase):
 			{role.name: (role.desk_access, role.two_factor_auth) for role in on_site},
 			{**dict.fromkeys(DESK_ROLES, (1, 1)), **dict.fromkeys(APP_ROLES, (0, 0))},
 		)
+
+	def get_profile_roles(self, profile: str) -> list[str]:
+		return [row.role for row in frappe.get_doc("Role Profile", profile).roles]
+
+	def test_an_update_keeps_what_the_camp_changed(self):
+		frappe.db.set_value("Role", "Camp Staff", "two_factor_auth", 1)
+		self.addCleanup(frappe.db.set_value, "Role", "Camp Staff", "two_factor_auth", 0)
+		office = frappe.get_doc("Role Profile", "Camp Office")
+		office.append("roles", {"role": "Camp Finance"}).insert()
+		self.addCleanup(office.roles[-1].delete)
+
+		add_missing_roles()
+		self.assertTrue(frappe.db.get_value("Role", "Camp Staff", "two_factor_auth"))
+		self.assertEqual(self.get_profile_roles("Camp Office"), ["Camp Manager", "Camp Finance"])
+
+	def test_an_update_adds_a_role_and_a_profile_that_are_missing(self):
+		with patch.multiple(
+			"campit.roles",
+			DESK_ROLES=("Test Chef",),
+			APP_ROLES=("Test Cook",),
+			ROLE_PROFILES={"Test Kitchen": ("Test Chef", "Test Cook")},
+		):
+			for _ in range(2):
+				add_missing_roles()
+		for role, is_desk_role in (("Test Chef", 1), ("Test Cook", 0)):
+			values = frappe.db.get_value("Role", role, ["desk_access", "two_factor_auth"])
+			self.assertEqual(values, (is_desk_role, is_desk_role))
+		self.assertEqual(self.get_profile_roles("Test Kitchen"), ["Test Chef", "Test Cook"])
 
 	def test_a_member_of_another_app_keeps_its_role(self):
 		user = self.make_user(role_profiles=[{"role_profile": "Test Choir"}])

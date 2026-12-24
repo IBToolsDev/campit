@@ -3,9 +3,8 @@
 
 """Who may do what in CampIT: its roles, and how a user gets them.
 
-The roles and the role profiles are fixtures (campit/fixtures). An app role has no permission row on any
-doctype: its users read and write only through CampIT's own methods, which check the household, the cabin or
-the job.
+An app role has no permission row on any doctype: its users read and write only through CampIT's own methods,
+which check the household, the cabin or the job.
 """
 
 import frappe
@@ -13,6 +12,45 @@ from frappe.permissions import is_system_user
 
 DESK_ROLES = ("Camp Manager", "Camp Finance", "Camp Health", "Camp Safeguarding")
 APP_ROLES = ("Camp Gate", "Camp Staff", "Camp User")
+# A role profile for each job at camp.
+ROLE_PROFILES = {
+	"Camp Director": DESK_ROLES,
+	"Camp Office": ("Camp Manager",),
+	"Camp Treasurer": ("Camp Finance",),
+	"Camp Nurse": ("Camp Health", "Camp Staff"),
+	"Camp Counselor": ("Camp Staff", "Camp User"),
+	"Camp Gate Volunteer": ("Camp Gate", "Camp Staff"),
+	"Camp Family": ("Camp User",),
+}
+
+
+def add_missing_roles() -> None:
+	"""Make the roles and role profiles that the site does not have. The others stay as the camp has them.
+
+	It runs before the doctypes of an install or a migrate come in. Frappe makes each role that it meets in a
+	permission row, and makes it without two-factor sign-in.
+	"""
+	for role in (*DESK_ROLES, *APP_ROLES):
+		if not frappe.db.exists("Role", role):
+			is_desk_role = int(role in DESK_ROLES)
+			frappe.get_doc(
+				{
+					"doctype": "Role",
+					"role_name": role,
+					"desk_access": is_desk_role,
+					"two_factor_auth": is_desk_role,
+				}
+			).insert(ignore_permissions=True)
+
+	for profile, roles in ROLE_PROFILES.items():
+		if not frappe.db.exists("Role Profile", profile):
+			frappe.get_doc(
+				{
+					"doctype": "Role Profile",
+					"role_profile": profile,
+					"roles": [{"role": role} for role in roles],
+				}
+			).insert(ignore_permissions=True)
 
 
 def grant_camp_access(user: str, profile: str) -> None:

@@ -18,7 +18,7 @@ NOT_RECORDS = {"public", "www", "locale", "translations", "node_modules", "tests
 
 @cache
 def get_records() -> tuple[tuple[str, dict], ...]:
-	"""(path, record) for each record that migrate imports, fixtures included."""
+	"""(path, record) for each record that migrate imports."""
 	records = []
 	for path in sorted(APP_DIR.rglob("*.json")):
 		relative = path.relative_to(APP_DIR)

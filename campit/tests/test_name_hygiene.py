@@ -5,6 +5,7 @@
 
 from frappe.tests import UnitTestCase
 
+from campit.roles import APP_ROLES, DESK_ROLES, ROLE_PROFILES
 from campit.tests.shipped import APP_DIR, get_records
 
 PREFIXES = ("Cmp ", "Camp ", "camp-")
@@ -30,9 +31,10 @@ class TestShippedNames(UnitTestCase):
 		foreign = {path: names for path, record in get_records() if (names := get_foreign_names(record))}
 		self.assertEqual(foreign, {}, f"Start each name with one of {PREFIXES}")
 
-	def test_every_module_has_a_campit_name(self):
-		modules = (APP_DIR / "modules.txt").read_text().split("\n")
-		self.assertEqual([name for name in modules if name and not is_own_name(name)], [])
+	def test_every_module_and_role_has_a_campit_name(self):
+		modules = (APP_DIR / "modules.txt").read_text().splitlines()
+		names = [*modules, *DESK_ROLES, *APP_ROLES, *ROLE_PROFILES]
+		self.assertEqual([name for name in names if not is_own_name(name)], [])
 
 	def test_a_name_that_churchit_or_missionsit_could_hold_is_refused(self):
 		for doctype, name in (

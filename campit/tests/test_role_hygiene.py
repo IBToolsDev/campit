@@ -5,6 +5,7 @@
 
 from frappe.tests import UnitTestCase
 
+from campit.roles import APP_ROLES, ROLE_PROFILES
 from campit.tests.shipped import get_doctypes, get_records
 
 DESK_ROLES = ("Camp Manager", "Camp Finance", "Camp Health", "Camp Safeguarding")
@@ -14,8 +15,6 @@ ROW_ROLES = (*DESK_ROLES, "System Manager")
 
 def get_refused_roles(record: dict) -> list[str]:
 	"""The roles that a permission or role row of *record* names and may not."""
-	if record["doctype"] == "Role Profile":
-		return [row["role"] for row in record.get("roles", []) if not row["role"].startswith("Camp ")]
 	rows = [*record.get("permissions", []), *record.get("roles", [])]
 	if record["doctype"] in ("Custom DocPerm", "DocPerm"):
 		rows.append(record)
@@ -52,7 +51,11 @@ def get_unpickable_links(doctypes: dict[str, dict]) -> list[str]:
 
 
 class TestRoles(UnitTestCase):
-	def test_only_the_desk_roles_hold_rows_and_a_profile_gives_only_camp_roles(self):
+	def test_the_profiles_give_the_camp_roles_and_no_other(self):
+		given = {role for roles in ROLE_PROFILES.values() for role in roles}
+		self.assertEqual(given, {*DESK_ROLES, *APP_ROLES})
+
+	def test_only_the_desk_roles_hold_rows(self):
 		refused = {path: roles for path, record in get_records() if (roles := get_refused_roles(record))}
 		self.assertEqual(refused, {})
 
@@ -65,8 +68,6 @@ class TestRoles(UnitTestCase):
 			):
 				with self.subTest(role=role, doctype=record["doctype"]):
 					self.assertEqual(get_refused_roles(record), [role])
-		profile = {"doctype": "Role Profile", "roles": [{"role": "Camp User"}, {"role": "Church User"}]}
-		self.assertEqual(get_refused_roles(profile), ["Church User"])
 
 	def test_a_role_can_pick_what_its_forms_link_to(self):
 		self.assertEqual(get_unpickable_links(get_doctypes()), [], "Give the role read or select")

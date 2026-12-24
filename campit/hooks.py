@@ -13,12 +13,14 @@ required_apps = ["frappe/payments"]
 
 app_include_css = ["/assets/campit/css/desk.css"]
 
+before_install = "campit.roles.add_missing_roles"
 after_install = [
 	"campit.cmp_camp.doctype.cmp_settings.cmp_settings.save_defaults",
 	"campit.cmp_camp.doctype.cmp_relation_type.cmp_relation_type.insert_starter_list",
 	"campit.navigation.apply_payment_mode",
 ]
 after_sync = ["campit.cmp_camp.data_import.allow_office_to_import"]
+before_migrate = ["campit.roles.add_missing_roles"]
 after_migrate = [
 	"campit.navigation.apply_payment_mode",
 	"campit.cmp_camp.data_import.allow_office_to_import",
@@ -39,11 +41,6 @@ extend_bootinfo = ["campit.navigation.extend_bootinfo"]
 
 setup_wizard_requires = "/assets/campit/js/setup_wizard.js"
 setup_wizard_complete = "campit.setup.wizard.setup_wizard_complete"
-
-fixtures = [
-	{"dt": "Role", "filters": [["name", "like", "Camp %"]]},
-	{"dt": "Role Profile", "filters": [["name", "like", "Camp %"]]},
-]
 
 website_route_rules = [
 	# The pages that need no sign-in (campit/public_pages.py). A signpost stands where a page is still to come.

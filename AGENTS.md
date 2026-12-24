@@ -38,6 +38,10 @@ Camp User (a family) don't, and they **never get a permission row**. They read a
 methods that check the household, the cabin or the job. A row would also give them the record's comments and
 files through Frappe's own API. No permission row names a role of another app.
 
+`roles.add_missing_roles` makes the roles and role profiles once. After that they are the camp's, which may ask
+Camp Staff for two-factor sign-in or put one more role into a profile. So a change of a shipped role or profile
+also needs a patch.
+
 Give camp access with `roles.grant_camp_access`. Frappe removes each role that a user's role profiles don't
 give, so don't add roles by hand.
 

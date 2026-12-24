@@ -47,6 +47,8 @@ When a user has a role profile, each save keeps only the roles of their profiles
 The camp app has no screens for counselors and gate volunteers yet.
 :::
 
+You can change what a role profile holds: open **Role Profile**, choose it and add or remove a role. Everyone who has it gets the change, and an update of CampIT keeps it.
+
 ## Add someone who works at the camp
 
 Only a person with the System Manager role can add users. It is the same for the office, the nurse and a counselor: only the role profile differs.

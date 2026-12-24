@@ -84,7 +84,7 @@ class ManualShot:
 			return []
 		if route[1] == "user":
 			# Frappe's form, which the picture takes for CampIT's role profiles.
-			return [os.path.join("campit", "fixtures")]
+			return [os.path.join("campit", "roles.py")]
 		kinds, name = (
 			(("report",), route[2])
 			if route[1] == "query-report"
