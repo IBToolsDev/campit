@@ -1,4 +1,5 @@
 Cmp Answer,Answer
+Cmp Authorized Pickup,Authorized Pickup
 Cmp Camp,Camp
 Cmp Communication Consent,Communication Consent
 Cmp Communication Purpose,Communication Purpose
@@ -13,6 +14,7 @@ Cmp Message,Message
 Cmp Money,Money
 Cmp Organization,Organization
 Cmp Person,Person
+Cmp Pickup Restriction,Pickup Restriction
 Cmp Question Set,Form
 Cmp Question,Question
 Cmp Registration,Registration

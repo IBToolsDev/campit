@@ -16,6 +16,7 @@
   "photo",
   "members_section",
   "members",
+  "pickup_confirmed_on",
   "address_section",
   "address_line1",
   "address_line2",
@@ -77,6 +78,14 @@
    "options": "Cmp Household Member"
   },
   {
+   "description": "When a guardian last said in the camp app who may collect the children.",
+   "fieldname": "pickup_confirmed_on",
+   "fieldtype": "Date",
+   "label": "Pickup List Confirmed On",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
    "fieldname": "address_section",
    "fieldtype": "Section Break",
    "label": "Address"
@@ -131,9 +140,14 @@
    "group": "Camp",
    "link_doctype": "Cmp Message",
    "link_fieldname": "household"
+  },
+  {
+   "group": "Camp",
+   "link_doctype": "Cmp Authorized Pickup",
+   "link_fieldname": "family"
   }
  ],
- "modified": "2026-12-23 20:16:00.000000",
+ "modified": "2026-12-23 20:53:59.603581",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Household",
