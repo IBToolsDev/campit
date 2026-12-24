@@ -18,7 +18,7 @@ The medicines, doses and visits of the other form move to yours. The rest of it 
 
 ## Download a report
 
-Open **Not Reviewed** and choose **Download**. You get a spreadsheet for Excel or LibreOffice.
+Open **Not Reviewed** or [another report](reports.md) and choose **Download**. You get a spreadsheet for Excel or LibreOffice.
 
 :::caution[A file has no lock]
 Anyone who gets the file can read it. Keep it on a computer that only you use, and delete it when you don't need it any more.

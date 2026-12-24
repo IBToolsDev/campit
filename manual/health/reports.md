@@ -24,11 +24,7 @@ They are under **Reports** in the sidebar. Only someone with the Camp Health rol
 | Medications by Pass Time | Who takes what at **Breakfast**, **Lunch**, **Dinner**, **Bedtime** and each other time, by cabin. What a camper takes only when needed or carries comes last. Use it to fill the boxes on the first evening |
 | Missed Doses | Each dose that is written down as **Missed**, and each one that is an hour late without a word. Without a camp week, it shows the last 7 days |
 
-To keep a report as a spreadsheet, choose **Download**. Campit writes down who took which report. You can't print one of them, and no scheduled email can send it.
-
-:::note
-A spreadsheet on your computer is as private as the health forms. Delete it when you don't need it any more.
-:::
+To keep a report, choose [Download](keep-and-delete.md#download-a-report). Campit writes down who took which one. You can't print one of them, and no scheduled email can send it.
 
 ## Print the sheets
 
