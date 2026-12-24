@@ -11,6 +11,7 @@ from campit.cmp_camp.data_import import check_imported_person, join_households
 from campit.cmp_camp.derived import CHILD, get_derived_values
 from campit.cmp_camp.doctype.cmp_registration.cmp_registration import refresh_titles
 from campit.cmp_camp.household import role_of
+from campit.cmp_health.records import refresh_names, refuse_two_profiles
 from campit.photos import refuse_public_photo
 
 
@@ -50,6 +51,7 @@ class CmpPerson(Document):
 		join_households(self)
 		if self.get_doc_before_save() and self.has_value_changed("full_name"):
 			refresh_titles(attendee=self.name)
+			refresh_names(self.name)
 
 	def move_household(self):
 		"""Follow a change of `family` on the household's page: leave the old household and join the new one.
@@ -75,6 +77,7 @@ class CmpPerson(Document):
 	def before_rename(self, old: str, new: str, merge: bool = False):
 		if merge:
 			self.refuse_two_logins(old, new)
+			refuse_two_profiles(old, new)
 			self.prepare_rows(old, new)
 
 	def refuse_two_logins(self, old: str, new: str):
@@ -130,3 +133,4 @@ class CmpPerson(Document):
 			household.members = [row for row in household.members if row.name not in self._local]
 			household.save(ignore_permissions=True)
 		refresh_titles(attendee=new)
+		refresh_names(new)

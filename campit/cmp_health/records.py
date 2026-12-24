@@ -1,0 +1,110 @@
+# This source code is freely given for the sake of the gospel (Matthew 10:8)
+# and is licensed under MIT No Attribution (MIT-0).
+
+"""Joining the two health forms of one person, and deleting what CampIT knows about someone's health.
+
+No role may delete these records. The nurse does it here: nothing stays in Deleted Document, and Frappe's Access
+Log says who did it. A family that asks for its data, or asks the camp to forget it, gets it from Camp Health
+too, and never from the data request of the site.
+"""
+
+import frappe
+from frappe import _
+from frappe.core.doctype.access_log.access_log import make_access_log
+from frappe.utils import escape_html
+
+from campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile import (
+	DOCUMENTS,
+	FAMILY_FIELDS,
+)
+from campit.orders import retry_when_busy
+from campit.sealed import sealed_request
+
+PROFILE, MEDICATION = "Cmp Health Profile", "Cmp Medication"
+
+
+@frappe.whitelist(methods=["GET"])
+@sealed_request
+def compare_profiles(profile: str, other: str) -> dict:
+	"""{version of *other*, rows of {label, values of both}} for two people who are the same."""
+	docs = [frappe.get_doc(PROFILE, name) for name in (profile, other)]
+	for doc in docs:
+		doc.check_permission("read")
+	make_access_log(doctype=PROFILE, document=other, method="Compare Health Forms")
+	rows = []
+	for field in (
+		*FAMILY_FIELDS,
+		*DOCUMENTS,
+		"confirmed_by_family_on",
+		"staff_note",
+		"staff_activity_limits",
+	):
+		values = [doc.get_formatted(field) if doc.get(field) else None for doc in docs]
+		if any(values):
+			rows.append({"label": docs[0].meta.get_translated_label(field), "values": values})
+	return {"version": docs[1].version, "rows": rows}
+
+
+@frappe.whitelist(methods=["POST"])
+@retry_when_busy
+@sealed_request
+def join_profiles(keep: str, remove: str, modified: str) -> None:
+	"""Give the medicines of the health form *remove* to the person of *keep*, and delete *remove*, which the
+	nurse read as of *modified*. The nurse has typed into *keep* what only *remove* said.
+	"""
+	if keep == remove:
+		frappe.throw(_("Choose two health forms."))
+	# Always in one order, so that two requests don't wait for each other.
+	docs = {name: frappe.get_doc(PROFILE, name, for_update=True) for name in sorted((keep, remove))}
+	for doc in docs.values():
+		doc.check_permission("write")
+	kept, removed = docs[keep], docs[remove]
+	removed.check_is_seen(modified, is_stored=False)
+
+	for name in frappe.get_all(MEDICATION, filters={"person": removed.person}, pluck="name"):
+		frappe.get_doc(MEDICATION, name, for_update=True).update({"person": kept.person}).save()
+	delete(PROFILE, remove)
+	# A new `modified`, for a family that has the form open without these medicines.
+	kept.save()
+	make_access_log(doctype=PROFILE, document=keep, method="Join Health Forms", filters={"deleted": remove})
+
+
+@frappe.whitelist(methods=["POST"])
+@retry_when_busy
+@sealed_request
+def delete_health_records(person: str) -> None:
+	"""Delete the health form of *person* with its documents, and their medicines, for good."""
+	frappe.only_for("Camp Health")
+	found = [
+		(doctype, name)
+		for doctype in (MEDICATION, PROFILE)
+		for name in frappe.get_all(doctype, filters={"person": person}, pluck="name")
+	]
+	for doctype, name in found:
+		delete(doctype, name)
+	if found:
+		make_access_log(doctype=PROFILE, method="Delete Health Records", filters={"person": person})
+
+
+def delete(doctype: str, name: str) -> None:
+	"""Delete without the copy that Frappe would keep. The caller checks the right."""
+	frappe.delete_doc(doctype, name, force=True, ignore_permissions=True, delete_permanently=True)
+
+
+def refuse_two_profiles(old: str, new: str) -> None:
+	"""Stop the office when it makes one out of two people who both have a health form."""
+	if frappe.db.count(PROFILE, {"person": ("in", (old, new))}) < 2:
+		return
+	names = [frappe.db.get_value("Cmp Person", person, "full_name") for person in (old, new)]
+	frappe.throw(
+		_(
+			"{0} and {1} both have a health form, and one person can only keep one. Ask the nurse to join the two health forms first. Then merge again."
+		).format(*(frappe.bold(escape_html(name)) for name in names))
+	)
+
+
+def refresh_names(person: str) -> None:
+	"""After a new name of *person*. Their family may have the health form open, so `modified` stays."""
+	name = frappe.db.get_value("Cmp Person", person, "full_name")
+	for doctype in (PROFILE, MEDICATION):
+		frappe.db.set_value(doctype, {"person": person}, "person_name", name, update_modified=False)
