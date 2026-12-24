@@ -20,6 +20,9 @@ every picture public, so run this only on a site that holds just the sample data
 The users of MANUAL_SHOTS are sample logins, which have no password: set --password for each of them and for
 Administrator first. Guest signs in as nobody.
 
+In every picture the camp is Pine Lake Camp with the phone number +1 555 010 0100: set both in the camp settings.
+Onboarding is on in the System Settings for camp/get-ready, and off for camp/office-pages.
+
 The pictures go to campit/public/manual/<folder>/<picture>-<light|dark>.webp. A picture keeps its file
 name when it is taken again: the wiki and the desk notice that its content changed. --stale names the
 pictures whose screen a change touches: the pre-commit hook and the manual-pictures workflow run it.
@@ -195,7 +198,7 @@ MANUAL_SHOTS = [
 	ManualShot("camp/inquire", "/camp/inquire", ("body",), user="Guest", width=PHONE, height=700),
 	ManualShot("camp/sign-in", "/camp/sign-in", ("body",), user="Guest", width=PHONE, height=640),
 	ManualShot("camp/no-connection", "/camp_offline", ("body",), user="Guest", width=PHONE, height=560),
-	ManualShot("camp/office-pages", "/desk/camp", ("body",), user=DIRECTOR, width=1024, height=520),
+	ManualShot("camp/office-pages", "/desk/camp", ("body",), user=DIRECTOR, width=1024, height=620),
 	ManualShot("camp/get-ready", "/desk/camp", (".onboarding-widget-box",), user=DIRECTOR),
 	ManualShot("camp/security", "/desk/camp-setup", (".camp-setup-security",), height=1400),
 	ManualShot("camp/sample-data", "/desk/camp-setup", (".camp-setup-sample",), height=2200),

@@ -58,6 +58,9 @@ pre-commit run --all-files                          # in apps/campit
 bench --site <test site> run-tests --app campit     # in the bench
 ```
 
+Frappe allows 60 new users an hour, and the tests make more. Raise it once on a test site:
+`bench --site <test site> set-config --parse throttle_user_limit 100000`.
+
 The web app at `/camp` is in `frontend/` (Vue 3 and [frappe-ui](https://ui.frappe.io)). `bench build` builds it.
 While you change it, run these in `apps/campit`:
 
@@ -75,8 +78,7 @@ allow it only over HTTPS and at a `localhost` address.
 
 The flow tests in `flow_tests/` open a running site in a phone-sized browser, sign in as each Camp role and check
 the pages, also for WCAG 2.2 AA. The site is a test site that is only for them: its setup wizard is done,
-`allow_tests` is on, `throttle_user_limit` is a large number and two-factor sign-in is off. Build `/camp` first, then
-run in your bench:
+`allow_tests` is on and two-factor sign-in is off. Build `/camp` first, then run in your bench:
 
 ```bash
 uvx --from playwright==1.63.0 playwright install chromium    # once
