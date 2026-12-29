@@ -10,6 +10,8 @@ import frappe
 from frappe.utils import set_request
 from PIL import Image
 from pypdf import PdfWriter
+from pypdf.actions import JavaScript
+from pypdf.generic import NameObject
 
 from campit import uploads
 from campit.cmp_camp.questions import check_answers
@@ -29,7 +31,8 @@ def get_pdf(script: str | None = None) -> bytes:
 	writer, content = PdfWriter(), BytesIO()
 	writer.add_blank_page(72, 72)
 	if script:
-		writer.add_js(script)
+		# pypdf 7 has no add_js, and the pypdf of Frappe 16.50 has no add_open_action.
+		writer.root_object[NameObject("/OpenAction")] = JavaScript(script)
 	writer.write(content)
 	return content.getvalue()
 
