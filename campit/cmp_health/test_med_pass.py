@@ -631,9 +631,9 @@ class TestJob(MedPassTestCase):
 		"""Breakfast was at eight and the medicine stopped at half past seven, or it was the time of a meal."""
 		self.arrive(days=-3)
 		stopped = {"stopped_on": self.moment("07:30", -1), "status": "Stopped"}
-		self.copy.db_set({**stopped, "at_dinner": 0})
+		self.copy.db_set({**stopped, "at_dinner": 0, "creation": self.moment("07:50", -3)})
 		same = self.make_copy(first_dose_on=self.moment("08:00", -3), at_breakfast=1, at_dinner=0)
-		same.db_set("other_time", "08:00")
+		same.db_set({"other_time": "08:00", "creation": self.moment("07:50", -3)})
 		with at(self.moment("08:05", -2)):
 			self.record(same, days=-2)
 		with at(self.moment("22:00")), patch.object(frappe.db, "commit"):
@@ -652,6 +652,7 @@ class TestJob(MedPassTestCase):
 		week = self.make_running_week("Day Camp", -2, 2, **hours)
 		omar = self.make_camper("Omar", week)
 		copy = self.make_copy(omar, first_dose_on=self.moment("12:00", -2), at_lunch=1, at_breakfast=1)
+		copy.db_set("creation", self.moment("07:55", -2))
 		for day in (-2, -1, 0):
 			self.release(self.arrive(omar, "07:50", day), "16:00", day)
 		week.reload().update({"start_time": "07:45"}).save()

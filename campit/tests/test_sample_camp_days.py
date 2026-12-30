@@ -102,6 +102,12 @@ class TestAnyTime(IntegrationTestCase):
 			codes = [card["pickup_code"] for card in get_home()["cards"] if card["session_title"] == DAYS]
 		self.assertEqual([len(code or "") for code in codes], [4])
 
+	def test_the_sample_camp_comes_right_after_the_setup(self):
+		"""The setup of a camp changes the times of the passes on the same day."""
+		frappe.db.set_single_value("Cmp Settings", "pass_times_changed_on", nowdate())
+		frappe.clear_document_cache("Cmp Settings")
+		self.check_the_camp(self.make())
+
 	def test_a_cabin_of_the_camp_with_the_same_name_stays(self):
 		make_cabin(room_name="Eagle", capacity=3)
 		self.make()

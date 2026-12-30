@@ -57,6 +57,7 @@ MEDICINE_FIELDS = (
 	"returned_on",
 	"count_per_dose",
 	"count_left",
+	"creation",
 )
 
 
@@ -70,7 +71,8 @@ def get_due(
 
 	A medicine is due from its first dose at camp until it is stopped or given back, when the camper was here at the
 	time of the pass or `is_here` says that they were expected. At a day camp only the passes within its hours are due.
-	On the days before the last change of these times only what has a row was due (`med_pass.close_past_days`).
+	On the days before the last change of these times only what has a row was due (`med_pass.close_past_days`), but
+	what came to the camp since then, such as the sample camp, was never closed.
 	"""
 	medicines = get_medicines(sessions, medication)
 	weeks = get_weeks({medicine.event for medicine in medicines})
@@ -88,7 +90,8 @@ def get_due(
 	add_doses(due, days)
 	changed_on = frappe.get_cached_doc("Cmp Settings").pass_times_changed_on
 	if changed_on:
-		due = [slot for slot in due if slot.dose or slot.day >= getdate(changed_on)]
+		day = getdate(changed_on)
+		due = [slot for slot in due if slot.dose or slot.day >= day or getdate(slot.medicine.creation) >= day]
 	return sorted(due, key=lambda slot: slot.due_on)
 
 
