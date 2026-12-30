@@ -82,9 +82,12 @@ def test_the_keyboard_does_the_same(open_phone, week):
 	page.keyboard.press("Enter")
 	dialog = page.locator(".modal.show")
 	expect(dialog).to_contain_text("Zoe Flowcabin would like to stay with: Ada Flowcabin")
+	# A dialog that still fades in ignores that it should close.
+	page.wait_for_function("window.cur_dialog")
 	dialog.locator("select").select_option(EAGLE)
 	dialog.get_by_role("button", name="Save").press("Enter")
 	expect_campers(page, EAGLE, "Zoe")
+	expect(dialog).to_have_count(0)
 
 	page.get_by_role("checkbox", name="Zoe Flowcabin").focus()
 	page.keyboard.press("Space")
