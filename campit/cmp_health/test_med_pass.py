@@ -12,7 +12,7 @@ from frappe.model.document import Document
 from frappe.utils import getdate
 
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import make_registration
-from campit.cmp_health.doctype.cmp_health_profile.test_cmp_health_profile import make_profile
+from campit.cmp_health.doctype.cmp_health_profile.test_cmp_health_profile import make_medication, make_profile
 from campit.cmp_health.doctype.cmp_medication_dose.cmp_medication_dose import (
 	GIVEN,
 	HELD,
@@ -91,6 +91,20 @@ class TestDue(MedPassTestCase):
 		self.arrive(time="09:00")
 		self.assertEqual(self.due(), [(0, "Lunch"), (0, "Dinner")])
 
+	def test_who_was_at_home_over_night_had_the_doses_there(self):
+		self.make_copy(first="18:00", first_dose_on=self.moment("18:00", -2), **MEALS)
+		self.release(self.arrive(days=-2), "10:00", -1)
+		self.arrive(time="15:00")
+		self.assertEqual(self.due(-1, 0), [(-1, "Breakfast"), (0, "Dinner"), (0, "Bedtime")])
+		with at(self.moment("23:00")):
+			self.run_job()
+		self.assertEqual(frappe.db.count(DOSE, {"registration": self.anna.name, "dose_date": self.day(0)}), 0)
+
+	def test_the_dose_that_the_nurse_chose_waits_for_who_comes_later(self):
+		self.make_copy(first="12:00", **MEALS)
+		self.arrive(time="13:00")
+		self.assertEqual(self.due(), [(0, "Lunch"), (0, "Dinner"), (0, "Bedtime")])
+
 	def test_until_it_is_stopped_or_goes_home(self):
 		copy = self.make_copy(**MEALS)
 		self.arrive()
@@ -125,6 +139,9 @@ class TestDue(MedPassTestCase):
 		self.release(self.arrive(omar, "09:00"), "16:00")
 		self.assertEqual(self.due(), [(0, "Lunch")])
 
+		self.make_copy(omar, first="08:00", at_dinner=0, at_breakfast=1)
+		self.assertEqual(self.due(), [(0, "Breakfast"), (0, "Lunch")], "What the nurse chose")
+
 	def test_a_day_camp_five_weeks_in_a_row_and_the_next_summer(self):
 		person = make_person("Omar", 9)
 		for number in range(5):
@@ -158,7 +175,10 @@ class TestDue(MedPassTestCase):
 		following = make_registration(
 			second, frappe.get_doc("Cmp Person", anna.attendee), override_reason="Yes"
 		)
-		copy = self.make_copy(anna, first_dose_on=self.moment("18:00", -8), at_breakfast=1)
+		row = make_medication(anna.attendee, at_breakfast=1)
+		copy = self.make_copy(
+			anna, first_dose_on=self.moment("18:00", -8), at_breakfast=1, family_medication=row.name
+		)
 		check_in = self.arrive(anna, "15:00", -8)
 		self.release(check_in, "14:00")
 		self.arrive(following, "14:00")
@@ -557,11 +577,11 @@ class TestJob(MedPassTestCase):
 		with at(self.moment("23:00")):
 			self.run_job()
 			self.assertEqual(self.get_doses(self.copy), [], "Not here yet")
-		self.release(self.arrive(time="08:30", days=-1), "17:00", -1)
+		self.release(self.arrive(time="07:30", days=-1), "17:00", -1)
 		stopped = self.make_copy(
 			at_dinner=0, at_breakfast=1, stopped_on=self.moment("07:00"), status="Stopped"
 		)
-		self.arrive(time="08:30")
+		self.arrive(time="07:30")
 		with at(self.moment("23:00")):
 			self.run_job()
 		days = {str(row.dose_date) for row in get_last({"medication": self.copy.name})}

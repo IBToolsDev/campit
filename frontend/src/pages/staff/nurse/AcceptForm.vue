@@ -29,6 +29,13 @@
 			:description="__('Ask the parent what the camper had at home today.')"
 			:choices="getFirstDoses(firstDoses)"
 		/>
+		<p v-if="firstDoses.length && !hasHours" class="text-p-base text-ink-gray-7">
+			{{
+				__(
+					"This day camp has no start time. After the first dose, Campit shows this medicine only when the camper is here at its time."
+				)
+			}}
+		</p>
 		<p v-if="problem" role="alert" class="text-base text-ink-red-7">{{ problem }}</p>
 		<Button
 			type="submit"
@@ -65,6 +72,8 @@ const props = defineProps<{
 	/** When the family wants it given. */
 	times: string;
 	firstDoses: FirstDose[];
+	/** Not at a day camp without a start time. */
+	hasHours: boolean;
 	accept: (answers: Record<string, unknown>) => Promise<unknown>;
 	isSending: boolean;
 }>();

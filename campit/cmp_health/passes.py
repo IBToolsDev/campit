@@ -69,7 +69,7 @@ def get_due(
 	`medicine` has MEDICINE_FIELDS, and `dose` is the row that counts for this pass, or None while nobody recorded one.
 
 	A medicine is due from its first dose at camp until it is stopped or given back, when the camper was here at the
-	time of the pass or came back later on that day. At a day camp only the passes within its hours are due.
+	time of the pass or `is_here` says that they were expected. At a day camp only the passes within its hours are due.
 	"""
 	medicines = get_medicines(sessions, medication)
 	weeks = get_weeks({medicine.event for medicine in medicines})
@@ -129,7 +129,7 @@ def get_due_slots(
 	return [
 		slot
 		for slot in get_slots(medicine, week, days)
-		if first <= slot.due_on < end and is_here(slot.due_on, stays, week)
+		if first <= slot.due_on < end and is_here(slot.due_on, stays, week, is_first=slot.due_on == first)
 	]
 
 
@@ -192,15 +192,24 @@ def is_in_hours(moment: time, week: frappe._dict) -> bool:
 	return (start is None or start <= moment) and (end is None or moment <= end)
 
 
-def is_here(due_on: datetime, stays: list[frappe._dict], week: frappe._dict) -> bool:
-	"""Whether somebody with *stays* was here at *due_on*, or came later on that day.
+def has_hours(week: frappe._dict) -> bool:
+	"""False for a day camp without a start time: nobody knows whether a camper who came at nine should have had the
+	dose of eight o'clock here, and most have had it at home."""
+	return not is_day_session(week) or week.start_time not in (None, "")
 
-	Without a start time nobody knows whether a day camper who came at nine should have had the dose of eight o'clock
-	here, and most have had it at home.
+
+def is_here(due_on: datetime, stays: list[frappe._dict], week: frappe._dict, is_first: bool) -> bool:
+	"""Whether somebody with *stays* should have the dose of *due_on* here: they were here then, or they came later on
+	that day, and it is the first dose that the nurse chose, they had been here before on that day, or the day camp had
+	begun. Any other dose from before they came was one for their home.
 	"""
-	must_be_here = is_day_session(week) and week.start_time in (None, "")
-	latest = due_on if must_be_here else get_midnight(due_on) - timedelta(microseconds=1)
-	return any(stay.start <= latest and (not stay.until or stay.until > due_on) for stay in stays)
+	if any(stay.start <= due_on and (not stay.until or stay.until > due_on) for stay in stays):
+		return True
+	if not any(due_on < stay.start < get_midnight(due_on) for stay in stays):
+		return False
+	has_begun = is_day_session(week) and has_hours(week)
+	morning = datetime.combine(due_on, time.min)
+	return is_first or has_begun or any(stay.start <= due_on and stay.until > morning for stay in stays)
 
 
 def add_doses(slots: list[frappe._dict], days: list[date]) -> None:

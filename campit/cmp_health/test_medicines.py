@@ -39,6 +39,7 @@ from campit.tests.clock import at
 from campit.tests.people import make_person, make_user
 
 MEDICINE = {"medication_name": "Amoxicillin", "dose": "5 ml", "at_lunch": 1}
+MEDICATION = "Cmp Medication"
 TIMES = {"breakfast_time": "08:00", "lunch_time": "12:00", "dinner_time": "18:00", "bedtime_time": "21:00"}
 
 
@@ -170,6 +171,25 @@ class TestAccept(HealthTestCase):
 				(refuse_medicine, "No label"),
 			):
 				self.refuse("look at it again", method, self.anna.name, self.row.name, *values, seen)
+
+	def test_the_time_of_a_chosen_meal_is_no_time_of_its_own(self):
+		"""Or a new time of breakfast in the settings would make two doses out of one."""
+		row = make_medication(self.person, at_breakfast=1, other_time="08:00")
+		with at(self.moment("09:00")):
+			copy = frappe.get_doc(MEDICATION, self.accept(row=row))
+			other = make_medication(self.person, at_breakfast=1, other_time="10:00")
+			other = frappe.get_doc(MEDICATION, self.accept(row=other))
+		self.assertEqual((copy.at_breakfast, copy.other_time), (1, None))
+		self.assertEqual(other.get_formatted("other_time"), "10:00:00")
+
+	def test_who_is_here_on_the_evening_before_gets_a_dose_on_that_evening(self):
+		week = self.make_running_week("Later Week", 1, 5)
+		omar = self.make_camper("Omar", week)
+		row = make_medication(omar.attendee)
+		with at(self.moment("16:00")):
+			self.refuse("Choose the first dose", self.accept, row=row, registration=omar.name)
+			self.arrive(omar, "15:00")
+			self.accept(row=row, registration=omar.name)
 
 	def test_a_medicine_without_a_pass_needs_no_first_dose(self):
 		for values in ({"is_prn": 1, "prn_instructions": "Hives"}, {"at_dinner": 1, "self_carry": 1}):
@@ -442,6 +462,12 @@ class TestArrivals(HealthTestCase):
 			self.nurse_does(*take)
 			found = [(answer["status"], answer["row"]) for answer in self.find()["decided"]]
 			self.assertEqual(found, [(STOPPED, None), (ACCEPTED, None)], "The camp still has the first one")
+			copy = frappe.db.get_value(
+				MEDICATION, {"registration": self.anna.name, "status": ACCEPTED}, "name"
+			)
+			self.nurse_does(give_back, copy)
+			answer = self.find()["decided"][-1]
+			self.assertEqual((answer["status"], answer["row"]["medication"]), (RETURNED, row.name))
 		with at(self.moment("18:00")):
 			self.assertEqual([answer["first_dose_on"] for answer in self.find()["decided"]], [None, None])
 
@@ -465,19 +491,28 @@ class TestTakeOver(HealthTestCase):
 			self.next_week, frappe.get_doc("Cmp Person", self.person), override_reason="Yes"
 		)
 
+	def make_older(self, count: float = 10, **words) -> tuple[Document, Document]:
+		"""(the medicine of the family, what the camp has of it since the camp week before)."""
+		row = make_medication(self.person, **words)
+		return row, self.make_copy(count=count, family_medication=row.name, **words)
+
+	def get_card(self) -> dict:
+		cards = self.nurse_does(get_arrivals)["cards"]
+		return next(card for card in cards if card["registration"] == self.next.name)
+
 	def stay(self, time: str = "13:00") -> None:
 		self.release(self.arrive(days=-2), time)
 		self.arrive(self.next, time)
 
 	def test_everything_goes_on_in_one_tap_with_the_count_that_is_left(self):
-		row = make_medication(self.person, at_lunch=1)
-		copy = self.make_copy(count=10, family_medication=row.name, at_lunch=1)
+		row, copy = self.make_older(at_lunch=1)
 		copy.db_set("count_left", 6.5)
 		self.make_copy(status=STOPPED)
 		self.stay()
 		with at(self.moment("13:05")):
 			card = next(iter(self.nurse_does(get_arrivals)["cards"]))
-			self.assertEqual((card["registration"], card["to_take_over"]), (self.next.name, 1))
+			self.assertEqual(card["registration"], self.next.name)
+			self.assertEqual(card["to_take_over"], [{"medication_name": "Cetirizine", "dose": "1 tablet"}])
 			[new] = self.nurse_does(take_over, self.next.name)
 			self.assertEqual(self.nurse_does(take_over, self.next.name), [])
 		new, old = frappe.get_doc("Cmp Medication", new), copy.reload()
@@ -487,16 +522,62 @@ class TestTakeOver(HealthTestCase):
 			(ACCEPTED, 6.5, 6.5, self.moment("18:00"), row.name),
 		)
 
+	def test_what_the_family_changed_or_removed_at_home_is_not_taken_over(self):
+		self.make_older(medication_name="Cetirizine")
+		changed, _copy = self.make_older(medication_name="Ritalin", dose="10 mg")
+		removed, _copy = self.make_older(medication_name="Ibuprofen", dose="200 mg")
+		self.stay()
+		changed.update({"dose": "5 mg"}).save()
+		# As campit.health_form.remove_medication does it.
+		frappe.db.set_value(MEDICATION, {"family_medication": removed.name}, "family_medication", None)
+		removed.delete()
+		with at(self.moment("13:05")):
+			card = self.get_card()
+			self.assertEqual([one["medication_name"] for one in card["to_take_over"]], ["Cetirizine"])
+			self.assertEqual(
+				card["changed"],
+				[
+					{"medication_name": "Ritalin", "dose": "10 mg"},
+					{"medication_name": "Ibuprofen", "dose": "200 mg"},
+				],
+			)
+			self.assertEqual([row["dose"] for row in card["to_accept"]], ["1 tablet", "5 mg"])
+			[new] = self.nurse_does(take_over, self.next.name)
+		self.assertEqual(frappe.db.get_value(MEDICATION, new, "medication_name"), "Cetirizine")
+
+	def test_before_the_camper_is_here_it_asks_for_the_first_dose(self):
+		_row, first = self.make_older(at_breakfast=1)
+		_row, second = self.make_older(medication_name="Ibuprofen", at_dinner=0, other_time="15:30")
+		self.release(self.arrive(days=-2), "10:00", -1)
+		with at(self.moment("07:30")):
+			answer = self.refuse("Choose the first dose at camp", take_over, self.next.name)
+			self.assertEqual(answer.asks, "first_dose")
+			self.assertEqual(
+				[(dose["first_dose_on"], dose["is_next"]) for dose in answer.first_doses][:3],
+				[
+					(self.moment("08:00"), True),
+					(self.moment("15:30"), False),
+					(self.moment("18:00"), False),
+				],
+			)
+			self.assertEqual({first.reload().status, second.reload().status}, {ACCEPTED})
+			new = self.nurse_does(take_over, self.next.name, str(self.moment("15:30")))
+			self.assertEqual(self.nurse_does(take_over, self.next.name), [], "The second tap")
+		rows = frappe.get_all(MEDICATION, {"name": ("in", new)}, ["medication_name", "first_dose_on"])
+		self.assertEqual(
+			{row.medication_name: row.first_dose_on for row in rows},
+			{"Cetirizine": self.moment("18:00"), "Ibuprofen": self.moment("15:30")},
+		)
+
 	def test_a_bag_of_last_summer_is_not_taken_over(self):
-		self.make_copy(count=10)
+		self.make_older()
 		self.release(self.arrive(days=-9), "10:00", -8)
 		self.arrive(self.next)
-		cards = self.nurse_does(get_arrivals)["cards"]
-		self.assertEqual({card["to_take_over"] for card in cards}, {0})
+		self.assertEqual((self.get_card()["to_take_over"], self.get_card()["changed"]), ([], []))
 		self.assertEqual(self.nurse_does(take_over, self.next.name), [])
 
 	def test_a_day_camper_comes_back_on_monday(self):
-		self.make_copy(count=10)
+		self.make_older()
 		self.release(self.arrive(days=-4), "16:00", -3)
 		self.arrive(self.next, "09:00")
 		with at(self.moment("09:10")):
