@@ -47,7 +47,7 @@ When the last camp week of the season has begun, **Season Close** has the button
 
 The message keeps its season. You can write it in August and send it in September, and it goes to the same people. The button opens the same message again, also after you sent it.
 
-A season can have a retreat in October and camp in the summer. You can thank the people of the retreat right away. After the summer the button then makes a second message. It goes only to those who were in a camp week that began after the first thank-you.
+A season can have a retreat in October and camp in the summer. You can thank the people of the retreat right away. After the summer the button then makes a second message, for the camp weeks since the first one. Each of the two goes only to the people of its own camp weeks, also when you choose **Send to the Others**, and **Who Gets It** says which days they began on.
 
 To change the words with which it starts, a System Manager opens **Email Template** and then **Camp Season Thank You**.
 

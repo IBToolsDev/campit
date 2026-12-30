@@ -139,10 +139,13 @@ def get_nearest_start(days: tuple, order_by: str, **filters: tuple) -> date | No
 
 def get_name(season: date | None) -> str | None:
 	"""The years in which the camp weeks of *season* begin: "2027" or "2026/2027". None without a camp week."""
-	if not season:
-		return None
+	return name_years(get_starts(season)) if season else None
+
+
+def get_starts(season: date) -> list[date]:
+	"""The first day of each camp week of *season*."""
 	filters = {"start_date": ("between", get_season(season))}
-	return name_years(frappe.get_all("Cmp Session", filters=filters, pluck="start_date"))
+	return frappe.get_all("Cmp Session", filters=filters, pluck="start_date")
 
 
 def name_years(days: list[date]) -> str | None:

@@ -87,24 +87,26 @@ def get_subjects(send_to: str, name: str | None = None, cabin: str | None = None
 		return get_returning(getdate(name))[0]
 	if send_to != SEASON:
 		raise NotImplementedError(send_to)
-	return get_everyone(getdate(name))
+	return get_everyone(get_season(getdate(name)))
 
 
-def get_everyone(season: date, after: date | None = None) -> list[Subject]:
-	"""Those who were or are at camp in *season*, and with *after* only in the camp weeks that began later than that day."""
-	first_day, last_day = get_season(season)
-	if after:
-		first_day = max(first_day, add_days(after, 1))
-	filters = {"start_date": ("between", (first_day, last_day))}
-	sessions = frappe.get_all("Cmp Session", filters=filters, pluck="name")
+def get_everyone(days: tuple[date, date]) -> list[Subject]:
+	"""Those who were or are at camp in a camp week that began between these two *days*."""
+	sessions = frappe.get_all("Cmp Session", filters={"start_date": ("between", days)}, pluck="name")
 	return get_registered({"event": ("in", sessions)})
 
 
 def get_thank_yous(season: date) -> list[frappe._dict]:
-	"""Each thank-you that Season Close made for *season*, the newest first: {name, status, sent_on, creation}."""
+	"""Each thank-you that Season Close made for *season*, the newest first: {name, status, sent_on, send_key}. The key
+	has the first day of the last camp week that it means, and so the keys are in the order of the days.
+	"""
 	filters = {"send_key": ("like", f"{THANKS_KEY}%"), "season_start": ("between", get_season(season))}
-	fields = ["name", "status", "sent_on", "creation"]
-	return frappe.get_all("Cmp Message", filters=filters, fields=fields, order_by="creation desc, name desc")
+	fields = ["name", "status", "sent_on", "send_key"]
+	return frappe.get_all("Cmp Message", filters=filters, fields=fields, order_by="send_key desc")
+
+
+def get_thanked_day(send_key: str) -> date:
+	return getdate(send_key.removeprefix(THANKS_KEY))
 
 
 def get_at_camp(before: datetime | None = None) -> list[Subject]:

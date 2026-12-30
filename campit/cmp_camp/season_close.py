@@ -27,7 +27,13 @@ from campit.cmp_camp.doctype.cmp_incident.cmp_incident import INCIDENT, OPEN
 from campit.cmp_camp.doctype.cmp_question_set.cmp_question_set import APPLICATION
 from campit.cmp_camp.hiring import OPEN_STAGES, RESPONSE
 from campit.cmp_camp.on_site import CHECK_IN
-from campit.cmp_camp.seasons import get_closing_season, get_day_inside, get_seasons, is_camp_running
+from campit.cmp_camp.seasons import (
+	get_closing_season,
+	get_day_inside,
+	get_seasons,
+	get_starts,
+	is_camp_running,
+)
 from campit.cmp_camp.staff import get_staff_registrations
 from campit.cmp_health.counts import count_left_with_nurse, count_open_visits
 from campit.cmp_money.account import REFUND_DUE, UNPAID
@@ -255,24 +261,28 @@ def get_gate_rows() -> list[dict]:
 @retry_when_busy
 def write_thank_you(season: str) -> str:
 	"""The name of the message that thanks everyone of *season*: a new draft, or the one that somebody made before, sent or
-	not. Nothing goes out. When a camp week has begun since the last one was sent, a new one is for who came after that
-	(`CmpMessage.thanked_on`).
+	not. Nothing goes out. When a camp week began after those of the last one, a draft is for its people too. Once that
+	one was sent, a new one is for them (`CmpMessage.get_thanked_days`).
 	"""
 	frappe.only_for("Camp Manager")
 	frappe.has_permission(MESSAGE, "create", throw=True)
-	days = get_season(season)
-	starts = frappe.get_all("Cmp Session", filters={"start_date": ("between", days)}, pluck="start_date")
+	first_day = get_season(season)[0]
+	starts = get_starts(first_day)
 	if not starts or max(starts) > getdate():
 		frappe.throw(_("Write the thank-you when the last camp week of the season has begun."))
 
-	for message in get_thank_yous(days[0])[:1]:
-		if message.status != SENT or max(starts) <= getdate(message.sent_on):
-			return message.name
 	key = f"{THANKS_KEY}{max(starts)}"
+	for message in get_thank_yous(first_day)[:1]:
+		if message.status == DRAFT and key > message.send_key:
+			# One that somebody sends at this moment keeps its people.
+			unsent = {"name": message.name, "status": DRAFT}
+			frappe.db.set_value(MESSAGE, unsent, "send_key", key, update_modified=False)
+		if message.status != SENT or key <= message.send_key:
+			return message.name
 	subject, text = email_templates.get_template(email_templates.SEASON_THANK_YOU)
 	values = {
 		"send_to": SEASON,
-		"season_start": get_day_inside(days[0]),
+		"season_start": get_day_inside(first_day),
 		"purpose": CAMP_UPDATES,
 		"status": DRAFT,
 	}

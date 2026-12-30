@@ -147,10 +147,37 @@ class TestThankYou(ThankYouTestCase):
 			self.assertEqual(self.write("2027-09-01").name, second.name)
 			# Whoever was only at the retreat has a thank-you.
 			self.assertCountEqual(self.get_waiting(second), [ruth.name, lydia.name])
-			name = f"Everyone This Season (2027/2028) after the thank-you of {format_date('2027-10-20')}"
-			self.assertEqual(get_summary(second.name)["audience"], name)
-			# The first one still means everyone, as before.
-			self.assertCountEqual(self.get_waiting(first.reload()), [lydia.name])
+			self.assert_audience(second, "2027-10-09", "2028-07-02")
+			self.assert_audience(first.reload(), "2027-09-01", "2027-10-08")
+
+			# The first one has nobody left, also when somebody taps Send to the Others before the second one goes out.
+			self.assertEqual(self.get_waiting(first), [])
+			late = make_person("Levi", 30, primary_email=make_address())
+			self.register(late, retreat)
+			with self.set_user(self.office):
+				self.send(first)
+				self.assertCountEqual(self.get_waiting(second), [ruth.name, lydia.name])
+				self.send(second.reload())
+			for person, count in ((joan, 1), (late, 1), (lydia, 1), (ruth, 2)):
+				self.assertEqual(len(get_queued(person.reload().primary_email)), count)
+
+	def assert_audience(self, message, first: str, last: str) -> None:
+		days = f"camp weeks that began from {format_date(first)} to {format_date(last)}"
+		self.assertEqual(get_summary(message.name)["audience"], f"Everyone This Season (2027/2028), {days}")
+
+	def test_a_draft_that_waited_is_for_the_camp_weeks_since_then_too(self):
+		draft = self.write()
+		late = make_person("Lydia", 30, primary_email=make_address())
+		self.register(late, self.make_week("2027-08-15", title="Late Week"))
+		with at("2027-08-25 12:00:00"):
+			self.assertEqual(self.get_waiting(draft), [self.mother.name])
+			self.assertEqual(self.write().name, draft.name)
+			self.assertCountEqual(self.get_waiting(draft.reload()), [self.mother.name, late.name])
+			self.assertEqual(draft.audience_name, "Everyone This Season (2027)")
+			# One that waits for its time keeps its people, and the next one is for the others.
+			draft.db_set({"send_key": "thanks-2027-07-04", "status": "Scheduled"})
+			self.assertEqual(self.write().name, draft.name)
+			self.assertEqual(self.get_waiting(draft.reload()), [self.mother.name])
 
 	def test_another_first_month_changes_neither_the_people_nor_the_message(self):
 		levi = make_person("Levi", 30, primary_email=make_address())
