@@ -286,6 +286,7 @@ campit.open_copy_season_dialog = async function () {
 				sort_options: false,
 			},
 			{ fieldname: "copies", fieldtype: "HTML" },
+			{ fieldname: "left_out", fieldtype: "HTML" },
 			{
 				fieldname: "note",
 				fieldtype: "HTML",
@@ -352,22 +353,35 @@ campit.open_copy_season_dialog = async function () {
 				checked: !week.is_past && !unticked.includes(week.session),
 			}))
 		);
-		dialog.fields_dict.copies.$wrapper.html(
-			copied.length
-				? `<p class="control-label">${__(
-						"Copied Already"
-				  )}</p><ul class="list-unstyled">${copied
-						.map((week) => {
-							const link = frappe.utils.get_form_link("Cmp Session", week.copy);
-							const title = `<a href="${link}">${escape_html(week.new_title)}</a>`;
-							return `<li class="mb-2">${get_line(title, week)}</li>`;
-						})
-						.join("")}</ul>`
-				: ""
+		show_links(
+			"copies",
+			__("Copied Already"),
+			copied.map((week) => ({ ...week, session: week.copy, title: week.new_title }))
+		);
+		show_links(
+			"left_out",
+			__("Not in This List"),
+			offer.left_out,
+			__("It was copied within one season. To make it again, open it and choose Duplicate.")
 		);
 		dialog.set_df_property("note", "hidden", open.length ? 0 : 1);
 		dialog.get_primary_btn().toggle(Boolean(open.length));
 		dialog.enable_primary_action();
+	}
+
+	function show_links(field, heading, weeks, note) {
+		const lines = weeks.map((week) => {
+			const link = frappe.utils.get_form_link("Cmp Session", week.session);
+			const title = `<a href="${link}">${escape_html(week.title)}</a>`;
+			return `<li class="mb-2">${get_line(title, week, note)}</li>`;
+		});
+		dialog.fields_dict[field].$wrapper.html(
+			lines.length
+				? `<p class="control-label">${heading}</p><ul class="list-unstyled">${lines.join(
+						""
+				  )}</ul>`
+				: ""
+		);
 	}
 
 	function get_line(title, { start_date, end_date }, note) {

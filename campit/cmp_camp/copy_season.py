@@ -32,7 +32,7 @@ DAY_TYPES = {"Date": getdate, "Datetime": get_datetime}
 @frappe.whitelist(methods=["GET"])
 def get_season_to_copy(season: str | None = None, first_day: str | None = None) -> dict:
 	"""What Copy Season offers: {season, first_day, sessions: [{session, title, new_title, start_date, end_date, is_past,
-	copy}]}.
+	copy}], left_out}. For `left_out` see `get_left_out`.
 
 	*first_day* is the new first day of the first camp week, and without one Campit proposes it. The dates are the new
 	ones, and `is_past` says that the first of them is over. A camp week that has a copy already comes with the title and
@@ -40,15 +40,16 @@ def get_season_to_copy(season: str | None = None, first_day: str | None = None) 
 	"""
 	frappe.has_permission("Cmp Session", "create", throw=True)
 	season = get_season(season)[0] if season else get_proposed_season()
-	weeks = get_weeks(season)
+	weeks, _copies = get_weeks(season)
 	if not weeks:
-		return {"season": season, "first_day": None, "sessions": []}
+		return {"season": season, "first_day": None, "sessions": [], "left_out": []}
 	copies = get_copies(week.name for week in weeks)
 	days = count_days(weeks, first_day) if first_day else propose_days(weeks, copies)
 	return {
 		"season": season,
 		"first_day": weeks[0].start_date + timedelta(days=days),
 		"sessions": [describe(week, days, copies.get(week.name)) for week in weeks],
+		"left_out": get_left_out(season),
 	}
 
 
@@ -62,7 +63,7 @@ def copy_season(season: str, sessions: str | list[str], first_day: str) -> list[
 	chosen = set(frappe.parse_json(sessions))
 	originals = lock_sessions(chosen)
 	frappe.has_permission("Cmp Session", "create", throw=True)
-	weeks = get_weeks(season)
+	weeks, _copies = get_weeks(season)
 	if not chosen or chosen - {week.name for week in weeks}:
 		frappe.throw(_("Choose camp weeks of this season."))
 	days = count_days(weeks, first_day)
@@ -104,9 +105,9 @@ def get_uncopied_season(coming: date) -> date | None:
 	return None
 
 
-def get_weeks(season: date | str) -> list[frappe._dict]:
-	"""The camp weeks of *season*, the first one first, without one that is a copy of another one of them: a year after
-	1 September 2026 comes 31 August 2027, which can be the same season.
+def get_weeks(season: date | str) -> tuple[list[frappe._dict], list[frappe._dict]]:
+	"""The camp weeks of *season*, the first one first, and apart from them those that are a copy of another one of them:
+	a year after 1 September 2026 comes 31 August 2027, which can be the same season.
 	"""
 	weeks = frappe.get_list(
 		"Cmp Session",
@@ -116,7 +117,22 @@ def get_weeks(season: date | str) -> list[frappe._dict]:
 		limit=0,
 	)
 	names = {week.name for week in weeks}
-	return [week for week in weeks if week.copied_from not in names]
+	copies = [week for week in weeks if week.copied_from in names]
+	return [week for week in weeks if week.copied_from not in names], copies
+
+
+def get_left_out(season: date) -> list[dict]:
+	"""[{session, title, start_date, end_date}] of the camp weeks that no season offers, because they are a copy from their
+	own one: those of *season* and of the one before it that have begun, until they have a copy. The dialog names them, or
+	such a camp week would end without a word.
+	"""
+	weeks = [week for day in (season - timedelta(days=1), season) for week in get_weeks(day)[1]]
+	copies = get_copies(week.name for week in weeks)
+	return [
+		{"session": week.name, **{field: week[field] for field in ("title", "start_date", "end_date")}}
+		for week in weeks
+		if week.start_date <= getdate() and week.name not in copies
+	]
 
 
 def get_copies(sessions: Iterable[str], for_update: bool = False) -> dict[str, frappe._dict]:

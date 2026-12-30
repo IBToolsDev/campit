@@ -33,7 +33,7 @@ To choose other dates, change the **First Day of the First Camp Week**. All the 
 To move only one camp week, open the copy and change its dates. Then look at its schedule and at the days on which registration opens and closes, because they stay where they are.
 
 :::tip
-A season starts in the month that you choose under **Season Starts In** in [Camp Settings](camp-settings.md). Choose a month in which you have no camp. If a camp week starts close to the first day of a season, it can be missing in **Copy Season**. Copy it with [Duplicate](camp-weeks.md#copy-a-camp-week).
+A season starts in the month that you choose under **Season Starts In** in [Camp Settings](camp-settings.md). Choose a month in which you have no camp. A camp week close to the first day of a season can be copied into the same season, for example from September 1 to August 31. **Copy Season** does not offer that copy again. Once it has begun, **Not in This List** names it. Copy it with [Duplicate](camp-weeks.md#copy-a-camp-week).
 :::
 
 ## What comes along

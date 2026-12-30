@@ -209,6 +209,36 @@ class TestNewDates(CopyTestCase):
 				copy_season("2026-09-01", [copy.name], "2027-08-31")
 			self.assertEqual(self.get_days(self.copy(first, summer)), ["2027-08-31", "2028-07-02"])
 
+	def test_a_camp_week_that_no_season_offers_is_named(self):
+		"""Labor Day Camp, three copies in a row over a leap year. The last of them falls into the season of the second."""
+
+		def get_left_out(**values) -> list[tuple]:
+			return [
+				(row["title"], str(row["start_date"])) for row in get_season_to_copy(**values)["left_out"]
+			]
+
+		self.make("2027-09-03", 3, title="Labor Day 2027", session_type="Family Camp")
+		self.make("2028-07-02", title="Summer 2028")
+		for year in (2028, 2029):
+			with at(f"{year}-08-20 12:00:00"):
+				offer = get_season_to_copy()
+				weeks = [frappe.get_doc("Cmp Session", row["session"]) for row in offer["sessions"]]
+				copies = self.copy(*weeks)
+				self.assertEqual(get_left_out(), [])
+		self.assertEqual(self.get_days(copies), ["2029-08-31", "2030-06-30"])
+
+		missing = [("Labor Day 2029", "2029-08-31")]
+		with at("2029-09-10 12:00:00"):
+			self.assertEqual(get_left_out(), missing)
+		with at("2030-08-20 12:00:00"):
+			self.assertEqual(self.get_offered(), [("Summer 2031", "2031-06-29", False)])
+			self.assertEqual(get_left_out(), missing)
+			self.assertEqual(get_left_out(season="2028-09-01"), missing)
+			self.assertEqual(get_left_out(season="2027-09-01"), [])
+			copies[0].reload()
+			self.make("2030-08-30", 3, title="Labor Day 2030", copied_from=copies[0].name)
+			self.assertEqual(get_left_out(), [])
+
 
 class TestTitle(CopyTestCase):
 	def test_only_the_years_of_its_days_go_up(self):

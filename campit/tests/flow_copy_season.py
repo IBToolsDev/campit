@@ -9,6 +9,7 @@ import calendar
 import frappe
 from frappe.utils import add_days, getdate
 
+from campit.cmp_camp.derived import get_season
 from campit.tests.flow_camp import delete_where
 from campit.tests.flow_users import check_site
 from campit.tests.money import change_settings
@@ -30,6 +31,19 @@ def make_with_a_past_day() -> dict[str, str]:
 	remove()
 	today = getdate()
 	return make_weeks({"Winter Camp": add_days(today, -371), "Summer Camp": add_days(today, -350)})
+
+
+def make_with_a_copy_in_the_same_season() -> dict[str, str]:
+	"""Fall Camp on the first day of last season, its copy near the last day of it, and Summer Camp of this season."""
+	remove()
+	today = getdate()
+	weeks = make_weeks({"Summer Camp": add_days(today, -10)})
+	last_day = add_days(get_season(today)[0], -1)
+	first, copy = make_weeks(
+		{"Fall Camp": get_season(last_day)[0], "Fall Camp Again": add_days(last_day, -1)}
+	).items()
+	frappe.db.set_value("Cmp Session", copy[1], "copied_from", first[1])
+	return weeks | dict([first, copy])
 
 
 def make_weeks(days: dict[str, object]) -> dict[str, str]:

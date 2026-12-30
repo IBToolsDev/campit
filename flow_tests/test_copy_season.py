@@ -113,6 +113,23 @@ def test_a_camp_week_whose_new_day_is_over_has_no_tick(open_phone, run_on_site):
 		run_on_site("campit.tests.flow_copy_season.remove")
 
 
+def test_a_camp_week_that_is_not_offered_is_named(open_phone, run_on_site):
+	run_on_site("campit.tests.flow_copy_season.make_with_a_copy_in_the_same_season")
+	try:
+		page = open_phone("Camp Office")
+		open_list(page, "Flow Copy Summer Camp")
+		dialog = open_dialog(page)
+		expect(dialog.get_by_role("checkbox")).to_have_count(1)
+		left_out = dialog.locator("[data-fieldname=left_out]")
+		expect(left_out).to_contain_text("Not in This List")
+		expect(left_out.get_by_role("link")).to_have_text(re.compile("^Flow Copy Fall Camp Again"))
+		expect(left_out).to_contain_text("open it and choose Duplicate.")
+		assert get_accessibility_faults(page, ".modal.show [data-fieldname=left_out]") == []
+		assert fits_the_screen(page)
+	finally:
+		run_on_site("campit.tests.flow_copy_season.remove")
+
+
 def test_a_day_that_is_not_later_is_refused_and_a_nurse_has_no_button(open_phone, season):
 	page = open_phone("Camp Office", width=1280)
 	open_list(page)
