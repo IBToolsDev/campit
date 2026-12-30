@@ -30,7 +30,9 @@ from campit.cmp_camp.pickup import (
 )
 
 # Why someone gets no copy of a message.
-NO_READER, NO_ADDRESS, NOT_ALLOWED = "no reader", "no address", "not allowed"
+NO_READER, NO_ADDRESS = "no reader", "no address"
+# Without the yes that this message needs, or with a no to an invitation, which needs none.
+NOT_ALLOWED, REFUSED = "not allowed", "refused"
 BLOCKED, SHARED, FAILED = "blocked", "shared", "failed"
 
 
@@ -245,13 +247,19 @@ def get_reach(
 ) -> Reach:
 	"""Whom a message about *subjects* reaches on *channel*, which is EMAIL or SMS, after *copies* of it went out.
 
-	Each address gets one copy, and only people who allow *purpose* there. An invitation to the next season asks
-	`consent.people_to_invite` instead.
+	Each address gets one copy, and only people who allow *purpose* there. An email with an invitation to the next season
+	also goes to those of `consent.people_to_invite`. Who only reads along because of *roles* needs a yes there too,
+	because the camp may not know them.
 	"""
 	readers = get_readers(subjects, roles)
 	people = get_details(person for found in readers.values() for person in found)
 	field = "primary_email" if channel == EMAIL else "primary_phone"
-	allowed = people_to_invite(people, channel) if is_invitation else allowed_people(people, channel, purpose)
+	allowed = allowed_people(people, channel, purpose)
+	families = set()
+	if is_invitation and channel == EMAIL:
+		usual = get_readers(readers) if roles else readers
+		families = {person for found in usual.values() for person in found}
+		allowed |= people_to_invite(families)
 	blocked = get_globally_unsubscribed(row[field] for row in people.values()) if channel == EMAIL else ()
 	reached = {person for found in leave_out_shared(readers, people, field).values() for person in found}
 	got_it = {copy.person for copy in copies if not copy.is_failed}
@@ -270,6 +278,7 @@ def get_reach(
 			continue
 		reasons = {
 			NO_ADDRESS: not address or person not in reached,
+			REFUSED: person in families - allowed,
 			NOT_ALLOWED: person not in allowed,
 			BLOCKED: key in blocked,
 			FAILED: (person, key) in failed,

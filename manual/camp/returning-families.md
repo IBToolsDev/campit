@@ -45,6 +45,8 @@ When your camp skipped a year, Campit goes back to the season before that. Someo
 
 ## Who said no
 
-By email, the invitation goes to all of these families, unless they said no to Camp Promotions. It is the only message with this purpose that needs no yes, because they know the camp. It ends with a link that stops such emails, and the camp app has the button **Don't Invite Me** on the [Family screen](family-screen.md#messages-from-the-camp). Campit keeps the no for the next seasons too.
+By email, the invitation goes to all of these families, unless they said no to Camp Promotions or to Camp Updates. It is the only message with the purpose Camp Promotions that needs no yes, because they know the camp. It ends with a link that stops such emails, and the camp app has the button **Don't Invite Me** on the [Family screen](family-screen.md#messages-from-the-camp). Campit keeps the no for the next seasons too.
+
+Two parents often share one email address. When one of them said no, the other gets no invitation at that address either, unless they said yes to Camp Promotions themselves. With **Include Their Households**, somebody who only reads along, such as a grandparent, gets the invitation when they said yes to Camp Promotions.
 
 A text goes only to those who said yes. See [Consent to messages](message-consent.md).

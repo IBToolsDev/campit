@@ -68,13 +68,26 @@ def allowed_people(people: Iterable[str], channel: str, purpose: str) -> set[str
 	return yes if channel == PUSH or purpose not in EXPECTED else yes | (people - set(answers))
 
 
-def people_to_invite(people: Iterable[str], channel: str) -> set[str]:
+def people_to_invite(people: Iterable[str]) -> set[str]:
 	"""Those of *people*, who were at camp last season or read about someone who was, whom the camp may invite to the next
-	one on *channel*. An email needs no yes to Camp Promotions, only no no. A text needs a yes, as always.
+	one by email. That needs no yes to Camp Promotions, only no no: not to them, not to Camp Updates, which had the
+	thank-you of last season, and not from somebody else with the same address, who would read it too.
 	"""
-	if channel != EMAIL:
-		return allowed_people(people, channel, CAMP_PROMOTIONS)
-	return leave_out_refusals(people, channel, CAMP_PROMOTIONS)
+	people = set(people)
+	filters = {"name": ("in", list(people)), "primary_email": ("is", "set")}
+	fields = ["name", "primary_email"]
+	addresses = dict(frappe.get_all("Cmp Person", filters=filters, fields=fields, as_list=True))
+	filters = {"primary_email": ("in", list(addresses.values()))}
+	sharing = dict(frappe.get_all("Cmp Person", filters=filters, fields=fields, as_list=True))
+
+	everyone = people | set(sharing)
+	news = get_last_answers(everyone, EMAIL, CAMP_UPDATES)
+	# What somebody said about the offers counts more.
+	last = news | get_last_answers(everyone, EMAIL, CAMP_PROMOTIONS)
+	refused = {person for person, answer in last.items() if answer.status == WITHDRAWN}
+	closed = {sharing[person].lower() for person in refused if sharing.get(person)}
+	yes = allowed_people(people, EMAIL, CAMP_PROMOTIONS)
+	return yes | {person for person in people - refused if addresses.get(person, "").lower() not in closed}
 
 
 def leave_out_refusals(people: Iterable[str], channel: str, purpose: str) -> set[str]:

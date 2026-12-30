@@ -24,6 +24,7 @@ from campit.cmp_camp.doctype.cmp_message.test_cmp_message import DeliveryTestCas
 from campit.cmp_camp.test_pickup import restrict
 from campit.cmp_camp.test_seasons import SeasonTestCase
 from campit.cmp_camp.test_sending import get_queued, make_address
+from campit.family import save_preferences
 from campit.tests.clock import at
 from campit.tests.people import make_household, make_person, make_user
 
@@ -147,12 +148,13 @@ class TestWhoReads(ReturningTestCase):
 
 	def test_only_a_no_keeps_the_email_away(self):
 		silent, said_yes, said_no, left_all, no_address = (self.add_returning() for _number in range(5))
+		left_news = self.add_returning()
 		for mother, purpose, status in (
 			(said_yes, CAMP_PROMOTIONS, GIVEN),
+			(said_yes, CAMP_UPDATES, WITHDRAWN),
 			(said_no, CAMP_PROMOTIONS, WITHDRAWN),
 			(left_all, None, WITHDRAWN),
-			# About something else.
-			(silent, CAMP_UPDATES, WITHDRAWN),
+			(left_news, CAMP_UPDATES, WITHDRAWN),
 		):
 			record(mother.name, EMAIL, purpose, status, CAMP_APP)
 		no_address.reload().update({"primary_email": None})
@@ -160,8 +162,37 @@ class TestWhoReads(ReturningTestCase):
 		message = self.invite()
 		self.assertCountEqual(self.get_waiting(message), [silent.name, said_yes.name])
 		left_out = self.get_left_out(message)
-		self.assertCountEqual(left_out["Said no to Camp Promotions by email"], [said_no.name, left_all.name])
+		self.assertCountEqual(
+			left_out["Said no to Camp Promotions by email"], [said_no.name, left_all.name, left_news.name]
+		)
 		self.assertEqual(left_out["No email address"], [no_address.name])
+
+	def test_a_no_counts_for_everybody_with_the_same_address(self):
+		"""Not for the mother who said yes herself, as with every other offer."""
+		father = self.add_adult("Peter", primary_email=self.address.upper(), user=make_user("Camp Family"))
+		self.register(self.anna, self.junior)
+		message = self.invite()
+		self.assertEqual(len(self.get_waiting(message)), 1)
+		with self.set_user(father.user):
+			save_preferences({CAMP_PROMOTIONS: False})
+		self.assertEqual(self.get_waiting(message), [])
+		self.assertCountEqual(
+			self.get_left_out(message)["Said no to Camp Promotions by email"], [self.mother.name, father.name]
+		)
+		record(self.mother.name, EMAIL, CAMP_PROMOTIONS, GIVEN, CAMP_APP)
+		self.assertEqual(self.get_waiting(message), [self.mother.name])
+
+	def test_another_adult_of_the_household_needs_a_yes(self):
+		"""They registered nobody, and may never have heard of the camp."""
+		lodger = self.add_adult("Omar", primary_email=make_address(), household_role="Other Adult")
+		self.register(self.anna, self.junior)
+		message = self.invite(include_household=1, household_roles="Adults and Other Adults")
+		self.assertEqual(self.get_waiting(message), [self.mother.name])
+		self.assertEqual(
+			self.get_left_out(message), {"Did not agree to Camp Promotions by email": [lodger.name]}
+		)
+		record(lodger.name, EMAIL, CAMP_PROMOTIONS, GIVEN, CAMP_APP)
+		self.assertCountEqual(self.get_waiting(message), [self.mother.name, lodger.name])
 
 	def test_another_offer_and_a_text_still_need_a_yes(self):
 		self.change_mother(primary_phone="+1 555 010 0100")

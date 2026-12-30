@@ -340,7 +340,7 @@ class TestSavePreferences(FamilyTestCase):
 			messages = self.call(self.parent, save_preferences, emails={"Camp Promotions": False})
 		self.assertEqual(get_refusable(messages), [])
 		self.assertEqual(self.count_answers(), 1)
-		self.assertEqual(people_to_invite([self.anna, self.paul], "Email"), {self.paul})
+		self.assertEqual(people_to_invite([self.anna, self.paul]), {self.paul})
 
 		messages = self.call(self.parent, save_preferences, emails={"Camp Promotions": True})
 		self.assertEqual(get_refusable(messages), [])

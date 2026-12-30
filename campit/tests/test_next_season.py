@@ -228,6 +228,8 @@ class TestNextSeason(SeasonTestCase, DeliveryTestCase):
 
 		_thanks, invitation = get_queued(self.address)
 		self.assert_nothing_private(invitation)
+		# The guardian in another home reads it too, who did not register the child.
+		self.assertNotRegex(invitation["text"], "last season|last time")
 		[link] = re.findall(r'href="([^"]+/register/[^"]+)"', invitation["html"])
 		self.assertEqual(link, get_url("/camp/register/sessions?again=1"))
 		self.assertIn(f"Register again ({link})", invitation["text"])

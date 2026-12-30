@@ -178,19 +178,20 @@ TEMPLATES = {
 		+ "<p>This season at {{ camp_name }} is over, and we thank God for it. Thank you to each of you who came, who sent"
 		+ " someone, who served or who prayed. If you could not come in the end, we missed you.</p>"
 		+ "<p>We will tell you when registration opens again. If you don't want that, say so on the"
-		+ ' <a href="/camp/family">Family screen</a> of the camp app.</p>'
+		+ ' <a href="/camp/family">Family screen</a> of the camp app, or use the link at the end of this email. The link'
+		+ " needs no account, and stops our other news too.</p>"
 		+ "<p>We hope to see you again.</p>",
 		(),
 	),
 	# The first words of a message to Returning Families. The link opens Register Again (campit/register_again.py), and the
-	# usual first step for someone for whom nothing stands ready.
+	# usual first step for someone for whom nothing stands ready. A guardian in another home, who did not register the
+	# child, can read it too, so it doesn't thank for last season.
 	SEASON_INVITATION: (
 		"{{ camp_name }} is open again",
 		GREETING
-		+ "<p>Thank you for being with us at {{ camp_name }} last season. Registration is open again, and we would love"
-		+ " to see you.</p>"
+		+ "<p>Registration at {{ camp_name }} is open again, and we would love to see you.</p>"
 		+ '<p><a href="/camp/register/sessions?again=1">Register again</a></p>'
-		+ "<p>You sign in first. What we know from last time is filled in already, so it takes only a few minutes.</p>"
+		+ "<p>You sign in first. If you registered with us before, most of it is filled in already.</p>"
 		+ "<p>If you have a question, answer this email.</p>",
 		(),
 	),

@@ -353,11 +353,10 @@ def get_reason(reason: str, message: CmpMessage) -> str:
 	return {
 		recipients.NO_READER: _("No guardian in the household"),
 		recipients.NO_ADDRESS: _("No phone number") if is_text else _("No email address"),
-		recipients.NOT_ALLOWED: _("Said no to {0} by email").format(purpose)
-		if message.send_to == RETURNING and not is_text
-		else (_("Did not agree to {0} by text") if is_text else _("Did not agree to {0} by email")).format(
-			purpose
-		),
+		recipients.REFUSED: _("Said no to {0} by email").format(purpose),
+		recipients.NOT_ALLOWED: (
+			_("Did not agree to {0} by text") if is_text else _("Did not agree to {0} by email")
+		).format(purpose),
 		NO_WEEK_FITS: _("No camp week fits"),
 		recipients.BLOCKED: _("Email blocked by a site-wide unsubscribe"),
 		recipients.SHARED: _("Same phone number as someone who gets it")

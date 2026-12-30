@@ -76,12 +76,14 @@ class TestConsent(ConsentTestCase):
 		self.assertFalse(self.is_allowed(EMAIL, CAMP_PROMOTIONS))
 
 	def test_the_invitation_to_the_next_season_goes_by_email_to_everyone_without_a_no(self):
-		def is_invited(channel: str) -> bool:
-			return people_to_invite([self.person], channel) == {self.person}
+		def is_invited() -> bool:
+			return people_to_invite([self.person]) == {self.person}
 
-		self.assertEqual((is_invited(EMAIL), is_invited(SMS)), (True, False))
+		self.assertTrue(is_invited())
 		for purpose, status, is_expected in (
-			(CAMP_UPDATES, WITHDRAWN, True),
+			# The thank-you says that this no counts for the invitation too.
+			(CAMP_UPDATES, WITHDRAWN, False),
+			(CAMP_UPDATES, GIVEN, True),
 			(CAMP_PROMOTIONS, WITHDRAWN, False),
 			(None, GIVEN, False),
 			(CAMP_PROMOTIONS, GIVEN, True),
@@ -89,11 +91,11 @@ class TestConsent(ConsentTestCase):
 		):
 			with self.subTest(purpose=purpose, status=status):
 				self.say(EMAIL, purpose, status)
-				self.assertEqual(is_invited(EMAIL), is_expected)
-				self.assertFalse(is_invited(SMS))
-		self.say(SMS, CAMP_PROMOTIONS, GIVEN)
-		self.assertTrue(is_invited(SMS))
-		self.assertEqual(people_to_invite([], EMAIL), set())
+				self.assertEqual(is_invited(), is_expected)
+		self.say(EMAIL, CAMP_PROMOTIONS, GIVEN)
+		self.say(EMAIL, CAMP_UPDATES, WITHDRAWN)
+		self.assertTrue(is_invited())
+		self.assertEqual(people_to_invite([]), set())
 
 	def test_a_text_needs_a_yes_for_the_number_that_the_person_has_now(self):
 		self.say(SMS, CAMP_UPDATES, GIVEN)

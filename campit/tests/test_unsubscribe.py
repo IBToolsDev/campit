@@ -80,7 +80,7 @@ class TestUnsubscribe(MessageTestCase, PageTestCase):
 		self.press(query)
 		self.press(query)
 		self.assertEqual(self.count_answers(), before + 1)
-		self.assertEqual(people_to_invite([self.mother.name], EMAIL), set())
+		self.assertEqual(people_to_invite([self.mother.name]), set())
 		_status, html = self.open_as_guest("camp/unsubscribe", query)
 		self.assertRegex(html, r'<section id="ask"[^>]*hidden>')
 
