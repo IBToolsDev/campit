@@ -120,7 +120,7 @@
    "search_index": 1
   },
   {
-   "description": "On the first day.",
+   "description": "On the first day, and at a camp without nights on each day.",
    "fieldname": "start_time",
    "fieldtype": "Time",
    "label": "Arrive At"
@@ -137,7 +137,7 @@
    "label": "Last Day"
   },
   {
-   "description": "On the last day.",
+   "description": "On the last day, and at a camp without nights on each day. The staff app shows in red who is still here after it.",
    "fieldname": "end_time",
    "fieldtype": "Time",
    "label": "Leave At"
@@ -411,7 +411,7 @@
    "link_fieldname": "event"
   }
  ],
- "modified": "2026-12-24 07:14:55.000000",
+ "modified": "2026-12-29 23:25:16.091248",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Session",

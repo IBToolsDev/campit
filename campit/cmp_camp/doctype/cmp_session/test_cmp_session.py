@@ -63,6 +63,19 @@ class TestCmpSession(IntegrationTestCase):
 
 		self.assertEqual(str(session.end_date), str(session.start_date))
 
+	def test_a_day_camp_without_a_time_to_leave_is_told_once(self):
+		def get_words(values: dict) -> list[str]:
+			frappe.clear_messages()
+			session.update(values).save()
+			return [row["message"] for row in frappe.get_message_log() if "Leave At" in row["message"]]
+
+		session = make_session(end_time=None)
+		self.assertEqual(get_words({}), [])
+		self.assertEqual(len(get_words({"session_type": "Day Camp Week"})), 1)
+		self.assertEqual(get_words({"capacity": 20}), [])
+		self.assertEqual(get_words({"end_time": "16:00:00"}), [])
+		self.assertEqual(len(get_words({"end_time": None})), 1)
+
 	def test_each_pair_in_the_wrong_order_is_refused(self):
 		start = add_days(nowdate(), 30)
 		for values in (
