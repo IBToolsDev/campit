@@ -5,7 +5,8 @@
 
 Cmp Communication Consent keeps each yes and each no, and the last one counts. Someone who never said anything
 gets emails, calls and letters about their camp weeks and about safety. All else needs a yes first: texts, as
-the law asks, and offers. An email about safety always goes out.
+the law asks, and offers. An email about safety always goes out. The one offer that needs no yes is the email that
+invites a family to the season after the one in which they were at camp (`people_to_invite`).
 
 A confirmation of what the person just did is no such message, so nobody asks here before it.
 """
@@ -26,6 +27,7 @@ from campit.cmp_camp.doctype.cmp_communication_consent.cmp_communication_consent
 	WITHDRAWN,
 )
 from campit.cmp_camp.doctype.cmp_communication_purpose.cmp_communication_purpose import (
+	CAMP_PROMOTIONS,
 	CAMP_SAFETY,
 	CAMP_UPDATES,
 )
@@ -33,6 +35,8 @@ from campit.web_app import get_camp
 
 # What a person who registers someone expects to hear from the camp.
 EXPECTED = (CAMP_UPDATES, CAMP_SAFETY)
+# A no to one of them is a no to the invitation to the next season.
+ABOUT_INVITATIONS = (CAMP_UPDATES, CAMP_PROMOTIONS)
 
 
 def allowed(person: str, channel: str, purpose: str) -> bool:
@@ -66,6 +70,51 @@ def allowed_people(people: Iterable[str], channel: str, purpose: str) -> set[str
 	return yes if channel == PUSH or purpose not in EXPECTED else yes | (people - set(answers))
 
 
+def people_to_invite(people: Iterable[str]) -> set[str]:
+	"""Those of *people*, who were at camp last season or read about someone who was, whom the camp may invite to the next
+	one by email. That needs no yes, only no no.
+
+	Of somebody's own last answers to Camp Updates, which had the thank-you of last season, and to Camp Promotions, the
+	newer one counts, but only a yes to Camp Promotions undoes a no to them. A no closes the address for everyone who
+	reads there, and a later yes opens it for who said it.
+	"""
+	people = set(people)
+	has_address = ["primary_email", "is", "set"]
+	filters = [["name", "in", list(people)], has_address]
+	addresses = frappe.get_all("Cmp Person", filters=filters, pluck="primary_email")
+	filters, fields = [["primary_email", "in", addresses], has_address], ["name", "primary_email"]
+	readers = {}
+	mailboxes = {person: {person} for person in people}
+	for person, address in frappe.get_all("Cmp Person", filters=filters, fields=fields, as_list=True):
+		mailboxes[person] = readers.setdefault(address.lower(), set())
+		mailboxes[person].add(person)
+
+	last = get_last_answers(set(mailboxes), EMAIL, CAMP_PROMOTIONS)
+	for person, answer in get_last_answers(set(mailboxes), EMAIL, CAMP_UPDATES).items():
+		offers = last.get(person)
+		if not offers or (offers.status != WITHDRAWN and get_moment(answer) > get_moment(offers)):
+			last[person] = answer
+
+	invited = set(mailboxes)
+	for person in sorted(last, key=lambda person: get_moment(last[person])):
+		if last[person].status == WITHDRAWN:
+			invited -= mailboxes[person]
+		else:
+			invited.add(person)
+	return people & invited
+
+
+def get_moment(answer: frappe._dict) -> tuple:
+	return answer.recorded_on, answer.creation, answer.name
+
+
+def leave_out_refusals(people: Iterable[str], channel: str, purpose: str) -> set[str]:
+	"""Those of *people* who have not said no to *purpose* on *channel*, also those who never said anything."""
+	people = set(people)
+	answers = get_last_answers(people, channel, purpose)
+	return {person for person in people if person not in answers or answers[person].status != WITHDRAWN}
+
+
 def is_always_allowed(channel: str, purpose: str) -> bool:
 	return channel == EMAIL and purpose == CAMP_SAFETY
 
@@ -77,7 +126,7 @@ def get_last_answers(people: set[str], channel: str, purpose: str) -> dict[str, 
 	rows = frappe.get_all(
 		"Cmp Communication Consent",
 		filters={"person": ("in", list(people)), "channel": channel},
-		fields=["person", "purpose", "status", "phone"],
+		fields=["name", "creation", "person", "purpose", "status", "phone", "recorded_on"],
 		order_by="recorded_on, creation, name",
 	)
 	last = {}

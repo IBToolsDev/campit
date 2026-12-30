@@ -1,16 +1,19 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""What the gate, the cabins and Today may know from the health center: who is there, and how many medicines someone
-has. Never a medicine, a complaint or an answer of a health form.
+"""What the gate, the cabins, Today and Season Close may know from the health center: who is there, how many medicines
+someone has, and how much is left over from a camp week. Never a medicine, a complaint or an answer of a health form.
 
 These functions check nobody: the caller asks `duty.check_duty` first.
 """
+
+from collections import Counter
 
 import frappe
 
 from campit.cmp_camp.on_site import get_on_site
 from campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile import FOLLOW_UP
+from campit.cmp_health.doctype.cmp_health_visit.cmp_health_visit import OPEN
 from campit.cmp_health.doctype.cmp_medication.cmp_medication import ACCEPTED, STOPPED
 
 MEDICATION = "Cmp Medication"
@@ -22,7 +25,7 @@ def get_people_in_health_center(sessions: list[str]) -> set[str]:
 	A visit that nobody closed last summer must not say this summer that a missing child is with the nurse.
 	"""
 	here = {(row.person, row.event) for row in get_on_site(sessions)}
-	filters = {"status": "Open", "person": ("in", [person for person, _event in here])}
+	filters = {"status": OPEN, "person": ("in", [person for person, _event in here])}
 	visits = frappe.get_all("Cmp Health Visit", filters=filters, fields=["person", "event"])
 	return {visit.person for visit in visits if (visit.person, visit.event) in here}
 
@@ -63,6 +66,25 @@ def count_medicines(registrations: list[str]) -> dict[str, dict]:
 		}
 		for registration, person in people.items()
 	}
+
+
+def count_left_with_nurse(sessions: list[str]) -> Counter:
+	"""{camp week: how many medicines of *sessions* the nurse still has}."""
+	filters = {"registration.event": ("in", sessions), "status": ("in", (ACCEPTED, STOPPED))}
+	rows = frappe.get_all(
+		MEDICATION, filters=filters, fields=["registration", "registration.event as event"], distinct=True
+	)
+	medicines = count_medicines([row.registration for row in rows])
+	left = Counter()
+	for row in rows:
+		left[row.event] += medicines[row.registration]["with_nurse"]
+	return +left
+
+
+def count_open_visits(sessions: list[str]) -> Counter:
+	"""{camp week: how many visits of *sessions* are still open}."""
+	filters = {"status": OPEN, "event": ("in", sessions)}
+	return Counter(frappe.get_all("Cmp Health Visit", filters=filters, pluck="event"))
 
 
 def count(registration: str, medicines: list[frappe._dict]) -> dict[str, int]:

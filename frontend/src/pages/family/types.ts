@@ -1,6 +1,8 @@
 // This source code is freely given for the sake of the gospel (Matthew 10:8)
 // and is licensed under MIT No Attribution (MIT-0).
 
+import { __ } from "@/translate";
+
 /** What campit.family.get_family() answers (campit/family.py). */
 export interface Family {
 	/** Whether this user is a guardian, who changes the address and the children and adds people. */
@@ -32,6 +34,14 @@ export type Household = Record<
 	| "home_church_name",
 	string | null
 >;
+
+/** The lines of the address, none for a household without one. */
+export function getAddress(household: Household): string[] {
+	const { address_line1, address_line2, city, state, pincode, country } = household;
+	const region = [state, pincode].filter(Boolean).join(" ");
+	const lines = [address_line1, address_line2, [city, region].filter(Boolean).join(", ")];
+	return [...lines, lines.some(Boolean) && country && __(country)].filter(Boolean) as string[];
+}
 
 /** Someone in the household. Whoever may not change them gets only their names. */
 export interface Person {
@@ -97,6 +107,8 @@ export interface Messages {
 		description: string | null;
 		is_on: boolean;
 		is_fixed: boolean;
+		/** Off, and the invitation to the next season still comes. */
+		can_refuse: boolean;
 	}[];
 	phone: string | null;
 	texts: boolean;

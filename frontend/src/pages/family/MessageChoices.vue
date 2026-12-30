@@ -21,20 +21,33 @@
 					{{ __(purpose.description || "") }}
 				</p>
 			</div>
-			<Switch
-				v-else
-				padded
-				size="md"
-				class="!rounded-none !p-4"
-				:label="__('Email: {0}', [__(purpose.purpose)])"
-				:description="__(purpose.description || '')"
-				:model-value="purpose.is_on"
-				@update:model-value="
-					change($event, (isOn) => (purpose.is_on = isOn), {
-						emails: { [purpose.purpose]: $event },
-					})
-				"
-			/>
+			<div v-else>
+				<Switch
+					padded
+					size="md"
+					class="!rounded-none !p-4"
+					:label="__('Email: {0}', [__(purpose.purpose)])"
+					:description="__(purpose.description || '')"
+					:model-value="purpose.is_on"
+					@update:model-value="choose(purpose, $event)"
+				/>
+				<!-- The switch is off, and one email of its kind comes all the same. -->
+				<div
+					v-if="purpose.can_refuse && !purpose.is_on"
+					class="flex flex-wrap items-center justify-between gap-3 px-4 pb-4"
+				>
+					<p class="min-w-0 flex-1 basis-56 text-p-base text-ink-gray-7">
+						{{
+							__(
+								"After a season at camp, the camp may still send you an invitation to the next one."
+							)
+						}}
+					</p>
+					<Button size="lg" class="min-h-11" @click="refuse(purpose)">
+						{{ __("Don't Invite Me") }}
+					</Button>
+				</div>
+			</div>
 		</template>
 		<Switch
 			v-if="messages.phone"
@@ -64,16 +77,20 @@
 </template>
 
 <script setup lang="ts">
-import { Switch, toast } from "frappe-ui";
+import { Button, Switch, toast } from "frappe-ui";
+import { computed, reactive } from "vue";
 
 import { getErrorText, useChange } from "@/api";
 import { __ } from "@/translate";
 
 import type { Messages } from "./types";
 
+type Purpose = Messages["purposes"][number];
 type Change = { emails?: Record<string, boolean>; texts?: boolean };
 
-const messages = defineModel<Messages>({ required: true });
+const stored = defineModel<Messages>({ required: true });
+/** What the server sent is not reactive by itself, and a switch that did not save has to go back. */
+const messages = computed(() => reactive(stored.value));
 const { submit } = useChange<Messages, Change>("campit.family.save_preferences");
 
 /** One after the other, so that the last tap wins. */
@@ -83,11 +100,30 @@ function change(isOn: boolean, set: (isOn: boolean) => void, values: Change) {
 	set(isOn);
 	last = last.then(async () => {
 		try {
-			await submit(values);
+			const saved = await submit(values);
+			// An answer about the news decides about the invitation too.
+			for (const purpose of messages.value.purposes) {
+				const now = saved?.purposes.find((row) => row.purpose === purpose.purpose);
+				purpose.can_refuse = Boolean(now?.can_refuse);
+			}
 		} catch (error) {
 			set(!isOn);
 			toast.error(getErrorText(error));
 		}
+	});
+}
+
+function choose(purpose: Purpose, isOn: boolean) {
+	change(isOn, (value) => (purpose.is_on = value), { emails: { [purpose.purpose]: isOn } });
+}
+
+/** The switch is off already, so this no has a button of its own. */
+function refuse(purpose: Purpose) {
+	change(false, (value) => (purpose.can_refuse = value), {
+		emails: { [purpose.purpose]: false },
+	});
+	last = last.then(() => {
+		if (!purpose.can_refuse) toast.success(__("The camp will not invite you."));
 	});
 }
 </script>

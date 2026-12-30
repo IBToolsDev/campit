@@ -308,7 +308,7 @@ class TestCmpSession(IntegrationTestCase):
 	def test_the_office_edits_camp_weeks_and_the_nurse_reads_them(self):
 		session = make_session().insert()
 		for profile, rights in (
-			("Camp Office", ["read", "write", "create", "import"]),
+			("Camp Office", ["read", "write", "create", "import", "delete"]),
 			("Camp Nurse", ["read"]),
 			("Camp Treasurer", []),
 			("Camp Counselor", []),
@@ -319,7 +319,7 @@ class TestCmpSession(IntegrationTestCase):
 				self.assertEqual(
 					[
 						right
-						for right in ("read", "write", "create", "import")
+						for right in ("read", "write", "create", "import", "delete")
 						if frappe.has_permission("Cmp Session", right, doc=session, user=user)
 					],
 					rights,

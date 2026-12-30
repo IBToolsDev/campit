@@ -5,7 +5,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, now_datetime
 
-from campit.cmp_camp.consent import allowed, allowed_people, is_same_number, record
+from campit.cmp_camp.consent import allowed, allowed_people, is_same_number, people_to_invite, record
 from campit.cmp_camp.doctype.cmp_communication_consent.cmp_communication_consent import (
 	CAMP_APP,
 	EMAIL,
@@ -74,6 +74,60 @@ class TestConsent(ConsentTestCase):
 		self.say(EMAIL, None, GIVEN)
 		self.assertTrue(self.is_allowed(EMAIL, CAMP_UPDATES))
 		self.assertFalse(self.is_allowed(EMAIL, CAMP_PROMOTIONS))
+
+	def test_the_invitation_to_the_next_season_goes_by_email_to_everyone_without_a_no(self):
+		def is_invited() -> bool:
+			return people_to_invite([self.person]) == {self.person}
+
+		self.assertTrue(is_invited())
+		# The last answer counts, to whichever of the two purposes it was. But only a yes to the offers undoes a no to them.
+		for purpose, status, is_expected in (
+			# The thank-you says that this no counts for the invitation too.
+			(CAMP_UPDATES, WITHDRAWN, False),
+			(CAMP_UPDATES, GIVEN, True),
+			(CAMP_PROMOTIONS, WITHDRAWN, False),
+			(None, GIVEN, False),
+			(CAMP_UPDATES, GIVEN, False),
+			(CAMP_PROMOTIONS, GIVEN, True),
+			(CAMP_UPDATES, WITHDRAWN, False),
+			(None, GIVEN, True),
+			(None, WITHDRAWN, False),
+			(CAMP_UPDATES, GIVEN, False),
+			(CAMP_PROMOTIONS, GIVEN, True),
+		):
+			with self.subTest(purpose=purpose, status=status):
+				self.say(EMAIL, purpose, status)
+				self.assertEqual(is_invited(), is_expected)
+		# A paper of last year that the office writes down today.
+		paper = {"doctype": "Cmp Communication Consent", "person": self.person, "channel": EMAIL}
+		paper |= {"purpose": CAMP_PROMOTIONS, "status": WITHDRAWN, "method": "Paper Form"}
+		frappe.get_doc({**paper, "recorded_on": add_days(now_datetime(), -300)}).insert()
+		self.assertTrue(is_invited())
+		self.assertEqual(people_to_invite([]), set())
+
+	def test_a_no_closes_the_address_and_a_later_yes_opens_it_for_who_said_it(self):
+		address = f"{frappe.generate_hash(length=10)}@example.com"
+		mother, father, child = (
+			make_person(name, age, primary_email=email).name
+			for name, age, email in (
+				("Ruth", 38, address),
+				("Peter", 39, address.upper()),
+				("Ben", 9, address),
+			)
+		)
+		family, other = {mother, father, child}, make_person("Joan", 38, primary_email=f"x{address}").name
+		for person, purpose, status, expected in (
+			(mother, CAMP_PROMOTIONS, GIVEN, family),
+			(father, CAMP_PROMOTIONS, WITHDRAWN, set()),
+			(mother, CAMP_UPDATES, GIVEN, {mother}),
+			(child, CAMP_UPDATES, WITHDRAWN, set()),
+			(father, CAMP_PROMOTIONS, GIVEN, {father}),
+		):
+			with self.subTest(person=person, status=status):
+				record(person, EMAIL, purpose, status, CAMP_APP)
+				self.assertEqual(people_to_invite([*family, other]), {*expected, other})
+				# Also when nobody asks about who said no.
+				self.assertEqual(people_to_invite([mother]), expected & {mother})
 
 	def test_a_text_needs_a_yes_for_the_number_that_the_person_has_now(self):
 		self.say(SMS, CAMP_UPDATES, GIVEN)

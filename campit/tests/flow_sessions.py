@@ -44,4 +44,4 @@ def make() -> None:
 def remove() -> None:
 	check_site()
 	for name in frappe.get_all("Cmp Session", filters={"title": ("like", f"{TITLE}%")}, pluck="name"):
-		frappe.delete_doc("Cmp Session", name, force=True, delete_permanently=True)
+		frappe.delete_doc("Cmp Session", name, force=True, ignore_permissions=True, delete_permanently=True)

@@ -4,6 +4,7 @@
 /*
  * The dialogs in which the office puts someone into a camp week: Register a Camper, Move to Camp Week and Add
  * Staff. The server says in words what the office passes. A reason passes it, and for staff a tick.
+ * And Copy Season, for the list of camp weeks (campit/cmp_camp/copy_season.py).
  */
 
 frappe.provide("campit");
@@ -234,6 +235,186 @@ campit.open_staff_dialog = function ({ session }) {
 				asked = undefined;
 				show_warnings();
 			});
+	}
+};
+
+// The camp weeks of a season once more, a year later. The server knows their new days and titles.
+campit.open_copy_season_dialog = async function () {
+	const { escape_html } = frappe.utils;
+	const read = (method, args) => frappe.xcall(`campit.cmp_camp.${method}`, args, "GET");
+	const [seasons, proposed] = await Promise.all([
+		read("seasons.get_seasons"),
+		read("copy_season.get_season_to_copy"),
+	]);
+	if (!proposed.sessions.length) {
+		frappe.msgprint(__("There is no camp week to copy yet."));
+		return;
+	}
+
+	let offer, asked;
+	const dialog = new frappe.ui.Dialog({
+		title: __("Copy Season"),
+		fields: [
+			{
+				fieldname: "season",
+				fieldtype: "Select",
+				label: __("Season"),
+				options: seasons.map(({ season, name }) => ({ value: season, label: name })),
+				onchange: () => {
+					const season = dialog.get_value("season");
+					if (season !== offer.season) load({ season });
+				},
+			},
+			{ fieldtype: "Column Break" },
+			{
+				fieldname: "first_day",
+				fieldtype: "Date",
+				label: __("First Day of the First Camp Week"),
+				reqd: 1,
+				onchange: () => {
+					const first_day = dialog.get_value("first_day");
+					if (first_day && first_day !== offer.first_day)
+						load({ season: offer.season, first_day });
+				},
+			},
+			{ fieldtype: "Section Break" },
+			{
+				fieldname: "sessions",
+				fieldtype: "MultiCheck",
+				label: __("Camp Weeks to Copy"),
+				select_all: 1,
+				sort_options: false,
+			},
+			{ fieldname: "copies", fieldtype: "HTML" },
+			{ fieldname: "left_out", fieldtype: "HTML" },
+			{
+				fieldname: "note",
+				fieldtype: "HTML",
+				options: `<p>${
+					frappe.boot.campit_paid
+						? __(
+								"Look at the prices, the ages and the texts of each camp week before you publish it."
+						  )
+						: __(
+								"Look at the ages and the texts of each camp week before you publish it."
+						  )
+				}</p>`,
+			},
+		],
+		primary_action_label: __("Copy Season"),
+		primary_action: copy,
+	});
+	show(proposed);
+	dialog.show();
+
+	async function load(args) {
+		asked = args;
+		dialog.disable_primary_action();
+		const answer = await read("copy_season.get_season_to_copy", args).catch(() => offer);
+		// The user can have chosen something else by now.
+		if (args === asked) show(answer);
+	}
+
+	function show(answer) {
+		// Only what the user has unticked: a day that was past can be another one now.
+		const past = offer?.sessions
+			.filter(({ is_past }) => is_past)
+			.map(({ session }) => session);
+		const unticked =
+			offer?.season === answer.season
+				? dialog.fields_dict.sessions
+						.get_unchecked_options()
+						.filter((session) => !past.includes(session))
+				: [];
+		offer = answer;
+		dialog.set_values({ season: offer.season, first_day: offer.first_day });
+		dialog.set_df_property(
+			"first_day",
+			"description",
+			__("A {0}. The other camp weeks move with it.", [
+				moment(offer.first_day).format("dddd"),
+			])
+		);
+
+		const [copied, open] = [true, false].map((has_copy) =>
+			offer.sessions.filter(({ copy }) => Boolean(copy) === has_copy)
+		);
+		dialog.set_df_property("sessions", "hidden", open.length ? 0 : 1);
+		dialog.set_df_property(
+			"sessions",
+			"options",
+			open.map((week) => ({
+				value: week.session,
+				label: get_line(
+					escape_html(week.new_title),
+					week,
+					week.is_past && __("Its first day is over, so there is no tick.")
+				),
+				checked: !week.is_past && !unticked.includes(week.session),
+			}))
+		);
+		show_links(
+			"copies",
+			__("Copied Already"),
+			copied.map((week) => ({ ...week, session: week.copy, title: week.new_title }))
+		);
+		show_links(
+			"left_out",
+			__("Not in This List"),
+			offer.left_out,
+			__("It was copied within one season. To make it again, open it and choose Duplicate.")
+		);
+		dialog.set_df_property("note", "hidden", open.length ? 0 : 1);
+		dialog.get_primary_btn().toggle(Boolean(open.length));
+		dialog.enable_primary_action();
+	}
+
+	function show_links(field, heading, weeks, note) {
+		const lines = weeks.map((week) => {
+			const link = frappe.utils.get_form_link("Cmp Session", week.session);
+			const title = `<a href="${link}">${escape_html(week.title)}</a>`;
+			return `<li class="mb-2">${get_line(title, week, note)}</li>`;
+		});
+		dialog.fields_dict[field].$wrapper.html(
+			lines.length
+				? `<p class="control-label">${heading}</p><ul class="list-unstyled">${lines.join(
+						""
+				  )}</ul>`
+				: ""
+		);
+	}
+
+	function get_line(title, { start_date, end_date }, note) {
+		const days = [start_date, end_date].map(
+			(day) => `${moment(day).format("ddd")}, ${frappe.datetime.str_to_user(day)}`
+		);
+		const dates = start_date === end_date ? days[0] : __("{0} to {1}", days);
+		const lines = [dates, note].filter(Boolean).join("<br>");
+		return `<span>${title}<br><span class="text-muted">${lines}</span></span>`;
+	}
+
+	async function copy() {
+		const sessions = dialog.get_value("sessions");
+		if (!sessions.length) {
+			frappe.msgprint(__("Tick the camp weeks to copy."));
+			return;
+		}
+		dialog.disable_primary_action();
+		try {
+			const names = await frappe.xcall("campit.cmp_camp.copy_season.copy_season", {
+				season: offer.season,
+				sessions,
+				first_day: dialog.get_value("first_day"),
+			});
+			dialog.hide();
+			frappe.show_alert({
+				message: __("Camp weeks copied: {0}", [names.length]),
+				indicator: "green",
+			});
+			frappe.set_route("List", "Cmp Session", { name: ["in", names] });
+		} catch {
+			dialog.enable_primary_action();
+		}
 	}
 };
 

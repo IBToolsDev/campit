@@ -9,9 +9,14 @@ from functools import partial
 from unittest.mock import MagicMock, patch
 
 import frappe
+from frappe.desk.query_report import run
 from frappe.tests import IntegrationTestCase, UnitTestCase
+from frappe.utils import add_days, nowdate
 
 from campit.accounts import create_account, get_address
+from campit.cmp_camp.copy_season import get_season_to_copy
+from campit.cmp_camp.derived import get_season
+from campit.cmp_camp.doctype.cmp_message.cmp_message import get_summary
 from campit.cmp_camp.doctype.cmp_question_set.test_cmp_question_set import make_waiver
 from campit.cmp_camp.hiring import RESPONSE, get_referees
 from campit.cmp_camp.readiness import save_summaries
@@ -21,11 +26,12 @@ from campit.cmp_health.flags import get_flags
 from campit.cmp_staff.clearance import is_cleared
 from campit.cmp_staff.reports import get_clearance
 from campit.form_page import get_form
-from campit.home import get_own_registrations
+from campit.home import get_home, get_own_registrations
 from campit.register import get_register
 from campit.setup import demo, sample_data
 from campit.setup.sample_camp_days import DAYS, NIGHTS
 from campit.staff_applications import get_staff_page
+from campit.tests.clock import at
 from campit.tests.logs import SEPARATE_LOGS, get_rows
 from campit.tests.people import make_household, make_person, make_user
 from campit.tests.shipped import get_doctypes
@@ -177,6 +183,57 @@ class TestSampleData(IntegrationTestCase):
 			(len(page["weeks"]), [item["label"] for item in page["items"]]), (3, ["Health form"])
 		)
 
+	def test_half_of_the_campers_of_last_season_are_back(self):
+		self.enterContext(self.change_settings("Cmp Settings", season_start_month="September"))
+		with at("2027-01-15 12:00:00"):
+			sample_data.create_sample_data()
+			total = run("Camp Returning Campers")["result"][-1]
+			self.assertEqual((total["came"], total["back"]), (8, 4))
+			open_things = [(row["what"], row["detail"]) for row in run("Camp Season Close")["result"]]
+			self.assertEqual([what for what, _detail in open_things], ["Incident"])
+
+			message = frappe.get_doc(doctype="Cmp Message", send_to="Returning Families", subject="Hello")
+			summary = get_summary(message.insert().name)
+			self.assertIsNone(summary["too_early"])
+			invited = [person["label"] for person in summary["people"]]
+			self.assertCountEqual(invited, ["Daniel Miller", "Paula Hughes", "Thomas Wallace"])
+			left_out = {
+				row["reason"]: [person["label"] for person in row["people"]] for row in summary["left_out"]
+			}
+			self.assertEqual(
+				left_out,
+				{
+					# The father of Phoebe is invited.
+					"Said no to such emails, or somebody with the same address did": ["Sarah Miller"],
+					"No camp week fits": ["Aaron Wallace"],
+				},
+			)
+
+			users = sample_data.get_login_users()
+			with self.set_user(users["director"]):
+				weeks = get_season_to_copy()["sessions"]
+			self.assertEqual(
+				[(week["title"], bool(week["copy"])) for week in weeks],
+				[("Day Camp 2026", True), ("Teen Week 2026", True)],
+			)
+			with self.set_user(users["parent"]):
+				again = [person["first_name"] for person in get_home()["again"]]
+			self.assertEqual(again, ["Phoebe"], "Lily is at camp now, and Ethan comes in a month")
+
+		last = {"event.start_date": ("<", "2026-12-01")}
+		fields = ["status", "payment_status", "override_reason", "overridden_by"]
+		rows = frappe.get_all("Cmp Registration", filters=last, fields=fields, as_list=True, distinct=True)
+		self.assertEqual(list(rows), [("Confirmed", "Paid", None, None)])
+		copied_from = frappe.db.get_value("Cmp Session", {"title": "Day Camp 1"}, "copied_from")
+		self.assertEqual(frappe.db.get_value("Cmp Session", copied_from, "title"), "Day Camp 2026")
+
+	def test_last_season_is_another_season_on_any_day(self):
+		first_week = sample_data.SESSIONS[0][2]
+		for number in range(366):
+			day = add_days("2027-01-01", number)
+			last = get_season(add_days(day, -sample_data.DAYS_AGO))
+			self.assertLess(last, get_season(add_days(day, first_week)), day)
+
 	def test_the_sample_applications_are_in_two_stages(self):
 		sample_data.create_sample_data()
 		filters = {"kind": "Application"}
@@ -205,9 +262,8 @@ class TestSampleData(IntegrationTestCase):
 		sample_data.create_sample_data()
 		forms = [form for form in get_required_forms() if form.needed_for == "Every Camper"]
 		self.assertEqual([form.title for form in forms], ["Medical Consent", "Release Waiver"])
-		names = frappe.get_all(
-			"Cmp Registration", filters={"status": "Confirmed", "is_staff": 0}, pluck="name"
-		)
+		coming = {"status": "Confirmed", "is_staff": 0, "event.start_date": (">", nowdate())}
+		names = frappe.get_all("Cmp Registration", filters=coming, pluck="name")
 		states = {
 			tuple(get_form_state(form, frappe.get_doc("Cmp Registration", name)).state for form in forms)
 			for name in names
@@ -218,7 +274,7 @@ class TestSampleData(IntegrationTestCase):
 		set_value.assert_not_called()
 
 		with self.set_user(sample_data.get_login_users()["parent"]):
-			ethan = get_own_registrations({"status": "Confirmed", "attendee_name": "Ethan Miller"})[0]
+			ethan = get_own_registrations({**coming, "attendee_name": "Ethan Miller"})[0]
 			people = get_form(forms[1].name, ethan.name)["people"]
 		states = {person["first_name"]: person["state"] for person in people}
 		self.assertEqual(states, {"Ethan": "Needs Correction", "Lily": "Done"})

@@ -19,6 +19,7 @@ from campit.cmp_camp.consent import (
 	allowed_people,
 	get_globally_unsubscribed,
 	is_globally_unsubscribed,
+	people_to_invite,
 )
 from campit.cmp_camp.derived import ADULT, CHILD, get_age, get_life_stage
 from campit.cmp_camp.doctype.cmp_communication_consent.cmp_communication_consent import EMAIL
@@ -29,7 +30,9 @@ from campit.cmp_camp.pickup import (
 )
 
 # Why someone gets no copy of a message.
-NO_READER, NO_ADDRESS, NOT_ALLOWED = "no reader", "no address", "not allowed"
+NO_READER, NO_ADDRESS = "no reader", "no address"
+# Without the yes that this message needs, or with a no to an invitation, which needs none.
+NOT_ALLOWED, REFUSED = "not allowed", "refused"
 BLOCKED, SHARED, FAILED = "blocked", "shared", "failed"
 
 
@@ -240,15 +243,23 @@ def get_reach(
 	purpose: str,
 	roles: list[str] | None = None,
 	copies: Iterable[Copy] = (),
+	is_invitation: bool = False,
 ) -> Reach:
 	"""Whom a message about *subjects* reaches on *channel*, which is EMAIL or SMS, after *copies* of it went out.
 
-	Each address gets one copy, and only people who allow *purpose* there.
+	Each address gets one copy, and only people who allow *purpose* there. An email with an invitation to the next season
+	goes to those of `consent.people_to_invite`. Who only reads along because of *roles* needs a yes there too, because
+	the camp may not know them.
 	"""
 	readers = get_readers(subjects, roles)
 	people = get_details(person for found in readers.values() for person in found)
 	field = "primary_email" if channel == EMAIL else "primary_phone"
 	allowed = allowed_people(people, channel, purpose)
+	refused = set()
+	if is_invitation and channel == EMAIL:
+		usual = get_readers(readers) if roles else readers
+		allowed |= {person for found in usual.values() for person in found}
+		refused = set(people) - people_to_invite(people)
 	blocked = get_globally_unsubscribed(row[field] for row in people.values()) if channel == EMAIL else ()
 	reached = {person for found in leave_out_shared(readers, people, field).values() for person in found}
 	got_it = {copy.person for copy in copies if not copy.is_failed}
@@ -267,6 +278,7 @@ def get_reach(
 			continue
 		reasons = {
 			NO_ADDRESS: not address or person not in reached,
+			REFUSED: person in refused,
 			NOT_ALLOWED: person not in allowed,
 			BLOCKED: key in blocked,
 			FAILED: (person, key) in failed,

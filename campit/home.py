@@ -20,7 +20,6 @@ from frappe.utils.print_format_generator import get_qr_code
 
 from campit.cmp_camp.day_codes import get_codes_to_read
 from campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation import get_groups_that_travel
-from campit.cmp_camp.doctype.cmp_registration.cmp_registration import DECLINED
 from campit.cmp_camp.eligibility import get_times
 from campit.cmp_camp.household import (
 	get_account_household,
@@ -32,7 +31,7 @@ from campit.cmp_camp.pickup import get_active_restrictions, is_kept_from
 from campit.cmp_camp.readiness import DEPOSIT, get_family_items, is_to_fill_in
 from campit.cmp_camp.recipients import get_readers, get_subject
 from campit.cmp_camp.required_forms import DONE
-from campit.cmp_camp.seats import CANCELLED, CONFIRMED, PENDING, lock_orders
+from campit.cmp_camp.seats import CANCELLED, CONFIRMED, DECLINED, PENDING, lock_orders
 from campit.cmp_money.account import HOUSEHOLD, describe_due, get_balance, get_due, get_share
 from campit.cmp_money.amounts import get_cancellation_fee, round_money
 from campit.orders import retry_when_busy
@@ -64,7 +63,12 @@ MONEY_FIELDS = (
 @frappe.whitelist(methods=["GET"])
 @sealed_request
 def get_home() -> dict:
-	"""The cards of the camp weeks that are not over, the next one first and the cancelled ones last."""
+	"""The cards of the camp weeks that are not over, the next one first and the cancelled ones last. `again` is whom the
+	family can register again after last season.
+	"""
+	# Imported late, because campit/register_again.py needs this module.
+	from campit.register_again import get_invited
+
 	rows = get_own_registrations({"event.end_date": (">=", nowdate())})
 	items, ways = get_family_items(rows), get_ways_home(rows)
 	cards = {}
@@ -73,9 +77,11 @@ def get_home() -> dict:
 		# A cancelled one matters until its camp week starts, and only if nobody registered again.
 		if row.status != CANCELLED or not (place in cards or has_started(row)):
 			cards[place] = get_card(row, items[row.name], ways[row.name])
+	sessions = get_open_sessions()
 	return {
 		"cards": list(cards.values()),
-		"can_register": bool(get_open_sessions()),
+		"can_register": bool(sessions),
+		"again": get_invited(sessions),
 		"cancel_reasons": get_cancel_reasons(),
 		**({"account": get_account_line()} if is_paid() else {}),
 	}
@@ -159,6 +165,7 @@ def get_own_registrations(filters: dict) -> list[frappe._dict]:
 			"attendee.photo as photo",
 			"event as session",
 			"event.title as session_title",
+			"event.session_type as session_type",
 			"event.start_date as start_date",
 			"event.end_date as end_date",
 			"event.start_time as start_time",

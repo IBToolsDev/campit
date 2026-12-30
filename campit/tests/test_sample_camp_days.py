@@ -88,8 +88,11 @@ class TestAnyTime(IntegrationTestCase):
 	def check_moments(self):
 		"""Nothing has happened that lies in the future, and nothing before the camp week."""
 		first = getdate(frappe.db.get_value("Cmp Session", {"title": NIGHTS}, "start_date"))
+		running = {"event.title": ("in", (NIGHTS, DAYS))}
 		for doctype, fields in HAPPENED.items():
-			for row in frappe.get_all(doctype, fields=fields):
+			rows = frappe.get_all(doctype, filters=running, fields=fields)
+			self.assertTrue(rows, doctype)
+			for row in rows:
 				for field, moment in row.items():
 					if moment:
 						self.assertLessEqual(get_datetime(moment), now_datetime(), f"{doctype} {field}")
@@ -147,9 +150,17 @@ class TestEachJob(IntegrationTestCase):
 		self.assertEqual([person["here"] for person in carters["people"]], [None] * 3)
 		josiah = next(person for person in carters["people"] if person["first_name"] == "Josiah")
 		self.assertEqual(josiah["missing"], ["Health form"])
+		naomi = next(person for person in carters["people"] if person["first_name"] == "Naomi")
+		self.assertEqual((naomi["why"], naomi["nurse"]), (None, "Please go to the nurse with 1 medicine"))
 		self.assertEqual([person["stops"] for person in kims["people"]], [[], []])
 		self.assertIn("gray beard", frappe.as_json(nguyens["people"][0]["stops"]))
 		self.assertEqual((bus["kind"], len(bus["people"])), ("group", 4))
+
+	def test_a_camper_of_the_cabin_has_a_birthday_today(self):
+		with self.set_user(self.users["counselor"]):
+			[week] = get_cabin()["weeks"]
+		elijah = next(camper for camper in week["campers"] if camper["first_name"] == "Elijah")
+		self.assertEqual((str(elijah["birthday"]), elijah["age"]), (nowdate(), 10))
 
 	def test_the_office_places_the_late_family_and_the_counselor_reads_the_day(self):
 		users = self.users

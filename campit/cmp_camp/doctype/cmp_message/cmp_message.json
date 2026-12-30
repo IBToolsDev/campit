@@ -20,6 +20,7 @@
   "cabin",
   "group_reservation",
   "household",
+  "season_start",
   "include_household",
   "household_roles",
   "column_break_recipients",
@@ -49,6 +50,7 @@
    "fieldtype": "Link",
    "label": "Purpose",
    "options": "Cmp Communication Purpose",
+   "read_only_depends_on": "eval:doc.send_to==\"Returning Families\"",
    "reqd": 1
   },
   {
@@ -106,13 +108,13 @@
   },
   {
    "default": "Session",
-   "description": "Everyone with a confirmed place. Session is the campers without the staff, and Everyone This Season has both. On Site: everyone who is at camp now, of every session, without the adult staff. Missing Forms: only those who still have a form to fill in, the staff too. For a child, the guardians get the message.",
+   "description": "Everyone with a confirmed place. Session is the campers without the staff, and Everyone This Season has both. Returning Families: those who were at camp last season and are not registered again. On Site: everyone who is at camp now, of every session, without the adult staff. Missing Forms: only those who still have a form to fill in, the staff too. For a child, the guardians get the message.",
    "fieldname": "send_to",
    "fieldtype": "Select",
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Send To",
-   "options": "Session\nStaff of a Session\nCabin\nOn Site\nGroup Reservation\nOne Household\nEveryone This Season\nMissing Forms\nUnpaid Balance",
+   "options": "Session\nStaff of a Session\nCabin\nOn Site\nGroup Reservation\nOne Household\nEveryone This Season\nReturning Families\nMissing Forms\nUnpaid Balance",
    "reqd": 1
   },
   {
@@ -154,6 +156,15 @@
    "mandatory_depends_on": "eval:doc.send_to==\"One Household\"",
    "options": "Cmp Household",
    "search_index": 1
+  },
+  {
+   "description": "A day of the season that Everyone This Season or Returning Families means. Campit fills it in.",
+   "fieldname": "season_start",
+   "fieldtype": "Date",
+   "hidden": 1,
+   "label": "Season",
+   "no_copy": 1,
+   "read_only": 1
   },
   {
    "depends_on": "eval:![\"Staff of a Session\",\"On Site\"].includes(doc.send_to)",
@@ -226,7 +237,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-24 10:42:16.000000",
+ "modified": "2026-12-29 23:16:16.000000",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Message",

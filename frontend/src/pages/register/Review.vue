@@ -60,7 +60,22 @@
 					</div>
 				</li>
 			</ul>
+			<!-- Register Again leaves the questions out when nothing is open. So the family reads them here. -->
+			<template v-if="getAgain(register, one.name) && getRows(one).length">
+				<div class="mt-3 flex items-center justify-between gap-3">
+					<h3 class="text-lg-semibold text-ink-gray-9">{{ __("Your answers") }}</h3>
+					<RouterLink
+						:to="`/register/questions/${one.name}`"
+						class="inline-flex min-h-11 items-center text-base-medium text-ink-gray-7 underline underline-offset-4"
+						:aria-label="__('Change the answers about {0}', [one.first_name])"
+					>
+						{{ __("Change") }}
+					</RouterLink>
+				</div>
+				<AnswerList :rows="getRows(one)" />
+			</template>
 		</section>
+		<YourDetails v-if="cart.again" />
 		<Total
 			v-if="quote?.lines.some(hasBill)"
 			:quote="quote"
@@ -82,15 +97,29 @@ import { useCheckout } from "@/checkout";
 import StatusText, { STATUSES } from "@/components/StatusText.vue";
 import StepPage from "@/components/StepPage.vue";
 import { formatDays } from "@/dates";
+import AnswerList from "@/forms/AnswerList.vue";
+import { getRows as getAnswerRows, type AnswerRow } from "@/forms/lastTime";
 import { formatMoney, isPaid } from "@/money";
 import { __ } from "@/translate";
 
-import { cart, getLines, isAboutQuestions, refusals, type Line, type LineRefusal } from "./cart";
+import {
+	asksRoommate,
+	cart,
+	getAgain,
+	getForms,
+	getLast,
+	getLines,
+	isAboutQuestions,
+	refusals,
+	type Line,
+	type LineRefusal,
+} from "./cart";
 import LinePrice from "./LinePrice.vue";
 import { LOST, placeOrder } from "./order";
 import { getSureDue, hasBill, useQuote } from "./quote";
 import Total from "./Total.vue";
-import type { Order, Step } from "./types";
+import { getRoommateQuestion, type Order, type Person, type Step } from "./types";
+import YourDetails from "./YourDetails.vue";
 
 const props = defineProps<Step>();
 const router = useRouter();
@@ -131,6 +160,28 @@ function getChoices(line: Line): (string | null)[] {
 			: [];
 	const selection = quoted?.price && hasBill(quoted) ? null : line.selection;
 	return [selection, ...line.items.filter((item) => !priced.includes(item))].filter(Boolean);
+}
+
+/** Everything that the questions of *person* ask, with what they stand at now. */
+function getRows({ name, first_name }: Person): AnswerRow[] {
+	const mine = lines.value.filter(({ attendee }) => attendee === name);
+	const rows = getForms(props.register, name).flatMap((form) => {
+		const answers = cart.answers[name]?.[form.name] || {};
+		return getAnswerRows(form.questions, answers, getLast(props.register, name, form.name));
+	});
+	for (const { place, items } of mine.filter((line) => line.place.items.length))
+		rows.push({
+			name: place.name,
+			label: __("Extras for {0}", [place.title]),
+			text: items.join(", ") || __("None"),
+		});
+	if (mine.some(({ place }) => asksRoommate(place)))
+		rows.push({
+			name: "roommate",
+			label: getRoommateQuestion(props.register, name, first_name),
+			text: cart.roommates[name]?.trim() || __("No answer"),
+		});
+	return rows;
 }
 
 /** What the button does. */

@@ -11,7 +11,7 @@ from unittest.mock import patch
 import frappe
 from frappe.email.doctype.email_queue.email_queue import SendMailContext
 
-from campit.cmp_camp.consent import allowed, record
+from campit.cmp_camp.consent import allowed, people_to_invite, record
 from campit.cmp_camp.doctype.cmp_communication_consent.cmp_communication_consent import (
 	CAMP_APP,
 	EMAIL,
@@ -26,6 +26,7 @@ from campit.cmp_camp.doctype.cmp_communication_purpose.cmp_communication_purpose
 from campit.cmp_camp.doctype.cmp_message.test_cmp_message import MessageTestCase
 from campit.cmp_camp.sending import send_order
 from campit.cmp_camp.test_sending import get_queued
+from campit.tests.people import make_person
 from campit.tests.test_public_pages import PageTestCase
 from campit.unsubscribe import unsubscribe
 
@@ -68,6 +69,44 @@ class TestUnsubscribe(MessageTestCase, PageTestCase):
 		self.assertEqual((answer.status, answer.method), (WITHDRAWN, UNSUBSCRIBE_LINK))
 		self.assertEqual(frappe.db.count("Email Unsubscribe"), unsubscribes)
 		self.assertEqual(self.get_waiting(self.make_message()), [])
+
+	def test_an_invitation_can_be_stopped_by_someone_who_never_said_yes(self):
+		"""Returning Families is the one offer that goes to them. The link is the same as in any other offer."""
+		record(self.mother.name, EMAIL, CAMP_PROMOTIONS, GIVEN, CAMP_APP)
+		query = self.get_link(purpose=CAMP_PROMOTIONS)
+		frappe.db.delete("Cmp Communication Consent", {"person": self.mother.name})
+		_status, html = self.open_as_guest("camp/unsubscribe", query)
+		self.assertRegex(html, r'<section id="stopped"[^>]*hidden>')
+		before = self.count_answers()
+		self.press(query)
+		self.press(query)
+		self.assertEqual(self.count_answers(), before + 1)
+		self.assertEqual(people_to_invite([self.mother.name]), set())
+		_status, html = self.open_as_guest("camp/unsubscribe", query)
+		self.assertRegex(html, r'<section id="ask"[^>]*hidden>')
+
+	def test_the_link_of_the_news_stops_the_invitation_until_the_reader_wants_news_again(self):
+		"""As the thank-you says. It needs no account, so it answers for the child with this address too."""
+		child = make_person("Noah", 9, primary_email=self.address).name
+		record(self.mother.name, EMAIL, CAMP_PROMOTIONS, GIVEN, CAMP_APP)
+		query = self.get_link()
+		self.press(query)
+		self.assertEqual(people_to_invite([self.mother.name, child]), set())
+
+		record(self.mother.name, EMAIL, CAMP_UPDATES, GIVEN, CAMP_APP)
+		self.assertEqual(people_to_invite([self.mother.name, child]), {self.mother.name})
+
+	def test_the_link_of_the_news_stops_the_invitation_also_after_an_older_no(self):
+		"""The offers that the mother wants again brought her the invitation, although the news is off."""
+		record(self.mother.name, EMAIL, CAMP_PROMOTIONS, GIVEN, CAMP_APP)
+		query = self.get_link(purpose=CAMP_UPDATES)
+		record(self.mother.name, EMAIL, CAMP_UPDATES, WITHDRAWN, CAMP_APP)
+		record(self.mother.name, EMAIL, CAMP_PROMOTIONS, GIVEN, CAMP_APP)
+		self.assertEqual(people_to_invite([self.mother.name]), {self.mother.name})
+		self.press(query)
+		self.assertEqual(people_to_invite([self.mother.name]), set())
+		_status, html = self.open_as_guest("camp/unsubscribe", query)
+		self.assertRegex(html, r'<section id="ask"[^>]*hidden>')
 
 	def test_a_mail_scanner_that_opens_the_link_changes_nothing(self):
 		query, before = self.get_link(), self.count_answers()

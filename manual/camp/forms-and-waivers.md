@@ -36,7 +36,7 @@ Ask health questions only in the health form. More people can read the answers t
 | --- | --- |
 | Needs a Signature | The parent types their full name and ticks I agree. Untick it for a text that they only read |
 | Needed For | **Every Camper** or **Every Staff Member** |
-| Only for Session Type, Only for Session | Asks only those who come to these camp weeks |
+| Only for Session Type, Only for Session | Asks only those who come to these camp weeks. When you [copy the season](copy-a-season.md), the copy of the camp week asks for it too |
 | Counts For | How long it lasts. See the next part |
 | Due Days Before Camp | The day by which it should be done |
 | Needed to Check In | On arrival, someone who has not done it needs a yes from a Camp Manager |

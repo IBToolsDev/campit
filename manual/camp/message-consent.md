@@ -13,7 +13,7 @@ Each message has a purpose.
 | --- | --- | --- |
 | **Camp Updates**: news about their camp weeks | Everyone who did not say no | Only those who said yes |
 | **Camp Safety**: urgent messages | Everyone. Nobody can turn off these emails | Only those who said yes |
-| **Camp Promotions**: new camp weeks and offers | Only those who said yes | Only those who said yes |
+| **Camp Promotions**: new camp weeks and offers | Only those who said yes. The email to [Returning Families](returning-families.md#who-said-no) also goes to those who never answered | Only those who said yes |
 
 A purpose that you add yourself in **Communication Purposes** works like Camp Promotions: it needs a yes.
 
@@ -31,7 +31,7 @@ A yes is for one phone number. When a person gets a new number, Campit sends no 
 
 Each email that you send with a [message](messages.md) ends with a link, such as **Unsubscribe from Camp Updates**. It opens a page with one button, **Stop these emails**. No sign-in is needed.
 
-- It stops only the emails about that purpose, and only for that email address.
+- It stops only the emails about that purpose, and only for that email address. The link about Camp Updates also stops [the invitation to the next season](returning-families.md#who-said-no).
 - Opening the page changes nothing, only the button does. Some mail services open every link to check it, and nobody loses their emails that way.
 - To get the emails again, the person signs in to the camp app and turns them on under **Family**.
 

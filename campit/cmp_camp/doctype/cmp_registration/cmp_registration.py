@@ -45,6 +45,7 @@ from campit.cmp_camp.recipients import get_email_problems, get_subject, replace_
 from campit.cmp_camp.seats import (
 	CANCELLED,
 	CONFIRMED,
+	DECLINED,
 	GENDERS,
 	HELD,
 	ITEM,
@@ -81,7 +82,6 @@ from campit.payment_mode import can_pay_online, is_paid
 from campit.sealed import sealed_request
 
 CAMP_APP, DESK = "Camp App", "Office"
-DECLINED = N_("Declined by the camp")
 HOLD_OVER = N_("The time to pay ran out")
 GAVE_UP = N_("The family stopped before paying")
 PASS_KEY_LENGTH = 20

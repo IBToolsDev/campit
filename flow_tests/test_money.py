@@ -282,6 +282,15 @@ def test_a_family_asks_for_help_and_pays_after_the_answer(open_family, camp, run
 	expect(page.get_by_role("button", name="Give up these places")).to_have_count(0)
 
 
+def test_the_account_begins_with_the_newest_camp_week(open_family, camp, run_on_site):
+	camp("Pay at Camp")
+	run_on_site(f"{FLOW_MONEY}.register_in_two_years")
+	page = open_family().page
+	page.goto("/camp/account")
+	charges = page.get_by_role("region", name="What it is for").get_by_role("heading", level=3)
+	expect(charges).to_have_text([re.compile("Flow Camp 2$"), re.compile("Flow Camp 1$")])
+
+
 @pytest.mark.parametrize("color_scheme", ["light", "dark"])
 def test_the_account_shows_what_is_paid_and_what_is_open(open_family, camp, run_on_site, color_scheme):
 	weeks = camp("Online")

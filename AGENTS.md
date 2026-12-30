@@ -13,6 +13,9 @@ field, a hook, an endpoint or a page.
 | `campit/cmp_camp/household.py`, `derived.py` | Who is in a household and who may change it. Age, grade and life stage. |
 | `campit/cmp_camp/seats.py`, `eligibility.py` | The places of a camp week and its waitlist. Who may register. |
 | `campit/cmp_camp/cabins.py`, `campit/public/js/cabin_dialogs.js` | Who sleeps in which cabin, what the cabin board shows, and the schedule of a cabin. The dialogs of the office for them. |
+| `campit/cmp_camp/seasons.py` | Which season comes and which was the last one. Who was at camp in a season, and who is back. |
+| `campit/cmp_camp/season_close.py` | What is still open after the last camp week, for the report Season Close, and the thank-you of a season. |
+| `campit/cmp_camp/copy_season.py` | Copy Season: the camp weeks of a season once more, a year later. Which camp weeks a copy comes from. |
 | `campit/orders.py` | Registering several campers for several camp weeks at once. |
 | `campit/office.py`, `connections.py` | Registering a camper for a family that calls, and approving several at once. What Connections counts on a person. |
 | `campit/cmp_camp/staff.py` | Placing one person of the staff in several camp weeks at once, and who is placed. |
@@ -36,6 +39,7 @@ field, a hook, an endpoint or a page.
 | `campit/cmp_camp/readiness.py`, `forms_reminder.py` | All that someone still needs before camp, and its summary on the registration. The weekly email about it. |
 | `campit/forms_page.py` | The Forms screen of the web app: what each one of a family still needs. The Staff screen lists the same items. |
 | `campit/form_page.py` | A form in the web app, and the only code that makes a signature. |
+| `campit/register_again.py`, `campit/cmp_camp/last_answers.py` | Whom a family can register again, for which camp week, and who may read the answers of last time. |
 | `campit/health_form.py` | The health form in the web app, step by step, and the medicines on it. |
 | `campit/cmp_health/flags.py`, `review.py` | What staff may know about someone's health. The nurse's review. |
 | `campit/cmp_health/medicines.py`, `arrivals.py` | What the nurse decides about a medicine for one camp week, and her Arrivals tab. |
@@ -265,10 +269,13 @@ Only `form_page.send_form`, `required_forms.receive_on_paper`, `staff_applicatio
 an import or the API is emptied of every proof. No role may delete one, and a data request of the site leaves a
 signature whole. `required_forms.delete_response` deletes one for good.
 
-`form_page.can_read_answers` says who sees the answers of a form that the office sends back. Everyone else starts
-empty. Forms shows the registrations that Home shows, both from `home.get_own_registrations`.
+`last_answers.can_read` says who sees the answers of last time, also of a form that the office sends back. Everyone else
+starts empty. Forms shows the registrations that Home shows, both from `home.get_own_registrations`.
 
 The newest response decides, and it counts for the season of its camp week, never of today.
+
+A form for one camp week (`event`) is for the copies of that camp week too, and Copy Season never copies the form. So
+ask `copy_season.get_origins` which camp weeks it is for, and don't compare `event` with the camp week.
 
 `readiness.get_items` says what a registration still needs, and it is always right. A new kind of item is one more
 function in `readiness.KINDS`: the web app, the registration, the reports and the weekly email then have it. Lists
@@ -320,6 +327,18 @@ A job that writes to families makes one Cmp Message with `delivery.send_once` an
 it is about and for when, so a second run sends nothing. A new audience is a value of Send To and its people in
 `audiences.get_subjects`.
 
+A message to Everyone This Season or Returning Families keeps its season in `season_start`, which only the server
+sets, so it means the same people on whatever day it goes out. A record that remembers a season stores a day inside it
+(`seasons.get_day_inside`), never its first day: that one is in another season when the camp changes Season Starts In.
+The `send_key` of a thank-you names the last camp week that it means, and `CmpMessage.get_thanked_days` goes by it.
+
+The invitation to Returning Families is the one offer that needs no yes, only no no, and `consent.people_to_invite` alone
+decides that. The newer one of a person's last answers to Camp Updates and Camp Promotions counts, but only a yes to Camp
+Promotions undoes a no to them. A no closes the email address for everyone who reads there, and a later yes opens it for
+who said it. So each place where somebody can say no must keep it from people who never said yes, as `unsubscribe.py` and
+`family.can_refuse` do. Its first words are the Email Template Camp Season Invitation, with the link to Register Again
+(`/camp/register/sessions?again=1`).
+
 Only `urgent.send_urgent` makes an urgent message: an email and a text, two Cmp Messages with one `send_key`. Its jobs
 go before all others, and its emails leave with the job. Nobody changes or stops one, and a copy of one is a normal draft.
 
@@ -348,6 +367,9 @@ too extends `seats.SharedDocument`, which tells the user to try again.
 Only `approve`, `decline`, `cancel`, `reinstate`, `move` and `promote_waitlist` change the status of a
 registration, and for a place that waits for a payment `account.allocate` and `follow_camper`, which confirm it,
 and `checkout.py`. Each of them gives a freed place to the waitlist and queues the message to the family.
+
+A camp week can be deleted only while no family ever saw it and nothing belongs to it (`CmpSession.on_trash`). The
+refusal doesn't say what belongs to it, because a Camp Manager may not know of a confidential incident.
 
 ## Cabins and the schedule
 

@@ -44,6 +44,8 @@ export interface HealthForm {
 	/** The medicines that the camp has and may give. */
 	standing_orders: string[];
 	confirmed_on: string | null;
+	/** Whether it was finished for an earlier season, so that the family looks at all of it on one screen. */
+	is_due_again: boolean;
 	waiting_for_nurse: boolean;
 	/** The other children, whose contacts can be copied. */
 	same_as: { person: string; first_name: string }[];

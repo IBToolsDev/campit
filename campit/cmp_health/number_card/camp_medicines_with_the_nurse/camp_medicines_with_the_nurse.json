@@ -1,0 +1,20 @@
+{
+ "creation": "2026-12-24 12:29:02.657737",
+ "docstatus": 0,
+ "doctype": "Number Card",
+ "document_type": "Cmp Medication",
+ "dynamic_filters_json": "[]",
+ "filters_json": "[[\"Cmp Medication\", \"status\", \"in\", [\"Accepted\", \"Stopped\"], false], [\"Cmp Medication\", \"self_carry\", \"=\", 0, false]]",
+ "function": "Count",
+ "idx": 0,
+ "is_public": 1,
+ "is_standard": 1,
+ "label": "Medicines With the Nurse",
+ "modified": "2026-12-24 12:29:02.657737",
+ "modified_by": "Administrator",
+ "module": "Cmp Health",
+ "name": "Camp Medicines With the Nurse",
+ "owner": "Administrator",
+ "show_percentage_stats": 0,
+ "type": "Document Type"
+}

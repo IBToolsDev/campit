@@ -8,7 +8,7 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import add_years, getdate, nowdate
 
 from campit.accounts import get_address
-from campit.cmp_camp.consent import allowed, record
+from campit.cmp_camp.consent import allowed, people_to_invite, record
 from campit.cmp_camp.derived import ADULT, CHILD
 from campit.cmp_camp.household import OTHER_ADULT, can_edit, get_family_children, get_guardians
 from campit.family import add_person, get_family, save_household, save_person, save_preferences
@@ -324,6 +324,33 @@ class TestSavePreferences(FamilyTestCase):
 		consent = frappe.get_last_doc("Cmp Communication Consent", {"person": self.anna})
 		self.assertEqual((consent.method, consent.status, consent.channel), ("Camp App", "Given", "Email"))
 		self.assertFalse(frappe.db.exists("Cmp Communication Consent", {"person": self.paul}))
+
+	def test_an_offer_that_nobody_answered_can_be_refused(self):
+		"""The switch is off, and an invitation to the next season would come all the same."""
+
+		def get_refusable(messages: dict) -> list[str]:
+			return [row["purpose"] for row in messages["purposes"] if row["can_refuse"]]
+
+		messages = self.call(self.parent, get_family)["messages"]
+		self.assertFalse(self.get_switches(messages)["Camp Promotions"])
+		self.assertEqual(get_refusable(messages), ["Camp Promotions"])
+		self.assertEqual(self.count_answers(), 0)
+
+		for _tap in range(2):
+			messages = self.call(self.parent, save_preferences, emails={"Camp Promotions": False})
+		self.assertEqual(get_refusable(messages), [])
+		self.assertEqual(self.count_answers(), 1)
+		self.assertEqual(people_to_invite([self.anna, self.paul]), {self.paul})
+
+		messages = self.call(self.parent, save_preferences, emails={"Camp Promotions": True})
+		self.assertEqual(get_refusable(messages), [])
+		self.call(self.parent, save_preferences, emails={"Camp Promotions": False})
+		self.assertEqual(self.count_answers(), 3)
+
+		# News that is off and on again does not bring the invitation back.
+		for is_on in (False, True):
+			messages = self.call(self.parent, save_preferences, emails={"Camp Updates": is_on})
+			self.assertEqual((get_refusable(messages), people_to_invite([self.anna])), ([], set()))
 
 	def test_what_an_unsubscribe_link_turned_off_can_be_turned_on_again(self):
 		record(self.anna, "Email", "Camp Updates", "Withdrawn", "Unsubscribe Link")

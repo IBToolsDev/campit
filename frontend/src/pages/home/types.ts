@@ -48,6 +48,8 @@ export interface Home {
 	cards: Card[];
 	/** Whether a camp week takes registrations now. */
 	can_register: boolean;
+	/** Whom this user can register again after last season. */
+	again: { person: string; first_name: string }[];
 	account?: AccountLine | null;
 	cancel_reasons: { value: string; label: string }[];
 }

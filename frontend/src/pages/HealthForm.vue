@@ -7,7 +7,7 @@
 			v-if="form && step"
 			:key="step"
 			:title="title"
-			:step="path.indexOf(step) + 1"
+			:step="isAgain ? undefined : path.indexOf(step as StepName) + 1"
 			:steps="path.length"
 			:back="back"
 			:action="action"
@@ -17,8 +17,8 @@
 			@next="goOn"
 		>
 			<NewsBox v-if="news.length" :news="news" :form="form" />
-			<template v-if="step === 'food'">
-				<p v-if="form.confirmed_on" class="text-p-lg text-ink-gray-7">
+			<template v-if="step === (isAgain ? AGAIN : 'food')">
+				<p v-if="form.confirmed_on && !isAgain" class="text-p-lg text-ink-gray-7">
 					<StatusText
 						:label="__('Finished: {0}', [formatDay(form.confirmed_on)])"
 						icon="lucide-circle-check"
@@ -40,7 +40,7 @@
 				{{ __("Whom can the camp call when it does not reach you?") }}
 			</p>
 			<p
-				v-if="step === 'sign' && isShort"
+				v-if="step === 'sign' && isShort && !isAgain"
 				class="rounded-5 bg-surface-gray-2 px-4 py-3 text-p-lg text-ink-gray-8"
 			>
 				{{ __("The emergency contacts are filled in already.") }}
@@ -53,7 +53,8 @@
 			</p>
 			<div
 				v-if="elsewhere.length"
-				class="rounded-5 border border-outline-red-3 p-3 text-base text-ink-gray-8"
+				tabindex="-1"
+				class="problems rounded-5 border border-outline-red-3 p-3 text-base text-ink-gray-8"
 			>
 				<p class="text-base-semibold">{{ __("Please check these answers") }}</p>
 				<ul>
@@ -68,7 +69,9 @@
 				</ul>
 			</div>
 
+			<NewSeason v-if="step === AGAIN" ref="season" :health="health" :get-route="getRoute" />
 			<FormQuestions
+				v-else
 				:questions="questions"
 				:answers="values"
 				:errors="errors"
@@ -97,7 +100,7 @@
 			</FormQuestions>
 
 			<Consents
-				v-if="step === 'sign'"
+				v-if="step === last"
 				ref="consents"
 				:consents="form.consents"
 				@uploading="setUploading"
@@ -124,10 +127,13 @@ import { __ } from "@/translate";
 import Consents from "./health/Consents.vue";
 import MedicineList from "./health/MedicineList.vue";
 import NewsBox from "./health/NewsBox.vue";
+import NewSeason from "./health/NewSeason.vue";
 import {
+	AGAIN,
 	describe,
 	DIFFERENT,
 	getFirstOpen,
+	getGaps,
 	getPath,
 	getProblems,
 	getQuestions,
@@ -147,14 +153,19 @@ const person = route.params.person as string;
 const health = useHealthForm(person);
 const { read, form, values, news } = health;
 
-const step = computed(() => route.params.step as StepName | "");
+const step = computed(() => route.params.step as StepName | typeof AGAIN | "");
+/** Then one screen has all of it, and each step that the family opens from there leads back to it. */
+const isAgain = computed(() => !!form.value?.is_due_again);
+/** The screen that finishes the form. */
+const last = computed(() => (isAgain.value ? AGAIN : "sign"));
 /** Whether the contacts, the insurance and the doctor are those of another child, so that two steps are done. */
 const isShort = ref(false);
 const path = computed(() =>
 	getPath(isShort.value && step.value !== "doctor" && step.value !== "contacts")
 );
-const getRoute = (name: StepName) => `/health-form/${person}/${name}`;
+const getRoute = (name: StepName | typeof AGAIN) => `/health-form/${person}/${name}`;
 const back = computed(() => {
+	if (isAgain.value) return step.value === AGAIN ? "/forms" : getRoute(AGAIN);
 	const before = path.value[path.value.indexOf(step.value as StepName) - 1];
 	return before ? getRoute(before) : "/forms";
 });
@@ -167,19 +178,34 @@ watch(
 		if (!form.value || route.name !== "health-form") return;
 		if (!isRead) isShort.value = form.value.same_as.length > 0 && hasContacts(form.value);
 		isRead = true;
-		if (!step.value) router.replace(getRoute(getFirstOpen(form.value, isShort.value)));
+		// The other parent can finish the form in the meantime.
+		if (!step.value || (step.value === AGAIN && !isAgain.value))
+			router.replace(
+				getRoute(isAgain.value ? AGAIN : getFirstOpen(form.value, isShort.value))
+			);
 	},
 	{ immediate: true }
 );
 
 const asksSame = computed(() => form.value!.same_as.length > 0 && !hasContacts(form.value!));
-const questions = computed(() =>
-	getQuestions(step.value as StepName, form.value!, isShort.value, asksSame.value)
+const questions = computed(() => {
+	if (step.value === AGAIN) return [];
+	const isOne = !isAgain.value;
+	return getQuestions(
+		step.value as StepName,
+		form.value!,
+		isOne && isShort.value,
+		isOne && asksSame.value
+	);
+});
+const title = computed(() =>
+	getTitle(step.value as StepName | typeof AGAIN, form.value!.person.first_name)
 );
-const title = computed(() => getTitle(step.value as StepName, form.value!.person.first_name));
 const consents = useTemplateRef("consents");
+const season = useTemplateRef("season");
 const action = computed(() => {
-	if (step.value !== "sign") return __("Continue");
+	if (step.value !== last.value) return isAgain.value ? __("Save") : __("Continue");
+	if (isAgain.value && !health.hasChanged.value) return __("Nothing changed");
 	const isSigned = form.value!.consents.some((consent) => consent.requires_signature);
 	return isSigned ? __("Sign and finish") : __("Finish");
 });
@@ -215,21 +241,25 @@ async function goOn() {
 	problem.value = "";
 	elsewhere.value = [];
 	errors.value = getProblems(questions.value, values, form.value!.medications);
+	if (step.value === AGAIN) elsewhere.value = getGaps(form.value!);
+	const isAnswered = season.value?.check() ?? true;
 	const isSigned = consents.value?.check() ?? true;
-	if (Object.keys(errors.value).length || !isSigned) {
+	const isOpen = elsewhere.value.length || Object.keys(errors.value).length;
+	if (isOpen || !isAnswered || !isSigned) {
 		await nextTick();
 		return document
 			.querySelector<HTMLElement>("main .problems, main [aria-invalid=true]")
 			?.focus();
 	}
 
-	const here = step.value as StepName;
+	const here = step.value;
 	isSaving.value = true;
 	try {
 		await health.save(getAnswers());
 		if (values[SAME_AS]) await chooseContacts(values[SAME_AS]);
-		if (here === "sign") await finish();
-		else router.push(getRoute(path.value[path.value.indexOf(here) + 1]));
+		if (here === last.value) await finish();
+		else if (isAgain.value) router.push(getRoute(AGAIN));
+		else router.push(getRoute(path.value[path.value.indexOf(here as StepName) + 1]));
 	} catch (error) {
 		explain(error);
 	}
@@ -277,6 +307,7 @@ function explain(error: unknown) {
 	if (answer_errors) return consents.value?.mark(answer_errors.errors);
 	if (said?.[0]?.type === "InvalidPhoneNumberError") return markPhones(said[0].message);
 	problem.value = getErrorText(error);
+	season.value?.check();
 	for (const [name, sentence] of Object.entries<string>(health_errors || {})) {
 		const place = getStepOf(name, form.value!);
 		if (place === step.value) errors.value = { ...errors.value, [name]: sentence };

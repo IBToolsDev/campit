@@ -59,7 +59,7 @@ GATE = "walter.boyd@campit.example.com"  # needs the staff checks that all staff
 MILLER_HOUSEHOLD = "/desk/cmp-household/CHH-0001"
 OWEN = "/desk/cmp-person/CPER-0028"  # a child in two households
 JUNIOR_WEEK = "/desk/cmp-session/CSES-0001"
-ADVENTURE_WEEK = "/desk/cmp-session/CSES-0007"  # runs now
+ADVENTURE_WEEK = "/desk/cmp-session/CSES-0009"  # runs now, and comes after the two of last season
 ETHANS_REGISTRATION = "/desk/cmp-registration/CREG-000001"  # must sign one waiver again
 NOAHS_HEALTH_FORM = "/desk/cmp-health-profile/CHPR-0004"  # waits for the nurse
 SOFIAS_APPLICATION = "/desk/cmp-form-response/CFRM-00004"  # one of two referees has answered
@@ -175,6 +175,16 @@ def choose_people(page) -> None:
 		page.locator(".cabin-board-waiting li label").nth(number).click()
 
 
+def open_copy_season(page) -> None:
+	"""Show what the copies of the camp weeks would be, without making them."""
+	page.get_by_role("button", name="Copy Season", exact=True).click()
+	dialog = page.locator(".modal.show")
+	dialog.get_by_text("Copied Already").wait_for()
+	# The dialog opens with last season, which the sample camp has copied. The newest season is the first one.
+	dialog.locator("[data-fieldname='season'] select").select_option(index=0)
+	dialog.get_by_text("Look at the").wait_for()
+
+
 def show_rotation(page) -> None:
 	"""Let the cabins take turns at the activities, without saving it."""
 	page.locator(".section-head:has-text('Schedule')").click()
@@ -231,6 +241,17 @@ def write_report(page) -> None:
 	happened.fill("He slipped on the wet steps of the dining hall and scraped his knee.")
 	happened.blur()
 	page.locator("main h1").scroll_into_view_if_needed()
+
+
+def write_invitation(page) -> None:
+	"""Save a message to the families of last season with the words that it starts with."""
+	form = page.locator(".form-layout:visible")
+	form.locator("[data-fieldname='send_to'] select").select_option("Returning Families")
+	form.locator("[data-fieldname='message']").get_by_role("link", name="Register again").wait_for()
+	page.get_by_role("button", name="Save", exact=True).click()
+	audience = form.locator(".frappe-control[data-fieldname='who_gets_it']")
+	audience.get_by_text("Left out").wait_for()
+	audience.evaluate("part => part.scrollIntoView({block: 'center'})")
 
 
 def choose_weeks(page) -> None:
@@ -315,7 +336,8 @@ def show_section(label: str) -> Callable:
 
 def get_print_path(print_format: str) -> str:
 	"""The paper of *print_format* for the camp week that runs now."""
-	return f"/printview?doctype=Cmp%20Session&name=CSES-0007&format={print_format.replace(' ', '%20')}"
+	name = ADVENTURE_WEEK.rpartition("/")[2]
+	return f"/printview?doctype=Cmp%20Session&name={name}&format={print_format.replace(' ', '%20')}"
 
 
 def section(label: str) -> str:
@@ -335,7 +357,15 @@ MANUAL_SHOTS = [
 	),
 	ManualShot("camp/pass", "/camp", ("body",), prepare=show_pass, user=PARENT, width=PHONE, height=700),
 	ManualShot("camp/pickup-list", "/camp/family", ("#pickup",), user=PARENT, width=PHONE, height=1600),
-	ManualShot("camp/forms", "/camp/forms", ("body",), user=PARENT, width=PHONE, height=560),
+	# Ethan's card alone: the card of Lily, who is at camp, comes first.
+	ManualShot(
+		"camp/forms",
+		"/camp/forms",
+		("section:has(h2:text-is('Ethan'))",),
+		user=PARENT,
+		width=PHONE,
+		height=1400,
+	),
 	ManualShot(
 		"camp/group",
 		"/camp/group",
@@ -352,7 +382,7 @@ MANUAL_SHOTS = [
 		prepare=go_to_review,
 		user=PARENT,
 		width=PHONE,
-		height=760,
+		height=800,
 	),
 	ManualShot("money/account", "/camp/account", ("body",), user=PARENT, width=PHONE, height=700),
 	ManualShot("camp/inquire", "/camp/inquire", ("body",), user="Guest", width=PHONE, height=700),
@@ -383,6 +413,15 @@ MANUAL_SHOTS = [
 		user=DIRECTOR,
 		width=1180,
 		height=820,
+	),
+	ManualShot(
+		"camp/copy-season",
+		"/desk/cmp-session",
+		("body",),
+		prepare=open_copy_season,
+		user=DIRECTOR,
+		width=1024,
+		height=940,
 	),
 	ManualShot(
 		"camp/rotation",
@@ -442,6 +481,19 @@ MANUAL_SHOTS = [
 	),
 	ManualShot("camp/before-camp", ETHANS_REGISTRATION, (section("Before Camp"),), user=DIRECTOR),
 	ManualShot("camp/households", "/desk/cmp-household", (".frappe-list",), user=DIRECTOR, height=600),
+	ManualShot(
+		"camp/season-close",
+		"/desk/query-report/Camp%20Season%20Close",
+		(".page-head:visible", ".datatable"),
+		user=DIRECTOR,
+	),
+	ManualShot(
+		"camp/returning-families",
+		"/desk/cmp-message/new",
+		(".frappe-control[data-fieldname='who_gets_it']",),
+		prepare=write_invitation,
+		user=DIRECTOR,
+	),
 	ManualShot(
 		"camp/school-and-photos",
 		OWEN,
@@ -509,7 +561,7 @@ MANUAL_SHOTS = [
 		(".form-section:has([data-fieldname='positions'])",),
 		user=DIRECTOR,
 	),
-	ManualShot("staff/screen", "/camp/serve", ("body",), user=COUNSELOR, width=PHONE, height=680),
+	ManualShot("staff/screen", "/camp/serve", ("body",), user=COUNSELOR, width=PHONE, height=780),
 	ManualShot(
 		"staff/clearance",
 		"/desk/query-report/Camp%20Staff%20Clearance",
@@ -531,7 +583,7 @@ MANUAL_SHOTS = [
 		prepare=choose_staff,
 		user=DIRECTOR,
 		width=1024,
-		height=680,
+		height=820,
 	),
 	# A camp week that began today, with the children of three sample families. The Kims and Noah are at camp.
 	ManualShot(

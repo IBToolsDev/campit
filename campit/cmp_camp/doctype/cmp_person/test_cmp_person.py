@@ -26,6 +26,11 @@ class TestCmpPerson(IntegrationTestCase):
 		self.assertEqual(person.gender, "Unverified")
 		self.assertEqual(make_person("Ben", last_name=None).full_name, "Ben")
 
+	def test_an_address_has_no_space_around_it(self):
+		"""Or two parents with one address would look like two, and the no of one would not reach the other."""
+		person = make_person("Anna", 40, primary_email=" anna@example.com ")
+		self.assertEqual(frappe.db.get_value("Cmp Person", person.name, "primary_email"), "anna@example.com")
+
 	def test_a_typed_grade_does_not_stay(self):
 		self.assertFalse(make_person("Anna", grade="Grade 5", age=None).grade)
 

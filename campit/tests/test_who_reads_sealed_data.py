@@ -107,6 +107,8 @@ NO_FACTS = {
 	"cmp_camp.cabins.get_board",
 	"cmp_camp.cabins.get_schedule",
 	"cmp_camp.cabins.place",
+	"cmp_camp.copy_season.copy_season",
+	"cmp_camp.copy_season.get_season_to_copy",
 	"cmp_camp.doctype.cmp_form_response.cmp_form_response.CmpFormResponse.make_reservation",
 	"cmp_camp.doctype.cmp_message.cmp_message.CmpMessage.back_to_draft",
 	"cmp_camp.doctype.cmp_message.cmp_message.CmpMessage.send",
@@ -132,6 +134,8 @@ NO_FACTS = {
 	"cmp_camp.required_forms.delete_response",
 	"cmp_camp.required_forms.mark_for_correction",
 	"cmp_camp.required_forms.receive_on_paper",
+	"cmp_camp.season_close.write_thank_you",
+	"cmp_camp.seasons.get_seasons",
 	"cmp_camp.staff.add_staff",
 	"cmp_camp.staff.get_staff_warnings",
 	"cmp_health.as_needed.record_as_needed",
@@ -314,7 +318,9 @@ REPORTS = {
 	"Camp Missed Doses": {NURSE},
 	"Camp Missing Items": {OFFICE},
 	"Camp Payments by Day": {FINANCE},
+	"Camp Returning Campers": {OFFICE},
 	"Camp Revenue by Session": {FINANCE},
+	"Camp Season Close": {OFFICE},
 	"Camp Session Roster": {OFFICE},
 	"Camp Staff Clearance": {OFFICE},
 	"Camp Swim Levels": {OFFICE},
@@ -570,6 +576,11 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 				}
 			},
 			"cancel_registration": {"reason": CANCEL_REASONS[0]},
+			"copy_season": {
+				"season": str(later.start_date),
+				"sessions": [later.name],
+				"first_day": str(add_days(later.start_date, 364)),
+			},
 			"fill_rotation": rotation,
 			"get_desktop_page": {"page": frappe.as_json({"name": "Camp Health", "title": "Camp Health"})},
 			"get_placed_order": {"order_key": self.order_key},
@@ -593,6 +604,7 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 			"send_inquiry": {"answers": inquiry},
 			"settle": {"answers": [clash]},
 			"take_gate_away": {"person": self.anna},
+			"write_thank_you": {"season": str(self.make_old_week().start_date)},
 			**at_camp,
 			**self.prepare_gate(),
 			**self.prepare_urgent_message(),
@@ -611,6 +623,10 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 			"send_again": {"message": urgent.name},
 			"send_urgent": words,
 		}
+
+	def make_old_week(self):
+		"""The only camp week of its season, which is over."""
+		return make_open_session(title="Long Ago", start_date="2001-07-01", end_date="2001-07-06")
 
 	def prepare_gate(self) -> dict:
 		"""A day camp of today beside the camp week of Ben, with Lily, and Anna whom the office has not confirmed. The gate

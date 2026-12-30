@@ -17,7 +17,11 @@
 							>
 								{{ line }}
 							</p>
-							<p v-if="!address.length" class="text-p-lg text-ink-gray-6">
+							<!-- The camp may hide it from someone who can't change it. -->
+							<p
+								v-if="!address.length && family.data.can_edit"
+								class="text-p-lg text-ink-gray-6"
+							>
 								{{ __("The camp has no address of you yet.") }}
 							</p>
 							<p
@@ -136,7 +140,7 @@ import PersonRow from "./family/PersonRow.vue";
 import PersonSheet from "./family/PersonSheet.vue";
 import PhotoQuestions from "./family/PhotoQuestions.vue";
 import PickupSection from "./family/PickupSection.vue";
-import type { Adult, Family, Person } from "./family/types";
+import { getAddress, type Adult, type Family, type Person } from "./family/types";
 
 const family = useRead<Family>("campit.family.get_family");
 
@@ -162,12 +166,7 @@ const stopWaiting = watch(
 	{ immediate: true }
 );
 
-const address = computed(() => {
-	const { address_line1, address_line2, city, state, pincode, country } = family.data!.household;
-	const region = [state, pincode].filter(Boolean).join(" ");
-	const lines = [address_line1, address_line2, [city, region].filter(Boolean).join(", ")];
-	return [...lines, lines.some(Boolean) && country && __(country)].filter(Boolean) as string[];
-});
+const address = computed(() => getAddress(family.data!.household));
 
 const groups = computed(() => [
 	{

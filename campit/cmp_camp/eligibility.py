@@ -29,6 +29,7 @@ SUMMER_MONTHS = 3
 # Session types for children, unless the camp week sets its own ages.
 CHILDREN_ONLY = ("Resident Week", "Day Camp Week", "Day")
 MIDDAY = time(12)
+CAMPER_FIELDS = ("first_name", "gender", "birth_date", "graduation_year", "life_stage")
 
 
 def is_open_for_sign_up(session: str | Document) -> bool:
@@ -71,8 +72,19 @@ def get_fitting_selections(person: str, session: str | Document) -> list[str]:
 
 def get_camper(person: str) -> frappe._dict:
 	"""What the rules ask about *person*."""
-	fields = ["first_name", "gender", "birth_date", "graduation_year", "life_stage"]
-	return frappe.db.get_value("Cmp Person", person, fields, as_dict=True)
+	return frappe.db.get_value("Cmp Person", person, CAMPER_FIELDS, as_dict=True)
+
+
+def can_fit(camper: frappe._dict, session: Document) -> bool:
+	"""Whether *camper* may fit *session*, as far as the camp knows them. A birth date or a grade that `get_misfit` would
+	ask for first keeps nobody away.
+	"""
+	is_age_missing = not camper.birth_date and (cint(session.min_age) or cint(session.max_age))
+	return not (
+		get_gender_misfit(camper, session)
+		or (not is_age_missing and get_age_misfit(camper, session))
+		or (camper.graduation_year and get_grade_misfit(camper, session))
+	)
 
 
 def get_misfit(camper: frappe._dict, session: Document, selection: str | None) -> str | None:
@@ -219,14 +231,15 @@ def get_events(person: str, exclude: str | None = None, for_update: bool = False
 
 def get_overlaps(session: Document, events: Iterable[str]) -> list[frappe._dict]:
 	"""Those of the camp weeks *events* that are on the days of *session*, with their titles. *session* can be one."""
-	start, end = get_times(session)
 	fields = ["name", "title", "start_date", "start_time", "end_date", "end_time"]
-	overlaps = []
-	for other in frappe.get_all("Cmp Session", filters={"name": ("in", list(events))}, fields=fields):
-		other_start, other_end = get_times(other)
-		if other.name == session.name or (start < other_end and other_start < end):
-			overlaps.append(other)
-	return overlaps
+	others = frappe.get_all("Cmp Session", filters={"name": ("in", list(events))}, fields=fields)
+	return [other for other in others if other.name == session.name or is_same_time(session, other)]
+
+
+def is_same_time(session: Document | frappe._dict, other: Document | frappe._dict) -> bool:
+	"""Whether nobody can be at both camp weeks."""
+	(start, end), (other_start, other_end) = get_times(session), get_times(other)
+	return start < other_end and other_start < end
 
 
 def get_times(session: Document | frappe._dict) -> tuple[datetime, datetime]:

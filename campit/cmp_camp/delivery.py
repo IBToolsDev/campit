@@ -102,9 +102,13 @@ def send_due_messages() -> None:
 	for name in frappe.get_all("Cmp Message", filters=due, pluck="name", order_by="send_after asc"):
 		store()
 		message = frappe.get_doc("Cmp Message", name, for_update=True)
-		if message.status == SCHEDULED:
-			message.save_by_code(status=SENDING)
-			queue(name)
+		if message.status != SCHEDULED:
+			continue
+		if problem := message.get_sending_problem():
+			give_back(message, problem)
+			continue
+		message.save_by_code(status=SENDING)
+		queue(name)
 	store()
 
 	for is_urgent, minutes in ((True, URGENT_STALLED_AFTER), (False, STALLED_AFTER)):
@@ -170,15 +174,18 @@ def send_now_if_possible(copies: list[str]) -> bool:
 
 
 def stop(name: str, error: Exception) -> None:
+	frappe.db.rollback()
+	frappe.log_error(f"Campit message {name}")
+	give_back(frappe.get_doc("Cmp Message", name, for_update=True), str(error))
+	store()
+
+
+def give_back(message: Document, reason: str) -> None:
 	"""Give a message that can't go on back to the office. Once someone has a copy, nobody changes it any more, and
 	nobody ever changes an urgent one.
 	"""
-	frappe.db.rollback()
-	frappe.log_error(f"Campit message {name}")
-	message = frappe.get_doc("Cmp Message", name, for_update=True)
 	message.finish(SENT if message.is_urgent or message.count_copies() else DRAFT)
-	message.add_comment("Comment", _("Sending stopped: {0}").format(frappe.utils.escape_html(str(error))))
-	store()
+	message.add_comment("Comment", _("Sending stopped: {0}").format(frappe.utils.escape_html(reason)))
 
 
 def send_email_copies(message: Document, recipients: list[Recipient]) -> list[str]:

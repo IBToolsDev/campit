@@ -39,7 +39,14 @@ import EmptyState from "@/components/EmptyState.vue";
 import LoadState from "@/components/LoadState.vue";
 import PageBody from "@/components/PageBody.vue";
 import { isPaid } from "@/money";
-import { cart, emptyCart, getPeopleWithQuestions, openCart } from "./register/cart";
+import {
+	cart,
+	emptyCart,
+	getPeopleWithQuestions,
+	isAnswered,
+	openCart,
+	startAgain,
+} from "./register/cart";
 import Done from "./register/Done.vue";
 import PlacedOrder from "./register/PlacedOrder.vue";
 import Questions from "./register/Questions.vue";
@@ -62,22 +69,24 @@ const here = computed(() =>
 /** When families pay for camp, Done has the key of its order in the address: the card page leads back to it. */
 const order = computed(() => (isPaid && (route.query.order as string)) || null);
 
-// The camp week that the family came for, and the code of a group.
-const { session, join } = route.query as Record<string, string | undefined>;
+// The camp week that the family came for, the code of a group, and Register Again.
+const { session, join, again } = route.query as Record<string, string | undefined>;
 if (join) cart.join_code = join;
+const isReady = ref(false);
 const register = useRead<Register>("campit.register.get_register", () => ({
 	session,
 	join_code: cart.join_code,
+	again: cart.again || (again && !isReady.value) ? "1" : undefined,
 }));
 
-const isReady = ref(false);
 watch(
 	() => register.data,
 	(data) => {
 		if (!data) return;
 		openCart(data);
-		if (!isReady.value && (session || join)) {
+		if (!isReady.value && (session || join || again)) {
 			cart.wanted = session || cart.wanted;
+			if (again) startAgain(data);
 			// The cart knows them now, and Back leads to an address without them.
 			router.replace(here.value);
 		}
@@ -88,17 +97,27 @@ watch(
 	}
 );
 
-/** The addresses of the steps that this family goes through. */
+/** The addresses of the steps that this family goes through. Register Again begins with the camp weeks, and leaves out
+ * the questions of someone about whom nothing is open. Review has a way to them. */
 const path = computed(() => [
-	"/register",
+	...(cart.again ? [] : ["/register"]),
 	"/register/sessions",
-	...getPeopleWithQuestions(register.data!).map((name) => `/register/questions/${name}`),
+	...getPeopleWithQuestions(register.data!)
+		.filter(
+			(name) =>
+				!isAnswered(register.data!, name) ||
+				cart.opened.includes(name) ||
+				person.value === name
+		)
+		.map((name) => `/register/questions/${name}`),
 	"/register/review",
 ]);
 
 /** Until the camp weeks are chosen, count one screen of questions for each person. */
 const steps = computed(() =>
-	["who", "sessions"].includes(step.value) ? 3 + (cart.people.length || 1) : path.value.length
+	!cart.again && ["who", "sessions"].includes(step.value)
+		? 3 + (cart.people.length || 1)
+		: path.value.length
 );
 
 /** A step with nothing to show, such as Review after the order is in, leads to the first one. */

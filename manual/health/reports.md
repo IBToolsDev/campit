@@ -12,10 +12,11 @@ The **Camp Health** page on your computer shows how the day stands. Choose a num
 | Open Visits | Every visit without an outcome, also one that somebody forgot to close |
 | Health Forms to Review | The [health forms](review.md) that wait for you |
 | Medications Pending | The medicines of families that nobody [accepted](medicines.md#when-campers-arrive) or refused yet |
+| Medicines With the Nurse | The medicines that you keep now. After the last day each one goes [back to the family](medicines.md#when-medicines-go-home) |
 
 <picture>
   <source srcset="../../campit/public/manual/health/day-dark.webp" media="(prefers-color-scheme: dark)">
-  <img src="../../campit/public/manual/health/day-light.webp" alt="The Camp Health page of the nurse, with one camper in the health center, two missed doses, one open visit, one health form to review and two medicines that wait">
+  <img src="../../campit/public/manual/health/day-light.webp" alt="The Camp Health page of the nurse, with one camper in the health center, two missed doses, one open visit, one health form to review, three medicines that wait and four that the nurse has">
 </picture>
 
 ## The reports

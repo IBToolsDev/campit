@@ -3,6 +3,7 @@
 
 """Messages to an audience: who gets one, one copy for each of them, and never a second one after a crash."""
 
+import re
 from functools import partial
 from pathlib import Path
 from unittest.mock import Mock, patch
@@ -34,7 +35,7 @@ from campit.cmp_camp.doctype.cmp_communication_purpose.cmp_communication_purpose
 from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation import make_group
 from campit.cmp_camp.doctype.cmp_message.cmp_message import get_summary
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import make_registration
-from campit.cmp_camp.email_templates import TEMPLATES
+from campit.cmp_camp.email_templates import SEASON_INVITATION, TEMPLATES
 from campit.cmp_camp.test_sending import SendingTestCase, get_queued, make_address
 from campit.setup.sample_data import get_sample_email
 from campit.tests.people import make_household, make_person, make_user
@@ -45,7 +46,9 @@ LINK_MARK = "<!--unsubscribe_url-->"
 PICTURE = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII="
 
 
-class MessageTestCase(SendingTestCase):
+class DeliveryTestCase(SendingTestCase):
+	"""Messages that go out in the test: their queue is a mock."""
+
 	def setUp(self):
 		super().setUp()
 		self.queue = self.enterContext(patch.object(delivery, "queue"))
@@ -55,16 +58,6 @@ class MessageTestCase(SendingTestCase):
 		commit()
 		self.enterContext(patch.object(frappe.db, "commit", commit))
 		self.enterContext(patch.object(frappe.db, "rollback", lambda: rollback(save_point="stored")))
-		self.week = self.make_week()
-		make_registration(self.week, self.anna, household=self.household.name)
-
-	def add_family(self, first_name: str = "Joan", **values) -> object:
-		"""One more family with a child in the camp week. Returns the mother."""
-		mother = make_person(first_name, 38, **{"primary_email": make_address(), **values})
-		child = make_person("Noah", 9)
-		household = self.make_family(mother, child)
-		make_registration(self.week, child, household=household.name)
-		return mother
 
 	def make_message(self, **values):
 		message = {
@@ -88,6 +81,23 @@ class MessageTestCase(SendingTestCase):
 
 	def get_waiting(self, message) -> list[str]:
 		return [recipient.person for recipient in message.get_reach().waiting]
+
+
+class MessageTestCase(DeliveryTestCase):
+	"""A camp week with Anna in it."""
+
+	def setUp(self):
+		super().setUp()
+		self.week = self.make_week()
+		make_registration(self.week, self.anna, household=self.household.name)
+
+	def add_family(self, first_name: str = "Joan", **values) -> object:
+		"""One more family with a child in the camp week. Returns the mother."""
+		mother = make_person(first_name, 38, **{"primary_email": make_address(), **values})
+		child = make_person("Noah", 9)
+		household = self.make_family(mother, child)
+		make_registration(self.week, child, household=household.name)
+		return mother
 
 
 class TestAudience(MessageTestCase):
@@ -296,8 +306,11 @@ class TestSend(MessageTestCase):
 		self.queue.assert_not_called()
 
 	def test_the_form_offers_no_template_that_campit_sends_itself(self):
+		"""Only the first words of the invitation are for somebody who writes a message."""
 		script = Path(__file__).with_name("cmp_message.js").read_text()
-		self.assertEqual([name for name in TEMPLATES if f'"{name}"' not in script], [])
+		own = script.partition("OWN_TEMPLATES = [")[2].partition("]")[0]
+		self.assertCountEqual(re.findall('"(.+)"', own), set(TEMPLATES) - {SEASON_INVITATION})
+		self.assertIn(f'INVITATION = "{SEASON_INVITATION}"', script)
 
 	def test_only_a_camp_manager_sends(self):
 		message = self.make_message()

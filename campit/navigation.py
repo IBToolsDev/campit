@@ -40,6 +40,7 @@ SWITCHED_CARDS = {
 		"Camp Health Missed Doses",
 		"Camp Open Health Visits",
 		"Camp Medications Pending",
+		"Camp Medicines With the Nurse",
 	),
 }
 

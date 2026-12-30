@@ -23,6 +23,7 @@ from campit.cmp_camp.consent import (
 	get_text_terms,
 	is_always_allowed,
 	is_globally_unsubscribed,
+	people_to_invite,
 	record,
 )
 from campit.cmp_camp.derived import (
@@ -41,7 +42,10 @@ from campit.cmp_camp.doctype.cmp_communication_consent.cmp_communication_consent
 	SMS,
 	WITHDRAWN,
 )
-from campit.cmp_camp.doctype.cmp_communication_purpose.cmp_communication_purpose import CAMP_UPDATES
+from campit.cmp_camp.doctype.cmp_communication_purpose.cmp_communication_purpose import (
+	CAMP_PROMOTIONS,
+	CAMP_UPDATES,
+)
 from campit.cmp_camp.hiring import has_applied_or_serves
 from campit.cmp_camp.household import (
 	OTHER_ADULT,
@@ -342,11 +346,19 @@ def save_preferences(emails: dict[str, bool] | None = None, texts: bool | None =
 	for purpose, is_on in (emails or {}).items():
 		if is_always_allowed(EMAIL, purpose) or not frappe.db.exists("Cmp Communication Purpose", purpose):
 			frappe.throw(_("You cannot change this message."))
-		if allowed(own, EMAIL, purpose) != is_on:
+		if is_on != allowed(own, EMAIL, purpose) or (not is_on and can_refuse(own, purpose)):
 			record(own, EMAIL, purpose, GIVEN if is_on else WITHDRAWN, CAMP_APP)
 	if texts is not None and allowed(own, SMS, CAMP_UPDATES) != texts:
 		allow_texts(own, texts)
 	return get_messages(own)
+
+
+def can_refuse(person: str, purpose: str) -> bool:
+	"""True while the offers are off for *person*, and the one that needs no yes comes all the same: the invitation to the
+	next season.
+	"""
+	is_off = purpose == CAMP_PROMOTIONS and not allowed(person, EMAIL, purpose)
+	return is_off and person in people_to_invite([person])
 
 
 def get_messages(person: str) -> dict:
@@ -358,6 +370,7 @@ def get_messages(person: str) -> dict:
 	for row in purposes:
 		row.is_on = allowed(person, EMAIL, row.purpose)
 		row.is_fixed = is_always_allowed(EMAIL, row.purpose)
+		row.can_refuse = can_refuse(person, row.purpose)
 	return {
 		"email": email,
 		"is_email_blocked": is_globally_unsubscribed(email),

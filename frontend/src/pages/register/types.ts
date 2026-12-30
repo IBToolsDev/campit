@@ -1,6 +1,7 @@
 // This source code is freely given for the sake of the gospel (Matthew 10:8)
 // and is licensed under MIT No Attribution (MIT-0).
 
+import type { LastAnswers } from "@/forms/lastTime";
 import type { Question } from "@/forms/rule";
 import type { Due } from "@/money";
 import { __ } from "@/translate";
@@ -37,8 +38,20 @@ export interface Register {
 		travels_together: boolean;
 		pays?: boolean;
 	} | null;
+	/** By person: whom the family can register again after last season. Only when it asked for this. */
+	again?: Record<string, Again>;
 	/** Why the camp week that the family came for takes no registrations now, or the code of a group does not work. */
 	notice: string | null;
+}
+
+/** What campit.register_again proposes for someone who was at camp last season. */
+export interface Again {
+	/** The camp weeks that stand ready to tick. */
+	weeks: { session: string; selection: string | null }[];
+	/** The group of last season. Its code is over. */
+	came_with: string | null;
+	/** What the family answered last time, by form. */
+	answers: Record<string, LastAnswers>;
 }
 
 /** What each step gets from Register.vue. */
@@ -171,6 +184,11 @@ export const canJoin = (choice?: Choice): boolean =>
 /** Whether the group with which the family comes pays for this session. */
 export const isPaidByGroup = ({ group }: Register, session: string): boolean =>
 	!!group?.pays && group.session === session;
+
+export const getRoommateQuestion = (register: Register, person: string, name: string): string =>
+	person === register.person
+		? __("{0}: whom would you like to be with?", [register.cabin_label])
+		: __("{0}: whom would {1} like to be with?", [register.cabin_label, name]);
 
 /** The grade of a child, or else the age. */
 export function getAbout(person: Person): string {

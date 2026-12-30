@@ -434,9 +434,15 @@ def send_now(queued) -> None:
 
 def get_text(message: str) -> str:
 	"""The plain text of *message*, with the address of each link behind its words, unless these are the address."""
-	return html_to_plain_text(
-		LINK.sub(lambda link: link[2] if link[1] == link[2] else f"{link[2]} ({link[1]})", message)
-	)
+
+	def spell_out(link: re.Match) -> str:
+		address, words = link[1], link[2]
+		if address.startswith("/"):
+			# Frappe adds the site only to the links of the HTML.
+			address = get_url(address, allow_header_override=False)
+		return words if words == address else f"{words} ({address})"
+
+	return html_to_plain_text(LINK.sub(spell_out, message))
 
 
 def get_sender() -> str:
