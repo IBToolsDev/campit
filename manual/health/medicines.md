@@ -16,7 +16,7 @@ Open the tab **Arrivals** in [the staff app](../staff/staff-app.md). Under **Wai
 
 1. Compare the medicine with the label.
 2. Choose **Accept**. Count the tablets and type the number. Leave it empty for a cream or anything else that you do not count.
-3. Ask the parent what the camper had at home today, and choose the **First dose at camp**. Campit suggests the next pass, so that nobody gets a dose twice.
+3. Ask the parent what the camper had at home today, and choose the **First dose at camp**. Campit suggests the next pass, so that nobody gets a dose twice. For a camper who is not here yet, it is the first pass after **Arrive At**. Without a time there, Campit suggests none, and you choose it yourself.
 
 Is it a day camp without a time under **Arrive At**? Then Campit shows a medicine after its first dose only when the camper is here at its time.
 

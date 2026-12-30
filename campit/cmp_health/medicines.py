@@ -20,6 +20,7 @@ from frappe.utils import (
 	escape_html,
 	get_datetime,
 	get_fullname,
+	get_time,
 	getdate,
 	now_datetime,
 )
@@ -55,13 +56,20 @@ def get_first_doses(
 	"""The passes of today and tomorrow, of which the nurse chooses the first dose at camp: {first_dose_on, pass_time,
 	label, is_next}. The next one that has not begun is hers unless she takes another, because most children had their
 	morning dose at home. Before the first day only somebody who *has_arrived* gets one.
+
+	For whom the camp still expects, the next one is not before the camp week begins. Without an Arrive At nobody knows
+	when that is, so none is suggested.
 	"""
 	if medicine.self_carry:
 		return []
 	now = now_datetime()
 	first = getdate(now) if has_arrived else max(getdate(now), week.start_date)
 	slots = get_slots(medicine, week, get_days(first, add_days(first, 1)))
-	coming = next((slot for slot in slots if slot.due_on > now), None)
+	begins = now
+	if not has_arrived:
+		has_start = week.start_time not in (None, "")
+		begins = datetime.combine(week.start_date, get_time(week.start_time)) if has_start else datetime.max
+	coming = next((slot for slot in slots if slot.due_on > now and slot.due_on >= begins), None)
 	return [
 		{
 			"first_dose_on": slot.due_on,

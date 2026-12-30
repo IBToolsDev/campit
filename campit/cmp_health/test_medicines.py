@@ -147,6 +147,7 @@ class TestAccept(HealthTestCase):
 
 	def test_the_first_dose_is_asked_with_the_next_pass_that_has_not_begun(self):
 		"""Most children had their morning dose at home."""
+		self.arrive()
 		with at(self.moment("09:00")):
 			answer = self.refuse("Choose the first dose at camp", self.accept, None)
 			passes = [
@@ -164,6 +165,19 @@ class TestAccept(HealthTestCase):
 			self.assertEqual(answer.asks, "first_dose")
 			self.refuse("Choose the first dose", self.accept, "12:00")
 		self.assertFalse(frappe.db.exists("Cmp Medication", {"registration": self.anna.name}))
+
+	def test_who_is_not_here_yet_gets_no_suggestion_from_before_the_camp_week(self):
+		def suggest(**hours) -> list[datetime]:
+			week = self.make_running_week("Canoe Trip", 0, 4, **hours)
+			omar = self.make_camper("Omar", week)
+			row = make_medication(omar.attendee, **MEDICINE, at_breakfast=1)
+			answer = self.refuse("Choose the first dose", self.accept, None, row=row, registration=omar.name)
+			return [dose["first_dose_on"] for dose in answer.first_doses if dose["is_next"]]
+
+		with at(self.moment("07:00")):
+			self.assertEqual(suggest(start_time="16:00"), [self.moment("18:00")])
+			self.assertEqual(suggest(start_time="10:00"), [self.moment("12:00")])
+			self.assertEqual(suggest(), [], "Nobody knows when they come")
 
 	def test_words_that_the_family_changed_meanwhile_are_not_accepted(self):
 		seen = str(self.row.reload().modified)
@@ -615,11 +629,16 @@ class TestTakeOver(HealthTestCase):
 			self.assertEqual(
 				[(dose["first_dose_on"], dose["is_next"]) for dose in answer.first_doses][:3],
 				[
-					(self.moment("08:00"), True),
+					(self.moment("08:00"), False),
 					(self.moment("15:30"), False),
 					(self.moment("18:00"), False),
 				],
+				"Nobody knows when the camp week begins",
 			)
+			self.next_week.reload().update({"start_time": "15:00"}).save()
+			answer = self.refuse("Choose the first dose at camp", take_over, self.next.name)
+			[suggested] = [dose["first_dose_on"] for dose in answer.first_doses if dose["is_next"]]
+			self.assertEqual(suggested, self.moment("15:30"))
 			self.assertEqual({first.reload().status, second.reload().status}, {ACCEPTED})
 			new = self.nurse_does(take_over, self.next.name, str(self.moment("15:30")))
 			self.assertEqual(self.nurse_does(take_over, self.next.name), [], "The second tap")
