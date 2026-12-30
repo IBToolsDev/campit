@@ -35,7 +35,7 @@ class TestReturningCampers(SeasonTestCase):
 
 	def get_rows(self, **filters) -> list[tuple]:
 		return [
-			(row["row"], row["came"], row["back"], round(row["rate"]))
+			(row["row"], row["came"], row["back"], row["rate"] and round(row["rate"]))
 			for row in self.read(**filters)["result"]
 		]
 
@@ -63,8 +63,8 @@ class TestReturningCampers(SeasonTestCase):
 		self.assertEqual(
 			self.get_rows(),
 			[
-				# She came to camp again, and not to a retreat.
-				("Fall Retreat", 1, 0, 0),
+				# She came to camp again. No retreat came after this one.
+				("Fall Retreat", 1, None, None),
 				("Junior Week", 3, 1, 33),
 				("Teen Week", 2, 1, 50),
 				("Total", 4, 1, 25),
@@ -73,7 +73,29 @@ class TestReturningCampers(SeasonTestCase):
 		report = self.read()
 		labels = [column["label"] for column in report["columns"]]
 		self.assertEqual(labels, ["Camp Week", "Came", "Came Back", "Rate"])
-		self.assertEqual(report["message"], "Came back in 2028.")
+		self.assertEqual(
+			report["message"],
+			"Came back in 2028 so far. Where a number is missing, no camp week of that kind came after this season yet.",
+		)
+		self.register(self.dan, self.make_week("2027-10-08", "Retreat"))
+		self.assertEqual(self.get_rows()[0], ("Fall Retreat", 1, 0, 0))
+		self.assertEqual(self.read()["message"], "Came back in 2027/2028.")
+
+	def test_a_retreat_says_nothing_about_the_summer_camp(self):
+		"""In the autumn, before anybody made the next summer, and after a year without one."""
+		self.register(self.anna, self.junior)
+		self.register(self.ben, self.junior)
+		retreat = self.make_week("2027-10-08", "Retreat")
+		self.register(self.anna, retreat)
+		self.assertEqual(self.get_rows(), [("Junior Week", 2, None, None), ("Total", 2, None, None)])
+		no_camp = "There is no camp week of the same kind after this season yet."
+		self.assertEqual(self.read()["message"], no_camp)
+
+		self.register(self.clara, self.retreat)
+		self.register(self.clara, retreat)
+		self.register(self.ben, self.make_week("2029-07-01"))
+		self.assertEqual(self.get_rows()[-1], ("Total", 3, 2, 67))
+		self.assertEqual(self.read()["message"], "Came back in 2027 and 2029 so far.")
 
 	def test_by_grade_it_is_the_grade_at_that_camp_week(self):
 		self.fill()
@@ -82,7 +104,7 @@ class TestReturningCampers(SeasonTestCase):
 			self.get_rows(by="Grade"),
 			[
 				# Anna at the retreat in October.
-				("Grade 3", 1, 0, 0),
+				("Grade 3", 1, None, None),
 				("Grade 4", 2, 0, 0),
 				("Grade 10", 1, 1, 100),
 				("Not Known", 1, 0, 0),
@@ -100,12 +122,12 @@ class TestReturningCampers(SeasonTestCase):
 		self.fill()
 		self.register(self.ben, self.make_week("2030-07-07"))
 		self.assertEqual(self.get_rows()[-1], ("Total", 4, 1, 25))
-		self.assertEqual(self.read()["message"], "Came back in 2030 so far.")
+		self.assertRegex(self.read()["message"], r"^Came back in 2030 so far\.")
 
 	def test_the_newest_season_says_so_far(self):
-		self.fill()
+		self.register(self.anna, self.junior)
 		for day, message in (
-			(None, "There is no camp week after this season yet."),
+			(None, "There is no camp week of the same kind after this season yet."),
 			# It ends on 21 August.
 			("2028-08-16", "Came back in 2028 so far."),
 			("2028-08-14", "Came back in 2028."),

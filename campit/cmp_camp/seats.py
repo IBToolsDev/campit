@@ -27,11 +27,13 @@ from collections.abc import Callable, Iterable
 from functools import wraps
 
 import frappe
-from frappe import _
+from frappe import N_, _
 from frappe.model.document import Document
 from frappe.utils import cint, getdate, now_datetime, nowdate
 
 PENDING, CONFIRMED, WAITLISTED, CANCELLED = "Pending", "Confirmed", "Waitlisted", "Cancelled"
+# Why a registration is Cancelled, when the camp did not take it.
+DECLINED = N_("Declined by the camp")
 GENDERS = ("Female", "Male")
 # The families' pages say "Few left" from here on.
 FEW_LEFT = 5

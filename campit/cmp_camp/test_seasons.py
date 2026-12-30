@@ -27,6 +27,7 @@ from campit.cmp_camp.seasons import (
 	get_next_season,
 	get_seasons,
 )
+from campit.cmp_camp.seats import DECLINED
 from campit.roles import APP_ROLES, DESK_ROLES
 from campit.tests.clock import at
 from campit.tests.people import make_household, make_person, make_user
@@ -122,6 +123,24 @@ class TestSeasons(SeasonTestCase):
 			)
 		)
 
+	def test_a_retreat_after_the_summer_camp_does_not_hold_the_next_one_back(self):
+		"""In a season from January, the retreat in October belongs to the summer before it."""
+		self.start_in("January")
+		weeks = ("2027-07-04", ("2027-10-22", "Retreat"))
+		self.assert_coming(
+			(
+				((*weeks, "2028-07-02"), "2027-07-03", "2027-01-01"),
+				((*weeks, "2028-07-02"), "2027-09-20", "2028-01-01"),
+				((*weeks, "2028-07-02"), "2027-10-23", "2028-01-01"),
+				((*weeks, ("2028-03-10", "Retreat"), "2028-07-02"), "2027-09-20", "2028-01-01"),
+				# While a camp week of this summer is still to come, or none of the next one is made.
+				((*weeks, "2027-10-29", "2028-07-02"), "2027-09-20", "2027-01-01"),
+				(weeks, "2027-09-20", "2027-01-01"),
+				# A season without a summer camp.
+				((weeks[1], "2028-07-02"), "2027-09-20", "2027-01-01"),
+			)
+		)
+
 	def test_a_camp_week_counts_without_campers_and_unpublished(self):
 		week = self.make_week("2027-07-18")
 		self.register(make_person("Anna", 10), week, "Cancelled")
@@ -199,9 +218,12 @@ class TestSeasons(SeasonTestCase):
 			self.assertEqual(get_last_season(), getdate("2026-09-01"))
 
 	def test_the_next_season_is_one_with_a_camp_week(self):
-		self.make_weeks("2025-07-06", "2025-08-31", "2027-10-08", "2028-07-02")
-		self.assertEqual(get_next_season(getdate("2024-09-01")), getdate("2027-09-01"))
-		self.assertIsNone(get_next_season(getdate("2027-09-01")))
+		self.make_weeks("2025-07-06", "2025-08-31", ("2027-10-08", "Retreat"), "2029-07-01")
+		season = getdate("2024-09-01")
+		self.assertEqual(get_next_season(season, RETREAT), getdate("2027-09-01"))
+		self.assertEqual(get_next_season(season, CAMP), getdate("2028-09-01"))
+		self.assertIsNone(get_next_season(season, FAMILY_CAMP))
+		self.assertIsNone(get_next_season(getdate("2028-09-01"), CAMP))
 
 	def test_the_name_has_the_years_in_which_the_camp_weeks_begin(self):
 		season = getdate("2026-09-01")
@@ -215,7 +237,7 @@ class TestSeasons(SeasonTestCase):
 	def test_no_season_is_not_the_one_of_today(self):
 		anna = make_person("Anna", 10)
 		self.register(anna, self.make_week(getdate()))
-		self.assertEqual((get_name(None), get_next_season(None), get_campers(None)), (None, None, []))
+		self.assertEqual((get_name(None), get_next_season(None, CAMP), get_campers(None)), (None, None, []))
 		self.assertEqual(get_back([anna.name], None), {anna.name: set()})
 
 
@@ -329,6 +351,16 @@ class TestCampers(SeasonTestCase):
 				self.assertEqual(self.get_back()[self.anna.name], {CAMP} if is_back else set())
 				came = self.get_back(confirmed_only=True)[self.anna.name]
 				self.assertEqual(came, {CAMP} if has_come_back else set())
+
+	def test_who_was_declined_by_the_camp_is_not_invited_again(self):
+		name = self.register(self.anna, self.make_week("2027-07-04"))
+		values = {"status": "Cancelled", "cancel_reason": DECLINED}
+		frappe.db.set_value("Cmp Registration", name, values)
+		self.assertEqual(self.get_back()[self.anna.name], {CAMP})
+		self.assertEqual(self.get_back(confirmed_only=True)[self.anna.name], set())
+		# Not on the staff, and perhaps as a camper.
+		frappe.db.set_value("Cmp Registration", name, "is_staff", 1)
+		self.assertEqual(self.get_back()[self.anna.name], set())
 
 	def test_a_place_on_the_staff_counts_for_every_kind(self):
 		name = self.register(self.anna, self.make_week("2027-07-04"), selection="Counselor")

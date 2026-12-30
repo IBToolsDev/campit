@@ -19,7 +19,7 @@ from frappe import _
 from frappe.utils import format_date, getdate
 
 from campit.cmp_camp.derived import get_season
-from campit.cmp_camp.seats import CANCELLED, CONFIRMED
+from campit.cmp_camp.seats import CANCELLED, CONFIRMED, DECLINED
 
 CAMP, RETREAT, FAMILY_CAMP = "Camp", "Retreat", "Family Camp"
 # Someone is back only for a camp of the same kind, or a place at the retreat in October would hide a child from the
@@ -39,22 +39,34 @@ def get_kind(session_type: str) -> str:
 	return KINDS.get(session_type, CAMP)
 
 
+def get_types(kind: str) -> tuple[str, list[str]]:
+	"""The filter on `session_type` for the camp weeks of *kind*."""
+	if kind == CAMP:
+		return "not in", [session_type for session_type, other in KINDS.items() if other != CAMP]
+	return "in", [session_type for session_type, other in KINDS.items() if other == kind]
+
+
 def get_coming_season() -> date:
 	"""The season of the next camp week that has not begun. Without one, it is the season after the last week of the kind
 	Camp, or the one of today when that is later. A camp week has begun on its first day.
 
 	A retreat in October does not end its season: the summer camp of that season is still to be made. Only where there
-	has never been a week of the kind Camp does the last one of any kind count.
+	has never been a week of the kind Camp does the last one of any kind count. And a retreat in October does not hold
+	its season back when it comes after the summer camp and the camp has its next one already.
 	"""
 	today = getdate()
+	camp = get_types(CAMP)
 	if upcoming := get_nearest_start((">", today), "start_date asc"):
+		days = get_season(upcoming)
+		if get_nearest_start(("between", (days[0], today)), "start_date asc", session_type=camp):
+			# None, when no camp is still to come in any season.
+			upcoming = get_nearest_start((">", today), "start_date asc", session_type=camp) or upcoming
 		return get_season(upcoming)[0]
 
 	current = get_season(today)[0]
-	others = [session_type for session_type, kind in KINDS.items() if kind != CAMP]
-	latest = get_nearest_start(
-		("<=", today), "start_date desc", session_type=("not in", others)
-	) or get_nearest_start(("<=", today), "start_date desc")
+	latest = get_nearest_start(("<=", today), "start_date desc", session_type=camp) or get_nearest_start(
+		("<=", today), "start_date desc"
+	)
 	return max(get_season(latest)[1] + timedelta(days=1), current) if latest else current
 
 
@@ -71,11 +83,11 @@ def get_last_season(coming: date | None = None) -> date | None:
 	return get_season(rows[0].start_date)[0] if rows else None
 
 
-def get_next_season(season: date | None) -> date | None:
-	"""The first season after *season* that has a camp week."""
+def get_next_season(season: date | None, kind: str) -> date | None:
+	"""The first season after *season* that has a camp week of *kind*."""
 	if not season:
 		return None
-	start = get_nearest_start((">", get_season(season)[1]), "start_date asc")
+	start = get_nearest_start((">", get_season(season)[1]), "start_date asc", session_type=get_types(kind))
 	return get_season(start)[0] if start else None
 
 
@@ -165,21 +177,19 @@ def get_campers(season: date | None) -> list[frappe._dict]:
 def get_back(people: Iterable[str], season: date | None, confirmed_only: bool = False) -> dict[str, set[str]]:
 	"""{person: the kinds of camps for which they are back in *season*} for each of *people*, an empty set for none.
 
-	A camper is back when `get_kind(session_type) in back[attendee]`. Each registration counts that is not Cancelled, or
-	with *confirmed_only* each Confirmed one. A place on the staff counts for every kind.
+	A camper is back when `get_kind(session_type) in back[attendee]`. Each registration counts that is not Cancelled, and
+	one that the camp declined, so that nobody is invited whom the camp has just refused. With *confirmed_only* it is
+	each Confirmed one. A place on the staff counts for every kind.
 	"""
 	back = {person: set() for person in people}
 	if not (back and season):
 		return back
-	rows = frappe.get_all(
-		"Cmp Registration",
-		filters={
-			"attendee": ("in", list(back)),
-			"status": CONFIRMED if confirmed_only else ("!=", CANCELLED),
-			"event.start_date": ("between", get_season(season)),
-		},
-		fields=["attendee", "is_staff", "event.session_type as session_type"],
-	)
-	for row in rows:
+	filters = {"attendee": ("in", list(back)), "event.start_date": ("between", get_season(season))}
+	if confirmed_only:
+		filters["status"] = CONFIRMED
+	fields = ["attendee", "is_staff", "status", "cancel_reason", "event.session_type as session_type"]
+	for row in frappe.get_all("Cmp Registration", filters=filters, fields=fields):
+		if row.status == CANCELLED and (row.is_staff or row.cancel_reason != DECLINED):
+			continue
 		back[row.attendee].update(KINDS.values() if row.is_staff else [get_kind(row.session_type)])
 	return back

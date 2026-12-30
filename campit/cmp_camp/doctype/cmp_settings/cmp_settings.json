@@ -174,7 +174,7 @@
   },
   {
    "default": "September",
-   "description": "A yearly form, such as a waiver, is good until the first day of this month. Choose a month after your last camp week.",
+   "description": "A yearly form, such as a waiver, is good until the first day of this month. Choose a month after the last camp week of the summer, and before the first retreat of the autumn.",
    "fieldname": "season_start_month",
    "fieldtype": "Select",
    "label": "Season Starts In",
@@ -290,7 +290,7 @@
  "issingle": 1,
  "links": [],
  "make_attachments_public": 1,
- "modified": "2026-12-23 19:19:44.675343",
+ "modified": "2026-12-29 23:08:25.000000",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Settings",

@@ -21,6 +21,7 @@ from campit.cmp_camp.doctype.cmp_communication_purpose.cmp_communication_purpose
 )
 from campit.cmp_camp.doctype.cmp_message.cmp_message import get_summary
 from campit.cmp_camp.doctype.cmp_message.test_cmp_message import DeliveryTestCase
+from campit.cmp_camp.seats import DECLINED
 from campit.cmp_camp.test_pickup import restrict
 from campit.cmp_camp.test_seasons import SeasonTestCase
 from campit.cmp_camp.test_sending import get_queued, make_address
@@ -85,7 +86,12 @@ class TestWhoIsInvited(ReturningTestCase):
 			self.add_parent(camper)
 			self.register(camper, self.junior, **place)
 
-		self.assertCountEqual(self.get_waiting(self.invite()), [mother.name for mother in invited])
+		message = self.invite()
+		self.assertCountEqual(self.get_waiting(message), [mother.name for mother in invited])
+		# The camp itself said no to one of them this time.
+		declined = {"event": self.coming.name, "status": "Cancelled"}
+		frappe.db.set_value("Cmp Registration", declined, "cancel_reason", DECLINED)
+		self.assertCountEqual(self.get_waiting(message), [invited[0].name, invited[2].name])
 
 	def test_a_camper_who_serves_now_is_back(self):
 		camper = make_person("Micah", 17)

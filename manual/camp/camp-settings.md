@@ -42,7 +42,7 @@ Campit starts with **Payments** on **Free**, and then shows no money at all. "Fr
 | --- | --- |
 | Adult Age | A person who is in no household is an adult from this age. From this age, a guardian can no longer change their details, but still registers each **Child** of the household. |
 | School Year Starts In | Grades move up on the first day of this month. |
-| Season Starts In | A yearly form, such as a waiver, will be good until this month. Choose a month after your last camp week. |
+| Season Starts In | A yearly form, such as a waiver, will be good until this month. Choose a month after the last camp week of the summer, and before the first retreat of the autumn. Such a retreat then belongs to the next summer. |
 
 ## Money
 

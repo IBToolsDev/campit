@@ -49,6 +49,6 @@ To change the words with which it starts, a System Manager opens **Email Templat
 
 ## Look back at the season
 
-**Returning Campers** under **Reports** shows how many campers of a season came back in the next one. Choose **Camp Week** or **Grade** in **By**. A camper who was in two camp weeks counts once in the total. While the next season is not over, the number can still grow, and the line above the table ends with "so far". It has no names.
+**Returning Campers** under **Reports** shows how many campers of a season came back in the next one. Choose **Camp Week** or **Grade** in **By**. A camper who was in two camp weeks counts once in the total. While the next season is not over, the number can still grow, and the line above the table says "so far". Campit compares a summer camp with the next summer camp, and a retreat with the next retreat. Before there is one, the line has no number. The report has no names.
 
 Next: [copy your camp weeks](copy-a-season.md) for the next season, and then [invite the families again](returning-families.md).

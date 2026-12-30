@@ -36,6 +36,7 @@ The families of campers who had a confirmed place last season and are not back.
 | --- | --- |
 | Registered again, also when they wait for a place or for the office | No |
 | Registered again and cancelled | Yes |
+| Registered again, and you declined it | No |
 | Cancelled last season | No |
 | Was at a camp week, and has a place at a retreat now | Yes. A camp week, a retreat and a family camp are three different things |
 | Serves on the staff now | No |

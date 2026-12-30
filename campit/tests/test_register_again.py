@@ -14,6 +14,7 @@ from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation im
 	make_organization,
 )
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import make_registration
+from campit.cmp_camp.seats import DECLINED
 from campit.cmp_camp.test_pickup import restrict
 from campit.cmp_camp.test_questions import make_form
 from campit.cmp_camp.test_seasons import SeasonTestCase
@@ -112,6 +113,9 @@ class TestInvited(ReturningTestCase):
 		registration = self.come_back(self.ben)
 		registration.db_set("status", "Cancelled")
 		self.assertEqual(self.get_names(), ["Ben"])
+		# Not beside the card that says that the camp cannot take him.
+		registration.db_set("cancel_reason", DECLINED)
+		self.assertEqual((self.get_names(), self.get_again()), ([], {}))
 
 	def test_only_a_confirmed_place_of_a_camper_in_the_last_season_counts(self):
 		"""Lily is the one who had it, so there was a last season."""

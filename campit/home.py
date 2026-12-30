@@ -20,7 +20,6 @@ from frappe.utils.print_format_generator import get_qr_code
 
 from campit.cmp_camp.day_codes import get_codes_to_read
 from campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation import get_groups_that_travel
-from campit.cmp_camp.doctype.cmp_registration.cmp_registration import DECLINED
 from campit.cmp_camp.eligibility import get_times
 from campit.cmp_camp.household import (
 	get_account_household,
@@ -32,7 +31,7 @@ from campit.cmp_camp.pickup import get_active_restrictions, is_kept_from
 from campit.cmp_camp.readiness import DEPOSIT, get_family_items, is_to_fill_in
 from campit.cmp_camp.recipients import get_readers, get_subject
 from campit.cmp_camp.required_forms import DONE
-from campit.cmp_camp.seats import CANCELLED, CONFIRMED, PENDING, lock_orders
+from campit.cmp_camp.seats import CANCELLED, CONFIRMED, DECLINED, PENDING, lock_orders
 from campit.cmp_money.account import HOUSEHOLD, describe_due, get_balance, get_due, get_share
 from campit.cmp_money.amounts import get_cancellation_fee, round_money
 from campit.orders import retry_when_busy
