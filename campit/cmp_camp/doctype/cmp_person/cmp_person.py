@@ -46,6 +46,8 @@ class CmpPerson(SharedDocument):
 		self.refuse_impossible_years()
 		self.warn_of_login_that_comes_back()
 		self.full_name = " ".join(part for part in (self.first_name, self.last_name) if part)
+		# With a space, two people with one address would look like two addresses.
+		self.primary_email = (self.primary_email or "").strip() or None
 		# An empty cell of an import has no default.
 		self.gender = self.gender or "Unverified"
 		self.update(get_derived_values(self, role_of(self.name)))
