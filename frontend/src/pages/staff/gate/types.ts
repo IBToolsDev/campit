@@ -47,6 +47,8 @@ export interface Arrival extends Person {
 export interface Account {
 	household: string;
 	balance: number;
+	/** When the family began to pay by card in the last hour, while that money has not come. */
+	card_since: string | null;
 }
 
 export interface ArrivalCard extends Card<Arrival> {

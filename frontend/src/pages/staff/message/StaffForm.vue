@@ -94,7 +94,8 @@ interface Way {
 }
 
 const form = useTemplateRef<HTMLElement>("form");
-const session = ref(weeks.value[0]!.name);
+/** Empty until the camp has named the first camp week with staff. */
+const session = ref("");
 const channel = ref<Channel>("Email");
 const subject = ref("");
 const message = ref("");
@@ -105,11 +106,15 @@ const sentTo = ref(0);
 let getKey = useKey();
 useUnsent(() => !sentTo.value && !!message.value.trim());
 
-const reach = useRead<{ staff: number; ways: Record<Channel, Way> }>(
+const reach = useRead<{ session: string; staff: number; ways: Record<Channel, Way> }>(
 	"campit.urgent.get_staff_reach",
 	() => ({ session: session.value })
 );
-watch(session, () => reach.reload());
+watch(session, (_new, before) => before && reach.reload());
+watch(
+	() => reach.data,
+	(data) => (session.value ||= data?.session ?? "")
+);
 
 const way = computed(() => reach.data?.ways[channel.value]);
 const canSend = computed(() => !!way.value && !way.value.problem && way.value.count > 0);

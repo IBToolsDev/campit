@@ -10,10 +10,21 @@ nobody. The rules of a stay are in campit/cmp_camp/stays.py.
 """
 
 from collections.abc import Collection
+from datetime import datetime
 
 import frappe
 from frappe import _
-from frappe.utils import cstr, escape_html, format_date, format_datetime, format_time, getdate
+from frappe.utils import (
+	add_to_date,
+	cstr,
+	escape_html,
+	format_date,
+	format_datetime,
+	format_time,
+	get_datetime,
+	getdate,
+	now_datetime,
+)
 
 from campit.cmp_camp import day_codes, stays
 from campit.cmp_camp.doctype.cmp_check_in.cmp_check_in import ON_SITE, UNDONE
@@ -44,6 +55,7 @@ from campit.cmp_camp.seats import CONFIRMED, PENDING, WAITLISTED
 from campit.cmp_health.counts import count_medicines
 from campit.cmp_money import account
 from campit.cmp_money.amounts import format_money, round_money
+from campit.cmp_money.doctype.cmp_payment.cmp_payment import ONLINE
 from campit.cmp_staff.clearance import get_cleared
 from campit.cmp_staff.duty import (
 	can_see,
@@ -254,15 +266,31 @@ def get_arrival_weeks() -> list[frappe._dict]:
 
 
 def get_card_accounts(households: Collection[str]) -> dict[str, dict]:
-	"""{household: {"account": {household, balance}}} of those that owe money. Nothing for a gate volunteer."""
+	"""{household: {"account": {household, balance, card_since}}} of those that owe money. Nothing for a gate volunteer.
+	`card_since` is when the family began to pay by card in the last hour, when that money has not come yet.
+	"""
 	if not (is_paid() and is_camp_manager()):
 		return {}
 	balances = account.get_balances(account.HOUSEHOLD, names=households)
+	card_since = get_card_payments(households)
 	return {
-		name: {"account": {"household": name, "balance": money.balance}}
+		name: {"account": {"household": name, "balance": money.balance, "card_since": card_since.get(name)}}
 		for name, money in balances.items()
 		if money.balance
 	}
+
+
+def get_card_payments(households: Collection[str]) -> dict[str, datetime]:
+	filters = {
+		"household": ("in", list(households)),
+		"payment_method": ONLINE,
+		"status": PENDING,
+		"creation": (">=", add_to_date(now_datetime(), hours=-1)),
+	}
+	rows = frappe.get_all(
+		"Cmp Payment", filters=filters, fields=["household", "creation"], order_by="creation asc"
+	)
+	return {row.household: get_datetime(row.creation) for row in rows}
 
 
 def get_waiting(week: frappe._dict, rows: list[frappe._dict]) -> list[frappe._dict]:

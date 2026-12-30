@@ -179,8 +179,11 @@ def send_again(message: str) -> None:
 
 @frappe.whitelist(methods=["GET"])
 @sealed_request
-def get_staff_reach(session: str) -> dict:
-	"""{staff, ways: {channel: {count, problem, missed: [{name, reason}]}}} of the staff of the camp week *session*."""
+def get_staff_reach(session: str | None = None) -> dict:
+	"""{session, staff, ways: {channel: {count, problem, missed: [{name, reason}]}}} of the staff of the camp week
+	*session*, or of the first one that runs now and has staff.
+	"""
+	session = session or get_first_staffed()
 	check_week(session)
 	ways = {}
 	for channel in CHANNELS:
@@ -195,7 +198,12 @@ def get_staff_reach(session: str) -> dict:
 				for who in get_names(people)
 			],
 		}
-	return {"staff": len(message.get_subjects()), "ways": ways}
+	return {"session": session, "staff": len(message.get_subjects()), "ways": ways}
+
+
+def get_first_staffed() -> str:
+	names = [week.name for week in check_duty(DIRECTOR)]
+	return next((name for name in names if make_staff_message(EMAIL_CHANNEL, name).get_subjects()), names[0])
 
 
 @frappe.whitelist(methods=["POST"])

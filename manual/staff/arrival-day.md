@@ -68,7 +68,7 @@ This is only for a camp that [takes payments](../money/README.md), and only for 
 
 The card of a family that owes something says **Still to pay** and the amount. That stops nobody: the family can check in and pay later.
 
-1. Tap **Record Payment**.
+1. Tap **Record Payment**. When the family began to pay by card in the last hour and that money has not come yet, Campit says so. Ask them first.
 2. Check the **Amount**, which is filled in with what is still to pay.
 3. Choose the **Method**. For a check, type its number, too.
 4. Tap **Record Payment**.

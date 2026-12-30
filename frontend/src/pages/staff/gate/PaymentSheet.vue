@@ -7,6 +7,14 @@
 			<p class="text-p-lg text-ink-gray-7">
 				{{ __("{0}: {1} still to pay", [title, formatMoney(owed)]) }}
 			</p>
+			<p v-if="seen.card_since" class="text-p-base text-ink-amber-8">
+				{{
+					__(
+						"The family began to pay by card at {0}, and that money has not come yet. Ask them before you take more.",
+						[formatMoment(seen.card_since)]
+					)
+				}}
+			</p>
 			<TextInput
 				v-model="amount"
 				type="number"
@@ -62,6 +70,7 @@ import { computed, ref, watch } from "vue";
 import { getErrorText, post } from "@/api";
 import AppSheet from "@/components/AppSheet.vue";
 import ChoiceField from "@/components/ChoiceField.vue";
+import { formatMoment } from "@/dates";
 import { formatMoney } from "@/money";
 import { __ } from "@/translate";
 
@@ -80,7 +89,7 @@ const methods = [
 ];
 
 /** What the card said when the sheet opened. It stays, so that a second try after a lost answer stores nothing. */
-const seen = ref<Account>({ household: "", balance: 0 });
+const seen = ref<Account>({ household: "", balance: 0, card_since: null });
 const owed = computed(() => seen.value.balance);
 const amount = ref<string | number>("");
 const method = ref(CASH);

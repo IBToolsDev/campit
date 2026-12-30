@@ -573,6 +573,12 @@ class TestStaff(UrgentTestCase):
 			frappe.db.get_value(MESSAGE, name, "text_message"), "{{ camp_name }}: The meeting begins now."
 		)
 
+	def test_it_begins_with_the_first_camp_week_that_has_staff(self):
+		empty = self.make_running_week("Canoe Trip", -4, 5)
+		make_registration(self.week, make_person("Lena", 25), selection="Lifeguard", override_reason="Late")
+		self.assertEqual(self.call(self.director, get_staff_reach)["session"], self.week.name)
+		self.assertEqual(self.call(self.director, get_staff_reach, empty.name)["staff"], 0)
+
 	def test_only_a_camp_week_that_runs(self):
 		later = self.make_running_week("Canoe Trip", 20, 25)
 		for method, args in ((get_staff_reach, ()), (message_staff, ("Hi", "Hi", EMAIL_CHANNEL, make_key()))):
