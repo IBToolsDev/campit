@@ -4,6 +4,7 @@
 """Turning payments on and off: no money disappears behind Free, and nobody waits for a payment that can't come."""
 
 import frappe
+from frappe.utils import nowdate
 
 from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation import make_organization
 from campit.cmp_camp.readiness import DEPOSIT, get_all_items, get_rows
@@ -142,7 +143,8 @@ class TestSampleCamp(SwitchTestCase):
 		self.assertEqual(self.get_rows("Miller"), (310, 0))
 		self.assertEqual(self.get_rows("Kim"), (0, 50))
 		self.assertEqual(self.get_rows("Bennett"), (0, 0))
-		filters = {"status": "Confirmed"}
+		# The camp weeks that run now cost nothing.
+		filters = {"status": "Confirmed", "event.start_date": (">", nowdate())}
 		rows = frappe.get_all("Cmp Registration", filters, ["is_staff", "payment_status"], as_list=True)
 		self.assertEqual(
 			{(is_staff, status or "") for is_staff, status in rows}, {(0, "Unpaid"), (0, "Paid"), (1, "")}
@@ -155,7 +157,8 @@ class TestSampleCamp(SwitchTestCase):
 		with self.set_user(sample_data.get_login_users()["parent"]):
 			home = get_home()
 		self.assertEqual(home["account"]["balance"], 310)
-		self.assertEqual([job["label"] for job in home["cards"][0]["to_do"]], ["Forms to do: 2"])
+		cards = [(card["session_title"], [job["label"] for job in card["to_do"]]) for card in home["cards"]]
+		self.assertIn(("Junior Week", ["Forms to do: 2"]), cards)
 
 	def test_its_money_is_there_once_payments_are_on_and_free_hides_it_again(self):
 		sample_data.create_sample_data()
