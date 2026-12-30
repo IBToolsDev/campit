@@ -571,7 +571,7 @@ MANUAL_SHOTS = [
 		prepare=choose_staff,
 		user=DIRECTOR,
 		width=1024,
-		height=680,
+		height=820,
 	),
 	# A camp week that began today, with the children of three sample families. The Kims and Noah are at camp.
 	ManualShot(

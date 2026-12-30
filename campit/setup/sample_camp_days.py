@@ -13,7 +13,7 @@ from datetime import date, datetime, time, timedelta
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import add_days, get_datetime, getdate, now_datetime
+from frappe.utils import add_days, add_years, get_datetime, getdate, now_datetime
 
 from campit.cmp_camp.day_codes import get_day_code, is_on
 from campit.cmp_camp.derived import ADULT, CHILD
@@ -176,6 +176,9 @@ CAMPERS = (
 	(("Micah", "Carter"), None, None),
 )
 AT_THE_DENTIST = ("Tobi", "Adeyemi")
+HAS_BIRTHDAY = ("Elijah", "Foster")
+# She brings a medicine. Nothing but this consent was missing for the gate to let her in.
+CONSENTED = ("Naomi", "Carter")
 # The day camp: the camper, and whether they came yesterday and today.
 DAY_CAMPERS = (
 	(("Lily", "Miller"), True, True),
@@ -293,6 +296,7 @@ def add_camp_days() -> None:
 	for first_name, last_name, gender, age in STAFF:
 		add_person(first_name, last_name, gender, age=age)
 	add_households(HOUSEHOLDS)
+	give_birthday(HAS_BIRTHDAY)
 	add_staff_checks(
 		(person, check_type, CLEARED, 45)
 		for person in CHECKED
@@ -316,6 +320,13 @@ def add_camp_days() -> None:
 def find_person(person: tuple[str, str]) -> str:
 	first_name, last_name = person
 	return get_newest("Cmp Person", first_name=first_name, last_name=last_name)
+
+
+def give_birthday(person: tuple[str, str]) -> None:
+	"""Let *person* have a birthday today, at the age that they have."""
+	child = frappe.get_doc("Cmp Person", find_person(person))
+	child.birth_date = add_years(getdate(), -child.age)
+	child.save(ignore_permissions=True)
 
 
 def add_cabin(name: str, cabin_type: str, area: str | None, gender: str, capacity: int, is_staff: int) -> str:
@@ -472,6 +483,8 @@ def add_forms(places: dict[tuple[str, str], Document]) -> None:
 		for person in campers:
 			if person not in SIGNED_BEFORE:
 				sign_form(form, places[person].attendee)
+		if form.title == MEDICAL_CONSENT:
+			sign_form(form, places[CONSENTED].attendee)
 
 
 def add_stays(weeks: dict[str, Document], places: dict[tuple[str, str], Document]) -> None:

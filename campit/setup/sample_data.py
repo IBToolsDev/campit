@@ -321,7 +321,19 @@ HEALTH_FORMS = (
 		None,
 		{"staff_note": "Sits at the nut-free table. Knows how to say no to a snack."},
 	),
-	(("Naomi", "Carter"), {"diet": "Vegetarian"}, None, {"staff_note": None}),
+	(
+		("Naomi", "Carter"),
+		{"diet": "Vegetarian"},
+		# The gate sends her family to the nurse, who has not accepted it yet.
+		{
+			"medication_name": "Loratadine",
+			"dose": "1 tablet, 10 mg",
+			"route": "By Mouth",
+			"reason": "Hay fever",
+			"at_breakfast": 1,
+		},
+		{"staff_note": None},
+	),
 	(
 		("Ethan", "Miller"),
 		{"conditions": "Asthma, mostly in cold air", "activity_limits": "No long runs in cold weather"},
