@@ -3454,7 +3454,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "<table class=\"camp-manual-table\"><tr><th>Sample login</th><th>What to try</th></tr><tr><td>Micah Turner, counselor</td><td>Count the campers of the cabin Eagle. One of the eleven is at the dentist. Open the card of Mateo Morales, who made a decision.</td></tr><tr><td>Walter Boyd, gate volunteer</td><td>On <b>Arrive</b>, look for Carter: three children who are late, and two of them still miss something. On <b>Depart</b>, look for Kim and release both children. Then look for Nguyen, and read the red box: one person must not collect this child. Look for Hope Fellowship to find a group that came by bus.</td></tr><tr><td>Joanna Price, nurse</td><td>On <b>Med Pass</b>, one dose is late and one was missed. One camper is in the health center, and the medicine of Noah Nguyen still waits on <b>Arrivals</b>.</td></tr><tr><td>Rebecca Hale, director</td><td><b>Today</b> has two red lines: a child of the day camp whom nobody released yesterday, and a staff member whose check has ended. Three campers have no cabin yet, and one incident is new.</td></tr></table>"
+msgid "<table class=\"camp-manual-table\"><tr><th>Sample login</th><th>What to try</th></tr><tr><td>Timothy Lystra, counselor</td><td>Count the campers of the cabin Eagle. One of the eleven is at the dentist. Open the card of Matthew Capernaum, who made a decision.</td></tr><tr><td>Nehemiah Susa, gate volunteer</td><td>On <b>Arrive</b>, look for Ramah: three children who are late, and two of them still miss something. On <b>Depart</b>, look for Kadesh and release both children. Then look for Jerusalem, and read the red box: one person must not collect this child. Look for Hope Fellowship to find a group that came by bus.</td></tr><tr><td>Luke Antioch, nurse</td><td>On <b>Med Pass</b>, one dose is late and one was missed. One camper is in the health center, and the medicine of Mark Jerusalem still waits on <b>Arrivals</b>.</td></tr><tr><td>Deborah Ephraim, director</td><td><b>Today</b> has two red lines: a child of the day camp whom nobody released yesterday, and a staff member whose check has ended. Three campers have no cabin yet, and one incident is new.</td></tr></table>"
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -18696,7 +18696,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "The sample camp has prices and checks too. You see them when you set <b>Payments</b> in Camp Settings to <b>Pay at Camp</b>: the Miller family still has something to pay and forms to fill in, and the Kim family paid too much. The sample parent is Sarah Miller, so she finds both in the camp app. You can go back to <b>Free</b> at any time while only the sample families have open accounts."
+msgid "The sample camp has prices and checks too. You see them when you set <b>Payments</b> in Camp Settings to <b>Pay at Camp</b>: the Goshen family still has something to pay and forms to fill in, and the Kadesh family paid too much. The sample parent is Jochebed Goshen, so she finds both in the camp app. You can go back to <b>Free</b> at any time while only the sample families have open accounts."
 msgstr ""
 
 #: campit/cmp_camp/page/camp_setup/camp_setup.js:146

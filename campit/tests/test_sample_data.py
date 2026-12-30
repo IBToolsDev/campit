@@ -138,10 +138,10 @@ class TestSampleData(IntegrationTestCase):
 	def test_the_sample_nurse_has_one_health_form_to_review(self):
 		sample_data.create_sample_data()
 		waiting = frappe.get_all("Cmp Health Profile", {"review_status": "Not Reviewed"}, pluck="person_name")
-		self.assertEqual(waiting, ["Noah Nguyen"])
+		self.assertEqual(waiting, ["Mark Jerusalem"])
 
-		micah = frappe.db.get_value("Cmp Person", {"first_name": "Micah", "last_name": "Carter"})
-		flags = get_flags([micah])[micah]
+		joel = frappe.db.get_value("Cmp Person", {"first_name": "Joel", "last_name": "Ramah"})
+		flags = get_flags([joel])[joel]
 		self.assertEqual(
 			(flags["is_reviewed"], flags["allergy_severity"], flags["needs_epinephrine"]),
 			(True, "Severe", True),
@@ -166,16 +166,16 @@ class TestSampleData(IntegrationTestCase):
 		self.assertEqual(
 			{key: (bool(place.is_cleared), place.missing) for key, place in places.items()},
 			{
-				("Micah Turner", "Junior Week"): (True, ["Health form"]),
-				("Micah Turner", "Middle School Week"): (True, ["Health form"]),
-				("Andre Fuller", "Junior Week"): (False, ["Health form", "Staff Agreement"]),
+				("Timothy Lystra", "Junior Week"): (True, ["Health form"]),
+				("Timothy Lystra", "Middle School Week"): (True, ["Health form"]),
+				("Titus Crete", "Junior Week"): (False, ["Health form", "Staff Agreement"]),
 			},
 		)
 		for place in places.values():
 			last_day = frappe.db.get_value("Cmp Session", place.event, "end_date")
 			self.assertEqual(is_cleared(place.attendee, place.selection, last_day), place.is_cleared)
-		andre = places["Andre Fuller", "Junior Week"]
-		self.assertEqual({row.state for row in andre.checks.values()}, {"Waiting", "Missing"})
+		titus = places["Titus Crete", "Junior Week"]
+		self.assertEqual({row.state for row in titus.checks.values()}, {"Waiting", "Missing"})
 		with self.set_user(sample_data.get_login_users()["counselor"]):
 			page = get_staff_page()
 		self.assertEqual(page["application"]["stage"], "Hired")
@@ -196,16 +196,16 @@ class TestSampleData(IntegrationTestCase):
 			summary = get_summary(message.insert().name)
 			self.assertIsNone(summary["too_early"])
 			invited = [person["label"] for person in summary["people"]]
-			self.assertCountEqual(invited, ["Daniel Miller", "Paula Hughes", "Thomas Wallace"])
+			self.assertCountEqual(invited, ["Amram Goshen", "Damaris Troas", "Jethro Midian"])
 			left_out = {
 				row["reason"]: [person["label"] for person in row["people"]] for row in summary["left_out"]
 			}
 			self.assertEqual(
 				left_out,
 				{
-					# The father of Phoebe is invited.
-					"Said no to such emails, or somebody with the same address did": ["Sarah Miller"],
-					"No camp week fits": ["Aaron Wallace"],
+					# The father of Moses is invited.
+					"Said no to such emails, or somebody with the same address did": ["Jochebed Goshen"],
+					"No camp week fits": ["Hobab Midian"],
 				},
 			)
 
@@ -218,7 +218,7 @@ class TestSampleData(IntegrationTestCase):
 			)
 			with self.set_user(users["parent"]):
 				again = [person["first_name"] for person in get_home()["again"]]
-			self.assertEqual(again, ["Phoebe"], "Lily is at camp now, and Ethan comes in a month")
+			self.assertEqual(again, ["Moses"], "Aaron is at camp now, and Miriam comes in a month")
 
 		last = {"event.start_date": ("<", "2026-12-01")}
 		fields = ["status", "payment_status", "override_reason", "overridden_by"]
@@ -240,7 +240,7 @@ class TestSampleData(IntegrationTestCase):
 		applications = frappe.get_all(RESPONSE, filters=filters, fields=["name", "full_name", "stage"])
 		self.assertEqual(
 			{(row.full_name, row.stage) for row in applications},
-			{("Micah Turner", "Hired"), ("Sofia Ortega", "Interview")},
+			{("Timothy Lystra", "Hired"), ("Martha Bethany", "Interview")},
 		)
 		for row in applications:
 			answered = [referee.status != "Requested" for referee in get_referees(row.name)]
@@ -274,10 +274,10 @@ class TestSampleData(IntegrationTestCase):
 		set_value.assert_not_called()
 
 		with self.set_user(sample_data.get_login_users()["parent"]):
-			ethan = get_own_registrations({**coming, "attendee_name": "Ethan Miller"})[0]
-			people = get_form(forms[1].name, ethan.name)["people"]
+			miriam = get_own_registrations({**coming, "attendee_name": "Miriam Goshen"})[0]
+			people = get_form(forms[1].name, miriam.name)["people"]
 		states = {person["first_name"]: person["state"] for person in people}
-		self.assertEqual(states, {"Ethan": "Needs Correction", "Lily": "Done"})
+		self.assertEqual(states, {"Miriam": "Needs Correction", "Aaron": "Done"})
 
 	def test_a_waiver_that_the_camp_uses_gets_no_sample_signature(self):
 		waiver = make_waiver(title="Release Waiver")

@@ -51,18 +51,18 @@ PADDING = 8
 # The pages under /camp that are not the Vue app.
 PUBLIC_PAGES = ("/camp/sign-in", "/camp/inquire", "/camp_offline")
 # The sample logins (campit/setup/sample_data.py), and the records that a fresh sample camp numbers first.
-DIRECTOR = "rebecca.hale@campit.example.com"
-NURSE = "joanna.price@campit.example.com"
-COUNSELOR = "micah.turner@campit.example.com"
-PARENT = "sarah.miller@campit.example.com"
-GATE = "walter.boyd@campit.example.com"  # needs the staff checks that all staff need
-MILLER_HOUSEHOLD = "/desk/cmp-household/CHH-0001"
-OWEN = "/desk/cmp-person/CPER-0028"  # a child in two households
+DIRECTOR = "deborah.ephraim@campit.example.com"
+NURSE = "luke.antioch@campit.example.com"
+COUNSELOR = "timothy.lystra@campit.example.com"
+PARENT = "jochebed.goshen@campit.example.com"
+GATE = "nehemiah.susa@campit.example.com"  # needs the staff checks that all staff need
+GOSHEN_HOUSEHOLD = "/desk/cmp-household/CHH-0001"
+ISHMAEL = "/desk/cmp-person/CPER-0028"  # a child in two households
 JUNIOR_WEEK = "/desk/cmp-session/CSES-0001"
 ADVENTURE_WEEK = "/desk/cmp-session/CSES-0009"  # runs now, and comes after the two of last season
-ETHANS_REGISTRATION = "/desk/cmp-registration/CREG-000001"  # must sign one waiver again
-NOAHS_HEALTH_FORM = "/desk/cmp-health-profile/CHPR-0004"  # waits for the nurse
-SOFIAS_APPLICATION = "/desk/cmp-form-response/CFRM-00004"  # one of two referees has answered
+MIRIAMS_REGISTRATION = "/desk/cmp-registration/CREG-000001"  # must sign one waiver again
+MARKS_HEALTH_FORM = "/desk/cmp-health-profile/CHPR-0004"  # waits for the nurse
+MARTHAS_APPLICATION = "/desk/cmp-form-response/CFRM-00004"  # one of two referees has answered
 
 # What the cabins take turns at, one for each cabin or more.
 ACTIVITIES = (
@@ -157,11 +157,11 @@ def choose_staff(page) -> None:
 	"""Choose a junior counselor and three camp weeks, without adding her."""
 	page.get_by_role("button", name="Add Staff", exact=True).click()
 	dialog = page.locator(".modal.show")
-	dialog.locator("[data-fieldname='person'] input").press_sequentially("Hannah Bennett", delay=50)
-	dialog.get_by_role("option", name="Hannah Bennett").click()
+	dialog.locator("[data-fieldname='person'] input").press_sequentially("Rebekah Haran", delay=50)
+	dialog.get_by_role("option", name="Rebekah Haran").click()
 	for week in ("Middle School Week", "Day Camp 1"):
 		dialog.get_by_role("checkbox", name=week).check()
-	dialog.get_by_text("Take Hannah anyway").wait_for()
+	dialog.get_by_text("Take Rebekah anyway").wait_for()
 
 
 def open_prints(page) -> None:
@@ -197,7 +197,7 @@ def show_rotation(page) -> None:
 
 def give_as_needed(page) -> None:
 	"""Choose a medicine of the camp for a camper whose family wants a call first."""
-	page.get_by_label("Find a camper").fill("Chloe Walker")
+	page.get_by_label("Find a camper").fill("Dinah Israel")
 	page.locator("main li button").first.tap()
 	page.get_by_text("In the last 24 hours").wait_for()
 	page.get_by_role("dialog").get_by_role("radio").last.check()
@@ -255,15 +255,15 @@ def write_invitation(page) -> None:
 
 
 def choose_weeks(page) -> None:
-	"""Go on with a child to the camp weeks that fit him, and pick one."""
-	page.get_by_role("checkbox", name="Ethan Miller").check()
+	"""Go on with a child to the camp weeks that fit her, and pick one."""
+	page.get_by_role("checkbox", name="Miriam Goshen").check()
 	page.get_by_role("button", name="Continue").click()
 	page.get_by_role("checkbox", name="Day Camp 1").check()
 
 
 def go_to_review(page) -> None:
 	"""Go on with two children to the last step, where the price of a day camp and a discount are added up."""
-	children = ("Ethan", "Lily")
+	children = ("Miriam", "Aaron")
 	for child in children:
 		page.get_by_role("checkbox", name=child).check()
 	page.get_by_role("button", name="Continue").click()
@@ -315,7 +315,7 @@ def open_result(page) -> None:
 
 def open_decision(page) -> None:
 	"""Choose what a camper decided and type a note, without saving it."""
-	page.get_by_role("link", name="Mateo Morales").tap()
+	page.get_by_role("link", name="Matthew Capernaum").tap()
 	page.get_by_role("button", name="Record a Decision").tap()
 	page.get_by_role("radio", name="Salvation").check()
 	notes = page.get_by_label("Notes")
@@ -357,11 +357,11 @@ MANUAL_SHOTS = [
 	),
 	ManualShot("camp/pass", "/camp", ("body",), prepare=show_pass, user=PARENT, width=PHONE, height=700),
 	ManualShot("camp/pickup-list", "/camp/family", ("#pickup",), user=PARENT, width=PHONE, height=1600),
-	# Ethan's card alone: the card of Lily, who is at camp, comes first.
+	# Miriam's card alone: the card of Aaron, who is at camp, comes first.
 	ManualShot(
 		"camp/forms",
 		"/camp/forms",
-		("section:has(h2:text-is('Ethan'))",),
+		("section:has(h2:text-is('Miriam'))",),
 		user=PARENT,
 		width=PHONE,
 		height=1400,
@@ -401,7 +401,7 @@ MANUAL_SHOTS = [
 	),
 	ManualShot(
 		"camp/household",
-		MILLER_HOUSEHOLD,
+		GOSHEN_HOUSEHOLD,
 		(".frappe-control[data-fieldname='members']",),
 		user=DIRECTOR,
 	),
@@ -479,7 +479,7 @@ MANUAL_SHOTS = [
 		width=PHONE,
 		height=900,
 	),
-	ManualShot("camp/before-camp", ETHANS_REGISTRATION, (section("Before Camp"),), user=DIRECTOR),
+	ManualShot("camp/before-camp", MIRIAMS_REGISTRATION, (section("Before Camp"),), user=DIRECTOR),
 	ManualShot("camp/households", "/desk/cmp-household", (".frappe-list",), user=DIRECTOR, height=600),
 	ManualShot(
 		"camp/season-close",
@@ -496,7 +496,7 @@ MANUAL_SHOTS = [
 	),
 	ManualShot(
 		"camp/school-and-photos",
-		OWEN,
+		ISHMAEL,
 		(section("School"), section("Camp")),
 		prepare=show_section("School"),
 		user=DIRECTOR,
@@ -518,7 +518,7 @@ MANUAL_SHOTS = [
 	),
 	ManualShot(
 		"health/review",
-		NOAHS_HEALTH_FORM,
+		MARKS_HEALTH_FORM,
 		("body",),
 		prepare=open_review,
 		user=NURSE,
@@ -571,7 +571,7 @@ MANUAL_SHOTS = [
 	),
 	ManualShot(
 		"staff/referees",
-		SOFIAS_APPLICATION,
+		MARTHAS_APPLICATION,
 		(".form-dashboard-section:has(.campit-referees)",),
 		user=DIRECTOR,
 	),
@@ -585,12 +585,12 @@ MANUAL_SHOTS = [
 		width=1024,
 		height=820,
 	),
-	# A camp week that began today, with the children of three sample families. The Kims and Noah are at camp.
+	# A camp week that began today, with the children of three sample families. The Kadesh family and Mark are at camp.
 	ManualShot(
 		"staff/arrive",
 		"/camp/staff/arrive",
 		("body",),
-		prepare=search_gate("Carter"),
+		prepare=search_gate("Ramah"),
 		user=GATE,
 		width=PHONE,
 		height=900,
@@ -599,7 +599,7 @@ MANUAL_SHOTS = [
 		"staff/depart",
 		"/camp/staff/depart",
 		("body",),
-		prepare=search_gate("Kim", adult="David Kim"),
+		prepare=search_gate("Kadesh", adult="Caleb Kadesh"),
 		user=GATE,
 		width=PHONE,
 		height=900,
@@ -608,7 +608,7 @@ MANUAL_SHOTS = [
 		"staff/red-stop",
 		"/camp/staff/depart",
 		("body",),
-		prepare=search_gate("Noah"),
+		prepare=search_gate("Mark"),
 		user=GATE,
 		width=PHONE,
 		height=900,

@@ -61,10 +61,10 @@ class CampDayTestCase(IntegrationTestCase):
 
 	@classmethod
 	def make_kept_parent(cls) -> str:
-		"""The father of Noah Nguyen, whom he must not collect."""
+		"""The father of Mark Jerusalem, whom he must not collect."""
 		user = make_user("Camp Family")
-		father = make_person("Leo", 42, last_name="Nguyen", user=user).name
-		child = {"child_name": "Noah Nguyen"}
+		father = make_person("Herod", 42, last_name="Antipas", user=user).name
+		child = {"child_name": "Mark Jerusalem"}
 		frappe.db.set_value("Cmp Pickup Restriction", child, "restricted_person", father)
 		return user
 
@@ -122,25 +122,25 @@ class CampDayTestCase(IntegrationTestCase):
 	def get_calls(self) -> dict[str, dict]:
 		"""{method: what a screen sends}, about people for whom the answer is yes, in an order that a day can have."""
 		key = frappe.generate_hash(length=32)
-		late = self.find("Micah Carter")
-		waiting = self.find("Josiah Carter")
+		late = self.find("Joel Ramah")
+		waiting = self.find("Samuel Ramah")
 		frappe.db.set_value("Cmp Registration", waiting, "status", "Pending")
 		with self.set_user(self.jobs[GATE]):
-			[arrival] = check_in([self.find("Ruby Foster")], frappe.generate_hash(length=32))["arrived"]
+			[arrival] = check_in([self.find("Michal Gibeah")], frappe.generate_hash(length=32))["arrived"]
 		return {
 			"campit.arrive.check_in": {"registrations": [late], "client_key": key},
 			"campit.arrive.confirm_place": {"registration": waiting},
-			"campit.arrive.find_arrivals": {"search": "Carter"},
+			"campit.arrive.find_arrivals": {"search": "Ramah"},
 			"campit.arrive.get_not_here_yet": {"session": self.nights},
 			"campit.arrive.record_payment": self.get_payment(late),
 			"campit.arrive.undo": {"check_in": arrival["check_in"], "reason": "That was another child"},
 			"campit.depart.end_stays": {
-				"check_ins": [self.find("Ezra Harper", "Cmp Check In")],
+				"check_ins": [self.find("John Judea", "Cmp Check In")],
 				"reason": "The family took him home",
 			},
-			"campit.depart.find_departures": {"search": "Kim"},
-			**self.get_departure("Timothy Kim"),
-			**self.get_cabin_calls(self.find("Samuel Walker"), key),
+			"campit.depart.find_departures": {"search": "Kadesh"},
+			**self.get_departure("Othniel Kadesh"),
+			**self.get_cabin_calls(self.find("Joseph Israel"), key),
 			**self.get_health_calls(key),
 			**self.get_message_calls(key),
 		}
@@ -152,7 +152,7 @@ class CampDayTestCase(IntegrationTestCase):
 
 	def get_departure(self, name: str) -> dict[str, dict]:
 		stay = self.find(name, "Cmp Check In")
-		adult = frappe.db.get_value("Cmp Person", {"full_name": "David Kim"})
+		adult = frappe.db.get_value("Cmp Person", {"full_name": "Caleb Kadesh"})
 		return {
 			"campit.depart.get_collector_photo": {"check_in": stay, "key": adult},
 			"campit.staff_app.get_camper_photo": {"person": self.person(name)},
@@ -179,14 +179,14 @@ class CampDayTestCase(IntegrationTestCase):
 
 	def get_health_calls(self, key: str) -> dict[str, dict]:
 		medicine = "Cmp Medication"
-		noah = {"registration": self.find("Noah Nguyen")}
+		mark = {"registration": self.find("Mark Jerusalem")}
 		row = frappe.get_doc(
-			medicine, {"person": self.person("Noah Nguyen"), "registration": ("is", "not set")}
+			medicine, {"person": self.person("Mark Jerusalem"), "registration": ("is", "not set")}
 		)
-		sent = {**noah, "medication": row.name, "modified": get_version(row.modified)}
+		sent = {**mark, "medication": row.name, "modified": get_version(row.modified)}
 		loose = make_medication(row.person, medication_name="Unlabeled Drops")
 		first = {"first_dose_on": f"{add_days(nowdate(), 1)} 08:00:00"}
-		copy = {"medication": self.find("Mira Patel", medicine)}
+		copy = {"medication": self.find("Julia Rome", medicine)}
 		dose = frappe.get_doc("Cmp Medication Dose", {"status": "Missed"})
 		given = frappe.get_doc("Cmp Medication Dose", {"medication": copy["medication"]})
 		# Its dose is due again.
@@ -223,17 +223,17 @@ class CampDayTestCase(IntegrationTestCase):
 				"given_on": str(given.given_on),
 			},
 			"campit.cmp_health.medicines.accept": {**sent, **first, "count_received": 5, "count_per_dose": 1},
-			"campit.cmp_health.medicines.add_medicine": {**noah, "values": words, "send_key": key},
+			"campit.cmp_health.medicines.add_medicine": {**mark, "values": words, "send_key": key},
 			"campit.cmp_health.medicines.count_again": {**copy, "count_left": 5, "reason": "Counted twice"},
 			"campit.cmp_health.medicines.refuse_medicine": {
-				**noah,
+				**mark,
 				"medication": loose.name,
 				"modified": get_version(loose.modified),
 				"reason": "Without a label",
 			},
 			"campit.cmp_health.medicines.stop": {**copy, "reason": "The doctor said so"},
 			"campit.cmp_health.medicines.give_back": copy,
-			"campit.cmp_health.medicines.take_over": noah,
+			"campit.cmp_health.medicines.take_over": mark,
 			"campit.cmp_health.visits.get_person": {"person": row.person},
 			"campit.cmp_health.visits.get_visits": {},
 			"campit.cmp_health.visits.save_visit": {

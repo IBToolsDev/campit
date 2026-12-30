@@ -66,7 +66,7 @@ class TestAnyTime(IntegrationTestCase):
 		with self.set_user(users["director"]):
 			today = get_today()
 		red = {row["kind"]: [who["name"] for who in row["rows"]] for row in today["red"]}
-		self.assertEqual(red, {"not_released": ["Ezra Harper"], "checks": ["Dorothy Lane"]})
+		self.assertEqual(red, {"not_released": ["John Judea"], "checks": ["Dorcas Joppa"]})
 		counts = {row["key"]: row["count"] for row in today["numbers"]}
 		self.assertEqual((counts["health_center"], counts["missed_doses"], counts["left"]), (1, 2, 1))
 		self.assertEqual((counts["campers"], counts["staff"], counts["to_come"]), (21, 3, 3))
@@ -74,7 +74,7 @@ class TestAnyTime(IntegrationTestCase):
 		with self.set_user(users["nurse"]):
 			late = [(row["recorded"] or {}).get("status") for row in get_pass()["late"]]
 			self.assertEqual([row["status"] for row in get_visits()["open"]], ["Open"])
-			self.assertIn("Noah Nguyen", {row["name"] for row in get_arrivals()["people"].values()})
+			self.assertIn("Mark Jerusalem", {row["name"] for row in get_arrivals()["people"].values()})
 		self.assertCountEqual(late, ["Missed", None])
 
 		with self.set_user(users["counselor"]):
@@ -114,7 +114,7 @@ class TestAnyTime(IntegrationTestCase):
 		make_cabin(room_name="Eagle", capacity=3)
 		self.make()
 		self.assertEqual(frappe.db.get_value("Cmp Cabin", "Eagle", "capacity"), 3)
-		week = {"event.title": NIGHTS, "attendee_name": "Micah Turner"}
+		week = {"event.title": NIGHTS, "attendee_name": "Timothy Lystra"}
 		self.assertEqual(frappe.db.get_value("Cmp Registration", week, "cabin"), "Eagle 2")
 
 
@@ -143,24 +143,24 @@ class TestEachJob(IntegrationTestCase):
 	def test_the_gate_finds_a_family_that_comes_one_that_goes_and_one_with_a_red_stop(self):
 		users = self.users
 		with self.set_user(users["gate"]):
-			[carters] = find_arrivals(search="Carter")["cards"]
-			[kims] = find_departures(search="Kim")["cards"]
-			[nguyens] = find_departures(search="Nguyen")["cards"]
+			[ramah] = find_arrivals(search="Ramah")["cards"]
+			[kadesh] = find_departures(search="Kadesh")["cards"]
+			[jerusalem] = find_departures(search="Jerusalem")["cards"]
 			[bus] = find_departures(search="Hope Fellowship")["cards"]
-		self.assertEqual([person["here"] for person in carters["people"]], [None] * 3)
-		josiah = next(person for person in carters["people"] if person["first_name"] == "Josiah")
-		self.assertEqual(josiah["missing"], ["Health form"])
-		naomi = next(person for person in carters["people"] if person["first_name"] == "Naomi")
-		self.assertEqual((naomi["why"], naomi["nurse"]), (None, "Please go to the nurse with 1 medicine"))
-		self.assertEqual([person["stops"] for person in kims["people"]], [[], []])
-		self.assertIn("gray beard", frappe.as_json(nguyens["people"][0]["stops"]))
+		self.assertEqual([person["here"] for person in ramah["people"]], [None] * 3)
+		samuel = next(person for person in ramah["people"] if person["first_name"] == "Samuel")
+		self.assertEqual(samuel["missing"], ["Health form"])
+		jemimah = next(person for person in ramah["people"] if person["first_name"] == "Jemimah")
+		self.assertEqual((jemimah["why"], jemimah["nurse"]), (None, "Please go to the nurse with 1 medicine"))
+		self.assertEqual([person["stops"] for person in kadesh["people"]], [[], []])
+		self.assertIn("gray beard", frappe.as_json(jerusalem["people"][0]["stops"]))
 		self.assertEqual((bus["kind"], len(bus["people"])), ("group", 4))
 
 	def test_a_camper_of_the_cabin_has_a_birthday_today(self):
 		with self.set_user(self.users["counselor"]):
 			[week] = get_cabin()["weeks"]
-		elijah = next(camper for camper in week["campers"] if camper["first_name"] == "Elijah")
-		self.assertEqual((str(elijah["birthday"]), elijah["age"]), (nowdate(), 10))
+		jonathan = next(camper for camper in week["campers"] if camper["first_name"] == "Jonathan")
+		self.assertEqual((str(jonathan["birthday"]), jonathan["age"]), (nowdate(), 10))
 
 	def test_the_office_places_the_late_family_and_the_counselor_reads_the_day(self):
 		users = self.users
@@ -168,7 +168,7 @@ class TestEachJob(IntegrationTestCase):
 		with self.set_user(users["director"]):
 			board = get_board(week)
 		waiting = {person["name"] for person in board["people"] if not person["cabin"]}
-		self.assertEqual(waiting, {"Josiah Carter", "Naomi Carter", "Micah Carter"})
+		self.assertEqual(waiting, {"Samuel Ramah", "Jemimah Ramah", "Joel Ramah"})
 		with self.set_user(users["counselor"]):
 			lines = get_schedule(week, nowdate())
 		texts = [line["description"] for line in lines]
@@ -178,7 +178,7 @@ class TestEachJob(IntegrationTestCase):
 
 	def test_the_nurse_signed_the_medicine_sheets(self):
 		weeks = set(frappe.get_all("Cmp Session", {"title": ("in", (NIGHTS, DAYS))}, pluck="name"))
-		self.assertEqual(get_signs(weeks), {self.users["nurse"]: "JP"})
+		self.assertEqual(get_signs(weeks), {self.users["nurse"]: "LA"})
 
 	def test_the_late_dose_is_the_only_one_that_nobody_wrote_down(self):
 		missed = {"status": "Missed"}
