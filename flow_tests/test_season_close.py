@@ -62,6 +62,19 @@ def test_the_office_closes_the_season_and_says_thank_you(open_phone, last_season
 	assert [error for error in errors if not NO_SOCKET.search(error)] == []
 
 
+def test_a_new_season_leads_to_what_is_still_open_in_the_one_before(open_phone, last_season, run_on_site):
+	run_on_site("campit.tests.flow_season_close.begin_next_season")
+	page = open_phone(OFFICE, width=390)
+	page.goto(REPORT, wait_until="domcontentloaded")
+	link = page.get_by_role("link", name=re.compile("Still open in 20"))
+	expect(link).to_be_visible(timeout=30_000)
+	expect(page.get_by_role("link", name="Review the Incident")).to_have_count(0)
+	assert fits_the_screen(page)
+	link.click()
+	expect(page.get_by_role("link", name="Review the Incident")).to_be_visible(timeout=30_000)
+	expect(link).to_have_count(0)
+
+
 def test_the_office_invites_the_families_of_last_season(open_phone, last_season):
 	page = open_phone(OFFICE, width=1280)
 	page.goto("/desk/cmp-message/new", wait_until="domcontentloaded")

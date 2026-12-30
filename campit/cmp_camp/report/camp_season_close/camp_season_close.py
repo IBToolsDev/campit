@@ -6,7 +6,7 @@
 from frappe import _
 
 from campit.cmp_camp.reports import set_link_titles
-from campit.cmp_camp.season_close import get_open_things
+from campit.cmp_camp.season_close import get_link_to_older, get_note, get_open_things
 from campit.cmp_camp.seasons import get_chosen_season
 
 
@@ -18,8 +18,8 @@ def execute(filters: dict | None = None) -> tuple:
 
 	data = get_open_things(season)
 	set_link_titles(columns, data)
-	note = None if data else _("Nothing is left for you to close. Thank you for this season.")
-	return columns, data, note
+	notes = [None if data else get_note(season), get_link_to_older(season)]
+	return columns, data, " ".join(filter(None, notes)) or None
 
 
 def get_columns() -> list[dict]:

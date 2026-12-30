@@ -38,12 +38,19 @@ campit.choose_closing_season = async function (report) {
 	return seasons;
 };
 
-// What the report says when it has no row, in the place of Frappe's "Nothing to show".
+// What the report says when it has no row, in the place of Frappe's "Nothing to show". A link in it becomes a button.
 campit.show_note_in_the_middle = function (report) {
 	const note = report.$report_message;
-	if (!note.is(":visible")) return;
+	if (report.data?.length || !note.is(":visible")) return;
 	note.hide();
-	report.toggle_message(true, frappe.ui.empty_state.html({ icon: "sheet", title: note.text() }));
+	const link = note.find("a").detach();
+	const actions = link
+		.toArray()
+		.map((a) => ({ label: a.textContent, href: a.href, variant: "subtle" }));
+	const title = note.text().trim();
+	report.toggle_message(true, frappe.ui.empty_state.html({ icon: "sheet", title, actions }));
+	// Frappe opens such a link in a new tab.
+	report.$message.find("a").removeAttr("target");
 };
 
 // A report about health has no print, PDF or export. This download keeps no file and is written down.

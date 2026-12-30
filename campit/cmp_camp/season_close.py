@@ -15,11 +15,11 @@ from urllib.parse import quote
 import frappe
 from frappe import _
 from frappe.desk.utils import slug
-from frappe.utils import format_date, getdate
+from frappe.utils import add_days, format_date, getdate
 
 from campit.cmp_camp import email_templates
-from campit.cmp_camp.audiences import SEASON
-from campit.cmp_camp.delivery import DRAFT
+from campit.cmp_camp.audiences import SEASON, THANKS_KEY, get_thank_yous
+from campit.cmp_camp.delivery import DRAFT, SENT
 from campit.cmp_camp.derived import get_season
 from campit.cmp_camp.doctype.cmp_check_in.cmp_check_in import ON_SITE
 from campit.cmp_camp.doctype.cmp_communication_purpose.cmp_communication_purpose import CAMP_UPDATES
@@ -27,7 +27,7 @@ from campit.cmp_camp.doctype.cmp_incident.cmp_incident import INCIDENT, OPEN
 from campit.cmp_camp.doctype.cmp_question_set.cmp_question_set import APPLICATION
 from campit.cmp_camp.hiring import OPEN_STAGES, RESPONSE
 from campit.cmp_camp.on_site import CHECK_IN
-from campit.cmp_camp.seasons import get_closing_season
+from campit.cmp_camp.seasons import get_closing_season, get_day_inside, get_seasons
 from campit.cmp_camp.staff import get_staff_registrations
 from campit.cmp_health.counts import count_left_with_nurse, count_open_visits
 from campit.cmp_money.account import REFUND_DUE, UNPAID
@@ -45,23 +45,58 @@ def get_open_things(season: date) -> list[dict]:
 
 	Applications and the gate wait until the last camp week of the season is over: before that they are at work.
 	"""
-	days = get_season(season)
+	past, to_come = get_weeks(season)
+	if not past:
+		return []
+	names = [week.name for week in past]
+	rows = [
+		*get_stays(names),
+		*get_nurse_rows(names),
+		*get_incidents(names, get_season(season)),
+		*get_money_rows(names),
+	]
+	if not to_come:
+		rows += get_applications(max(week.end_date for week in past))
+		if season == get_closing_season():
+			rows += get_gate_rows()
+	return rows
+
+
+def get_weeks(season: date) -> tuple[list[frappe._dict], list[frappe._dict]]:
+	"""The camp weeks of *season* that are over, and the others."""
 	weeks = frappe.get_list(
 		"Cmp Session",
-		filters={"start_date": ("between", days)},
+		filters={"start_date": ("between", get_season(season))},
 		fields=["name", "end_date"],
 		order_by="start_date, title",
 		limit=0,
 	)
-	past = [week.name for week in weeks if week.end_date < getdate()]
+	today = getdate()
+	return [week for week in weeks if week.end_date < today], [
+		week for week in weeks if week.end_date >= today
+	]
+
+
+def get_note(season: date) -> str:
+	"""What the report says in place of rows, when nothing of *season* is left for the signed-in Camp Manager."""
+	past, to_come = get_weeks(season)
 	if not past:
-		return []
-	rows = [*get_stays(past), *get_nurse_rows(past), *get_incidents(past, days), *get_money_rows(past)]
-	if len(past) == len(weeks):
-		rows += get_applications(days)
-		if season == get_closing_season():
-			rows += get_gate_rows()
-	return rows
+		return _("No camp week of this season is over yet.")
+	if to_come:
+		return _("Nothing is left for you to close of the camp weeks that are over.")
+	return _("Nothing is left for you to close. Thank you for this season.")
+
+
+def get_link_to_older(season: date) -> str | None:
+	"""To the newest season before *season* in which something is open. After a retreat in October the report opens with a
+	new season, and the summer before it would be out of sight.
+	"""
+	for older in get_seasons():
+		if older["season"] < season and (count := len(get_open_things(older["season"]))):
+			address = f"/desk/query-report/{quote('Camp Season Close')}?season={older['season']}"
+			words = _("Still open in {0}: {1}").format(older["name"], count)
+			return f'<a class="text-underline" href="{address}">{words}</a>'
+	return None
 
 
 def get_stays(weeks: list[str]) -> list[dict]:
@@ -159,11 +194,14 @@ def get_money_rows(weeks: list[str]) -> list[dict]:
 	return rows
 
 
-def get_applications(days: tuple[date, date]) -> list[dict]:
-	"""Those that wait for an answer. An application names no camp week, and is of the season in which it was sent."""
+def get_applications(last_day: date) -> list[dict]:
+	"""Those that wait for an answer. An application names no camp week. So each one counts that was sent until the
+	*last_day* of the last camp week, and a later one is for the next season.
+	"""
+	sent = ("<", add_days(last_day, 1))
 	applications = frappe.get_list(
 		RESPONSE,
-		filters={"kind": APPLICATION, "stage": ("in", OPEN_STAGES), "creation": ("between", days)},
+		filters={"kind": APPLICATION, "stage": ("in", OPEN_STAGES), "creation": sent},
 		fields=["name", "stage", "person.full_name as full_name"],
 		order_by="creation",
 		limit=0,
@@ -216,7 +254,8 @@ def get_gate_rows() -> list[dict]:
 @retry_when_busy
 def write_thank_you(season: str) -> str:
 	"""The name of the message that thanks everyone of *season*: a new draft, or the one that somebody made before, sent or
-	not. Nothing goes out.
+	not. Nothing goes out. When a camp week has begun since the last one was sent, a new one is for who came after that
+	(`CmpMessage.thanked_on`).
 	"""
 	frappe.only_for("Camp Manager")
 	frappe.has_permission(MESSAGE, "create", throw=True)
@@ -225,17 +264,23 @@ def write_thank_you(season: str) -> str:
 	if not starts or max(starts) > getdate():
 		frappe.throw(_("Write the thank-you when the last camp week of the season has begun."))
 
-	mine = {"send_key": f"thanks-{days[0]}"}
-	if message := frappe.db.get_value(MESSAGE, mine, "name"):
-		return message
+	for message in get_thank_yous(days[0])[:1]:
+		if message.status != SENT or max(starts) <= getdate(message.sent_on):
+			return message.name
+	key = f"{THANKS_KEY}{max(starts)}"
 	subject, text = email_templates.get_template(email_templates.SEASON_THANK_YOU)
-	values = {"send_to": SEASON, "season_start": days[0], "purpose": CAMP_UPDATES, "status": DRAFT}
+	values = {
+		"send_to": SEASON,
+		"season_start": get_day_inside(days[0]),
+		"purpose": CAMP_UPDATES,
+		"status": DRAFT,
+	}
 	message = frappe.new_doc(MESSAGE, **values, subject=subject, message=text)
 	message.flags.set_by_code = True
-	if insert_once(message, mine["send_key"]):
+	if insert_once(message, key):
 		return message.name
 	# Somebody else made it at the same moment. Only a locking read sees it already.
-	return frappe.db.get_value(MESSAGE, mine, "name", for_update=True)
+	return frappe.db.get_value(MESSAGE, {"send_key": key}, "name", for_update=True)
 
 
 def make_row(

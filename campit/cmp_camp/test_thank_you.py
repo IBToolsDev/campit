@@ -126,6 +126,51 @@ class TestThankYou(ThankYouTestCase):
 			self.write()
 		self.assertRaisesRegex(frappe.ValidationError, "last camp week", self.write, "2025-09-01")
 
+	def test_the_summer_gets_its_own_after_the_retreat_of_october(self):
+		with at("2027-10-20 12:00:00"):
+			retreat = self.make_week("2027-10-08", "Retreat", title="Fall Retreat")
+			joan, ruth = make_person("Joan", 38, primary_email=make_address()), self.mother
+			for person in (joan, self.anna):
+				self.register(person, retreat)
+			first = self.write("2027-09-01")
+			with self.set_user(self.office):
+				self.send(first)
+			self.assertEqual(self.write("2027-09-01").name, first.name)
+
+		with at("2028-08-20 12:00:00"):
+			summer = self.make_week("2028-07-02", title="Junior Week")
+			lydia = make_person("Lydia", 30, primary_email=make_address())
+			for person in (lydia, self.anna):
+				self.register(person, summer)
+			second = self.write("2027-09-01")
+			self.assertNotEqual(second.name, first.name)
+			self.assertEqual(self.write("2027-09-01").name, second.name)
+			# Whoever was only at the retreat has a thank-you.
+			self.assertCountEqual(self.get_waiting(second), [ruth.name, lydia.name])
+			name = "Everyone This Season (2027/2028) after the thank-you of 10-20-2027"
+			with self.change_settings("System Settings", date_format="mm-dd-yyyy"):
+				self.assertEqual(get_summary(second.name)["audience"], name)
+			# The first one still means everyone, as before.
+			self.assertCountEqual(self.get_waiting(first.reload()), [lydia.name])
+
+	def test_another_first_month_changes_neither_the_people_nor_the_message(self):
+		levi = make_person("Levi", 30, primary_email=make_address())
+		self.register(levi, self.make_week("2026-07-05"))
+		self.make_week("2026-09-18", "Retreat")
+		message = self.write()
+		with self.set_user(self.office):
+			draft = self.make_message(send_to="Returning Families")
+		invited = self.get_waiting(draft)
+		self.assertEqual(invited, [self.mother.name])
+		for month in ("October", "January", "September"):
+			with self.subTest(month):
+				self.start_in(month)
+				self.assertEqual(self.get_waiting(message.reload()), [self.mother.name])
+				self.assertEqual(self.get_waiting(draft.reload()), invited)
+				draft.save()
+				self.assertEqual(self.get_waiting(draft), invited)
+				self.assertEqual(self.write("2027-07-04").name, message.name)
+
 	def test_only_a_camp_manager_writes_it(self):
 		users = [make_user("Camp Family")]
 		for role in (*DESK_ROLES, *APP_ROLES):
@@ -136,7 +181,7 @@ class TestThankYou(ThankYouTestCase):
 		for user in (*users, "Guest"):
 			with self.subTest(frappe.get_roles(user)):
 				self.assertRaises(frappe.PermissionError, self.write, user=user)
-		self.assertFalse(frappe.db.exists("Cmp Message", {"send_key": f"thanks-{SEASON}"}))
+		self.assertFalse(frappe.db.exists("Cmp Message", {"send_key": ("like", "thanks-%")}))
 
 
 class TestThankYouRace(RaceTestCase):

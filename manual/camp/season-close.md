@@ -12,6 +12,8 @@ When the last camp week is over, some things are easy to forget: a medicine in t
 3. Each line says what is still open, for whom or how many, and what to do. Choose **What to Do** to go there.
 4. Come back, and the line is gone.
 
+A retreat in October can be the first camp week of a new season. While something is still open in an older season, the page has a link that leads there.
+
 <picture>
   <source srcset="../../campit/public/manual/camp/season-close-dark.webp" media="(prefers-color-scheme: dark)">
   <img src="../../campit/public/manual/camp/season-close-light.webp" alt="The report Season Close, with an incident to review, a volunteer who still has the gate, and the button Write the Thank You">
@@ -26,7 +28,7 @@ When the last camp week is over, some things are easy to forget: a medicine in t
 | Application | Somebody who applied to serve still waits for an answer. See [Applications](../staff/applications.md) |
 | Gate | This person can still check campers in and out. Choose **Take the Gate Away**. See [Give someone the gate](../staff/staff-app.md#give-someone-the-gate) |
 
-Applications and the gate come when all camp weeks of the season are over. Somebody who has a job in the office, or who serves in a camp week to come, keeps the gate and is not in the list.
+Applications and the gate come when all camp weeks of the season are over. You see every application that was sent until the last day of the last camp week. A later one is for the next season. Somebody who has a job in the office, or who serves in a camp week to come, keeps the gate and is not in the list.
 
 Nothing here closes by itself, so you can look at any time.
 
@@ -43,7 +45,9 @@ When the last camp week of the season has begun, **Season Close** has the button
 3. Look at **Who Gets It**. It is everyone who had a confirmed place this season, the staff too. A family whose camper could not come in the end is among them, so choose words that fit them as well.
 4. Choose **Send**.
 
-The message keeps its season. You can write it in August and send it in September, and it goes to the same people. Each season has one thank-you: the button opens the same message again, also after you sent it.
+The message keeps its season. You can write it in August and send it in September, and it goes to the same people. The button opens the same message again, also after you sent it.
+
+A season can have a retreat in October and camp in the summer. You can thank the people of the retreat right away. After the summer the button then makes a second message. It goes only to those who were in a camp week that began after the first thank-you.
 
 To change the words with which it starts, a System Manager opens **Email Template** and then **Camp Season Thank You**.
 

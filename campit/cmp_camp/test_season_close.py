@@ -5,6 +5,7 @@
 the reader may not open."""
 
 import calendar
+import re
 
 import frappe
 from frappe.desk.query_report import run
@@ -300,13 +301,13 @@ class TestWhatCounts(SeasonCloseTestCase):
 		found = [row[0] for row in self.get_rows(days=5)]
 		self.assertEqual(found, ["Still at camp", "Still at camp", "Application", "Gate"])
 
-	def test_an_application_is_of_the_season_in_which_it_came(self):
+	def test_an_application_counts_that_was_sent_until_the_last_day_of_camp(self):
+		"""Also one of the autumn before, when a season starts in January. A later one is for the next summer."""
 		application = make_application(make_person("Omar", 30))
 		self.assertEqual([row[0] for row in self.get_rows()], ["Application"])
-		first_day, last_day = get_season(getdate())
+		last_day = self.week.end_date
 		for day, is_there in (
-			(add_days(first_day, -1), False),
-			(first_day, True),
+			(add_days(get_season(getdate())[0], -60), True),
 			(f"{last_day} 23:59:00", True),
 			(add_days(last_day, 1), False),
 		):
@@ -315,6 +316,41 @@ class TestWhatCounts(SeasonCloseTestCase):
 				self.assertEqual(bool(self.get_rows()), is_there)
 		application.db_set({"creation": nowdate(), "stage": "Hired"})
 		self.assertEqual(self.get_rows(), [])
+
+	def test_an_empty_season_says_what_it_is_empty_of(self):
+		season = str(self.week.start_date)
+		for days, note in (
+			(-10, "No camp week of this season is over yet."),
+			(0, "No camp week of this season is over yet."),
+			(WEEK_AFTER, NOTHING_LEFT),
+		):
+			with self.subTest(days):
+				self.assertEqual(self.read(days, season=season)["message"], note)
+		self.make_running_week("First Week", -9, -3)
+		left = "Nothing is left for you to close of the camp weeks that are over."
+		self.assertEqual(self.read(days=0, season=season)["message"], left)
+
+	def test_an_empty_season_names_the_one_before_it_that_has_something(self):
+		"""Such as after a retreat in October, the first camp week of a new season."""
+		old = self.make_running_week("Old Week", -360, -355)
+		link = f'<a class="text-underline" href="/desk/query-report/Camp%20Season%20Close?season={get_season(old.start_date)[0]}">'
+		self.assertEqual(self.read()["message"], NOTHING_LEFT)
+		# Nobody learns of what the reader may not open.
+		self.call(self.users[NURSE], make_incident, self.mia.name, event=old.name, is_confidential=1)
+		self.assertEqual(self.read()["message"], NOTHING_LEFT)
+
+		self.call(self.manager, make_incident, self.ben.name, event=old.name)
+		year = getdate(old.start_date).year
+		self.assertRegex(
+			self.read()["message"], rf"^{NOTHING_LEFT} {re.escape(link)}Still open in {year}.*: 1</a>$"
+		)
+		# Also when the new season has something itself.
+		self.call(self.manager, make_incident, self.mia.name, event=self.week.name)
+		self.assertRegex(self.read()["message"], rf"^{re.escape(link)}Still open in {year}.*: 1</a>$")
+		# Not in a season before it.
+		self.make_running_week("Older Week", -720, -715)
+		older = str(add_days(self.today, -720))
+		self.assertEqual(self.read(season=older)["message"], NOTHING_LEFT)
 
 	def test_an_older_season_has_its_own_things_and_not_the_gate_of_today(self):
 		self.give_login(make_person("Levi", 30), "Camp Gate Volunteer")
