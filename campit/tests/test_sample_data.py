@@ -204,7 +204,7 @@ class TestSampleData(IntegrationTestCase):
 				left_out,
 				{
 					# The father of Phoebe is invited.
-					"Said no to Camp Promotions by email": ["Sarah Miller"],
+					"Said no to such emails, or somebody with the same address did": ["Sarah Miller"],
 					"No camp week fits": ["Aaron Wallace"],
 				},
 			)

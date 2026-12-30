@@ -31,6 +31,7 @@ from campit.tests.clock import at
 from campit.tests.people import make_household, make_person, make_user
 
 EVERYONE, RETURNING = "Everyone This Season", "Returning Families"
+SAID_NO = "Said no to such emails, or somebody with the same address did"
 
 
 class ReturningTestCase(SeasonTestCase, DeliveryTestCase):
@@ -155,10 +156,12 @@ class TestWhoReads(ReturningTestCase):
 
 	def test_only_a_no_keeps_the_email_away(self):
 		silent, said_yes, said_no, left_all, no_address = (self.add_returning() for _number in range(5))
-		left_news = self.add_returning()
+		left_news, left_later = self.add_returning(), self.add_returning()
 		for mother, purpose, status in (
-			(said_yes, CAMP_PROMOTIONS, GIVEN),
 			(said_yes, CAMP_UPDATES, WITHDRAWN),
+			(said_yes, CAMP_PROMOTIONS, GIVEN),
+			(left_later, CAMP_PROMOTIONS, GIVEN),
+			(left_later, CAMP_UPDATES, WITHDRAWN),
 			(said_no, CAMP_PROMOTIONS, WITHDRAWN),
 			(left_all, None, WITHDRAWN),
 			(left_news, CAMP_UPDATES, WITHDRAWN),
@@ -170,23 +173,22 @@ class TestWhoReads(ReturningTestCase):
 		self.assertCountEqual(self.get_waiting(message), [silent.name, said_yes.name])
 		left_out = self.get_left_out(message)
 		self.assertCountEqual(
-			left_out["Said no to Camp Promotions by email"], [said_no.name, left_all.name, left_news.name]
+			left_out[SAID_NO], [said_no.name, left_all.name, left_news.name, left_later.name]
 		)
 		self.assertEqual(left_out["No email address"], [no_address.name])
 
 	def test_a_no_counts_for_everybody_with_the_same_address(self):
-		"""Not for the mother who said yes herself, as with every other offer."""
+		"""Only a yes that is newer than the no opens it again, and only for who said it."""
 		father = self.add_adult("Peter", primary_email=self.address.upper(), user=make_user("Camp Family"))
 		self.register(self.anna, self.junior)
 		message = self.invite()
+		record(self.mother.name, EMAIL, CAMP_PROMOTIONS, GIVEN, CAMP_APP)
 		self.assertEqual(len(self.get_waiting(message)), 1)
 		with self.set_user(father.user):
 			save_preferences({CAMP_PROMOTIONS: False})
 		self.assertEqual(self.get_waiting(message), [])
-		self.assertCountEqual(
-			self.get_left_out(message)["Said no to Camp Promotions by email"], [self.mother.name, father.name]
-		)
-		record(self.mother.name, EMAIL, CAMP_PROMOTIONS, GIVEN, CAMP_APP)
+		self.assertCountEqual(self.get_left_out(message)[SAID_NO], [self.mother.name, father.name])
+		record(self.mother.name, EMAIL, CAMP_UPDATES, GIVEN, CAMP_APP)
 		self.assertEqual(self.get_waiting(message), [self.mother.name])
 
 	def test_another_adult_of_the_household_needs_a_yes(self):
@@ -200,6 +202,9 @@ class TestWhoReads(ReturningTestCase):
 		)
 		record(lodger.name, EMAIL, CAMP_PROMOTIONS, GIVEN, CAMP_APP)
 		self.assertCountEqual(self.get_waiting(message), [self.mother.name, lodger.name])
+		# Their no counts as that of a parent does.
+		record(lodger.name, EMAIL, CAMP_UPDATES, WITHDRAWN, CAMP_APP)
+		self.assertEqual(self.get_left_out(message), {SAID_NO: [lodger.name]})
 
 	def test_another_offer_and_a_text_still_need_a_yes(self):
 		self.change_mother(primary_phone="+1 555 010 0100")

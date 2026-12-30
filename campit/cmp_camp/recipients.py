@@ -248,18 +248,18 @@ def get_reach(
 	"""Whom a message about *subjects* reaches on *channel*, which is EMAIL or SMS, after *copies* of it went out.
 
 	Each address gets one copy, and only people who allow *purpose* there. An email with an invitation to the next season
-	also goes to those of `consent.people_to_invite`. Who only reads along because of *roles* needs a yes there too,
-	because the camp may not know them.
+	goes to those of `consent.people_to_invite`. Who only reads along because of *roles* needs a yes there too, because
+	the camp may not know them.
 	"""
 	readers = get_readers(subjects, roles)
 	people = get_details(person for found in readers.values() for person in found)
 	field = "primary_email" if channel == EMAIL else "primary_phone"
 	allowed = allowed_people(people, channel, purpose)
-	families = set()
+	refused = set()
 	if is_invitation and channel == EMAIL:
 		usual = get_readers(readers) if roles else readers
-		families = {person for found in usual.values() for person in found}
-		allowed |= people_to_invite(families)
+		allowed |= {person for found in usual.values() for person in found}
+		refused = set(people) - people_to_invite(people)
 	blocked = get_globally_unsubscribed(row[field] for row in people.values()) if channel == EMAIL else ()
 	reached = {person for found in leave_out_shared(readers, people, field).values() for person in found}
 	got_it = {copy.person for copy in copies if not copy.is_failed}
@@ -278,7 +278,7 @@ def get_reach(
 			continue
 		reasons = {
 			NO_ADDRESS: not address or person not in reached,
-			REFUSED: person in families - allowed,
+			REFUSED: person in refused,
 			NOT_ALLOWED: person not in allowed,
 			BLOCKED: key in blocked,
 			FAILED: (person, key) in failed,

@@ -388,7 +388,7 @@ def get_reason(reason: str, message: CmpMessage) -> str:
 	return {
 		recipients.NO_READER: _("No guardian in the household"),
 		recipients.NO_ADDRESS: _("No phone number") if is_text else _("No email address"),
-		recipients.REFUSED: _("Said no to {0} by email").format(purpose),
+		recipients.REFUSED: _("Said no to such emails, or somebody with the same address did"),
 		recipients.NOT_ALLOWED: (
 			_("Did not agree to {0} by text") if is_text else _("Did not agree to {0} by email")
 		).format(purpose),

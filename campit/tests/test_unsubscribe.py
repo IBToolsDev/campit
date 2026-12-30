@@ -26,6 +26,7 @@ from campit.cmp_camp.doctype.cmp_communication_purpose.cmp_communication_purpose
 from campit.cmp_camp.doctype.cmp_message.test_cmp_message import MessageTestCase
 from campit.cmp_camp.sending import send_order
 from campit.cmp_camp.test_sending import get_queued
+from campit.tests.people import make_person
 from campit.tests.test_public_pages import PageTestCase
 from campit.unsubscribe import unsubscribe
 
@@ -80,6 +81,29 @@ class TestUnsubscribe(MessageTestCase, PageTestCase):
 		self.press(query)
 		self.press(query)
 		self.assertEqual(self.count_answers(), before + 1)
+		self.assertEqual(people_to_invite([self.mother.name]), set())
+		_status, html = self.open_as_guest("camp/unsubscribe", query)
+		self.assertRegex(html, r'<section id="ask"[^>]*hidden>')
+
+	def test_the_link_of_the_news_stops_the_invitation_until_the_reader_wants_news_again(self):
+		"""As the thank-you says. It needs no account, so it answers for the child with this address too."""
+		child = make_person("Noah", 9, primary_email=self.address).name
+		record(self.mother.name, EMAIL, CAMP_PROMOTIONS, GIVEN, CAMP_APP)
+		query = self.get_link()
+		self.press(query)
+		self.assertEqual(people_to_invite([self.mother.name, child]), set())
+
+		record(self.mother.name, EMAIL, CAMP_UPDATES, GIVEN, CAMP_APP)
+		self.assertEqual(people_to_invite([self.mother.name, child]), {self.mother.name})
+
+	def test_the_link_of_an_invitation_stops_it_after_every_older_no(self):
+		"""The news that the mother wants again brought her the invitation, although the offers are off."""
+		record(self.mother.name, EMAIL, CAMP_PROMOTIONS, GIVEN, CAMP_APP)
+		query = self.get_link(purpose=CAMP_PROMOTIONS)
+		record(self.mother.name, EMAIL, CAMP_PROMOTIONS, WITHDRAWN, CAMP_APP)
+		record(self.mother.name, EMAIL, CAMP_UPDATES, GIVEN, CAMP_APP)
+		self.assertEqual(people_to_invite([self.mother.name]), {self.mother.name})
+		self.press(query)
 		self.assertEqual(people_to_invite([self.mother.name]), set())
 		_status, html = self.open_as_guest("camp/unsubscribe", query)
 		self.assertRegex(html, r'<section id="ask"[^>]*hidden>')

@@ -33,7 +33,7 @@
 				/>
 				<!-- The switch is off, and one email of its kind comes all the same. -->
 				<div
-					v-if="purpose.can_refuse"
+					v-if="purpose.can_refuse && !purpose.is_on"
 					class="flex flex-wrap items-center justify-between gap-3 px-4 pb-4"
 				>
 					<p class="min-w-0 flex-1 basis-56 text-p-base text-ink-gray-7">
@@ -100,7 +100,12 @@ function change(isOn: boolean, set: (isOn: boolean) => void, values: Change) {
 	set(isOn);
 	last = last.then(async () => {
 		try {
-			await submit(values);
+			const saved = await submit(values);
+			// An answer about the news decides about the invitation too.
+			for (const purpose of messages.value.purposes) {
+				const now = saved?.purposes.find((row) => row.purpose === purpose.purpose);
+				purpose.can_refuse = Boolean(now?.can_refuse);
+			}
 		} catch (error) {
 			set(!isOn);
 			toast.error(getErrorText(error));
@@ -109,12 +114,7 @@ function change(isOn: boolean, set: (isOn: boolean) => void, values: Change) {
 }
 
 function choose(purpose: Purpose, isOn: boolean) {
-	const couldRefuse = purpose.can_refuse;
-	const set = (value: boolean) => {
-		purpose.is_on = value;
-		purpose.can_refuse = couldRefuse && !value;
-	};
-	change(isOn, set, { emails: { [purpose.purpose]: isOn } });
+	change(isOn, (value) => (purpose.is_on = value), { emails: { [purpose.purpose]: isOn } });
 }
 
 /** The switch is off already, so this no has a button of its own. */

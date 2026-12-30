@@ -43,7 +43,7 @@ The season starts in the month that **Camp Settings** gives in **Season Starts I
 
 - **No guardian in the household**: open the household and tick **Guardian** for an adult, or add one.
 - **No email address** or **No phone number**: type one into the person.
-- **Did not agree** or **Said no**: they turned off this purpose, or it needs a yes that they never gave. See [Consent to messages](message-consent.md).
+- **Did not agree** or **Said no**: they turned off this purpose, or it needs a yes that they never gave. For an invitation, a no of somebody with the same email address counts too. See [Consent to messages](message-consent.md).
 - **No camp week fits**: for Returning Families, a camper who is too old now.
 - **Email blocked by a site-wide unsubscribe**: they once turned off every email from this site.
 - **Same email address as someone who gets it**: two people share an address, and it gets one copy.

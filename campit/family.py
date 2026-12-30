@@ -23,7 +23,7 @@ from campit.cmp_camp.consent import (
 	get_text_terms,
 	is_always_allowed,
 	is_globally_unsubscribed,
-	leave_out_refusals,
+	people_to_invite,
 	record,
 )
 from campit.cmp_camp.derived import (
@@ -354,11 +354,11 @@ def save_preferences(emails: dict[str, bool] | None = None, texts: bool | None =
 
 
 def can_refuse(person: str, purpose: str) -> bool:
-	"""True for an offer that is off because *person* never said anything about it. One of them comes all the same: the
-	invitation to the next season (`consent.people_to_invite`).
+	"""True while the offers are off for *person*, and the one that needs no yes comes all the same: the invitation to the
+	next season.
 	"""
-	is_open = purpose == CAMP_PROMOTIONS and not allowed(person, EMAIL, purpose)
-	return is_open and bool(leave_out_refusals([person], EMAIL, purpose))
+	is_off = purpose == CAMP_PROMOTIONS and not allowed(person, EMAIL, purpose)
+	return is_off and person in people_to_invite([person])
 
 
 def get_messages(person: str) -> dict:

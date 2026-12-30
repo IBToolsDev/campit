@@ -35,6 +35,8 @@ from campit.web_app import get_camp
 
 # What a person who registers someone expects to hear from the camp.
 EXPECTED = (CAMP_UPDATES, CAMP_SAFETY)
+# A no to one of them is a no to the invitation to the next season.
+ABOUT_INVITATIONS = (CAMP_UPDATES, CAMP_PROMOTIONS)
 
 
 def allowed(person: str, channel: str, purpose: str) -> bool:
@@ -70,24 +72,38 @@ def allowed_people(people: Iterable[str], channel: str, purpose: str) -> set[str
 
 def people_to_invite(people: Iterable[str]) -> set[str]:
 	"""Those of *people*, who were at camp last season or read about someone who was, whom the camp may invite to the next
-	one by email. That needs no yes to Camp Promotions, only no no: not to them, not to Camp Updates, which had the
-	thank-you of last season, and not from somebody else with the same address, who would read it too.
+	one by email. That needs no yes, only no no.
+
+	Of somebody's own last answers to Camp Updates, which had the thank-you of last season, and to Camp Promotions, the
+	newer one counts. A no closes the address for everyone who reads there, and a later yes opens it for who said it.
 	"""
 	people = set(people)
-	filters = {"name": ("in", list(people)), "primary_email": ("is", "set")}
-	fields = ["name", "primary_email"]
-	addresses = dict(frappe.get_all("Cmp Person", filters=filters, fields=fields, as_list=True))
-	filters = {"primary_email": ("in", list(addresses.values()))}
-	sharing = dict(frappe.get_all("Cmp Person", filters=filters, fields=fields, as_list=True))
+	has_address = ["primary_email", "is", "set"]
+	filters = [["name", "in", list(people)], has_address]
+	addresses = frappe.get_all("Cmp Person", filters=filters, pluck="primary_email")
+	filters, fields = [["primary_email", "in", addresses], has_address], ["name", "primary_email"]
+	readers = {}
+	mailboxes = {person: {person} for person in people}
+	for person, address in frappe.get_all("Cmp Person", filters=filters, fields=fields, as_list=True):
+		mailboxes[person] = readers.setdefault(address.lower(), set())
+		mailboxes[person].add(person)
 
-	everyone = people | set(sharing)
-	news = get_last_answers(everyone, EMAIL, CAMP_UPDATES)
-	# What somebody said about the offers counts more.
-	last = news | get_last_answers(everyone, EMAIL, CAMP_PROMOTIONS)
-	refused = {person for person, answer in last.items() if answer.status == WITHDRAWN}
-	closed = {sharing[person].lower() for person in refused if sharing.get(person)}
-	yes = allowed_people(people, EMAIL, CAMP_PROMOTIONS)
-	return yes | {person for person in people - refused if addresses.get(person, "").lower() not in closed}
+	last = {}
+	for purpose in ABOUT_INVITATIONS:
+		for person, answer in get_last_answers(set(mailboxes), EMAIL, purpose).items():
+			last[person] = max(answer, last.get(person, answer), key=get_moment)
+
+	invited = set(mailboxes)
+	for person in sorted(last, key=lambda person: get_moment(last[person])):
+		if last[person].status == WITHDRAWN:
+			invited -= mailboxes[person]
+		else:
+			invited.add(person)
+	return people & invited
+
+
+def get_moment(answer: frappe._dict) -> tuple:
+	return answer.recorded_on, answer.creation, answer.name
 
 
 def leave_out_refusals(people: Iterable[str], channel: str, purpose: str) -> set[str]:
@@ -108,7 +124,7 @@ def get_last_answers(people: set[str], channel: str, purpose: str) -> dict[str, 
 	rows = frappe.get_all(
 		"Cmp Communication Consent",
 		filters={"person": ("in", list(people)), "channel": channel},
-		fields=["person", "purpose", "status", "phone"],
+		fields=["name", "creation", "person", "purpose", "status", "phone", "recorded_on"],
 		order_by="recorded_on, creation, name",
 	)
 	last = {}

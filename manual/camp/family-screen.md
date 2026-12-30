@@ -50,7 +50,7 @@ For each child, the screen asks: "May the camp use photos of Anna?" The answer s
 
 ## Messages from the camp
 
-Each adult chooses for themselves which emails and texts they get. They cannot turn off emails about safety. Someone who never turned on Camp Promotions finds the button **Don't Invite Me** there, because after a season at camp they may get [an invitation to the next one](returning-families.md). [Consent to messages](message-consent.md) says how Campit uses these answers.
+Each adult chooses for themselves which emails and texts they get. They cannot turn off emails about safety. Camp Promotions can be off, and [the invitation to the next season](returning-families.md#who-said-no) still comes. Then the button **Don't Invite Me** is there. [Consent to messages](message-consent.md) says how Campit uses these answers.
 
 If someone unsubscribed from all emails, the screen says so and asks them to call you. To let emails through again, a System Manager opens **Email Unsubscribe** and deletes the line with their address.
 
