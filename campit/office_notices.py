@@ -50,6 +50,16 @@ def tell_of_new_reference() -> None:
 	)
 
 
+def tell_of_new_incident() -> None:
+	"""One that is neither urgent nor confidential. Each of those has messages of its own (cmp_camp/alarms.py)."""
+	tell(
+		"incidents_wait",
+		_("Someone reported an incident. Open it, then mark it as reviewed."),
+		"Cmp Incident",
+		"/desk/cmp-incident?status=Open",
+	)
+
+
 def tell(what: str, title: str, document_type: str, link: str) -> None:
 	# Here, because accounts imports the doctypes whose changes end up in this module.
 	from campit.accounts import is_first_today

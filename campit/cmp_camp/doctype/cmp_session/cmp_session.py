@@ -12,7 +12,9 @@ from campit.cmp_camp.audiences import SESSION, STAFF
 from campit.cmp_camp.doctype.cmp_group_reservation import cmp_group_reservation
 from campit.cmp_camp.doctype.cmp_registration import cmp_registration
 from campit.cmp_camp.eligibility import get_double_booking, get_times
+from campit.cmp_camp.readiness import DAY_CAMPS
 from campit.cmp_camp.seats import CANCELLED, PLACES, SharedDocument, get_taken, retry_when_busy
+from campit.cmp_health.earlier_times import HOUR_FIELDS, keep_earlier_times
 from campit.cmp_money.amounts import CODE, EARLY_BIRD
 from campit.payment_mode import get_card_problem, get_test_gateways, is_online, is_paid
 from campit.public_pages import can_send_email
@@ -69,17 +71,32 @@ class CmpSession(SharedDocument):
 		self.refuse_impossible_places()
 		self.refuse_repeated_selections()
 		self.refuse_removing_a_selection_in_use()
+		self.check_schedule()
 		self.refuse_idle_prices()
 		self.refuse_idle_discounts()
 		if self.publish and self.has_value_changed("publish"):
 			self.check_before_opening()
+		keep_earlier_times(self, HOUR_FIELDS)
 
 	def on_update(self):
 		if self.get_doc_before_save():
 			self.tell_whom_the_change_touches()
+		self.warn_without_leave_at()
 		if self.get_doc_before_save() and self.has_value_changed("title"):
 			cmp_registration.refresh_titles(event=self.name)
 			cmp_group_reservation.refresh_titles(event=self.name)
+
+	def warn_without_leave_at(self):
+		"""Without it a camper of a day camp whom nobody fetched is not late before midnight."""
+		fields = ("end_time", "session_type", "start_date", "end_date")
+		is_day = self.session_type in DAY_CAMPS or getdate(self.start_date) == getdate(self.end_date)
+		if is_day and not self.end_time and any(self.has_value_changed(field) for field in fields):
+			frappe.msgprint(
+				_(
+					"Fill in Leave At. Without it, the staff app does not show who is still here after the day."
+				),
+				indicator="orange",
+			)
 
 	def refuse_backward_pairs(self):
 		"""Refuse an end before its start, and a minimum above its maximum."""
@@ -158,6 +175,27 @@ class CmpSession(SharedDocument):
 					)
 				)
 				frappe.throw(sentence.format(frappe.bold(escape_html(row.selection)), count))
+
+	def check_schedule(self):
+		"""A line without a start or a cabin that needs one would show to nobody."""
+		for row in self.schedule:
+			if row.audience != "Cabin":
+				row.cabin = None
+			elif not row.cabin:
+				frappe.throw(_("Schedule, row {0}: choose the cabin.").format(row.idx))
+			if not (row.start or row.is_header):
+				frappe.throw(_("Schedule, row {0}: enter when it starts.").format(row.idx))
+			if row.start and row.end and get_datetime(row.end) < get_datetime(row.start):
+				frappe.throw(_("Schedule, row {0}: the end is before the start.").format(row.idx))
+		first, last = getdate(self.start_date), getdate(self.end_date)
+		others = [row for row in self.schedule if row.start and not first <= getdate(row.start) <= last]
+		if others:
+			frappe.msgprint(
+				_(
+					"Rows of the Schedule that are not on a day of this camp week: {0}. Nobody sees them."
+				).format(len(others)),
+				indicator="orange",
+			)
 
 	def refuse_idle_prices(self):
 		"""Refuse a price that nobody ever pays. A camp week such as a retreat can start with rows for staff only, so

@@ -7,6 +7,7 @@ frappe.ui.form.on("Cmp Session", {
 	onload(frm) {
 		// A duplicate has its type and rows already.
 		if (frm.is_new() && !frm.doc.session_type) add_preset_rows(frm);
+		frm.first_day = frm.doc.start_date;
 	},
 	refresh(frm) {
 		// A grid column does not read the depends_on of its field, and the grid keeps its columns.
@@ -26,11 +27,43 @@ frappe.ui.form.on("Cmp Session", {
 				);
 			}
 		}
+		if (!frm.is_new() && frappe.user_roles.includes("Camp Manager")) {
+			frm.add_custom_button(__("Cabin Board"), () =>
+				frappe.set_route("camp-cabin-board", frm.doc.name)
+			);
+			frm.fields_dict.schedule.grid.add_custom_button(__("Fill Rotation"), () =>
+				campit.open_rotation_dialog(frm)
+			);
+		}
+		campit.add_print_buttons(frm);
 	},
 	session_type(frm) {
 		if (frm.is_new() && frm.doc.session_type) add_preset_rows(frm);
 	},
+	start_date(frm) {
+		if (frm.is_new() && frm.doc.start_date) move_schedule(frm);
+	},
 });
+
+// A duplicate has the schedule of the first camp week, on its days.
+function move_schedule(frm) {
+	const { first_day, doc } = frm;
+	frm.first_day = doc.start_date;
+	const days = first_day ? frappe.datetime.get_day_diff(doc.start_date, first_day) : 0;
+	const rows = (doc.schedule || []).filter((row) => row.start);
+	if (!days || !rows.length) return;
+
+	const move = (value) => {
+		const [day, time] = value.split(" ");
+		return `${frappe.datetime.add_days(day, days)} ${time}`;
+	};
+	for (const row of rows) {
+		row.start = move(row.start);
+		if (row.end) row.end = move(row.end);
+	}
+	frm.refresh_field("schedule");
+	frappe.show_alert(__("The schedule is on the new days now."));
+}
 
 // The names in the tables, to tell the rows of a preset from rows that a person wrote.
 function get_row_names(frm) {

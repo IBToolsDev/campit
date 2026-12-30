@@ -1,7 +1,9 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""Nothing reaches for one of Frappe's own logs in the database of the site, where Frappe 17 has none."""
+"""Nothing reaches for one of Frappe's own logs in the database of the site, where Frappe 17 has none, or takes the
+newest row of one for its own.
+"""
 
 import ast
 
@@ -13,12 +15,12 @@ from campit.tests.shipped import APP_DIR
 
 
 def get_direct_calls(source: str) -> list[str]:
-	"""Each call such as frappe.db.count("Error Log")."""
+	"""Each call such as frappe.db.count("Error Log"). frappe.get_last_doc can give a row that another test left there."""
 	return [
 		ast.unparse(node)
 		for node in ast.walk(ast.parse(source))
 		if isinstance(node, ast.Call)
-		and ast.unparse(node.func).startswith(("frappe.db.", "frappe.qb."))
+		and ast.unparse(node.func).startswith(("frappe.db.", "frappe.qb.", "frappe.get_last_doc"))
 		and any(log in ast.unparse(argument) for argument in node.args for log in SEPARATE_LOGS)
 	]
 
@@ -43,6 +45,7 @@ class TestDirectCalls(UnitTestCase):
 			'if frappe.db.exists("Access Log", {"user": user}): pass',
 			'frappe.db.sql("delete from `tabActivity Log`")',
 			'frappe.qb.from_("Route History")',
+			'frappe.get_last_doc("Access Log")',
 		):
 			with self.subTest(source):
 				self.assertEqual(len(get_direct_calls(source)), 1)

@@ -20,21 +20,35 @@ from campit.tests.test_orders import OrderTestCase, make_line
 FACT = "peanuts and bee stings"
 # What families and the office write, by the names of the fields and of the parameters.
 PRIVATE_FIELDS = {
+	"action_taken",
 	"adjustment_reason",
 	"aid_reason",
 	"answer",
 	"answers",
+	"arrival_override_reason",
+	"assessment",
 	"cabin_notes",
 	"cancel_reason",
+	"complaint",
 	"correction_note",
+	"correction_reason",
+	"decision_type",
+	"first_narrative",
 	"medical_notes",
+	"narrative",
 	"note",
 	"notes",
 	"override_reason",
+	"parent_contact_notes",
 	"question",
 	"reason",
+	"refusal_reason",
 	"roommate_request",
 	"staff_note",
+	"stop_reason",
+	"swim_level",
+	"treatment",
+	"vitals",
 }
 PRIVATE_ARGUMENTS = PRIVATE_FIELDS | {"cart", "values"}
 # A file is an answer too. The first two read what is missing.
@@ -51,6 +65,7 @@ NOT_PRIVATE = {
 	"campit.accounts.save_about_you": "the notes of a consent, which Campit writes",
 	"campit.checkout.cancel_checkout": "compares the reason with the two that Campit writes",
 	"campit.checkout.start_checkout": "compares the reason with the two that Campit writes",
+	"campit.cmp_camp.cabins.get_schedule": "the notes of a timetable",
 	"campit.cmp_camp.doctype.cmp_message.cmp_message.get_summary": "why somebody has no address",
 	"campit.cmp_camp.doctype.cmp_session.cmp_session.CmpSession.offer_it_freely": "the notes of a timetable",
 	"campit.family.save_preferences": "the notes of a consent, which Campit writes",
@@ -261,7 +276,7 @@ class TestSealedOrder(OrderTestCase):
 		line = make_line(self.anna, self.make_session())
 		busy = [frappe.QueryDeadlockError(FACT)] * ATTEMPTS
 		with patch.object(frappe.db, "rollback"), patch("time.sleep"), self.fail_with(*busy) as run:
-			self.assertRaisesRegex(frappe.ValidationError, "Many families", self.order, line)
+			self.assertRaisesRegex(frappe.ValidationError, "Campit is very busy", self.order, line)
 		self.assertEqual(run.call_count, ATTEMPTS)
 
 	def test_a_mistake_of_the_program_runs_once_and_leaves_nothing_behind(self):

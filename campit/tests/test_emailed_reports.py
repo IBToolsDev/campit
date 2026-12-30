@@ -18,7 +18,16 @@ from frappe.tests import IntegrationTestCase
 from campit.cmp_camp.test_sending import make_address
 from campit.tests.people import make_user
 
-SEALED_REPORTS = ("Camp Staff Clearance", "Camp Health Profiles Not Reviewed")
+SEALED_REPORTS = (
+	"Camp Staff Clearance",
+	"Camp Health Profiles Not Reviewed",
+	"Camp Health Log",
+	"Camp Allergies by Cabin",
+	"Camp Medications by Pass Time",
+	"Camp Missed Doses",
+)
+# The office may take these out of Campit, and no email has them.
+QUIET_REPORTS = ("Camp Attendance", "Camp Decisions")
 
 
 class TestEmailedReports(IntegrationTestCase):
@@ -48,7 +57,7 @@ class TestEmailedReports(IntegrationTestCase):
 
 	def test_nobody_sends_what_is_about_health_or_safety(self):
 		for user in (self.reporter, self.manager, self.make_reporter("Camp Nurse", "System Manager")):
-			for report in SEALED_REPORTS:
+			for report in (*SEALED_REPORTS, *QUIET_REPORTS):
 				with self.subTest(frappe.get_roles(user), report=report):
 					self.assertRaises(frappe.PermissionError, self.make_email, user, report, user)
 					self.assertRaises(frappe.PermissionError, self.make_email, user, report)
@@ -65,6 +74,11 @@ class TestEmailedReports(IntegrationTestCase):
 			with self.subTest(values):
 				report = self.make_report(self.reporter, **values).name
 				self.assertRaises(frappe.PermissionError, self.make_email, self.reporter, report)
+		for doctype in ("Cmp Check In", "Cmp Decision"):
+			with self.subTest(doctype):
+				report = self.make_report(self.manager, ref_doctype=doctype).name
+				with self.assertRaisesRegex(frappe.PermissionError, "Campit sends no email with this report"):
+					self.make_email(self.manager, report, self.manager)
 
 	def test_whoever_sets_it_up_needs_the_right_to_take_the_data_out(self):
 		for report in ("Camp Enrollment", "Camp Session Roster"):

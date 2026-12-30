@@ -33,7 +33,11 @@
 					<p>{{ formatDays(line.place.start_date, line.place.end_date) }}</p>
 					<p v-if="getChoices(line).length">{{ getChoices(line).join(", ") }}</p>
 					<p v-if="register.group?.session === line.session">
-						{{ __("With {0}", [register.group.organization]) }}
+						{{
+							register.group.travels_together
+								? __("Travels home with {0}", [register.group.organization])
+								: __("With {0}", [register.group.organization])
+						}}
 					</p>
 					<StatusText class="mt-1.5" v-bind="getExpected(line)" />
 					<LinePrice

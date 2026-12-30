@@ -31,6 +31,7 @@ from campit.orders import place_order
 from campit.photos import get_photo, remove_photo, save_photo
 from campit.pickup_list import add_pickup
 from campit.register import get_register
+from campit.roles import grant_camp_access
 from campit.tests.people import forget_people, make_household, make_person, make_user
 from campit.tests.test_home import HomeTestCase
 from campit.tests.test_orders import make_key
@@ -350,6 +351,91 @@ class TestSecondRecord(RestrictionTestCase):
 		self.assertEqual(self.get_notices(), [])
 
 
+class TestWhoWorksInCampit(RestrictionTestCase):
+	"""The Camp Managers read once that someone who must not collect a child has a role that shows them the campers."""
+
+	WORKS = "<strong>{}</strong> must not collect <strong>Ben Testfamily</strong>, and works in Campit. Decide whether they should keep this access."
+
+	def setUp(self):
+		super().setUp()
+		# Those of the other tests have the same name.
+		frappe.db.set_value("User", {"full_name": "Omar Stone"}, "enabled", 0)
+		self.login = self.make_login()
+
+	def make_login(self, *profiles: str) -> str:
+		"""A login of Omar Stone, who is nobody in Campit."""
+		user = make_user(profiles[0] if profiles else "Camp Family")
+		frappe.get_doc("User", user).update({"first_name": "Omar", "last_name": "Stone"}).save()
+		return user
+
+	def assert_notices(self, *names: str):
+		self.assertEqual(self.get_notices(), [self.WORKS.format(name) for name in names])
+
+	def test_when_the_role_is_given(self):
+		restrict(self.ben, restricted_name="Omar Stone")
+		for profile in ("Camp Counselor", "Camp Treasurer"):
+			grant_camp_access(self.login, profile)
+		self.assert_notices()
+		for profile in ("Camp Gate Volunteer", "Camp Nurse", "Camp Office"):
+			with self.subTest(profile):
+				frappe.db.delete("Notification Log")
+				grant_camp_access(self.login, profile)
+				self.assert_notices("Omar Stone")
+		frappe.db.delete("Notification Log")
+		frappe.get_doc("User", self.login).save()
+		self.assert_notices()
+
+	def test_when_the_restriction_is_saved(self):
+		for profile in ("Camp Gate Volunteer", "Camp Nurse", "Camp Office"):
+			with self.subTest(profile):
+				frappe.db.delete("Cmp Pickup Restriction")
+				self.make_login(profile)
+				frappe.db.delete("Notification Log")
+				restriction = restrict(self.ben, restricted_name="omar stone")
+				# Everyone reads the same words once, however many have this name.
+				restriction.save()
+				self.assert_notices("Omar Stone")
+
+	def test_when_the_login_belongs_to_the_restricted_person(self):
+		restrict(self.ben, self.dan, restricted_name="Somebody")
+		grant_camp_access(self.login, "Camp Nurse")
+		self.assert_notices()
+		frappe.get_doc("Cmp Person", self.dan).update({"user": self.login}).save()
+		self.assert_notices("Omar Stone")
+
+	def test_an_account_that_is_off_waits_until_it_is_on(self):
+		restrict(self.ben, restricted_name="Omar Stone")
+		user = frappe.get_doc("User", self.login)
+		user.enabled = 0
+		user.save()
+		grant_camp_access(self.login, "Camp Nurse")
+		self.assert_notices()
+		user.reload()
+		user.enabled = 1
+		user.save()
+		self.assert_notices("Omar Stone")
+
+	def test_nothing_about_a_restriction_that_is_over_or_means_a_namesake(self):
+		person = make_person("Omar", 40, last_name="Stone", user=self.login).name
+		restriction = restrict(self.ben, restricted_name="Omar Stone", valid_until=add_days(nowdate(), -1))
+		grant_camp_access(self.login, "Camp Nurse")
+		self.assert_notices()
+		restriction.db_set({"valid_until": None, "namesake": person})
+		grant_camp_access(self.login, "Camp Office")
+		self.assert_notices()
+
+	def test_who_gives_the_role_reads_it_only_as_a_camp_manager(self):
+		restrict(self.ben, restricted_name="Omar Stone")
+		system_manager = make_user("Camp Family")
+		frappe.get_doc("User", system_manager).add_roles("System Manager")
+		for user, reads in ((system_manager, False), (self.manager, True)):
+			with self.subTest(reads=reads):
+				login = self.make_login()
+				frappe.clear_messages()
+				self.call(user, grant_camp_access, login, "Camp Gate Volunteer")
+				self.assertEqual("must not collect" in str(frappe.get_message_log()), reads)
+
+
 class TestNoticesAndJobs(RestrictionTestCase):
 	"""Every System Manager reads the arguments of a job, so a notice is written without one."""
 
@@ -394,6 +480,7 @@ class TestNoticesAndJobs(RestrictionTestCase):
 			"is on the staff of": self.serve,
 			"are in one household": self.bring_together,
 			"in Campit twice": lambda: make_person("Ben", birth_date=self.child["birth_date"]),
+			"works in Campit": lambda: grant_camp_access(self.father, "Camp Gate Volunteer"),
 		}.items():
 			with self.subTest(words), patch.object(frappe, "enqueue") as enqueue:
 				frappe.db.delete("Notification Log")

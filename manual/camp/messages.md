@@ -23,6 +23,8 @@ To send it at another time, fill in **Send At** before you choose Send. Until th
 | --- | --- |
 | Session | The campers with a confirmed place in that camp week, without the staff |
 | Staff of a Session | The [staff](../staff/staff-in-camp-weeks.md) with a confirmed place in that camp week, such as counselors and volunteers |
+| Cabin | The confirmed campers of one [cabin](cabins.md) in that camp week, without its counselors |
+| On Site | Everyone who is at camp now, of every camp week. A child's guardians in each of their homes get it. The adult staff don't, because they are there. When something urgent happens, use [Urgent Message](today-and-urgent-messages.md#send-an-urgent-message) in the camp app: it goes by email and by text at once |
 | Group Reservation | The confirmed campers of that group, and its leader |
 | One Household | The guardians of that household |
 | Everyone This Season | Everyone with a confirmed place in a camp week of this season, the staff too |

@@ -53,18 +53,38 @@ PUBLIC_PAGES = ("/camp/sign-in", "/camp/inquire", "/camp_offline")
 # The sample logins (campit/setup/sample_data.py), and the records that a fresh sample camp numbers first.
 DIRECTOR = "rebecca.hale@campit.example.com"
 NURSE = "joanna.price@campit.example.com"
-PARENT = "sarah.miller@campit.example.com"
 COUNSELOR = "micah.turner@campit.example.com"
+PARENT = "sarah.miller@campit.example.com"
+GATE = "walter.boyd@campit.example.com"  # needs the staff checks that all staff need
 MILLER_HOUSEHOLD = "/desk/cmp-household/CHH-0001"
 OWEN = "/desk/cmp-person/CPER-0028"  # a child in two households
 JUNIOR_WEEK = "/desk/cmp-session/CSES-0001"
+ADVENTURE_WEEK = "/desk/cmp-session/CSES-0007"  # runs now
 ETHANS_REGISTRATION = "/desk/cmp-registration/CREG-000001"  # must sign one waiver again
 NOAHS_HEALTH_FORM = "/desk/cmp-health-profile/CHPR-0004"  # waits for the nurse
 SOFIAS_APPLICATION = "/desk/cmp-form-response/CFRM-00004"  # one of two referees has answered
 
+# What the cabins take turns at, one for each cabin or more.
+ACTIVITIES = (
+	"Archery",
+	"Canoeing",
+	"Crafts",
+	"Climbing Wall",
+	"Nature Walk",
+	"Soccer",
+	"Fishing",
+	"Pottery",
+	"Zip Line",
+	"Drama",
+	"Woodworking",
+	"Gaga Ball",
+)
+
 # The desk opens its Getting Started panel for a new login, and a form has a side panel that the text
 # does not talk about.
 STYLE = ".onb-panel, .layout-side-section, .sidebar-edge { display: none !important; }"
+# What Frappe puts on a page of the printer.
+PAPER = ".print-format"
 
 
 @dataclass
@@ -87,6 +107,13 @@ class ManualShot:
 		"""The folders, from the app root, whose files draw the screen of the picture."""
 		if self.path.startswith(PUBLIC_PAGES):
 			return [os.path.join("campit", "www"), os.path.join("campit", "templates", "camp")]
+		if self.path.startswith("/printview"):
+			folder = self.path.rpartition("format=")[2].lower().replace("%20", "_")
+			papers = glob.glob(os.path.join(APP_ROOT, "campit", "*", "print_format", folder))
+			return [
+				os.path.join("campit", "templates", "prints"),
+				*(os.path.relpath(path, APP_ROOT) for path in papers),
+			]
 		route = self.path.split("?")[0].strip("/").split("/")
 		if route[0] == "camp":
 			return [os.path.join("frontend", "src")]
@@ -137,6 +164,75 @@ def choose_staff(page) -> None:
 	dialog.get_by_text("Take Hannah anyway").wait_for()
 
 
+def open_prints(page) -> None:
+	page.get_by_role("button", name="Print", exact=True).first.click()
+	page.locator("text=Kitchen Sheet >> visible=true").wait_for()
+
+
+def choose_people(page) -> None:
+	"""Choose two people who have no cabin, without moving them."""
+	for number in (1, 2):
+		page.locator(".cabin-board-waiting li label").nth(number).click()
+
+
+def show_rotation(page) -> None:
+	"""Let the cabins take turns at the activities, without saving it."""
+	page.locator(".section-head:has-text('Schedule')").click()
+	page.get_by_role("button", name="Fill Rotation", exact=True).click()
+	activities = page.locator(".modal.show [data-fieldname='activities'] textarea")
+	activities.fill("\n".join(ACTIVITIES))
+	page.get_by_role("button", name="Show Result", exact=True).click()
+	page.locator(".modal.show table.table-bordered").wait_for()
+
+
+def give_as_needed(page) -> None:
+	"""Choose a medicine of the camp for a camper whose family wants a call first."""
+	page.get_by_label("Find a camper").fill("Chloe Walker")
+	page.locator("main li button").first.tap()
+	page.get_by_text("In the last 24 hours").wait_for()
+	page.get_by_role("dialog").get_by_role("radio").last.check()
+
+
+def write_visit(page) -> None:
+	"""Type what is wrong with the first camper, without saving it."""
+	page.get_by_role("button", name="New Visit").tap()
+	page.get_by_label("Find a camper").fill("a")
+	page.get_by_role("dialog").locator("li button").first.tap()
+	wrong = page.get_by_label("What is wrong?")
+	wrong.fill("Fell off the swing. The left knee hurts, and the skin is scraped.")
+	wrong.blur()
+
+
+def tap_faces(page, missing: int) -> None:
+	"""Tap each camper of the headcount but the last *missing* ones."""
+	page.get_by_text("Tap each camper you see.").wait_for()
+	for box in page.get_by_role("checkbox").all()[:-missing]:
+		box.tap()
+
+
+def count_campers(page) -> None:
+	tap_faces(page, 2)
+
+
+def report_missing(page) -> None:
+	"""Open Report Missing for the last camper, without telling anyone."""
+	tap_faces(page, 1)
+	page.get_by_role("button", name="Report Missing").tap()
+	page.get_by_text("Who is missing?").wait_for()
+
+
+def write_report(page) -> None:
+	"""Report a scraped knee, without sending it."""
+	page.get_by_role("radio", name="Injury").tap()
+	page.get_by_role("radio", name="Minor").tap()
+	page.get_by_role("button", name="Add Someone").tap()
+	page.get_by_role("dialog").locator("li button").first.tap()
+	happened = page.get_by_label("What happened?")
+	happened.fill("He slipped on the wet steps of the dining hall and scraped his knee.")
+	happened.blur()
+	page.locator("main h1").scroll_into_view_if_needed()
+
+
 def choose_weeks(page) -> None:
 	"""Go on with a child to the camp weeks that fit him, and pick one."""
 	page.get_by_role("checkbox", name="Ethan Miller").check()
@@ -178,6 +274,34 @@ def show_example_address(page) -> None:
 	)
 
 
+def search_gate(name: str, adult: str | None = None) -> Callable:
+	"""Search for a family at the gate, and tap the *adult* who takes the children home."""
+
+	def search(page) -> None:
+		page.get_by_role("search").get_by_role("textbox").fill(name)
+		page.get_by_text("Found: 1").wait_for()
+		if adult:
+			page.get_by_role("radio", name=adult).check()
+
+	return search
+
+
+def open_result(page) -> None:
+	"""Open the newest urgent message, and what became of it."""
+	page.locator("section").get_by_role("link").first.tap()
+	page.get_by_text("It reached").wait_for()
+
+
+def open_decision(page) -> None:
+	"""Choose what a camper decided and type a note, without saving it."""
+	page.get_by_role("link", name="Mateo Morales").tap()
+	page.get_by_role("button", name="Record a Decision").tap()
+	page.get_by_role("radio", name="Salvation").check()
+	notes = page.get_by_label("Notes")
+	notes.fill("After the campfire. He would like to talk about it again.")
+	notes.blur()
+
+
 def show_section(label: str) -> Callable:
 	"""Scroll a form so that the section called *label* is at the top of the window."""
 
@@ -187,6 +311,11 @@ def show_section(label: str) -> Callable:
 		)
 
 	return scroll
+
+
+def get_print_path(print_format: str) -> str:
+	"""The paper of *print_format* for the camp week that runs now."""
+	return f"/printview?doctype=Cmp%20Session&name=CSES-0007&format={print_format.replace(' ', '%20')}"
 
 
 def section(label: str) -> str:
@@ -246,6 +375,71 @@ MANUAL_SHOTS = [
 		(".frappe-control[data-fieldname='members']",),
 		user=DIRECTOR,
 	),
+	ManualShot(
+		"camp/cabin-board",
+		"/desk/camp-cabin-board",
+		("body",),
+		prepare=choose_people,
+		user=DIRECTOR,
+		width=1180,
+		height=820,
+	),
+	ManualShot(
+		"camp/rotation",
+		JUNIOR_WEEK,
+		("body",),
+		prepare=show_rotation,
+		user=DIRECTOR,
+		height=760,
+	),
+	ManualShot(
+		"camp/print-menu",
+		ADVENTURE_WEEK,
+		("body",),
+		prepare=open_prints,
+		user=DIRECTOR,
+		width=1024,
+		height=420,
+	),
+	ManualShot(
+		"camp/kitchen-sheet",
+		get_print_path("Camp Kitchen Sheet"),
+		(PAPER,),
+		user=DIRECTOR,
+		width=860,
+		height=680,
+	),
+	ManualShot(
+		"camp/cabin-roster",
+		get_print_path("Camp Cabin Roster"),
+		(PAPER,),
+		user=DIRECTOR,
+		width=860,
+		height=760,
+	),
+	ManualShot(
+		"camp/decision",
+		"/camp/staff/cabin",
+		("body",),
+		prepare=open_decision,
+		user=COUNSELOR,
+		width=PHONE,
+		height=844,
+	),
+	ManualShot("camp/schedule", "/camp/staff/schedule", ("body",), user=COUNSELOR, width=PHONE, height=760),
+	# Today with three red lines, on a camp with 60 campers, and then on the same camp when nothing is wrong.
+	ManualShot("camp/today", "/camp/staff/today", ("body",), user=DIRECTOR, width=PHONE, height=1290),
+	ManualShot("camp/today-quiet", "/camp/staff/today", ("body",), user=DIRECTOR, width=PHONE, height=700),
+	# An urgent message has left, with an email account and a text service that take everything.
+	ManualShot(
+		"camp/urgent-result",
+		"/camp/staff/message",
+		("body",),
+		prepare=open_result,
+		user=DIRECTOR,
+		width=PHONE,
+		height=900,
+	),
 	ManualShot("camp/before-camp", ETHANS_REGISTRATION, (section("Before Camp"),), user=DIRECTOR),
 	ManualShot("camp/households", "/desk/cmp-household", (".frappe-list",), user=DIRECTOR, height=600),
 	ManualShot(
@@ -278,6 +472,37 @@ MANUAL_SHOTS = [
 		user=NURSE,
 		height=760,
 	),
+	ManualShot("health/day", "/desk/camp-health", ("body",), user=NURSE, width=1024, height=620),
+	ManualShot(
+		"health/mar-sheet", get_print_path("Camp MAR Sheet"), (PAPER,), user=NURSE, width=860, height=700
+	),
+	ManualShot(
+		"health/arrivals",
+		"/camp/staff/arrivals",
+		("body",),
+		user=NURSE,
+		width=PHONE,
+		height=844,
+	),
+	ManualShot("health/med-pass", "/camp/staff/med-pass", ("body",), user=NURSE, width=PHONE, height=1180),
+	ManualShot(
+		"health/as-needed",
+		"/camp/staff/as-needed",
+		("body",),
+		prepare=give_as_needed,
+		user=NURSE,
+		width=PHONE,
+		height=1180,
+	),
+	ManualShot(
+		"health/visit",
+		"/camp/staff/visits",
+		("body",),
+		prepare=write_visit,
+		user=NURSE,
+		width=PHONE,
+		height=844,
+	),
 	ManualShot(
 		"staff/check-type",
 		"/desk/cmp-background-check-type/First%20Aid%20and%20CPR",
@@ -307,6 +532,62 @@ MANUAL_SHOTS = [
 		user=DIRECTOR,
 		width=1024,
 		height=680,
+	),
+	# A camp week that began today, with the children of three sample families. The Kims and Noah are at camp.
+	ManualShot(
+		"staff/arrive",
+		"/camp/staff/arrive",
+		("body",),
+		prepare=search_gate("Carter"),
+		user=GATE,
+		width=PHONE,
+		height=900,
+	),
+	ManualShot(
+		"staff/depart",
+		"/camp/staff/depart",
+		("body",),
+		prepare=search_gate("Kim", adult="David Kim"),
+		user=GATE,
+		width=PHONE,
+		height=900,
+	),
+	ManualShot(
+		"staff/red-stop",
+		"/camp/staff/depart",
+		("body",),
+		prepare=search_gate("Noah"),
+		user=GATE,
+		width=PHONE,
+		height=900,
+	),
+	ManualShot("staff/cabin", "/camp/staff/cabin", ("body",), user=COUNSELOR, width=PHONE, height=1180),
+	ManualShot(
+		"staff/headcount",
+		"/camp/staff/headcount",
+		("body",),
+		prepare=count_campers,
+		user=COUNSELOR,
+		width=PHONE,
+		height=844,
+	),
+	ManualShot(
+		"staff/report-missing",
+		"/camp/staff/headcount",
+		("body",),
+		prepare=report_missing,
+		user=COUNSELOR,
+		width=PHONE,
+		height=844,
+	),
+	ManualShot(
+		"staff/report",
+		"/camp/staff/report",
+		("body",),
+		prepare=write_report,
+		user=COUNSELOR,
+		width=PHONE,
+		height=1180,
 	),
 ]
 

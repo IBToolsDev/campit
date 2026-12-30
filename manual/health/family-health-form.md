@@ -1,7 +1,7 @@
 ---
 title: How families fill in the health form
 emoji: 🩹
-sidebar_position: 1
+sidebar_position: 2
 ---
 A parent fills in the health form of each child in the camp app, on a phone or a computer. This page shows what the parent sees, so that you can help one on the phone. [Health forms](health-forms.md) says who reads the answers.
 

@@ -92,6 +92,8 @@ def remove_people(users: list[str]) -> None:
 	households = frappe.get_all("Cmp Household Member", filters={"member": ("in", people)}, pluck="parent")
 	for name in set(households):
 		delete("Cmp Household", name)
+	for name in frappe.get_all("Cmp Background Check", filters={"person": ("in", people)}, pluck="name"):
+		delete("Cmp Background Check", name)
 	for name in people:
 		delete("Cmp Person", name)
 

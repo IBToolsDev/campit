@@ -9,6 +9,10 @@ A camp week, a day, a weekend, a family camp or a retreat is one **Session**. Th
 
 In the search bar, open **Session** and choose **Add Session**. Give it a title that families will know, such as Junior Week 1, and set the **First Day**. Leave **Last Day** empty for a camp of one day.
 
+Fill in **Arrive At** and **Leave At**. At a camp without nights, these times count on each day: after **Leave At**, the staff app shows in red [who is still here](../staff/departure.md#who-is-still-here).
+
+When you change the hours of such a camp while it runs, [medicines](../health/med-pass.md) follow the new ones from tomorrow. Today and the days before go on by the old ones.
+
 The **Type** starts as your camp's type, and it brings the selections that go with it. A selection is what someone comes as, such as Camper or Counselor. Change them, remove them or add your own before you save.
 
 | Type | Selections | Extras |
@@ -64,6 +68,10 @@ Choose **Calendar** at the top of the list to see the camp weeks on a calendar. 
 ## Change a camp week that families registered for
 
 Campit saves your change and says whom it touches: how many registered, who is then in two camp weeks on the same days, and whether more places are taken than the new **Capacity**. It does not write to anyone by itself, so choose **Write the campers a Message** or **Write the staff a Message** there. A selection that someone registered as cannot be removed or renamed, and keeps its tick at **Staff**.
+
+## Cabins and schedule
+
+**Cabin Board** on the camp week shows who sleeps where. See [Cabins](cabins.md). [The schedule of a camp week](schedule.md) says how to write what happens on each day.
 
 ## Copy a camp week
 

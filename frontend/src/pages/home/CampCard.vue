@@ -19,6 +19,9 @@
 				<p>{{ card.session_title }}</p>
 				<p>{{ formatDays(card.start_date, card.end_date) }}</p>
 				<p v-if="card.position">{{ __("Serves as {0}", [card.position]) }}</p>
+				<p v-if="card.travels_with">
+					{{ __("Travels home with {0}", [card.travels_with]) }}
+				</p>
 				<StatusText
 					class="mt-1.5"
 					v-bind="STATUSES[card.hold_expires_on ? 'Held' : card.status]"
@@ -38,6 +41,7 @@
 				</p>
 			</div>
 		</div>
+		<PickupCode v-if="card.pickup_code" class="mt-3" :code="card.pickup_code" />
 		<ToDo class="mt-3" :jobs="card.to_do" :name="card.attendee_name" />
 		<div v-if="!isCancelled" class="mt-3 flex flex-wrap gap-2">
 			<Button
@@ -88,6 +92,7 @@ import { computed } from "vue";
 import StatusText, { NEXT, STATUSES } from "@/components/StatusText.vue";
 import { formatDays, formatMoment, getToday } from "@/dates";
 
+import PickupCode from "./PickupCode.vue";
 import ToDo from "./ToDo.vue";
 import type { Card } from "./types";
 

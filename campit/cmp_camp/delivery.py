@@ -6,7 +6,12 @@
 Each part is stored together with the copies that say who got it. So a job that dies loses nothing and sends
 nothing twice: the next one goes on with the people who have no copy. The people are looked up again for each
 part, because someone can unsubscribe while a long message is on its way.
+
+The emails of a message wait for the next run of Frappe's queue. An urgent message (campit/urgent.py) goes before the
+other jobs, and its emails leave with the job.
 """
+
+from smtplib import SMTPRecipientsRefused
 
 import frappe
 from frappe import _
@@ -27,8 +32,13 @@ EMAIL_CHANNEL, TEXT_CHANNEL = "Email", "Text Message"
 DRAFT, SCHEDULED, SENDING, SENT = "Draft", "Scheduled", "Sending", "Sent"
 
 EMAILS_AT_ONCE = 100
-# After so many minutes without a new copy, the job that was sending is dead.
+# The first emails of an urgent message leave before the last ones are written.
+URGENT_AT_ONCE = 10
+# How many seconds an urgent message to a big camp may take.
+URGENT_TIMEOUT = 60 * 60
+# After so many minutes without a new copy, the job that was sending is dead. An urgent one is looked at sooner.
 STALLED_AFTER = 15
+URGENT_STALLED_AFTER = 3
 # The gateway says that it does not take this number or this text. The next number can still work.
 REFUSED_STATUSES = (400, 422)
 UNSUBSCRIBE = "/camp/unsubscribe"
@@ -73,10 +83,11 @@ def send_once(send_key: str, **values) -> str | None:
 	return message.name
 
 
-def queue(message: str) -> None:
+def queue(message: str, is_urgent: bool = False) -> None:
+	way = {"queue": "short", "at_front": True, "timeout": URGENT_TIMEOUT} if is_urgent else {"queue": "long"}
 	frappe.enqueue(
 		deliver,
-		queue="long",
+		**way,
 		job_id=f"campit_message_{message}",
 		deduplicate=True,
 		enqueue_after_commit=True,
@@ -96,18 +107,20 @@ def send_due_messages() -> None:
 			queue(name)
 	store()
 
-	long_ago = add_to_date(now_datetime(), minutes=-STALLED_AFTER)
-	for name in frappe.get_all(
-		"Cmp Message", filters={"status": SENDING, "modified": ("<", long_ago)}, pluck="name"
-	):
-		queue(name)
+	for is_urgent, minutes in ((True, URGENT_STALLED_AFTER), (False, STALLED_AFTER)):
+		long_ago = add_to_date(now_datetime(), minutes=-minutes)
+		stalled = {"status": SENDING, "is_urgent": int(is_urgent), "modified": ("<", long_ago)}
+		for name in frappe.get_all("Cmp Message", filters=stalled, pluck="name"):
+			queue(name, is_urgent)
 
 
 def deliver(message: str) -> None:
 	"""Background job: send *message* to everyone who waits for a copy."""
+	is_urgent = bool(frappe.db.get_value("Cmp Message", message, "is_urgent"))
 	try:
-		while deliver_part(message):
-			pass
+		while copies := deliver_part(message):
+			# When the email service does not answer, the queue of Frappe goes on with it.
+			is_urgent = is_urgent and send_now_if_possible(copies)
 	except JobTimeoutException:
 		# The job of `send_due_messages` goes on with it.
 		raise
@@ -115,45 +128,67 @@ def deliver(message: str) -> None:
 		stop(message, error)
 
 
-def deliver_part(name: str) -> bool:
-	"""Send the next part of the message and store it. False when nobody waits any more."""
+def deliver_part(name: str) -> list[str]:
+	"""Send the next part of the message and store it. Returns its copies, and none when nobody waits any more."""
 	# After the lock, and not before it, comes the first plain read: it sees what another job stored.
 	store()
 	message = frappe.get_doc("Cmp Message", name, for_update=True)
 	if message.status != SENDING:
-		return False
+		return []
 	waiting = message.get_reach().waiting
 	if not waiting:
 		message.finish(SENT)
 		store()
-		return False
+		return []
 
 	if message.is_text:
-		send_text_copy(message, waiting[0])
+		copies = [send_text_copy(message, waiting[0])]
 	else:
-		send_email_copies(message, waiting[:EMAILS_AT_ONCE])
+		size = URGENT_AT_ONCE if message.is_urgent else EMAILS_AT_ONCE
+		copies = send_email_copies(message, waiting[:size])
 	message.db_set("recipients", message.count_copies())
 	store()
+	return copies
+
+
+def send_now_if_possible(copies: list[str]) -> bool:
+	"""Send the queued emails of these *copies* in this job. False when the email service does not answer."""
+	filters = {"communication": ("in", copies)}
+	for name in frappe.get_all("Email Queue", filters=filters, pluck="name", order_by="creation, name"):
+		try:
+			# With the lock, because the queue of Frappe can run at the same time.
+			frappe.get_doc("Email Queue", name, for_update=True).send()
+		except SMTPRecipientsRefused:
+			# This one address. Frappe keeps why, and tries again.
+			continue
+		except JobTimeoutException:
+			raise
+		except Exception:
+			frappe.log_error(f"Campit email {name}")
+			return False
 	return True
 
 
 def stop(name: str, error: Exception) -> None:
-	"""Give a message that can't go on back to the office. Once someone has a copy, nobody changes it any more."""
+	"""Give a message that can't go on back to the office. Once someone has a copy, nobody changes it any more, and
+	nobody ever changes an urgent one.
+	"""
 	frappe.db.rollback()
 	frappe.log_error(f"Campit message {name}")
 	message = frappe.get_doc("Cmp Message", name, for_update=True)
-	message.finish(SENT if message.count_copies() else DRAFT)
+	message.finish(SENT if message.is_urgent or message.count_copies() else DRAFT)
 	message.add_comment("Comment", _("Sending stopped: {0}").format(frappe.utils.escape_html(str(error))))
 	store()
 
 
-def send_email_copies(message: Document, recipients: list[Recipient]) -> None:
+def send_email_copies(message: Document, recipients: list[Recipient]) -> list[str]:
 	attachments = message.get_attachments()
 	names = get_person_values([recipient.person for recipient in recipients])
 	others = message.get_values()
+	copies = []
 	for recipient in recipients:
 		values = {**names[recipient.person], **others.get(recipient.person, {})}
-		send_email(
+		copy = send_email(
 			recipient,
 			render(message.subject, values),
 			render(message.message, values, is_html=True),
@@ -162,6 +197,8 @@ def send_email_copies(message: Document, recipients: list[Recipient]) -> None:
 			attachments=attachments,
 			**get_unsubscribe_options(message.purpose, recipient.person),
 		)
+		copies.append(copy)
+	return copies
 
 
 def get_unsubscribe_options(purpose: str, person: str) -> dict:
@@ -176,7 +213,7 @@ def get_unsubscribe_options(purpose: str, person: str) -> dict:
 	}
 
 
-def send_text_copy(message: Document, recipient: Recipient) -> None:
+def send_text_copy(message: Document, recipient: Recipient) -> str:
 	"""Text one person. The copy is stored before the gateway is asked, so that nobody gets a text twice, and no
 	lock waits for its answer.
 	"""
@@ -199,6 +236,7 @@ def send_text_copy(message: Document, recipient: Recipient) -> None:
 		store()
 		raise
 	frappe.db.set_value("Communication", copy, "delivery_status", "Sent" if is_sent else "Error")
+	return copy
 
 
 def send_text(number: str, text: str) -> bool:

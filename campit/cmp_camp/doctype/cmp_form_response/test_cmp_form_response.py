@@ -26,6 +26,7 @@ from campit.cmp_camp.required_forms import (
 )
 from campit.cmp_camp.test_questions import make_form
 from campit.cmp_camp.test_required_forms import FormTestCase
+from campit.tests.logs import get_rows
 from campit.tests.people import forget_user, make_user
 from campit.tests.test_photos import get_picture
 
@@ -222,11 +223,11 @@ class TestDeleteResponse(ResponseTestCase):
 				self.assertFalse(frappe.db.exists(doctype, filters))
 		self.assertEqual(self.get_state(), "Missing")
 
-		log = frappe.get_last_doc("Access Log")
-		self.assertEqual((log.user, log.method), (self.office, "Delete Form"))
+		[log] = get_rows("Access Log", {"user": self.office})
+		self.assertEqual(log.method, "Delete Form")
 		self.assertEqual(log.reference_document, self.signed.name)
 		self.assertIn(self.ben, log.filters)
-		self.assertNotIn("Smith", frappe.as_json(log.as_dict()))
+		self.assertNotIn("Smith", frappe.as_json(log))
 
 	def test_only_a_camp_manager_deletes_one(self):
 		for profile in ("Camp Family", "Camp Nurse", "Camp Counselor", "Camp Treasurer"):

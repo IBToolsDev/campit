@@ -11,6 +11,8 @@
 					<OfficeLinks v-else />
 				</main>
 			</MobileShell>
+			<!-- pages/staff/StaffApp.vue, with a shell of its own. -->
+			<RouterView v-else-if="route.meta.isStaffApp" />
 			<MobileShell v-else-if="isMobile">
 				<AppHeader />
 				<PullToRefresh />
@@ -32,6 +34,7 @@
 <script setup lang="ts">
 import { DesktopShell, FrappeUIProvider, MobileShell } from "frappe-ui";
 import { ConfigProvider } from "reka-ui";
+import { useRoute } from "vue-router";
 
 import { boot } from "./boot";
 import AppHeader from "./layouts/AppHeader.vue";
@@ -45,5 +48,6 @@ import Invitation from "./pages/Invitation.vue";
 import OfficeLinks from "./pages/OfficeLinks.vue";
 
 const isMobile = useIsMobile();
+const route = useRoute();
 const direction = document.documentElement.dir as "ltr" | "rtl";
 </script>

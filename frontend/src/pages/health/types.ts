@@ -22,6 +22,10 @@ export interface Medicine {
 	self_carry: number | null;
 	/** Until the camp has it. */
 	can_edit: boolean;
+	/** The last answer of the nurse for a camp week that is not over. */
+	camp_status: "Accepted" | "Refused" | "Stopped" | "Returned" | null;
+	/** The title of that camp week. */
+	camp_week: string | null;
 }
 
 export type Paper = "immunization_record" | "insurance_card";

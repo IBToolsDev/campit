@@ -1,23 +1,47 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""The desk of Campit: who gets its tile, which modules its dock shows a user, what Free mode hides, and the
-English names of its doctypes and modules in every language.
+"""The desk of Campit: who gets its tile, which modules its dock shows a user, what Free mode and a switch that is off
+hide, and the English names of its doctypes and modules in every language.
 
 Each module has one sidebar and one workspace of the same name, so a dock entry is open to a user when
 that workspace is.
 """
 
 import frappe
+from frappe.desk import desktop
 from frappe.desk.doctype.dock.dock import permitted_workspaces
 from frappe.translate import get_translations_from_apps
 
+from campit.cmp_staff.duty import is_health_center_on
 from campit.payment_mode import is_paid
 from campit.roles import DESK_ROLES
 
 # Gone while camp is free. The dock entry and the sidebar of a module go with its workspace.
 MONEY_WORKSPACES = ("Camp Money", "Camp Manual: Money")
 MONEY_DOCTYPES = ("Cmp Payment",)
+# Gone from the sidebars, the workspaces and the search while the switch of Cmp Settings is off: doctypes, reports and
+# pages.
+SWITCHED_LINKS = {
+	"enable_decisions": ("Cmp Decision", "Camp Decisions"),
+	"enable_health_center": (
+		"Cmp Medication Dose",
+		"Cmp Health Visit",
+		"Camp Health Log",
+		"Camp Medications by Pass Time",
+		"Camp Missed Doses",
+	),
+}
+# The number cards that go with them. The health forms and the allergies stay, because a camp without a health center
+# has them too.
+SWITCHED_CARDS = {
+	"enable_health_center": (
+		"Camp Health Center Now",
+		"Camp Health Missed Doses",
+		"Camp Open Health Visits",
+		"Camp Medications Pending",
+	),
+}
 
 
 def has_app_permission() -> bool:
@@ -30,7 +54,8 @@ def has_app_permission() -> bool:
 
 
 def extend_bootinfo(bootinfo) -> None:
-	"""On each desk load: name the doctypes, tell the forms whether money shows, and leave what the user can open.
+	"""On each desk load: name the doctypes, tell the forms whether money and the health center show, and leave what the
+	user can open.
 
 	Frappe would list a module for anyone who reads one of its doctypes, so a nurse would see the office's.
 	"""
@@ -40,6 +65,9 @@ def extend_bootinfo(bootinfo) -> None:
 	if not frappe.has_permission("Data Import", "create"):
 		user = bootinfo.user
 		user.can_import = [doctype for doctype in user.can_import if not doctype.startswith("Cmp ")]
+
+	hide_switched_links(bootinfo)
+	bootinfo.campit_health_center = is_health_center_on()
 
 	paid = bootinfo.campit_paid = is_paid()
 	if not paid:
@@ -62,6 +90,56 @@ def extend_bootinfo(bootinfo) -> None:
 	for row in rows:
 		if row["link_to"] not in shown:
 			row["hidden"] = 1
+
+
+def hide_switched_links(bootinfo) -> None:
+	hidden = get_switched_off(SWITCHED_LINKS)
+	for sidebar in bootinfo.get("module_sidebars", {}).values():
+		sidebar["items"] = [item for item in sidebar["items"] if item["link_to"] not in hidden]
+	# A new dictionary, because Frappe may still use this one in the same request.
+	reports = bootinfo.get("allowed_reports") or {}
+	bootinfo.allowed_reports = {name: report for name, report in reports.items() if name not in hidden}
+
+
+def get_switched_off(tools: dict[str, tuple[str, ...]]) -> set[str]:
+	"""The names in *tools*, SWITCHED_LINKS or SWITCHED_CARDS, whose switch is off."""
+	settings = frappe.get_cached_doc("Cmp Settings")
+	return {name for switch, names in tools.items() if not settings.get(switch) for name in names}
+
+
+@frappe.whitelist(methods=["GET"])
+@frappe.read_only()
+def get_desktop_page(page: str) -> dict:
+	"""What a workspace shows its reader, without the tools whose switch is off.
+
+	It replaces Frappe's `get_desktop_page` (override_whitelisted_methods), which shows a number card and a report to
+	everyone who may read their records, and each number card and chart to a System Manager, whom Campit's refuse.
+	"""
+	found = desktop.get_desktop_page(page)
+	# Frappe answers {} for a workspace that is gone.
+	if found:
+		links, cards = get_switched_off(SWITCHED_LINKS), get_switched_off(SWITCHED_CARDS)
+		shortcuts, numbers, charts = found["shortcuts"], found["number_cards"], found["charts"]
+		shortcuts["items"] = [row for row in shortcuts["items"] if row.get("link_to") not in links]
+		numbers["items"] = [
+			row
+			for row in numbers["items"]
+			if row.get("number_card_name") not in cards and can_count(row.get("number_card_name"))
+		]
+		charts["items"] = [row for row in charts["items"] if can_draw(row.get("chart_name"))]
+	return found
+
+
+def can_count(card: str) -> bool:
+	"""Whether the user may read what the number card counts."""
+	doctype = frappe.get_cached_value("Number Card", card, "document_type")
+	return not (doctype or "").startswith("Cmp ") or frappe.has_permission(doctype, "read")
+
+
+def can_draw(chart: str) -> bool:
+	"""Whether the user may read the report that the chart draws."""
+	report = frappe.get_cached_value("Dashboard Chart", chart, "report_name")
+	return not report or frappe.get_cached_doc("Report", report).is_permitted()
 
 
 def add_english_names(messages: dict) -> None:

@@ -1,7 +1,7 @@
 ---
 title: Review the health forms
 emoji: ✅
-sidebar_position: 2
+sidebar_position: 3
 ---
 Read each form before the camp week. **Not Reviewed** in the sidebar lists the campers and staff whose form waits for you, the next camp week first. A form without a day in **Finished On** is one that the family is still filling in.
 
@@ -43,7 +43,7 @@ Allergies, how severe they are, epinephrine and the diet need no note. Staff get
 
 Campit sends the parents or guardians an email. It has the child's first name, says that the nurse has a question, and asks them to call. Your question is not in it: only you see it, so that you know what to ask when they call. Campit keeps a copy of the email on the health form, where the office does not see it. When it is settled, choose **Reviewed**.
 
-If a parent has no email address, the form says so at the top. Call them.
+If no email reaches the family, the form says so at the top. Call them.
 
 ## When the family changes something
 

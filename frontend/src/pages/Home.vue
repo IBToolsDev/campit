@@ -2,6 +2,19 @@
      and is licensed under MIT No Attribution (MIT-0). -->
 <template>
 	<PageBody :title="__('Welcome, {0}', [boot.user.first_name])">
+		<!-- For a parent who works at camp in these days. -->
+		<RouterLink
+			v-if="boot.has_staff_app"
+			to="/staff"
+			class="mt-5 flex min-h-14 items-center gap-3 rounded-5 border border-outline-gray-3 px-4 py-3 text-lg-medium text-ink-gray-9"
+		>
+			<span class="lucide-tent-tree size-5 shrink-0 text-accent" aria-hidden="true" />
+			<span class="flex-1">{{ __("Open your staff tools") }}</span>
+			<span
+				class="lucide-chevron-right size-5 shrink-0 text-ink-gray-6 rtl:-scale-x-100"
+				aria-hidden="true"
+			/>
+		</RouterLink>
 		<LoadState :resource="home">
 			<EmptyState
 				v-if="!home.data!.cards.length"

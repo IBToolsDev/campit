@@ -18,6 +18,8 @@ from frappe import N_, _
 from frappe.utils import date_diff, now_datetime, nowdate
 from frappe.utils.print_format_generator import get_qr_code
 
+from campit.cmp_camp.day_codes import get_codes_to_read
+from campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation import get_groups_that_travel
 from campit.cmp_camp.doctype.cmp_registration.cmp_registration import DECLINED
 from campit.cmp_camp.eligibility import get_times
 from campit.cmp_camp.household import (
@@ -26,7 +28,7 @@ from campit.cmp_camp.household import (
 	get_person,
 	speaks_for_themselves,
 )
-from campit.cmp_camp.pickup import is_kept_from
+from campit.cmp_camp.pickup import get_active_restrictions, is_kept_from
 from campit.cmp_camp.readiness import DEPOSIT, get_family_items, is_to_fill_in
 from campit.cmp_camp.recipients import get_readers, get_subject
 from campit.cmp_camp.required_forms import DONE
@@ -64,13 +66,13 @@ MONEY_FIELDS = (
 def get_home() -> dict:
 	"""The cards of the camp weeks that are not over, the next one first and the cancelled ones last."""
 	rows = get_own_registrations({"event.end_date": (">=", nowdate())})
-	items = get_family_items(rows)
+	items, ways = get_family_items(rows), get_ways_home(rows)
 	cards = {}
 	for row in sorted(rows, key=lambda row: row.status == CANCELLED):
 		place = (row.attendee, row.session)
 		# A cancelled one matters until its camp week starts, and only if nobody registered again.
 		if row.status != CANCELLED or not (place in cards or has_started(row)):
-			cards[place] = get_card(row, items[row.name])
+			cards[place] = get_card(row, items[row.name], ways[row.name])
 	return {
 		"cards": list(cards.values()),
 		"can_register": bool(get_open_sessions()),
@@ -91,7 +93,7 @@ def get_pass(registration: str) -> dict:
 		order_by="idx",
 	)
 	needed = get_family_items([row])[row.name]
-	card = get_card(row, needed)
+	card = get_card(row, needed, get_ways_home([row])[row.name])
 	card["to_do"] += get_pay_job(row, card, needed)
 	return {
 		**card,
@@ -162,6 +164,7 @@ def get_own_registrations(filters: dict) -> list[frappe._dict]:
 			"event.start_time as start_time",
 			"event.end_time as end_time",
 			"selection",
+			"group_reservation",
 			"is_staff",
 			"status",
 			"cancel_reason",
@@ -171,11 +174,35 @@ def get_own_registrations(filters: dict) -> list[frappe._dict]:
 		order_by="event.start_date, attendee_name, creation desc",
 	)
 	readers = get_readers(get_subject(row) for row in rows)
-	return [row for row in rows if own in (row.attendee, *readers[get_subject(row)])]
+	for row in rows:
+		row.is_reader = own in readers[get_subject(row)]
+	return [row for row in rows if row.is_reader or row.attendee == own]
 
 
-def get_card(row: frappe._dict, items: list[dict]) -> dict:
-	"""What Home shows of *row*. Of *items*, which the camp needs for it, only those count that the user can do."""
+def get_ways_home(rows: list[frappe._dict]) -> dict[str, dict]:
+	"""{registration: {travels_with, pickup_code}}: the group that takes the camper home, and the day code.
+
+	A child with a pickup restriction never leaves with the group (campit/depart.py), so it doesn't say so. The code
+	is for those who may read about the child, and not for the child.
+	"""
+	groups = get_groups_that_travel({row.group_reservation for row in rows if row.group_reservation})
+	restricted = {restriction.child for restriction in get_active_restrictions()} if groups else set()
+	codes = get_codes_to_read(get_person(frappe.session.user), [row for row in rows if row.is_reader])
+	return {
+		row.name: {
+			"travels_with": None
+			if row.status == CANCELLED or row.attendee in restricted
+			else groups.get(row.group_reservation),
+			"pickup_code": codes.get(row.name),
+		}
+		for row in rows
+	}
+
+
+def get_card(row: frappe._dict, items: list[dict], way_home: dict) -> dict:
+	"""What Home shows of *row*, with its *way_home* of `get_ways_home`. Of *items*, which the camp needs for it, only
+	those count that the user can do.
+	"""
 	open_count = sum(is_to_fill_in(item) and bool(item["opens"]) for item in items)
 	fields = ("attendee", "attendee_name", "session", "session_title", "start_date", "end_date", "status")
 	note = _("The camp cannot take this registration. If you have a question, please call the camp.")
@@ -190,6 +217,7 @@ def get_card(row: frappe._dict, items: list[dict]) -> dict:
 		"position": row.selection if row.is_staff else None,
 		"can_cancel": not (row.is_staff or row.status == CANCELLED or has_started(row)) and may_cancel(row),
 		**(get_money(row) if is_paid() and not row.is_staff else {}),
+		**way_home,
 	}
 
 

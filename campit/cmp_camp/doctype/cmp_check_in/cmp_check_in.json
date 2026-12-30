@@ -1,0 +1,272 @@
+{
+ "actions": [],
+ "autoname": "CCIN-.######",
+ "creation": "2026-12-24 03:57:29.113798",
+ "description": "One stay at camp, from the arrival until the release. Only the camp app writes it, at the gate.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "person",
+  "registration",
+  "event",
+  "cabin",
+  "is_staff",
+  "column_break_top",
+  "status",
+  "arrived_on",
+  "checked_in_by",
+  "arrival_overridden_by",
+  "arrival_override_reason",
+  "release_section",
+  "collected_at",
+  "released_by",
+  "collected_by_name",
+  "collected_by",
+  "authorized_pickup",
+  "group_reservation",
+  "column_break_release",
+  "overridden_by",
+  "override_reason",
+  "more_section",
+  "notes",
+  "security_code",
+  "client_key"
+ ],
+ "fields": [
+  {
+   "fieldname": "person",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Person",
+   "options": "Cmp Person",
+   "read_only": 1,
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "registration",
+   "fieldtype": "Link",
+   "label": "Registration",
+   "options": "Cmp Registration",
+   "read_only": 1,
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "event",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Session",
+   "options": "Cmp Session",
+   "read_only": 1,
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "description": "Where they slept when they arrived.",
+   "fieldname": "cabin",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Cabin",
+   "options": "Cmp Cabin",
+   "read_only": 1
+  },
+  {
+   "fieldname": "is_staff",
+   "fieldtype": "Check",
+   "in_standard_filter": 1,
+   "label": "Staff",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_top",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "On Site",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "On Site\nReleased\nUndone",
+   "read_only": 1,
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "arrived_on",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "Arrived On",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "checked_in_by",
+   "fieldtype": "Link",
+   "label": "Checked In By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "depends_on": "arrival_overridden_by",
+   "fieldname": "arrival_overridden_by",
+   "fieldtype": "Link",
+   "label": "Let In By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "depends_on": "arrival_overridden_by",
+   "description": "Something was missing, and a Camp Manager let them in with this reason.",
+   "fieldname": "arrival_override_reason",
+   "fieldtype": "Small Text",
+   "label": "Why They Were Let In",
+   "read_only": 1
+  },
+  {
+   "depends_on": "collected_at",
+   "fieldname": "release_section",
+   "fieldtype": "Section Break",
+   "label": "Release"
+  },
+  {
+   "fieldname": "collected_at",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "Released On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "released_by",
+   "fieldtype": "Link",
+   "label": "Released By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "description": "The name of the adult, as it was then.",
+   "fieldname": "collected_by_name",
+   "fieldtype": "Data",
+   "label": "Collected By",
+   "read_only": 1
+  },
+  {
+   "depends_on": "collected_by",
+   "fieldname": "collected_by",
+   "fieldtype": "Link",
+   "label": "Person Who Collected",
+   "options": "Cmp Person",
+   "read_only": 1
+  },
+  {
+   "depends_on": "authorized_pickup",
+   "description": "Someone whom the family put on its pickup list.",
+   "fieldname": "authorized_pickup",
+   "fieldtype": "Link",
+   "label": "Pickup Person",
+   "options": "Cmp Authorized Pickup",
+   "read_only": 1
+  },
+  {
+   "depends_on": "group_reservation",
+   "fieldname": "group_reservation",
+   "fieldtype": "Link",
+   "label": "Traveled with the Group",
+   "options": "Cmp Group Reservation",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_release",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "overridden_by",
+   "fieldname": "overridden_by",
+   "fieldtype": "Link",
+   "label": "Allowed By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "depends_on": "overridden_by",
+   "description": "The adult was not on the list, and a Camp Manager released the camper with this reason.",
+   "fieldname": "override_reason",
+   "fieldtype": "Small Text",
+   "label": "Why It Was Allowed",
+   "read_only": 1
+  },
+  {
+   "fieldname": "more_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "depends_on": "notes",
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Notes",
+   "read_only": 1
+  },
+  {
+   "depends_on": "security_code",
+   "description": "The code of the family for this day.",
+   "fieldname": "security_code",
+   "fieldtype": "Data",
+   "label": "Pickup Code",
+   "read_only": 1
+  },
+  {
+   "fieldname": "client_key",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Client Key",
+   "no_copy": 1,
+   "print_hide": 1,
+   "read_only": 1,
+   "unique": 1
+  }
+ ],
+ "in_create": 1,
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-24 03:57:29.113798",
+ "modified_by": "Administrator",
+ "module": "Cmp Camp",
+ "name": "Cmp Check In",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Camp Manager"
+  },
+  {
+   "read": 1,
+   "role": "Camp Safeguarding"
+  }
+ ],
+ "row_format": "Dynamic",
+ "show_title_field_in_link": 1,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [
+  {
+   "color": "Green",
+   "title": "On Site"
+  },
+  {
+   "color": "Blue",
+   "title": "Released"
+  },
+  {
+   "color": "Gray",
+   "title": "Undone"
+  }
+ ],
+ "title_field": "person"
+}

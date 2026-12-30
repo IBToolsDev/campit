@@ -1,0 +1,45 @@
+{%- from "campit/templates/prints/parts.html" import head, styles, week_line -%}
+{%- from "campit/templates/prints/pickup_sheet.html" import pickup_pages -%}
+{%- from "campit/templates/prints/roster.html" import roster_pages -%}
+{%- from "campit/templates/prints/schedule.html" import schedule_pages -%}
+{%- set packet = get_camp_packet(doc.doctype, doc.name) -%}
+{{ styles() }}
+<div class="camp-print">
+	{{ roster_pages(packet.roster, has_box=True) }}
+
+	{% if packet.staff %}
+	<div class="camp-next-page">
+		{{ head(_("Staff"), [week_line(packet.week)]) }}
+		<table class="camp-lines">
+			<thead>
+				<tr>
+					<th style="width: 9mm">{{ _("Here") }}</th>
+					<th>{{ _("Name") }}</th>
+					<th>{{ _("Position") }}</th>
+					<th>{{ packet.roster.cabin_label | e }}</th>
+				</tr>
+			</thead>
+			<tbody>
+				{% for person in packet.staff %}
+				<tr>
+					<td><div class="camp-box"></div></td>
+					<td class="camp-name">{{ person.name | e }}</td>
+					<td>{{ _(person.selection or "") | e }}</td>
+					<td>{{ (person.cabin or "") | e }}</td>
+				</tr>
+				{% endfor %}
+			</tbody>
+		</table>
+	</div>
+	{% endif %}
+
+	<div class="camp-next-page">
+		{{ pickup_pages(packet.pickup) }}
+	</div>
+
+	{% if packet.days %}
+	<div class="camp-next-page">
+		{{ schedule_pages(packet.week, packet.days) }}
+	</div>
+	{% endif %}
+</div>

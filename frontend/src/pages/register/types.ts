@@ -29,7 +29,14 @@ export interface Register {
 	give_url: string | null;
 	/** The group whose code the family has. Its places count as free in the choices. When it `pays`, the family
 	 * owes nothing for the camp week of the group. */
-	group: { join_code: string; organization: string; session: string; pays?: boolean } | null;
+	group: {
+		join_code: string;
+		organization: string;
+		session: string;
+		/** Whether its leader takes the campers home. */
+		travels_together: boolean;
+		pays?: boolean;
+	} | null;
 	/** Why the camp week that the family came for takes no registrations now, or the code of a group does not work. */
 	notice: string | null;
 }

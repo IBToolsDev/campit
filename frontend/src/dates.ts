@@ -18,6 +18,12 @@ export function formatDay(day: string): string {
 	return format(day, { weekday: "short", year: isThisYear ? undefined : "numeric" });
 }
 
+/** "8:05 AM" when it is today, or else "Wed, Dec 23, 8:05 AM", from the camp's own time "2026-12-23 08:05:00". */
+export function formatMoment(moment: string): string {
+	const [day, time] = moment.split(" ");
+	return day === getToday() ? formatTime(time) : __("{0}, {1}", [formatDay(day), formatTime(time)]);
+}
+
 /** The first and the last day of a camp week, or its one day: "Mon, Jul 5 to Sat, Jul 10, 2027". */
 export function formatDays(first: string, last: string): string {
 	if (first === last) return formatDay(first);
@@ -32,6 +38,16 @@ export function formatShortDays(first: string, last: string): string {
 	return first === last ? from : __("{0} to {1}", [from, to]);
 }
 
+/** Now, as a field for a day and a time wants it: "2027-07-05T08:05". */
+export function getNow(): string {
+	const now = new Date();
+	return `${getToday()}T${now.toTimeString().slice(0, 5)}`;
+}
+
+/** A moment of the server as such a field wants it, and what somebody typed there for the server. */
+export const toField = (moment: string): string => moment.slice(0, 16).replace(" ", "T");
+export const fromField = (moment: string): string => moment.replace("T", " ");
+
 function format(day: string, more: Intl.DateTimeFormatOptions = {}): string {
 	return toDate(day).toLocaleDateString(language, { ...SHORT, ...more });
 }
@@ -45,16 +61,17 @@ export function formatTime(time: string): string {
 	});
 }
 
-/** The end of a time to pay, such as "3:45 PM" today and "Sat, Jul 10, 3:45 PM" on another day. The camp's own
- * time, as "2027-07-10 15:45:00". */
-export function formatMoment(moment: string): string {
-	const [day, time] = moment.split(" ");
-	return day === getToday() ? formatTime(time) : __("{0}, {1}", [formatDay(day), formatTime(time)]);
+/** Today here, as "2027-07-05". */
+export const getToday = (): string => toText(new Date());
+
+/** The day *count* days after *day*, or before it with a negative count. */
+export function addDays(day: string, count: number): string {
+	const date = toDate(day);
+	date.setDate(date.getDate() + count);
+	return toText(date);
 }
 
-/** Today here, as "2027-07-05". */
-export function getToday(): string {
-	const now = new Date();
+function toText(date: Date): string {
 	const pad = (part: number) => String(part).padStart(2, "0");
-	return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }

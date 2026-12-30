@@ -10,6 +10,7 @@ waitlist and then to everyone.
 
 import re
 import secrets
+from collections.abc import Iterable
 
 import frappe
 from frappe import N_, _
@@ -48,7 +49,8 @@ NO_OPEN_GROUP = N_("No open group has this code. Ask your group leader, or go on
 
 class CmpGroupReservation(SharedDocument):
 	def onload(self):
-		if self.leader:
+		# For the office alone, as on a registration.
+		if self.leader and frappe.has_permission(self.doctype, "write", doc=self):
 			self.set_onload("email_problems", get_email_problems([Subject(self.leader, None)]))
 
 	def before_insert(self):
@@ -60,6 +62,11 @@ class CmpGroupReservation(SharedDocument):
 	def validate(self):
 		if self.leader and frappe.db.get_value("Cmp Person", self.leader, "life_stage") == CHILD:
 			frappe.throw(_("A group leader must be an adult, because they see who comes."))
+		if self.travels_together and not self.leader:
+			self.travels_together = 0
+			frappe.msgprint(
+				_("Travels Together is off now, because it is the group leader who takes the campers home.")
+			)
 		session = lock_session(self.event)
 		self.title = get_title(self.organization, session.title)
 		self.check_release_day(session)
@@ -135,18 +142,31 @@ def make_join_code() -> str:
 
 @rate_limit(limit=CODES_IN_AN_HOUR, seconds=HOUR, user_based=True)
 def find_open_group(join_code: str, for_update: bool = False) -> frappe._dict | None:
-	"""{name, event, join_code, organization, organization_name} of the open reservation that has *join_code*.
+	"""{name, event, join_code, organization, organization_name, travels_together} of the open reservation that has
+	*join_code*.
 
 	None for a wrong code and for a closed group. Every way to try a code counts for one limit. *for_update* is
 	for an order, under `seats.lock_sessions`.
 	"""
 	filters = {"join_code": re.sub(r"[\s-]", "", join_code).upper(), "status": OPEN}
-	fields = ["name", "event", "join_code", "organization"]
+	fields = ["name", "event", "join_code", "organization", "travels_together"]
 	group = frappe.db.get_value("Cmp Group Reservation", filters, fields, as_dict=True, for_update=for_update)
 	if group:
 		name = frappe.db.get_value("Cmp Organization", group.organization, "organization_name")
 		group.organization_name = name
 	return group
+
+
+def get_groups_that_travel(names: Iterable[str]) -> dict[str, str]:
+	"""{reservation: the name of its organization} of those in *names* that come and go together with their leader."""
+	filters = {
+		"name": ("in", list(names)),
+		"status": ("!=", CANCELLED),
+		"travels_together": 1,
+		"leader": ("is", "set"),
+	}
+	fields = ["name", "organization.organization_name as organization_name"]
+	return dict(frappe.get_all("Cmp Group Reservation", filters=filters, fields=fields, as_list=True))
 
 
 def get_led_groups(person: str | None) -> list[str]:

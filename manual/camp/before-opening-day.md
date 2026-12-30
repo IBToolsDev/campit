@@ -3,7 +3,7 @@ title: Before opening day
 emoji: ✅
 sidebar_position: 9
 ---
-This is the whole list, in the order in which you do it. Tick each step before you tell families where to register. It ends with a test on your own phone. When families pay for camp, part 5 is for you too. A free camp skips it.
+This is the whole list, in the order in which you do it. Tick each step of parts 1 to 8 before you tell families where to register. Part 8 is a test on your own phone. When families pay for camp, part 5 is for you too. A free camp skips it. Part 9 comes later: [the rehearsal](#9-rehearse-the-camp-days) with your staff before the first camp week.
 
 ## 1. Make the site safe
 
@@ -35,8 +35,9 @@ Skip this part when you start with no list.
 4. **Someone reads the list each day** when **Registrations Need Approval** is ticked. See [Registrations](registrations.md#what-each-status-means).
 5. **Churches have their places.** Hold them before families come, and set each group to **Open**. See [Church groups](groups.md#hold-places-for-a-group).
 6. **Families get the forms that you need.** Tick **Active** on each waiver that a lawyer or your insurance company has read, and choose who fills in the health form. See [What is still missing](missing-forms.md).
-7. **Cabins and arrival are ready on paper.** Campit does not do these yet.
-8. **Publish** is ticked. See [Camp weeks](camp-weeks.md#publish-it).
+7. **Your cabins are in Campit**, with their beds. See [Cabins](cabins.md#add-your-cabins). You place the campers when most of them have registered.
+8. **The gate is ready.** Everyone who works there can sign in, and their staff checks are done. See [Arrival day](../staff/arrival-day.md#before-the-first-car-comes).
+9. **Publish** is ticked. See [Camp weeks](camp-weeks.md#publish-it).
 
 :::note[Only you know the address yet]
 Leave **Registration Opens** empty until your test is done, because the camp app registers nobody before that time. Do not share the link yet.
@@ -97,4 +98,82 @@ Then ask a parent who has never seen Campit to do the same, and watch without he
 
 When all of this works, set **Registration Opens** if everyone should start at the same time, and share the link. You are open.
 
-Before the first camp week starts, open **Staff Clearance** in the **Camp Staff** part, and see that nobody is left under **Not Cleared Only**. [Who is ready to serve](../staff/who-is-ready.md) says how.
+## 9. Rehearse the camp days
+
+A week before the first camp week, meet for an hour with the people at the gate, the nurse and two or three counselors. Each one brings the phone that they will use at camp. Play one day of camp, from the first car to the last one.
+
+### Who does what
+
+Read this list aloud. Each job needs a name beside it, and a second name for when the first one is ill.
+
+| Who | What they need in Campit | What opens on their phone |
+| --- | --- | --- |
+| The director and the office | The role profile **Camp Director** or **Camp Office** | Today, Message, Arrive, Depart |
+| Two people at the gate | [Let Them Work at the Gate](../staff/staff-app.md#give-someone-the-gate) | Arrive, Depart |
+| The nurse | The role profile **Camp Nurse** | Med Pass, Visits, Arrivals |
+| Each counselor | A confirmed [place on the staff](../staff/staff-in-camp-weeks.md), and [a cabin](cabins.md#counselors) | Cabin, Schedule, Report |
+| Two people for child safety | The role **Camp Safeguarding** | Nothing more. They read [confidential reports](../staff/incidents.md#when-it-is-about-someone-on-the-staff) on the office pages |
+
+Then open **Staff Clearance** in the **Camp Staff** part, and see that nobody is left under **Not Cleared Only**. [Who is ready to serve](../staff/who-is-ready.md) says how.
+
+### Make a practice day
+
+The staff app opens on the day before a camp week. For the rehearsal you need a camp week that runs today.
+
+1. Add a camp week with the title Practice Day. Choose **Day** as its **Type** and today as the **First Day**. Do not publish it, and no family sees it.
+2. Register the two children of your test family from part 8 with **Register a Camper**. Type "Practice" in **Reason for an Exception**, because the day has begun already.
+3. Choose **Add Staff** for your counselors. On the **Cabin Board**, put them and the two children into one cabin.
+
+### The phones
+
+Go through this with each phone, at the place where it will be used: the gate, the health center, and the cabin that is farthest away.
+
+- The person signs in with their own login, and finds the tabs of their job.
+- The camp app stands [on the home screen](phone-app.md).
+- The phone has a screen lock, and there is a charger for it.
+- At the gate, **Scan** opens the camera.
+- The page loads there. Where it does not, plan for paper, or for another place.
+
+### What to try
+
+1. **The gate:** search for the family on **Arrive**, and scan the pass on the parent's phone. When a red line says that something is missing, call the director, who taps **Check In Anyway**. See [Arrival day](../staff/arrival-day.md).
+2. **A counselor:** open **Headcount** and tap both campers. Then try **Report Missing**. Tell everybody first, because each Camp Manager gets an email and a text at once.
+3. **The nurse:** find one of the children on **Arrivals**, and add a medicine with the name Practice. Tap **Given** on **Med Pass**, and correct it. Choose **Stop** at the end, and let the parent take it off the health form. See [Give medicines at camp](../health/med-pass.md).
+4. **Someone in the office:** report a small incident with the word Practice, and [review it](../staff/incidents.md#for-the-office-review-an-incident).
+5. **The director:** open **Today**. Only when **Campers at camp** says 2, send an [urgent message](today-and-urgent-messages.md#send-an-urgent-message). It goes to the test family, and to nobody else. See how long it takes until the parent reads it.
+6. **The wrong adult:** somebody who is not on the list says that they are the uncle. The gate keeps the child and calls the director. Practice the words: "One moment please, the director will be right here."
+7. **The right adult:** release both children on **Depart**. See [Going home](../staff/departure.md).
+8. **No network:** turn on airplane mode, and tap a button. The screen says that it did not work. Turn airplane mode off, and tap again.
+
+At the end, look at **Depart**: nobody may be left under **Still here**. Cancel the two registrations. The practice day stays in your list of camp weeks.
+
+### What to print
+
+Print it once for the rehearsal, so that you know the printer. Then print it again when it counts.
+
+| Print | For | When |
+| --- | --- | --- |
+| Session Packet | The gate | The evening before the first day |
+| Roster, one of the [reports](reports.md) | The director. It has the phone number of each family, and the packet has none | The evening before the first day |
+| MAR Sheets | The nurse | The first evening, when the medicines are accepted |
+| Cabin Roster | Each counselor | The first evening, when everyone has a cabin |
+| Kitchen Sheet | The cook | The first and the last day, and when campers come or go |
+| Pickup Sheet | The gate | The evening before the last day. At a day camp, each morning |
+
+[Paper for the camp days](prints.md) says what each one shows, and [Reports and paper for the nurse](../health/reports.md#print-the-sheets) says it for the nurse. Shred the old ones each time.
+
+### When the network is gone
+
+The staff app then says **No connection**, and saves nothing. Everybody works on with paper and writes the time beside each line. When the network is back, one person types it in:
+
+| Who | On paper | When the network is back |
+| --- | --- | --- |
+| The gate, when families come | Tick the names on the rosters | [Not here yet](../staff/arrival-day.md#when-there-is-no-network) on **Arrive** |
+| The gate, when families leave | The pickup sheet: with whom, and when. Without the sheet, the child stays | **Depart**, as always |
+| The nurse | The time and the initials on the MAR sheet | **Something Else** on [Med Pass](../health/med-pass.md#when-a-dose-is-not-given), with the real time |
+| A counselor | Count the campers by their names | Nothing. Campit does not store a headcount |
+| The director | Call the families from the roster | Nothing |
+
+:::danger[A child is missing, or someone is badly hurt?]
+Do not wait for a phone to load. Run or call, first the emergency number and then the director.
+:::

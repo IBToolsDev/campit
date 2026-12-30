@@ -5,6 +5,8 @@ sidebar_position: 10
 ---
 The **Camp** page shows what waits for you: registrations to approve, and campers with **Forms Missing**. Below that you see how the camp weeks to come are filling up: the confirmed campers, the places left and the campers on a waitlist. Choose a number to see the list behind it. The chart shows each camp week.
 
+While a camp week is running, the page also shows who is at camp, who is still to come and who has left. These are the numbers of [Today](today-and-urgent-messages.md#read-the-numbers) in the staff app.
+
 The reports are under **Reports** in the sidebar. Each one starts with the next camp week. Choose another in **Camp Week**, or empty it to see all camp weeks to come.
 
 | Report | What it shows |
@@ -14,8 +16,13 @@ The reports are under **Reports** in the sidebar. Each one starts with the next 
 | Missing Items | What each camper still needs, and after them the staff, with the day by which it is due and the phone number to call. See [What is still missing](missing-forms.md) |
 | Forms Status | How many need each form, and how many have done it, the staff after the campers |
 | Birthdays at Camp | Which campers have a birthday while at camp, and the age they turn |
+| Attendance | On which days each camper was at camp, with the number of campers for each day. A day camper counts on each day with a check-in |
+| Swim Levels | What each camper showed in the water in this camp week, and who is not tested yet. See [Swim levels](../staff/your-cabin.md#swim-levels) |
+| Decisions | How many campers decided what, by camp week. See [Decisions for Christ](decisions.md) |
 
 To save a report as a spreadsheet, open its **...** menu and choose **Export**. To print it, choose **Print**.
+
+For the lists of the camp days, such as a page for each cabin or the numbers for the kitchen, see [Paper for the camp days](prints.md).
 
 **Staff Clearance** is in the **Camp Staff** part, and shows who may serve. See [Who is ready to serve](../staff/who-is-ready.md).
 

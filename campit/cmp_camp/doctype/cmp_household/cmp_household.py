@@ -21,7 +21,9 @@ from campit.photos import refuse_public_photo
 
 class CmpHousehold(PrivateHistory, SharedDocument):
 	def onload(self):
-		self.set_onload("email_problems", get_email_problems([Subject(None, self.name)]))
+		# For the office alone: the list can tell of a pickup restriction, as on a registration.
+		if frappe.has_permission(self.doctype, "write", doc=self):
+			self.set_onload("email_problems", get_email_problems([Subject(None, self.name)]))
 		# Imported late, because it imports orders, which imports this module's neighbours.
 		from campit.cmp_money import office_actions
 
@@ -112,7 +114,9 @@ class CmpHousehold(PrivateHistory, SharedDocument):
 		people = [row.member for row in self.members]
 		# Another household may take in one of them at this moment. The second save waits here, and then finds the
 		# rows of the first. The order keeps two saves from waiting for each other.
-		frappe.db.get_values("Cmp Person", {"name": ("in", people)}, "name", order_by="name", for_update=True)
+		frappe.db.get_values(
+			"Cmp Person", {"name": ("in", people)}, "name", order_by="name asc", for_update=True
+		)
 		others = frappe.db.get_values(
 			"Cmp Household Member",
 			{"parenttype": "Cmp Household", "parent": ("!=", self.name), "member": ("in", people)},

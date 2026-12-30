@@ -10,6 +10,7 @@ from frappe.utils import comma_and, escape_html, get_link_to_form, validate_url
 from campit.cmp_camp.doctype.cmp_question_set.cmp_question_set import get_missing_kinds
 from campit.cmp_camp.readiness import refresh_everyone
 from campit.cmp_camp.seats import SharedDocument, lock_orders
+from campit.cmp_health.earlier_times import PASS_FIELDS, keep_earlier_times
 from campit.cmp_money.account import allocate_all, confirm_held_places, get_open_accounts
 from campit.cmp_money.amounts import format_money
 from campit.payment_mode import FREE, can_pay_online, is_paid
@@ -45,6 +46,7 @@ class CmpSettings(SharedDocument):
 			validate_url(self.give_url, throw=True, valid_schemes=("https", "http"))
 		if self.payment_mode == FREE and self.has_value_changed("payment_mode"):
 			self.refuse_open_accounts()
+		keep_earlier_times(self, PASS_FIELDS)
 
 	def on_update(self):
 		if any(self.has_value_changed(field) for field in AGE_FIELDS):

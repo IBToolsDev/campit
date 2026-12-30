@@ -27,16 +27,22 @@ from frappe.utils import comma_and, escape_html, get_fullname, getdate, nowdate
 from frappe.utils.user import get_users_with_role
 
 from campit.cmp_camp.derived import ADULT, CHILD, get_renewal_day
-from campit.cmp_camp.seats import CANCELLED
+from campit.cmp_camp.seats import CANCELLED, retry_when_busy
 
 RESTRICTION, PICKUP = "Cmp Pickup Restriction", "Cmp Authorized Pickup"
 # A shorter number reaches nobody, and says too little about whose it is.
 SHORTEST_PHONE = 7
+# These roles show someone each camper, or let them hand one over.
+WATCHED_ROLES = {"Camp Manager", "Camp Health", "Camp Safeguarding", "Camp Gate"}
 
 
-def get_restricted_children(person: str) -> set[str]:
-	"""The children from whom an active restriction keeps *person*."""
-	return get_all_restricted_children([person])[person]
+def get_restricted_children(person: str | None, name: str | None = None) -> set[str]:
+	"""The children from whom an active restriction keeps *person*, or whoever has the *name* of a user."""
+	restrictions = get_active_restrictions()
+	if not restrictions:
+		return set()
+	names = get_names(get_details([person]).get(person), name)
+	return {row.child for row in restrictions if is_meant(row, person, names)}
 
 
 def get_all_restricted_children(people: Iterable[str]) -> dict[str, set[str]]:
@@ -134,6 +140,7 @@ def is_confirmed(household: str, start_date) -> bool:
 
 
 @frappe.whitelist(methods=["POST"])
+@retry_when_busy
 def receive_on_paper(household: str, received_on: str) -> None:
 	"""Note that a guardian confirmed the pickup list of *household* on paper. An older paper changes nothing."""
 	frappe.only_for("Camp Manager")
@@ -343,6 +350,40 @@ def find_alike(
 	return [
 		row for row in get_active_restrictions(child) if row.name not in meant and is_alike(row, person, name)
 	]
+
+
+def report_new_role(user: Document, method: str | None = None) -> None:
+	"""on_update of a User: tell the Camp Managers when someone who must not collect a child gets one of
+	WATCHED_ROLES, or an account with one is turned on again.
+	"""
+	before = user.get_doc_before_save()
+	old = {row.role for row in before.roles} if before and before.enabled else set()
+	if user.enabled and WATCHED_ROLES & {row.role for row in user.roles} - old:
+		report_workers(user=user.name)
+
+
+def report_workers(child: str | None = None, user: str | None = None) -> None:
+	"""Tell the Camp Managers about each user with one of WATCHED_ROLES who must not collect *child*, or any child.
+	With *user*, only this one counts.
+	"""
+	restrictions = get_active_restrictions(child)
+	if not restrictions:
+		return
+	filters = {"role": ("in", WATCHED_ROLES), "parenttype": "User", **({"parent": user} if user else {})}
+	workers = frappe.get_all("Has Role", filters=filters, pluck="parent", distinct=True)
+	filters = {"name": ("in", workers), "enabled": 1}
+	names = dict(frappe.get_all("User", filters=filters, fields=["name", "full_name"], as_list=True))
+	filters = {"user": ("in", list(names))}
+	people = dict(frappe.get_all("Cmp Person", filters=filters, fields=["user", "name"], as_list=True))
+	details = get_details(people.values())
+	for worker, name in names.items():
+		person = people.get(worker)
+		for row in restrictions:
+			if is_meant(row, person, get_names(details.get(person), name)):
+				sentence = _(
+					"{0} must not collect {1}, and works in Campit. Decide whether they should keep this access."
+				)
+				tell_managers(row.name, sentence, name, get_details([row.child])[row.child].full_name)
 
 
 def keep_restricted(before: Document, after: Document) -> None:

@@ -47,6 +47,9 @@ class TestReports(RegistrationTestCase):
 
 	def test_every_report_runs_with_and_without_a_camp_week(self):
 		readers = {"Camp Manager": self.office, "Camp Health": make_user("Camp Nurse")}
+		self.addCleanup(frappe.clear_document_cache, "Cmp Settings")
+		frappe.db.set_single_value("Cmp Settings", {"enable_decisions": 1, "enable_health_center": 1})
+		frappe.clear_document_cache("Cmp Settings")
 		# The money reports are for Camp Finance and refuse in a free camp (cmp_money/test_money_papers.py).
 		for report in [row for row in get_shipped("Report") if row["module"] != "Cmp Money"]:
 			frappe.set_user(readers[report["roles"][0]["role"]])

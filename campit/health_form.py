@@ -34,7 +34,12 @@ from campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile import (
 	YES,
 	CmpHealthProfile,
 )
-from campit.cmp_health.doctype.cmp_medication.cmp_medication import PENDING, CmpMedication, get_medications
+from campit.cmp_health.doctype.cmp_medication.cmp_medication import (
+	ACCEPTED,
+	CmpMedication,
+	get_camp_answers,
+	get_medications,
+)
 from campit.form_page import get_form, send_form
 from campit.home import get_own_registrations
 from campit.orders import retry_when_busy
@@ -183,6 +188,10 @@ def remove_medication(person: str, medication: str, modified: str | None = None)
 	if not row:
 		return profile.version
 	check_is_with_family(row)
+	# What the camp decided in an earlier camp week stays, with its doses.
+	frappe.db.set_value(
+		MEDICATION, {"family_medication": medication}, "family_medication", None, update_modified=False
+	)
 	frappe.delete_doc(MEDICATION, medication, ignore_permissions=True, delete_permanently=True)
 	return save(profile)
 
@@ -379,15 +388,20 @@ def get_tidy_values(doctype: str, allowed: tuple[str, ...], values: dict) -> dic
 
 
 def get_family_medications(person: str) -> list[dict]:
-	"""The medicines on the health form. The family changes one until the camp has it for a camp week."""
-	fields = ["name", *MEDICATION_FIELDS, "status", "event", "registration"]
+	"""The medicines on the health form. The family changes one until the camp has it for a camp week.
+
+	`camp_status` and `camp_week` say what the camp decided for a camp week that is not over, and never why.
+	"""
+	answers = get_camp_answers(person)
 	return [
 		{
 			"medication": row.name,
 			**describe(row),
-			"can_edit": row.status == PENDING and not row.event and not row.registration,
+			"can_edit": answers.get(row.name, {}).get("status") != ACCEPTED,
+			"camp_status": answers.get(row.name, {}).get("status"),
+			"camp_week": answers.get(row.name, {}).get("title"),
 		}
-		for row in get_medications(person, fields)
+		for row in get_medications(person, ["name", *MEDICATION_FIELDS])
 	]
 
 

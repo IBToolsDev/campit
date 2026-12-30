@@ -8,6 +8,8 @@ checks who asks.
 """
 
 import hashlib
+from base64 import b64encode
+from collections.abc import Iterable
 from io import BytesIO
 from mimetypes import guess_type
 from urllib.parse import urlencode
@@ -18,6 +20,7 @@ from frappe.model.document import Document
 from PIL import Image, ImageOps
 
 from campit.cmp_camp.household import check_can_edit, check_can_see
+from campit.cmp_camp.seats import retry_when_busy
 
 # Their files are never public.
 PRIVATE_DOCTYPES = (
@@ -29,12 +32,19 @@ PRIVATE_DOCTYPES = (
 	"Cmp Pickup Restriction",
 	"Cmp Health Profile",
 	"Cmp Medication",
+	"Cmp Medication Dose",
+	"Cmp Health Visit",
 	"Cmp Background Check",
+	"Cmp Check In",
+	"Cmp Incident",
+	"Cmp Decision",
 )
 # Who owns them, so that nobody opens one because they uploaded it.
 CAMP = "Administrator"
 # The longest side of a photo that a family adds, in pixels. frontend/src/photo.ts sends no larger one.
 LONGEST_SIDE = 800
+# The same for a photo on paper, so that the packet of a full camp week stays small enough to send.
+LONGEST_SIDE_ON_PAPER = 160
 # What a browser may show: a drawing (SVG) can hold a script.
 SHOWN_TYPES = ("image/jpeg", "image/png", "image/gif", "image/webp")
 
@@ -106,6 +116,7 @@ def get_photo(person: str) -> None:
 
 
 @frappe.whitelist(methods=["POST"])
+@retry_when_busy
 def save_photo(person: str) -> str:
 	"""Take the uploaded file as the photo of *person*, instead of the one before. Returns its address."""
 	check_can_edit(person, for_update=True)
@@ -115,6 +126,7 @@ def save_photo(person: str) -> str:
 
 
 @frappe.whitelist(methods=["POST"])
+@retry_when_busy
 def remove_photo(person: str) -> None:
 	check_can_edit(person, for_update=True)
 	replace_photo(frappe.get_doc("Cmp Person", person), None)
@@ -140,6 +152,9 @@ def send_photo(photo: str | None) -> None:
 def take_photo(doc: Document) -> None:
 	"""Give *doc* the uploaded file as its photo, instead of the one before."""
 	upload = frappe.request.files.get("file")
+	if upload:
+		# `retry_when_busy` has read it before when it starts over.
+		upload.stream.seek(0)
 	content = get_small_photo(upload.stream.read() if upload else b"")
 	file = frappe.get_doc(
 		{
@@ -176,3 +191,25 @@ def get_small_photo(content: bytes, longest_side: int = LONGEST_SIDE) -> bytes:
 	small = BytesIO()
 	image.save(small, "JPEG", quality=85)
 	return small.getvalue()
+
+
+def embed_photos(photos: Iterable[str | None]) -> dict[str, str]:
+	"""{address of a file: the picture itself, small, for the `src` of a print}. The caller checks who may see them.
+
+	A print has no address of a private file in it, because whoever makes the PDF may not open that file. One that
+	nobody can read any more is missing here, and the print shows an empty frame.
+	"""
+	embedded = {}
+	for photo in {photo for photo in photos if photo}:
+		file = frappe.db.get_value("File", {"file_url": photo})
+		try:
+			# Without encodings, or Frappe reads a file as text when it can.
+			content = frappe.get_doc("File", file).get_content(encodings=()) if file else b""
+			picture = get_small_photo(content, LONGEST_SIDE_ON_PAPER)
+		except OSError:
+			continue
+		except frappe.ValidationError:
+			frappe.clear_last_message()
+			continue
+		embedded[photo] = f"data:image/jpeg;base64,{b64encode(picture).decode()}"
+	return embedded

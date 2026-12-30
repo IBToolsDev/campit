@@ -14,9 +14,9 @@ Campit starts with **Payments** on **Free**, and then shows no money at all. "Fr
 | Setting | What it does |
 | --- | --- |
 | Camp Name | The name that families see. |
-| Phone | The number that families see when they need help. |
+| Phone | The number that families see when they need help. A counselor calls it when [a camper is missing](../staff/your-cabin.md#when-a-camper-is-missing). |
 | Camp Type | Filled in at setup. A later change does not change the switches. |
-| Word for Cabin | Your word, such as Cabin, Group or Room. The camp app uses it when it asks whom a camper wants to be with. |
+| Word for Cabin | Your word, such as Cabin, Group or Room. The camp app uses it when it asks whom a camper wants to be with, and the [Cabin Board](cabins.md) uses it too. |
 | Logo | Shows in the camp app, also before sign-in. It must be a public file. |
 | Color | The color of the buttons in the camp app. Choose a dark one, because the text on it is white. |
 
@@ -30,15 +30,11 @@ Campit starts with **Payments** on **Free**, and then shows no money at all. "Fr
 | Switch | On | Off |
 | --- | --- | --- |
 | Payments | **Pay at Camp**: the office takes cash and checks. **Online**: families also pay by card. The Money part shows. | **Free**: no money fields and no Money part. |
-| Health Center | The times for medicine show in these settings. | They are hidden. |
+| Health Center | The nurse [gives medicines](../health/med-pass.md) and writes down visits in the staff app. | They do not, and the lists and [reports](../health/reports.md) of doses and visits are hidden. |
 | Staff Applications | A page where people [apply to serve](../staff/applications.md) at camp. | The page says that you take no applications. |
-| Decisions | Counselors write down spiritual decisions. | They do not. |
-| Pickup Codes for Day Camps | The adult who picks up a camper shows a code of that day. | No codes. |
+| Decisions | Counselors write down [decisions for Christ](decisions.md). | They do not. |
+| Pickup Codes for Day Camps | Each family gets [a new code each day](../staff/arrival-day.md#the-pickup-code-of-a-day-camp), and the gate finds the family with it. | No codes. |
 | Families Make Their Own Accounts | The sign-in page offers **Create an account**. | Only the office adds families. |
-
-:::note
-Health visits, decisions and pickup codes are not built yet. Their switches are ready for them.
-:::
 
 ## People
 
@@ -64,7 +60,7 @@ When you change **Online** to **Pay at Camp**, everyone who still had time to pa
 
 ## Medicine times
 
-**Breakfast**, **Lunch**, **Dinner** and **Bedtime** are the times when the nurse gives medicine. They show while **Health Center** is on.
+**Breakfast**, **Lunch**, **Dinner** and **Bedtime** are the times when the nurse [gives medicines](../health/med-pass.md). They show while **Health Center** is on. A new time counts from tomorrow. Today and the days before go on by the old one.
 
 ## Messages
 

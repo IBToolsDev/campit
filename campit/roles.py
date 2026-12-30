@@ -8,21 +8,24 @@ which check the household, the cabin or the job.
 """
 
 import frappe
+from frappe import _
 from frappe.model.document import Document
 from frappe.permissions import is_system_user
+from frappe.utils import comma_and, escape_html
 
 DESK_ROLES = ("Camp Manager", "Camp Finance", "Camp Health", "Camp Safeguarding")
 APP_ROLES = ("Camp Gate", "Camp Staff", "Camp User")
 # What a parent has, and a counselor too: their own family stays theirs.
 FAMILY_ROLE, FAMILY_PROFILE, STAFF_PROFILE = "Camp User", "Camp Family", "Camp Counselor"
+STAFF_ROLE, GATE_ROLE, GATE_PROFILE = "Camp Staff", "Camp Gate", "Camp Gate Volunteer"
 # A role profile for each job at camp.
 ROLE_PROFILES = {
 	"Camp Director": DESK_ROLES,
 	"Camp Office": ("Camp Manager",),
 	"Camp Treasurer": ("Camp Finance",),
-	"Camp Nurse": ("Camp Health", "Camp Staff"),
-	STAFF_PROFILE: ("Camp Staff", FAMILY_ROLE),
-	"Camp Gate Volunteer": ("Camp Gate", "Camp Staff"),
+	"Camp Nurse": ("Camp Health", STAFF_ROLE),
+	STAFF_PROFILE: (STAFF_ROLE, FAMILY_ROLE),
+	GATE_PROFILE: (GATE_ROLE, STAFF_ROLE),
 	FAMILY_PROFILE: (FAMILY_ROLE,),
 }
 
@@ -71,15 +74,16 @@ def grant_camp_access(user: str, profile: str) -> None:
 	doc.save(ignore_permissions=True)
 
 
-def take_camp_access(user: str, profile: str) -> set[str]:
+def take_camp_access(user: str, profile: str, keep: str | None = None) -> set[str]:
 	"""Take the role profile *profile* and its roles from *user*, but never Camp User: a family stays a family.
 
-	They keep every other profile and role. Returns the roles that they still have because another profile gives
-	them. Only a System Manager can change that. The caller checks who may do this.
+	They keep every other profile and role. Without a role profile nothing says for which job a role came, so they also
+	keep the role *keep*, which can be for another job. Returns the roles that they still have because another profile
+	gives them. Only a System Manager can change that. The caller checks who may do this.
 	"""
 	doc = frappe.get_doc("User", user, for_update=True)
 	is_family = any(row.role == FAMILY_ROLE for row in doc.roles)
-	taken = get_profile_roles(profile) - {FAMILY_ROLE}
+	taken = get_profile_roles(profile) - {FAMILY_ROLE, keep}
 	others = [row for row in doc.role_profiles if row.role_profile != profile]
 	given = {role for other in others for role in get_profile_roles(other.role_profile)}
 
@@ -92,6 +96,17 @@ def take_camp_access(user: str, profile: str) -> set[str]:
 		doc.roles = [row for row in doc.roles if row.role not in taken]
 	doc.save(ignore_permissions=True)
 	return taken & given
+
+
+def tell_of_kept_roles(name: str, kept: set[str]) -> None:
+	"""Tell the office about the roles that `take_camp_access` could not take from the person with *name*."""
+	frappe.msgprint(
+		_(
+			"{0} still has the role {1}, because another role profile gives it. Ask a System Manager to change the role profiles of this account."
+		).format(frappe.bold(escape_html(name)), comma_and(sorted(kept), add_quotes=False)),
+		title=_("The access is not taken away"),
+		indicator="orange",
+	)
 
 
 def get_profiles(user: Document) -> list[str]:

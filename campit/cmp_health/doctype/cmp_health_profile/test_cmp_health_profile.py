@@ -28,7 +28,10 @@ def make_profile(person: str, **values) -> Document:
 
 def make_medication(person: str, **values) -> Document:
 	medication = {"doctype": "Cmp Medication", "person": person, "medication_name": "Cetirizine"}
-	return frappe.get_doc({**medication, "dose": "1 tablet", "at_dinner": 1, **values}).insert()
+	doc = frappe.get_doc({**medication, "dose": "1 tablet", "at_dinner": 1, **values})
+	# With a registration it is the copy of the camp, which only code makes.
+	doc.flags.set_by_code = bool(doc.registration)
+	return doc.insert()
 
 
 class TestHealthProfile(IntegrationTestCase):

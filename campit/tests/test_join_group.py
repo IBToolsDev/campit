@@ -16,7 +16,7 @@ from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
 	make_registration,
 )
 from campit.register import get_register
-from campit.tests.people import make_person
+from campit.tests.people import make_person, make_user
 from campit.tests.test_orders import OrderTestCase, make_line
 from campit.tests.test_public_pages import PageTestCase
 
@@ -94,7 +94,12 @@ class TestOrderWithACode(OrderTestCase):
 		self.assertEqual(states, ["Waitlist", "Few left", "Waitlist"])
 		self.assertEqual(
 			joined["group"],
-			{"join_code": group.join_code, "organization": "Hill Chapel", "session": session.name},
+			{
+				"join_code": group.join_code,
+				"organization": "Hill Chapel",
+				"session": session.name,
+				"travels_together": False,
+			},
 		)
 		self.assertEqual((alone["group"], wrong["group"]), (None, None))
 		self.assertIn("No open group", wrong["notice"])
@@ -109,6 +114,17 @@ class TestJoinPage(PageTestCase):
 		self.assertIn("With Hill Chapel", html)
 		self.assertIn(f"join%3D{group.join_code}", html)
 		self.assertNotIn("join the waitlist", html)
+
+	def test_the_family_reads_that_the_group_travels_together(self):
+		session = make_open_session(**on_day(30))
+		leader = make_person("Paul", 44).name
+		for travels_together in (0, 1):
+			group = make_group(session, 1, leader=leader, travels_together=travels_together)
+			_status, html = self.open_as_guest(f"camp/join/{group.join_code}")
+			with self.subTest(travels_together=travels_together), self.set_user(make_user("Camp Family")):
+				self.assertEqual("its leader takes each camper home" in html, bool(travels_together))
+				joined = get_register(join_code=group.join_code)["group"]
+				self.assertEqual(joined["travels_together"], bool(travels_together))
 
 	def test_a_wrong_code_and_a_closed_group_show_the_same_page(self):
 		session = make_open_session(**on_day(30))

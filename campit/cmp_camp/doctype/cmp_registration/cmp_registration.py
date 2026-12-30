@@ -37,6 +37,7 @@ from campit.cmp_camp.eligibility import (
 )
 from campit.cmp_camp.history import PrivateHistory
 from campit.cmp_camp.household import speaks_for_themselves
+from campit.cmp_camp.on_site import refuse_while_on_site
 from campit.cmp_camp.pickup import report_meetings
 from campit.cmp_camp.questions import attach_files, check_answers
 from campit.cmp_camp.readiness import CHECK, get_items, get_summary, is_to_fill_in
@@ -100,6 +101,7 @@ PROTECTED_FIELDS = (
 	"source",
 	"order_key",
 	"pass_key",
+	"cabin",
 	"forms_status",
 	"missing_items",
 	"swim_level",
@@ -138,16 +140,17 @@ SETTLED_FIELDS = (
 
 class CmpRegistration(PrivateHistory, SharedDocument):
 	def onload(self):
-		self.set_onload("email_problems", get_email_problems([get_subject(self)]))
 		# Imported late, here and below, because it imports orders, which imports this module.
 		from campit.cmp_money import office_actions
 
 		office_actions.add_registration_onload(self)
 		# Its own `has_permission` would tell everyone who only reads it that they have no access.
 		if frappe.has_permission(self.doctype, "write", doc=self):
-			self.add_items_onload()
+			self.add_office_onload()
 
-	def add_items_onload(self):
+	def add_office_onload(self):
+		# Someone whom a pickup restriction keeps away gets no email and leaves the list, so it can tell of one.
+		self.set_onload("email_problems", get_email_problems([get_subject(self)]))
 		items = get_items(self.name)
 		can_read_checks = frappe.has_permission("Cmp Background Check", "read")
 		self.set_onload("items", [item for item in items if can_read_checks or item["kind"] != CHECK])
@@ -165,9 +168,14 @@ class CmpRegistration(PrivateHistory, SharedDocument):
 
 	def validate(self):
 		self.restore_protected_fields()
-		if not self.is_new() and self.has_value_changed("event"):
+		has_moved = not self.is_new() and self.has_value_changed("event")
+		if has_moved:
 			# The group comes to the camp week that this registration left.
 			self.group_reservation = None
+		if has_moved or self.status in (CANCELLED, WAITLISTED):
+			self.cabin = None
+		if not self.cabin:
+			self.bed_label = None
 		self.set_names()
 		if self.has_value_changed("override_reason"):
 			self.overridden_by = frappe.session.user if self.override_reason else None
@@ -497,6 +505,7 @@ class CmpRegistration(PrivateHistory, SharedDocument):
 		session = lock_for_change(self)
 		if self.status == CANCELLED:
 			return
+		refuse_while_on_site(self.name)
 		if not cstr(reason).strip():
 			frappe.throw(_("Give a reason for the cancellation."))
 		self.release(cstr(reason).strip(), "Cancelled", get_cancellation_fee(self, session))
@@ -535,6 +544,7 @@ class CmpRegistration(PrivateHistory, SharedDocument):
 			frappe.throw(_("Reinstate this registration before you move it."))
 		if session == old:
 			frappe.throw(_("This registration is in that camp week already."))
+		refuse_while_on_site(self.name)
 		new = lock_session(session)
 		taken = self.get_taken(new)
 		self.selection = selection or self.selection

@@ -20,6 +20,7 @@ from campit.cmp_camp.derived import ADULT, CHILD
 from campit.cmp_camp.doctype.cmp_group_reservation.cmp_group_reservation import get_led_groups
 from campit.cmp_camp.household import OTHER_ADULT, get_forgotten_users, get_person, members
 from campit.cmp_camp.pickup import get_restricted_children
+from campit.cmp_camp.seats import retry_when_busy
 from campit.cmp_camp.sending import queue_email
 from campit.public_pages import (
 	APP,
@@ -279,6 +280,7 @@ def tell_office(user: str) -> None:
 
 
 @frappe.whitelist(methods=["POST"])
+@retry_when_busy
 def answer_invitation(person: str, is_my_family: bool) -> None:
 	"""Become the *person* whom someone added with the user's address, or take the address off them. The app then
 	loads again."""
@@ -300,6 +302,7 @@ def answer_invitation(person: str, is_my_family: bool) -> None:
 
 
 @frappe.whitelist(methods=["POST"])
+@retry_when_busy
 def save_about_you(first_name: str, last_name: str, primary_phone: str, text_me: bool = False) -> None:
 	"""Make the person and the household of a user whom the camp does not know. The app then loads again.
 

@@ -201,15 +201,15 @@ def fits_the_screen(page: Page) -> bool:
 	return page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
 
 
-def get_accessibility_faults(page: Page) -> list[str]:
-	"""What axe finds on the page against WCAG 2.2 AA, one line for each rule."""
+def get_accessibility_faults(page: Page, part: str = "html") -> list[str]:
+	"""What axe finds on the page, or in the *part* of it that is ours, against WCAG 2.2 AA, one line for each rule."""
 	if not AXE.exists():
 		pytest.fail("axe-core is missing: run yarn install in the app.")
 	# Colors are wrong while a page fades in.
 	page.evaluate("() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null)))")
 	page.evaluate(AXE.read_text())
 	violations = page.evaluate(
-		"async (tags) => (await axe.run(document, {runOnly: {type: 'tag', values: tags}})).violations",
-		WCAG_TAGS,
+		"async ([part, tags]) => (await axe.run(part, {runOnly: {type: 'tag', values: tags}})).violations",
+		[part, WCAG_TAGS],
 	)
 	return [f"{v['id']}: {v['help']} at {[n['target'] for n in v['nodes']]}" for v in violations]

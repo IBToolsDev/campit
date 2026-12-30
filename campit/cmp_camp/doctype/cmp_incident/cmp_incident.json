@@ -1,0 +1,229 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-12-24 03:57:29.113798",
+ "description": "An injury, an illness, a danger or bad behavior at camp. Only Camp Safeguarding opens a confidential one.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "incident_type",
+  "occurred_on",
+  "event",
+  "area",
+  "column_break_top",
+  "status",
+  "severity",
+  "is_confidential",
+  "reported_by",
+  "people_section",
+  "persons",
+  "what_section",
+  "narrative",
+  "first_narrative",
+  "action_taken",
+  "authority_notified",
+  "send_key"
+ ],
+ "fields": [
+  {
+   "fieldname": "incident_type",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Kind",
+   "options": "Injury\nIllness\nBehavior\nSafety\nProperty\nOther",
+   "read_only_depends_on": "eval:!doc.__islocal && doc.status !== \"Open\"",
+   "reqd": 1
+  },
+  {
+   "default": "Now",
+   "description": "It stays as it was reported. Add a comment when the time was another one.",
+   "fieldname": "occurred_on",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "When It Happened",
+   "reqd": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "event",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Session",
+   "options": "Cmp Session",
+   "read_only_depends_on": "eval:!doc.__islocal && doc.status !== \"Open\"",
+   "search_index": 1
+  },
+  {
+   "description": "Such as the waterfront.",
+   "fieldname": "area",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Place",
+   "read_only_depends_on": "eval:!doc.__islocal && doc.status !== \"Open\""
+  },
+  {
+   "fieldname": "column_break_top",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Open",
+   "description": "After Reviewed only this changes. Add a comment for what you learn later.",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Open\nReviewed\nClosed",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "default": "Minor",
+   "fieldname": "severity",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "How Serious",
+   "options": "Minor\nSerious\nUrgent",
+   "read_only_depends_on": "eval:!doc.__islocal && doc.status !== \"Open\"",
+   "reqd": 1
+  },
+  {
+   "description": "Only the person for child safety reads this. Tick it when the report is about someone on the staff.",
+   "fieldname": "is_confidential",
+   "fieldtype": "Check",
+   "label": "Confidential"
+  },
+  {
+   "fieldname": "reported_by",
+   "fieldtype": "Link",
+   "label": "Reported By",
+   "options": "User",
+   "read_only": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "people_section",
+   "fieldtype": "Section Break",
+   "label": "People"
+  },
+  {
+   "description": "Everyone who was in it or saw it. Type a name for someone who is not in Campit.",
+   "fieldname": "persons",
+   "fieldtype": "Table",
+   "label": "People",
+   "options": "Cmp Incident Person",
+   "read_only_depends_on": "eval:!doc.__islocal && doc.status !== \"Open\""
+  },
+  {
+   "fieldname": "what_section",
+   "fieldtype": "Section Break",
+   "label": "What Happened"
+  },
+  {
+   "fieldname": "narrative",
+   "fieldtype": "Text",
+   "label": "What Happened",
+   "read_only_depends_on": "eval:!doc.__islocal && doc.status !== \"Open\"",
+   "reqd": 1
+  },
+  {
+   "depends_on": "eval:doc.first_narrative && doc.first_narrative !== doc.narrative",
+   "fieldname": "first_narrative",
+   "fieldtype": "Text",
+   "label": "As It Was First Reported",
+   "read_only": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "action_taken",
+   "fieldtype": "Text",
+   "label": "What Was Done",
+   "read_only_depends_on": "eval:!doc.__islocal && doc.status !== \"Open\""
+  },
+  {
+   "description": "This report does not take the place of a call to them. Write under What Was Done whom you told, and when.",
+   "fieldname": "authority_notified",
+   "fieldtype": "Check",
+   "label": "The Authorities Were Told",
+   "read_only_depends_on": "eval:!doc.__islocal && doc.status !== \"Open\""
+  },
+  {
+   "fieldname": "send_key",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Send Key",
+   "no_copy": 1,
+   "print_hide": 1,
+   "read_only": 1,
+   "unique": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-24 05:19:07.963653",
+ "modified_by": "Administrator",
+ "module": "Cmp Camp",
+ "name": "Cmp Incident",
+ "naming_rule": "Random",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 0,
+   "email": 0,
+   "export": 0,
+   "print": 0,
+   "read": 1,
+   "report": 1,
+   "role": "Camp Manager",
+   "share": 0,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 0,
+   "email": 0,
+   "export": 0,
+   "print": 0,
+   "read": 1,
+   "report": 1,
+   "role": "Camp Health",
+   "share": 0,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 0,
+   "email": 0,
+   "export": 0,
+   "print": 0,
+   "read": 1,
+   "report": 1,
+   "role": "Camp Safeguarding",
+   "share": 0,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "show_title_field_in_link": 1,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [
+  {
+   "color": "Red",
+   "title": "Open"
+  },
+  {
+   "color": "Orange",
+   "title": "Reviewed"
+  },
+  {
+   "color": "Gray",
+   "title": "Closed"
+  }
+ ],
+ "title_field": "incident_type",
+ "track_views": 1
+}

@@ -41,12 +41,22 @@ add_to_apps_screen = [
 	}
 ]
 
-# The dialogs and money buttons of the office, in the forms that open them.
+# The dialogs, the money and the prints of the office, in the forms that open them.
 doctype_js = {
-	**{
-		name: ["public/js/office_dialogs.js", "public/js/office_money.js"]
-		for name in ("Cmp Household", "Cmp Registration", "Cmp Session")
-	},
+	"Cmp Household": ["public/js/office_dialogs.js", "public/js/office_money.js"],
+	"Cmp Registration": [
+		"public/js/office_dialogs.js",
+		"public/js/office_money.js",
+		"public/js/cabin_dialogs.js",
+	],
+	"Cmp Session": [
+		"public/js/office_dialogs.js",
+		"public/js/office_money.js",
+		"public/js/cabin_dialogs.js",
+		"public/js/prints.js",
+	],
+	"Cmp Health Profile": "public/js/prints.js",
+	"Cmp Medication": "public/js/prints.js",
 	"Cmp Organization": "public/js/office_money.js",
 	"Cmp Payment": "public/js/office_money.js",
 }
@@ -57,8 +67,19 @@ extend_doctype_class = {
 	"Module Onboarding": "campit.navigation.ListedRolesOnly",
 }
 
-# What the statements of an account print (campit/cmp_money/statements.py).
-jinja = {"methods": ["campit.cmp_money.statements.get_camp_statement"]}
+# What the print formats of Campit call. Each one checks the user by itself, because Frappe does not.
+jinja = {
+	"methods": [
+		"campit.cmp_money.statements.get_camp_statement",
+		"campit.cmp_camp.kitchen.get_kitchen",
+		"campit.cmp_camp.prints.get_camp_packet",
+		"campit.cmp_camp.prints.get_camp_pickup_sheet",
+		"campit.cmp_camp.prints.get_camp_roster",
+		"campit.cmp_camp.prints.get_camp_schedule",
+		"campit.cmp_health.sheets.get_camp_health_sheets",
+		"campit.cmp_health.sheets.get_camp_mar_sheets",
+	]
+}
 
 setup_wizard_requires = "/assets/campit/js/setup_wizard.js"
 setup_wizard_complete = "campit.setup.wizard.setup_wizard_complete"
@@ -87,6 +108,8 @@ override_whitelisted_methods = {
 	# Frappe counts the Connections of a form without the reader's permissions.
 	"frappe.desk.notifications.get_open_count": "campit.connections.get_open_count",
 	"frappe.desk.doctype.dashboard_chart.dashboard_chart.get": "campit.charts.get_chart",
+	# Without the tools whose switch in Cmp Settings is off.
+	"frappe.desk.desktop.get_desktop_page": "campit.navigation.get_desktop_page",
 }
 
 scheduler_events = {
@@ -100,7 +123,10 @@ scheduler_events = {
 		"campit.setup.demo.reload_demo",
 		"campit.cmp_money.reminders.send_balance_reminders",
 	],
-	"hourly": ["campit.checkout.reconcile_payments"],
+	"hourly": [
+		"campit.checkout.reconcile_payments",
+		"campit.cmp_health.med_pass.write_missed_doses",
+	],
 	"cron": {
 		"*/5 * * * *": [
 			"campit.cmp_camp.seats.refresh_waitlists",
@@ -114,11 +140,16 @@ doc_events = {
 	"*": {"validate": "campit.plain_text.keep_plain"},
 	# on_change, not on_update: Frappe drops the cached settings between the two.
 	"Cmp Settings": {"on_change": "campit.navigation.apply_payment_mode"},
+	"Comment": {"validate": "campit.sealed.keep_comment"},
 	"Email Template": {"validate": "campit.cmp_camp.email_templates.check_template"},
 	# No email to a sample address, and none from a demo site.
 	"Email Queue": {"before_insert": "campit.setup.demo.hold_back_email"},
 	"Error Log": {"before_insert": "campit.sealed.empty_error_log"},
-	"File": {"before_insert": "campit.photos.refuse_public_upload", "on_update": "campit.photos.keep_file"},
+	"File": {
+		"before_insert": "campit.photos.refuse_public_upload",
+		"validate": "campit.cmp_camp.doctype.cmp_incident.cmp_incident.refuse_file",
+		"on_update": "campit.photos.keep_file",
+	},
 	# Each doctype of photos.PRIVATE_DOCTYPES with a field for a file. on_change, because Frappe attaches the file
 	# in on_update.
 	(
@@ -130,6 +161,8 @@ doc_events = {
 		"Cmp Person",
 		"Cmp Pickup Restriction",
 	): {"on_change": "campit.photos.keep_files"},
+	"Notification Log": {"before_insert": "campit.sealed.empty_notice"},
+	"User": {"on_update": "campit.cmp_camp.pickup.report_new_role"},
 	# What a registration still needs. The registration itself looks before each save.
 	"Cmp Form Response": {
 		"on_update": "campit.cmp_camp.readiness.refresh_subject",
@@ -143,6 +176,7 @@ doc_events = {
 		"on_update": "campit.cmp_camp.readiness.refresh_household",
 		"after_delete": "campit.cmp_camp.readiness.refresh_household",
 	},
+	"Cmp Check In": {"after_insert": "campit.cmp_health.visits.take_along"},
 	("Cmp Background Check Type", "Cmp Question Set", "Cmp Session"): {
 		"on_update": "campit.cmp_camp.readiness.queue_refresh",
 		"after_delete": "campit.cmp_camp.readiness.queue_refresh",
@@ -159,6 +193,16 @@ doc_events = {
 	("Cmp Group Reservation", "Cmp Household", "Cmp Registration", "Cmp Session"): {
 		"before_print": "campit.navigation.hide_money_in_print"
 	},
+}
+
+# Who reads a confidential incident, for every list and count, and for one record.
+permission_query_conditions = {
+	"Cmp Incident": "campit.cmp_camp.doctype.cmp_incident.cmp_incident.get_permission_query_conditions",
+	"Number Card": "campit.today.get_card_query_conditions",
+}
+has_permission = {
+	"Cmp Incident": "campit.cmp_camp.doctype.cmp_incident.cmp_incident.has_permission",
+	"Number Card": "campit.today.has_card_permission",
 }
 
 # What Frappe gives a user who asks for their data, and blanks when they ask to be forgotten. Never by owner:

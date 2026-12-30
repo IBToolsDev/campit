@@ -16,6 +16,8 @@ When families pay at camp, a registration is confirmed at once and shows **Unpai
 
 The money goes to the registrations of the account by itself, the earliest camp week first. When a registration is covered, it shows **Paid**. What was paid too much shows as **credit**, which is used when the family registers again. When the family registers one more camper in the app, what it has paid stays with the campers whom it paid for.
 
+On arrival day, the director can record it at the gate on their phone. See [When something is still to pay](../staff/arrival-day.md#when-something-is-still-to-pay).
+
 When a grandparent or someone else paid, empty **Person** and type the name.
 
 :::note

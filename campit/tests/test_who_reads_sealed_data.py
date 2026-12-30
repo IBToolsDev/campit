@@ -19,29 +19,39 @@ from frappe.desk.form.linked_with import get as get_linked
 from frappe.desk.form.load import getdoc
 from frappe.desk.query_report import run
 from frappe.handler import run_doc_method
-from frappe.utils import add_years, nowdate, set_request
+from frappe.utils import add_days, add_years, now_datetime, nowdate, set_request
 from frappe.utils.global_search import search
 from frappe.utils.response import download_private_file
 
 from campit.checkout import make_payment
+from campit.cmp_camp.doctype.cmp_cabin.test_cmp_cabin import make_cabin
+from campit.cmp_camp.doctype.cmp_check_in.test_cmp_check_in import make_check_in
 from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation import make_group
 from campit.cmp_camp.doctype.cmp_question_set.test_cmp_question_set import make_waiver
+from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
+	make_open_session,
+	make_registration,
+)
 from campit.cmp_camp.required_forms import add_response
 from campit.cmp_camp.test_pickup import add_pickup, restrict
 from campit.cmp_health.doctype.cmp_health_profile.test_cmp_health_profile import make_medication, make_profile
+from campit.cmp_health.doses import insert_dose
+from campit.cmp_health.passes import get_due
 from campit.cmp_health.review import review
-from campit.cmp_money.account import HOUSEHOLD
+from campit.cmp_money.account import HOUSEHOLD, get_balance
 from campit.home import CANCEL_REASONS
 from campit.roles import APP_ROLES, DESK_ROLES
 from campit.sealed import SEALED_DOCTYPES
 from campit.tests.logs import empty_log, get_rows
 from campit.tests.money import keep_currency, take_payments
 from campit.tests.payment_gateway import mock_gateway
+from campit.tests.people import make_person
 from campit.tests.shipped import get_app_source, get_decorator, get_doctypes, get_shipped
 from campit.tests.test_navigation import keep_payment_mode
 from campit.tests.test_orders import make_key
 from campit.tests.test_photos import get_picture
 from campit.tests.test_restrictions import RestrictionTestCase
+from campit.urgent import make_urgent
 
 PROFILE = "Cmp Health Profile"
 # One word in each answer about health, and one in each text about the restriction.
@@ -55,7 +65,16 @@ NURSE, OFFICE, FINANCE = "Camp Health", "Camp Manager", "Camp Finance"
 # The whitelisted methods whose answer has one of the words, and for whom.
 FACTS = {
 	"cmp_camp.doctype.cmp_pickup_restriction.cmp_pickup_restriction.CmpPickupRestriction.settle": {OFFICE},
+	# The red stop at the gate has the description, and test_depart.py looks that it has no more.
+	"depart.find_departures": {OFFICE, "Camp Gate"},
+	"cmp_health.after_camp.get_still_open": {NURSE},
+	"cmp_health.arrivals.get_arrivals": {NURSE},
+	"cmp_health.as_needed.get_as_needed": {NURSE},
+	"cmp_health.as_needed.get_camper": {NURSE},
+	"cmp_health.med_pass.get_pass": {NURSE},
 	"cmp_health.records.compare_profiles": {NURSE},
+	"cmp_health.visits.get_person": {NURSE},
+	"cmp_health.visits.get_visits": {NURSE},
 	"health_form.get_health_form": {GUARDIAN},
 }
 # The others give nobody a health fact or the text of a restriction, and nobody a hint in a refusal. Only
@@ -71,9 +90,23 @@ NO_FACTS = {
 	"accounts.answer_invitation",
 	"accounts.create_account",
 	"accounts.save_about_you",
+	"arrive.check_in",
+	"arrive.confirm_place",
+	"arrive.find_arrivals",
+	"arrive.get_not_here_yet",
+	"arrive.record_payment",
+	"arrive.undo",
+	"cabin_life.get_cabin",
+	"cabin_life.get_swim_list",
+	"cabin_life.report_missing",
+	"cabin_life.save_swim_level",
 	"charts.get_chart",
 	"checkout.cancel_checkout",
 	"checkout.start_checkout",
+	"cmp_camp.cabins.fill_rotation",
+	"cmp_camp.cabins.get_board",
+	"cmp_camp.cabins.get_schedule",
+	"cmp_camp.cabins.place",
 	"cmp_camp.doctype.cmp_form_response.cmp_form_response.CmpFormResponse.make_reservation",
 	"cmp_camp.doctype.cmp_message.cmp_message.CmpMessage.back_to_draft",
 	"cmp_camp.doctype.cmp_message.cmp_message.CmpMessage.send",
@@ -101,18 +134,39 @@ NO_FACTS = {
 	"cmp_camp.required_forms.receive_on_paper",
 	"cmp_camp.staff.add_staff",
 	"cmp_camp.staff.get_staff_warnings",
+	"cmp_health.as_needed.record_as_needed",
+	"cmp_health.med_pass.correct_dose",
+	"cmp_health.med_pass.record_dose",
+	"cmp_health.medicines.accept",
+	"cmp_health.medicines.add_medicine",
+	"cmp_health.medicines.count_again",
+	"cmp_health.medicines.give_back",
+	"cmp_health.medicines.refuse_medicine",
+	"cmp_health.medicines.stop",
+	"cmp_health.medicines.take_over",
 	"cmp_health.records.delete_health_records",
 	"cmp_health.records.join_profiles",
 	"cmp_health.reports.download_report",
+	"cmp_health.reports.get_in_health_center_card",
+	"cmp_health.reports.get_missed_card",
 	"cmp_health.reports.get_not_reviewed_card",
+	"cmp_health.reports.get_to_accept_card",
 	"cmp_health.review.review",
-	"cmp_staff.doctype.cmp_background_check_type.cmp_background_check_type.get_positions",
-	"cmp_staff.reports.get_not_cleared_card",
+	"cmp_health.visits.save_visit",
 	"cmp_money.doctype.cmp_payment.cmp_payment.CmpPayment.record_refund",
 	"cmp_money.numbers.get_month_card",
 	"cmp_money.numbers.get_open_card",
 	"cmp_money.numbers.get_refunds_card",
+	"cmp_staff.doctype.cmp_background_check_type.cmp_background_check_type.get_positions",
+	"cmp_staff.gate.let_work_at_gate",
+	"cmp_staff.gate.take_gate_away",
+	"cmp_staff.reports.get_not_cleared_card",
 	"connections.get_open_count",
+	"decisions.get_decisions",
+	"decisions.record_decision",
+	"depart.end_stays",
+	"depart.get_collector_photo",
+	"depart.release",
 	"family.add_person",
 	"family.get_family",
 	"family.save_household",
@@ -135,7 +189,9 @@ NO_FACTS = {
 	"home.cancel_registration",
 	"home.get_home",
 	"home.get_pass",
+	"incidents.report_incident",
 	"inquiries.send_inquiry",
+	"navigation.get_desktop_page",
 	"office.approve_registrations",
 	"office.get_exceptions",
 	"office.register_camper",
@@ -164,26 +220,52 @@ NO_FACTS = {
 	"setup.wizard.become_camp_manager",
 	"setup.wizard.get_setup",
 	"setup.wizard.save_setup",
+	"staff_app.get_camper_photo",
+	"staff_app.get_staff_app",
 	"staff_applications.get_application_form",
 	"staff_applications.get_staff_page",
 	"staff_applications.send_application",
 	"staff_applications.withdraw_application",
+	"today.get_came_card",
+	"today.get_campers_card",
+	"today.get_health_center_card",
+	"today.get_left_card",
+	"today.get_missed_doses_card",
+	"today.get_staff_card",
+	"today.get_to_come_card",
+	"today.get_to_leave_card",
+	"today.get_today",
 	"unsubscribe.unsubscribe",
 	"uploads.add_file",
+	"urgent.get_reach",
+	"urgent.get_result",
+	"urgent.get_sent",
+	"urgent.get_staff_reach",
+	"urgent.message_staff",
+	"urgent.send_again",
+	"urgent.send_urgent",
 }
 # The methods whose answer has the word of the notes, and for whom. A button on a registration returns all of it.
 REGISTRATION = "cmp_camp.doctype.cmp_registration.cmp_registration.CmpRegistration"
 NOTES = {
+	# The office puts friends into one cabin.
+	"cmp_camp.cabins.get_board": {OFFICE},
 	f"{REGISTRATION}.cancel": {OFFICE},
 	f"{REGISTRATION}.move": {OFFICE},
 	"groups.get_groups": {LEADER},
 }
 # They commit, and answer nothing about a person.
 NOT_RUN = {"setup.sample_data.add_sample_data", "setup.sample_data.delete_data"}
-# Here they refuse everyone, for want of an email account, a demo site, a picture, an application or another state of
-# the record. test_staff_applications.py and test_references.py say who reads an application.
+# Here they refuse everyone, for want of an email account, a demo site, a picture, an application, a place on the staff
+# or another state of the record. test_staff_applications.py and test_references.py say who reads an application, and
+# test_cabin_life.py, test_incidents.py, test_decisions.py and test_urgent.py who gets what in the staff app.
 ALWAYS_REFUSED = {
 	"accounts.create_account",
+	"cmp_camp.cabins.get_schedule",
+	"cabin_life.get_cabin",
+	"cabin_life.get_swim_list",
+	"cabin_life.report_missing",
+	"cabin_life.save_swim_level",
 	"cmp_camp.doctype.cmp_form_response.cmp_form_response.CmpFormResponse.make_reservation",
 	"cmp_camp.doctype.cmp_message.cmp_message.CmpMessage.back_to_draft",
 	"cmp_camp.doctype.cmp_message.cmp_message.CmpMessage.send",
@@ -192,8 +274,12 @@ ALWAYS_REFUSED = {
 	"cmp_camp.doctype.cmp_registration.cmp_registration.CmpRegistration.decline",
 	"cmp_camp.doctype.cmp_registration.cmp_registration.CmpRegistration.reinstate",
 	"cmp_camp.doctype.cmp_registration.cmp_registration.CmpRegistration.send_confirmation",
+	"decisions.get_decisions",
+	"decisions.record_decision",
+	"depart.get_collector_photo",
 	"groups.invite_families",
 	"health_form.confirm_health_form",
+	"incidents.report_incident",
 	"photos.get_photo",
 	"pickup_list.get_pickup_photo",
 	"public_sessions.get_picture",
@@ -201,27 +287,40 @@ ALWAYS_REFUSED = {
 	"references.ask_again",
 	"setup.demo.sign_in",
 	"setup.security.send_test_email",
+	"staff_app.get_camper_photo",
 	"staff_applications.send_application",
 	"staff_applications.withdraw_application",
 	"unsubscribe.unsubscribe",
+	"urgent.message_staff",
+	"urgent.send_again",
+	"urgent.send_urgent",
 }
 
-# Each report, and who opens it. Only the one of the nurse is about health.
+# Each report, and who opens it. Those of the nurse are about health.
 REPORTS = {
+	"Camp Allergies by Cabin": {NURSE},
+	"Camp Attendance": {OFFICE},
 	"Camp Balances Due": {FINANCE},
 	"Camp Birthdays at Camp": {OFFICE},
 	"Camp Camperships": {FINANCE},
+	"Camp Decisions": {OFFICE},
 	"Camp Enrollment": {OFFICE},
 	"Camp Forms Status": {OFFICE},
+	"Camp Health Log": {NURSE},
 	"Camp Health Profiles Not Reviewed": {NURSE},
 	"Camp Household Account": {FINANCE},
 	"Camp Ledger Export": {FINANCE},
+	"Camp Medications by Pass Time": {NURSE},
+	"Camp Missed Doses": {NURSE},
 	"Camp Missing Items": {OFFICE},
 	"Camp Payments by Day": {FINANCE},
 	"Camp Revenue by Session": {FINANCE},
 	"Camp Session Roster": {OFFICE},
 	"Camp Staff Clearance": {OFFICE},
+	"Camp Swim Levels": {OFFICE},
 }
+# It says whose form waits, and nothing of what the form says.
+NOT_REVIEWED = "Camp Health Profiles Not Reviewed"
 # The office puts friends into one cabin with it.
 NOTE_REPORTS = {"Camp Session Roster"}
 # The page of a child names its restriction to the office. No other record leads to a sealed one.
@@ -366,18 +465,20 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 		"""The records that the methods are about, and what each parameter means."""
 		self.picture = get_picture((60, 60))
 		self.addCleanup(frappe.clear_document_cache, "Cmp Settings")
-		frappe.db.set_single_value("Cmp Settings", "is_set_up", 0)
+		frappe.db.set_single_value("Cmp Settings", {"is_set_up": 0, "enable_health_center": 1})
 		self.session.reload().append("selections", {"selection": "Cook", "is_staff": 1})
 		self.session.update({"capacity": 0}).save()
 		later = self.make_later_week()
 		group = make_group(self.session, 2, leader=self.ruth, cabin_notes=NOTE).name
 		self.registration.db_set("group_reservation", group)
 		waiver, paper = make_waiver(), make_waiver().name
+		cabin = make_cabin().name
 		signed = add_response(waiver, self.registration, person=self.anna, signer_name="Anna Smith")
 		pickup = add_pickup(self.home, "Rosa Diaz").name
 		message = {"doctype": "Cmp Message", "send_to": "Session", "event": self.session.name}
 		message = frappe.get_doc({**message, "subject": "Hello", "message": "<p>Come early.</p>"}).insert()
 		lilys = make_profile(self.lily, conditions=FACT, emergency_contact_name="Rosa Diaz")
+		at_camp = self.make_camp_day()
 
 		self.prepare_money(later)
 
@@ -434,7 +535,7 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 			"referees": [],
 			"refunded_on": nowdate(),
 			"registration": self.registration.name,
-			"report": "Camp Health Profiles Not Reviewed",
+			"report": NOT_REVIEWED,
 			"response": signed,
 			"selection": "Camper",
 			"source": self.lily,
@@ -446,6 +547,12 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 			"version": waiver.version,
 		}
 		clash = {"household": self.home, "person": self.dan, "choice": "person"}
+		rotation = {
+			"days": [str(self.session.start_date)],
+			"blocks": [{"start": "10:00", "end": "11:00"}],
+			"cabins": [cabin],
+			"activities": ["Canoeing"],
+		}
 		inquiry = {"organization": "Hill Chapel", "phone": "+1 555 010 0123", "group_size": "30"}
 		# His father, on the staff of the camp week that he comes to.
 		place = {"person": self.dan, "sessions": [self.session.name], "selection": "Cook"}
@@ -463,11 +570,16 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 				}
 			},
 			"cancel_registration": {"reason": CANCEL_REASONS[0]},
+			"fill_rotation": rotation,
+			"get_desktop_page": {"page": frappe.as_json({"name": "Camp Health", "title": "Camp Health"})},
 			"get_placed_order": {"order_key": self.order_key},
+			"get_schedule": {"day": str(self.session.start_date)},
 			"get_staff_warnings": place,
 			"invite_families": {"emails": ["olive@example.com"]},
 			"join_profiles": {"modified": lilys.version},
+			"let_work_at_gate": {"person": self.anna},
 			"move": {"session": later.name},
+			"place": {"registrations": {self.registration.name: None}, "cabin": cabin},
 			"pay": {"amount": "Balance"},
 			"place_order": {"cart": {**self.make_cart(later, self.ben), "due_shown": 300}},
 			"pay_for_group": {"group": self.paying_group},
@@ -480,7 +592,122 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 			},
 			"send_inquiry": {"answers": inquiry},
 			"settle": {"answers": [clash]},
+			"take_gate_away": {"person": self.anna},
+			**at_camp,
+			**self.prepare_gate(),
+			**self.prepare_urgent_message(),
 		}
+
+	def prepare_urgent_message(self) -> dict:
+		"""One that has left to the parents of Ben, whose father must not hear of him."""
+		urgent = make_urgent("Email", subject="Fire", message="<p>Everyone is safe.</p>")
+		urgent.save_by_code(send_key=make_key(), status="Sent")
+		now = frappe.db.get_value("Cmp Check In", self.stay, "event")
+		words = {"subject": "Hello", "message": "At nine."}
+		return {
+			"get_result": {"message": urgent.name},
+			"get_staff_reach": {"session": now},
+			"message_staff": {"session": now, "channel": "Email", **words},
+			"send_again": {"message": urgent.name},
+			"send_urgent": words,
+		}
+
+	def prepare_gate(self) -> dict:
+		"""A day camp of today beside the camp week of Ben, with Lily, and Anna whom the office has not confirmed. The gate
+		volunteer is somebody whom the camp knows. Returns what the methods of the gate need.
+		"""
+		frappe.db.set_value("Cmp Background Check Type", {"is_active": 1}, "is_active", 0)
+		make_person("Joel", 30, user=self.users["Camp Gate"])
+		days = {"start_date": add_days(nowdate(), -1), "end_date": add_days(nowdate(), 1)}
+		days["session_type"] = "Day Camp Week"
+		week = make_open_session(title="Day Camp", health_form_needed="Not Needed", **days)
+		lilys, annas = (
+			make_registration(
+				week, frappe.get_doc("Cmp Person", person), household=self.home, override_reason="Late"
+			)
+			for person in (self.lily, self.anna)
+		)
+		annas.db_set("status", "Pending")
+		grown = make_registration(week, make_person("Phoebe", 30), override_reason="Late")
+		left_open = make_check_in(grown, arrived_on=days["start_date"]).name
+		return {
+			"check_in": {"registrations": [lilys.name], "client_key": make_key(), "override_reason": None},
+			"confirm_place": {"registration": annas.name},
+			"find_arrivals": {"search": "Ben"},
+			"get_not_here_yet": {"session": week.name},
+			"record_payment": {
+				"payment_method": "Cash",
+				"seen_balance": get_balance(HOUSEHOLD, self.home).balance,
+			},
+			"undo": {"check_in": self.stay, "status": "On Site"},
+			"find_departures": {"search": "Ben"},
+			"release": {"check_ins": [self.stay], "adult": {"key": self.anna}, "override_reason": None},
+			"end_stays": {"check_ins": [left_open]},
+			"get_collector_photo": {"check_in": self.stay, "key": self.anna},
+		}
+
+	def make_camp_day(self) -> dict[str, dict]:
+		"""Ben is at camp today, with a medicine that is due, one as he needs it and an open visit, and the bag of a week
+		that is over stands in the cabinet. Returns what the methods of the nurse need.
+		"""
+		person = frappe.get_doc("Cmp Person", self.ben)
+		weeks = {}
+		for title, first, last in (("Now", -1, 2), ("Before", -20, -15)):
+			week = make_open_session(
+				title=title, start_date=add_days(nowdate(), first), end_date=add_days(nowdate(), last)
+			)
+			weeks[title] = make_registration(week, person, override_reason="Yes")
+		now = weeks["Now"]
+		self.stay = make_check_in(now, arrived_on=add_days(now_datetime(), -1)).name
+
+		def make_copy(registration, **values):
+			values = {"registration": registration.name, "event": registration.event, **values}
+			return make_medication(self.ben, medication_name=FACT, status="Accepted", **values)
+
+		copy = make_copy(now, first_dose_on=add_days(now_datetime(), -1), at_breakfast=1)
+		as_needed = make_copy(now, at_dinner=0, is_prn=1, prn_instructions="Hives")
+		make_copy(weeks["Before"])
+		visit = {"doctype": "Cmp Health Visit", "person": self.ben, "complaint": FACT}
+		visit = frappe.get_doc(visit).insert()
+		now_on = {"dose_date": nowdate(), "given_on": now_datetime()}
+		dose = insert_dose(person=self.ben, medication_name=FACT, status="Given", **now_on)
+		place, key = {"registration": now.name}, frappe.generate_hash(length=20)
+		row = {"medication": self.medicine.name, "modified": str(self.medicine.modified)}
+		return {
+			"accept": {**place, **row, **self.get_first_dose(), "count_received": 5, "count_per_dose": 1},
+			"add_medicine": {
+				**place,
+				"values": {"medication_name": "Salt", "dose": "1", "is_prn": 1, "prn_instructions": "Heat"},
+				"send_key": key,
+			},
+			"delete_health_records": {"person": self.lily},
+			"correct_dose": {
+				"dose": dose.name,
+				"given_on": None,
+				"status": "Missed",
+				"correction_reason": "Not him",
+			},
+			"count_again": {"medication": copy.name, "count_left": 5},
+			"give_back": {"medication": copy.name},
+			"record_as_needed": {"medication": as_needed.name, "dose_key": key},
+			"record_dose": {"medication": copy.name, "status": "Held", **self.find_pass(copy)},
+			"refuse_medicine": {**place, **row},
+			"save_visit": {
+				"visit": visit.name,
+				"values": {"outcome": "Other"},
+				"modified": str(visit.modified),
+			},
+			"stop": {"medication": copy.name},
+			"take_over": place,
+		}
+
+	def get_first_dose(self) -> dict:
+		return {"first_dose_on": f"{add_days(nowdate(), 1)} 18:00"}
+
+	def find_pass(self, copy) -> dict:
+		since = add_days(now_datetime(), -1)
+		slot = get_due(since, now_datetime(), medication=copy.name)[0]
+		return {"day": str(slot.day), "pass_time": slot.pass_time}
 
 	def prepare_money(self, week):
 		"""An order for Lily that waits for a card, a payment for Ben, and a group that pays for its campers."""
@@ -523,14 +750,18 @@ class TestWhoReadsSealedData(RestrictionTestCase):
 		reports = {report["name"] for report in get_shipped("Report")}
 		self.assertEqual(reports, REPORTS.keys(), "Write each new report into REPORTS")
 		frappe.db.set_value(PROFILE, self.profile.name, "review_status", "Not Reviewed")
+		self.make_camp_day()
+		now = frappe.db.get_value("Cmp Check In", self.stay, "event")
 		for name, readers in REPORTS.items():
+			has_facts = NURSE in readers and name != NOT_REVIEWED
+			filters = {"session": now if has_facts else self.session.name}
 			with self.subTest(name):
-				answered, read, noted = self.ask_all(lambda: run(name))
-				self.assertEqual((answered, read), (readers, set()))
+				answered, read, noted = self.ask_all(lambda: run(name, filters=filters))
+				self.assertEqual((answered, read), (readers, readers if has_facts else set()))
 				self.assertEqual(noted, readers if name in NOTE_REPORTS else set())
 				with self.set_user(self.users[next(iter(readers))]):
-					is_about_health = self.profile.name in to_text(run(name))
-				self.assertEqual(is_about_health, NURSE in readers)
+					has_form = self.profile.name in to_text(run(name, filters=filters))
+				self.assertEqual(has_form, name == NOT_REVIEWED)
 
 	def test_each_file(self):
 		readers = {

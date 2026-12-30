@@ -1,0 +1,131 @@
+{
+ "actions": [],
+ "autoname": "CDEC-.####",
+ "creation": "2026-12-24 03:57:29.113798",
+ "description": "What a camper decided about faith at camp, written down by a counselor. Only Camp Managers open it.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "person",
+  "event",
+  "registration",
+  "column_break_top",
+  "decision_type",
+  "decided_on",
+  "counselor",
+  "notes_section",
+  "notes",
+  "follow_up_status",
+  "send_key"
+ ],
+ "fields": [
+  {
+   "fieldname": "person",
+   "fieldtype": "Link",
+   "label": "Person",
+   "options": "Cmp Person",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "event",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Session",
+   "options": "Cmp Session",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "registration",
+   "fieldtype": "Link",
+   "label": "Registration",
+   "options": "Cmp Registration",
+   "search_index": 1
+  },
+  {
+   "fieldname": "column_break_top",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "decision_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Decision",
+   "options": "Salvation\nRededication\nBaptism Request\nCall to Ministry\nQuestion About Faith\nOther",
+   "reqd": 1
+  },
+  {
+   "default": "Today",
+   "fieldname": "decided_on",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Date",
+   "reqd": 1
+  },
+  {
+   "description": "Who talked with them.",
+   "fieldname": "counselor",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Counselor",
+   "options": "Cmp Person",
+   "search_index": 1
+  },
+  {
+   "fieldname": "notes_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Notes"
+  },
+  {
+   "default": "Not Started",
+   "fieldname": "follow_up_status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Follow-Up",
+   "options": "Not Started\nIn Progress\nDone"
+  },
+  {
+   "fieldname": "send_key",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Send Key",
+   "no_copy": 1,
+   "print_hide": 1,
+   "read_only": 1,
+   "unique": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-24 03:57:29.113798",
+ "modified_by": "Administrator",
+ "module": "Cmp Camp",
+ "name": "Cmp Decision",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Camp Manager",
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "show_title_field_in_link": 1,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "person"
+}

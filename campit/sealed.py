@@ -3,7 +3,7 @@
 
 """The doctypes that hold children's health and safety data, and who may hold a permission row on each.
 
-A sealed doctype grants no share, export, import, email or delete right and has no System Manager row. It
+A sealed doctype grants no share, export, import, print, email or delete right and has no System Manager row. It
 keeps Track Views on and Track Changes off (a Version row copies the data to every System Manager), has no
 global search field, no web view, no Web Form and no place on a dashboard, and its module has
 `exclude_from_linked_with`, because Frappe counts linked records for people who cannot open them.
@@ -25,6 +25,7 @@ import frappe
 from frappe import _
 from frappe.desk.query_report import get_reference_report
 from frappe.model.document import Document
+from frappe.utils import get_fullname
 
 SEALED_DOCTYPES: dict[str, tuple[str, ...]] = {
 	"Cmp Health Profile": ("Camp Health",),
@@ -36,17 +37,17 @@ SEALED_DOCTYPES: dict[str, tuple[str, ...]] = {
 	"Cmp Pickup Restriction": ("Camp Manager",),
 	"Cmp Background Check": ("Camp Manager",),
 }
-# The Health Sheet and the MAR Sheet print from these two. No other sealed doctype prints.
-PRINTABLE_DOCTYPES = ("Cmp Health Profile", "Cmp Medication")
 
 # What an error about sealed data, an answer, a note or a reason has in its text: the doctype, its file, code that
-# reads the data, the name of a field, or a row that such code holds, such as an item of readiness.py. The answers to a
-# form, of an applicant and of a referee are in a Cmp Form Response, which is not sealed itself.
+# reads the data, the staff app, the name of a field, or a row that such code holds, such as an item of readiness.py.
+# The answers to a form, of an applicant and of a referee are in a Cmp Form Response, and Cmp Decision is as quiet:
+# neither is sealed itself.
 SEALED_MARKS = (
 	*SEALED_DOCTYPES,
 	*(frappe.scrub(doctype) for doctype in SEALED_DOCTYPES),
 	"campit/sealed.py",
 	"campit/cmp_camp/pickup.py",
+	"campit/cmp_camp/cabins.py",
 	"campit/cmp_health/",
 	"campit/health_form.py",
 	"campit/cmp_staff/",
@@ -58,6 +59,23 @@ SEALED_MARKS = (
 	"campit/forms_page.py",
 	"campit/references.py",
 	"campit/staff_applications.py",
+	"campit/staff_app.py",
+	"campit/arrive.py",
+	"campit/depart.py",
+	"campit/cmp_camp/on_site.py",
+	"campit/cmp_camp/kitchen.py",
+	"campit/cmp_camp/prints.py",
+	"campit/cmp_camp/stays.py",
+	"campit/cmp_camp/gate_search.py",
+	"campit/cabin_life.py",
+	"campit/incidents.py",
+	"campit/decisions.py",
+	"campit/today.py",
+	"campit/urgent.py",
+	"Cmp Check In",
+	"cmp_check_in",
+	"Cmp Decision",
+	"cmp_decision",
 	"Cmp Form Response",
 	"cmp_form_response",
 	"restricted_person",
@@ -76,8 +94,11 @@ SEALED_MARKS = (
 	"roommate_request",
 )
 
-# Nobody gets a scheduled email with these. A Comment can be about a sealed record.
-NEVER_EMAILED = (*SEALED_DOCTYPES, "Comment")
+# These are not sealed, because the office exports and prints them, but no email that Frappe writes tells about one: who
+# took a child home and why somebody made an exception, and what a camper decided.
+QUIET_DOCTYPES = (*SEALED_DOCTYPES, "Cmp Check In", "Cmp Decision")
+# Nobody gets a scheduled email with these. A Comment can be about one of them.
+NEVER_EMAILED = (*QUIET_DOCTYPES, "Comment")
 
 # What a traceback says without a value: each place, and the type of the error.
 PLACE = re.compile(r'File ".*", line \d+, in \w+|^[\w.]+(?:Error|Exception)(?=:|$)', re.MULTILINE)
@@ -133,9 +154,31 @@ def empty_error_log(log: Document, method: str | None = None) -> None:
 	log.metadata = None
 
 
+def empty_notice(notice: Document, method: str | None = None) -> None:
+	"""before_insert of a Notification Log: Frappe emails a comment to whomever it mentions, with the title of what it is
+	about, and an assignment with its description.
+	"""
+	if notice.document_type not in QUIET_DOCTYPES or notice.type not in ("Mention", "Assignment"):
+		return
+	notice.title = _("{0} asks you to open a page in Campit.").format(get_fullname(notice.from_user))
+	notice.subject = notice.title
+	notice.description = notice.email_content = None
+
+
+def keep_comment(comment: Document, method: str | None = None) -> None:
+	"""validate of a Comment. What Campit notes about one of its records is a log, such as with whom a child had left
+	before somebody undid it, and so is whatever stands on a sealed record.
+	"""
+	before = comment.get_doc_before_save()
+	if not before or not (before.reference_doctype or "").startswith("Cmp "):
+		return
+	if before.comment_type == "Info" or before.reference_doctype in SEALED_DOCTYPES:
+		frappe.throw(_("A note stays as it was written. Add a new one."), frappe.PermissionError)
+
+
 class CheckedReportEmail:
 	"""Added to Auto Email Report, which sends a report on a schedule to any address. Of the data of Campit it takes only
-	what whoever set it up may export, and nothing about health or safety. Reports of other apps stay as they are.
+	what whoever set it up may export, and nothing of NEVER_EMAILED. Reports of other apps stay as they are.
 	"""
 
 	def validate(self):
@@ -152,7 +195,9 @@ class CheckedReportEmail:
 		for doctype in {report.ref_doctype, get_reference_report(report).ref_doctype}:
 			if doctype in NEVER_EMAILED:
 				frappe.throw(
-					_("Campit sends no email with this report, because it can hold health or safety data."),
+					_(
+						"Campit sends no email with this report, because it can hold health, safety or other private data."
+					),
 					frappe.PermissionError,
 				)
 			if doctype.startswith("Cmp ") and not frappe.has_permission(

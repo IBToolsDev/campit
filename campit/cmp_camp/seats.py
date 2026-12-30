@@ -41,7 +41,7 @@ SELECTION, GENDER, ITEM = "selection", "gender", "item"
 # By group reservation: the places that its campers have, and those that it still holds for others.
 GROUP, HELD = "group", "held"
 
-# How often a request runs before the family is asked to try again.
+# How often a request runs before the user is asked to try again.
 ATTEMPTS = 4
 
 
@@ -69,9 +69,9 @@ def retry_when_busy(function: Callable) -> Callable:
 			except (frappe.QueryDeadlockError, frappe.QueryTimeoutError) as error:
 				frappe.db.rollback()
 				frappe.clear_messages()
-				# After a timeout the family has waited long enough.
+				# After a timeout the user has waited long enough.
 				if attempt == ATTEMPTS or isinstance(error, frappe.QueryTimeoutError):
-					frappe.throw(_("Many families are registering right now. Please try again in a minute."))
+					frappe.throw(_("Campit is very busy right now. Please try again in a minute."))
 				# Not all at the same moment again.
 				time.sleep(random.uniform(0, 0.1 * attempt))
 

@@ -11,6 +11,7 @@ from frappe.desk.form.load import getdoc
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, now_datetime
 
+from campit.cmp_camp.doctype.cmp_cabin.test_cmp_cabin import make_cabin
 from campit.cmp_camp.doctype.cmp_registration.cmp_registration import (
 	CAMP_APP,
 	DECLINED,
@@ -124,6 +125,8 @@ class TestSaving(RegistrationTestCase):
 	def get_other_value(self, field):
 		"""A value that *field* can hold and that no new registration has."""
 		if field.fieldtype == "Link":
+			if field.options == "Cmp Cabin":
+				return make_cabin().name
 			return "Administrator" if field.options == "User" else self.make_organization()
 		if field.fieldtype == "Select":
 			return field.options.split("\n")[-1]

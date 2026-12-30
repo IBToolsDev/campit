@@ -69,6 +69,7 @@ A name that is only much like it, such as Daniel for Dan, or one with a middle n
 | Whom they put on the pickup list | You get a notice with each name. These people stay on the list, so ask another guardian about them. |
 | A list that they could confirm as a guardian | It counts as not confirmed, and another guardian confirms it again. |
 | Adding the child again | The app refuses, and asks them to call the camp. You get a notice. |
+| Working at camp | As a counselor or [at the gate](../staff/staff-app.md#someone-who-must-not-collect-a-child), they do not see the child. You get a notice. |
 
 The other guardians go on as before. The app never says that there is a restriction. When a restricted person calls and asks why something is missing, do not tell them: ask the director to call back.
 
@@ -94,4 +95,4 @@ You get a notice with both IDs when somebody else has the same birth date and a 
 You find the notices under the bell. They hold names, but never a reason, and Campit does not email them.
 :::
 
-The camp app has no screen for the gate yet. Until then, the office looks here before a child goes home with someone.
+At the gate, the staff see this list and the red note when a child leaves. See [Going home](../staff/departure.md).

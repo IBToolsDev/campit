@@ -14,6 +14,7 @@ frappe.ui.form.on("Cmp Health Profile", {
 		const { email_problems = [] } = frm.doc.__onload || {};
 		frm.set_intro(email_problems.map(escape).join("<br>"), "orange");
 		show_medicines(frm);
+		campit.add_print_buttons(frm);
 		if (!frm.perm[0].write) return;
 
 		const is_reviewed = frm.doc.review_status === "Reviewed";
@@ -36,11 +37,14 @@ frappe.ui.form.on("Cmp Health Profile", {
 
 function show_medicines(frm) {
 	const { medications = [] } = frm.doc.__onload || {};
+	// What the camp said about it for a camp week that is not over.
+	const answer = (camp) =>
+		camp ? __("{0} for {1}", [__(camp.status), camp.title]) : __("Pending");
 	const rows = medications.map(
-		({ name, medication_name, dose, status }) => `<tr>
+		({ name, medication_name, dose, camp }) => `<tr>
 			<td><a href="/desk/cmp-medication/${encodeURIComponent(name)}">${escape(medication_name)}</a></td>
 			<td>${escape(dose)}</td>
-			<td>${__(status)}</td>
+			<td>${escape(answer(camp))}</td>
 		</tr>`
 	);
 	const $list = frm.fields_dict.medication_list.$wrapper.empty();
@@ -173,7 +177,7 @@ function open_join(frm) {
 			frappe.warn(
 				__("Delete the other health form?"),
 				__(
-					"This health form stays as it is and gets the medicines of the other one. The other one and its files are deleted for good."
+					"This health form stays as it is and gets the medicines, the doses and the visits of the other one. The other one and its files are deleted for good."
 				),
 				() =>
 					frappe
@@ -229,7 +233,7 @@ function delete_all(frm) {
 	frappe.warn(
 		__("Delete the health records of {0}?", [escape(frm.doc.person_name)]),
 		__(
-			"The health form, its files and all medicines of this person are deleted for good. The family fills in a new form before the next camp week."
+			"The health form, its files and all medicines, doses and visits of this person are deleted for good. The family fills in a new form before the next camp week."
 		),
 		() =>
 			frappe

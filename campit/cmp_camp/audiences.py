@@ -3,37 +3,44 @@
 
 """The audiences of a message: whom Send To means. `recipients.get_readers` then decides who reads for each."""
 
+from datetime import datetime
+
 import frappe
 from frappe.utils import add_days, flt, getdate, nowdate
 
 from campit.cmp_camp.delivery import EMAIL_CHANNEL
 from campit.cmp_camp.derived import get_season
 from campit.cmp_camp.household import get_account_readers, members, speaks_for_themselves
+from campit.cmp_camp.on_site import get_on_site
 from campit.cmp_camp.pickup import get_restricted_children
 from campit.cmp_camp.readiness import get_all_items, get_rows, is_to_fill_in
-from campit.cmp_camp.recipients import Subject, get_subject
+from campit.cmp_camp.recipients import Subject, get_children, get_grown_children, get_subject
 from campit.cmp_camp.seats import CONFIRMED
+from campit.cmp_camp.stays import get_beginnings
 from campit.cmp_money.account import HOUSEHOLD as HOUSEHOLD_DOCTYPE
 from campit.cmp_money.account import get_balance, get_balances
 from campit.payment_mode import is_paid
 
-SESSION, STAFF, GROUP = "Session", "Staff of a Session", "Group Reservation"
+SESSION, STAFF, CABIN, GROUP = "Session", "Staff of a Session", "Cabin", "Group Reservation"
 HOUSEHOLD, SEASON = "One Household", "Everyone This Season"
 MISSING_FORMS = "Missing Forms"
+# Everyone at camp now, whatever their camp week, but the adult staff.
+AT_CAMP = "On Site"
 # Who sees the account of each household that has something to pay, or of one of them.
 UNPAID = "Unpaid Balance"
 # How the `send_key` of a reminder about money begins.
 BALANCE_KEY = "balance-"
 # Less than this is not worth an email.
 LEAST_OWED = 1
-# The field that says which one.
+# The fields that say which one.
 AUDIENCE_FIELDS = {
-	SESSION: "event",
-	STAFF: "event",
-	GROUP: "group_reservation",
-	HOUSEHOLD: "household",
-	MISSING_FORMS: "event",
-	UNPAID: "household",
+	SESSION: ("event",),
+	STAFF: ("event",),
+	CABIN: ("event", "cabin"),
+	GROUP: ("group_reservation",),
+	HOUSEHOLD: ("household",),
+	MISSING_FORMS: ("event",),
+	UNPAID: ("household",),
 }
 # Session means the campers, and the staff have an audience of their own.
 OF_A_SESSION = {SESSION: {"is_staff": 0}, STAFF: {"is_staff": 1}}
@@ -43,9 +50,9 @@ MAY_BE_EVERY = (MISSING_FORMS, UNPAID)
 REMIND_DAYS = 28
 
 
-def get_subjects(send_to: str, name: str | None) -> list[Subject]:
-	"""Whom *send_to* means, for the session, group or household *name*. Of the registrations only the confirmed
-	ones: nobody else comes.
+def get_subjects(send_to: str, name: str | None = None, cabin: str | None = None) -> list[Subject]:
+	"""Whom *send_to* means, for the session, group or household *name*, and for the *cabin* of a session. Of the
+	registrations only the confirmed ones: nobody else comes.
 	"""
 	if send_to == UNPAID:
 		return [Subject(person, household) for household, person, _owed in get_owing(name)]
@@ -53,6 +60,10 @@ def get_subjects(send_to: str, name: str | None) -> list[Subject]:
 		return [Subject(None, name)]
 	if send_to in OF_A_SESSION:
 		return get_registered({"event": name, **OF_A_SESSION[send_to]})
+	if send_to == CABIN:
+		return get_registered({"event": name, "cabin": cabin, "is_staff": 0})
+	if send_to == AT_CAMP:
+		return get_at_camp()
 	if send_to == MISSING_FORMS:
 		return get_unready(name)
 	if send_to == GROUP:
@@ -64,9 +75,25 @@ def get_subjects(send_to: str, name: str | None) -> list[Subject]:
 		)
 		return [*([Subject(leader, None)] if leader and not is_kept else []), *campers]
 
+	if send_to != SEASON:
+		raise NotImplementedError(send_to)
 	season = ("between", get_season(getdate()))
 	sessions = frappe.get_all("Cmp Session", filters={"start_date": season}, pluck="name")
 	return get_registered({"event": ("in", sessions)})
+
+
+def get_at_camp(before: datetime | None = None) -> list[Subject]:
+	"""Everyone who is at camp now, and with *before* only who is here since that moment or longer. Without a household,
+	so that the guardians in each home of a child read it. The adult staff are there and hear it themselves.
+	"""
+	rows = get_on_site()
+	if before:
+		began = get_beginnings(rows)
+		rows = [row for row in rows if began[row.person] <= before]
+	staff = {row.person for row in rows if row.is_staff}
+	children = get_children(list(staff))
+	adults = (staff - children) | set(get_grown_children(children))
+	return [Subject(row.person, None, bool(row.is_staff)) for row in rows if row.person not in adults]
 
 
 def get_owing(household: str | None) -> list[tuple[str, str, float]]:

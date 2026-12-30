@@ -1,0 +1,173 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "field:room_name",
+ "creation": "2026-12-24 03:57:29.113798",
+ "description": "A cabin, a group, a tent or a room in which campers or staff sleep.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "room_name",
+  "cabin_type",
+  "area",
+  "column_break_top",
+  "capacity",
+  "gender",
+  "is_staff_housing",
+  "is_active",
+  "fits_section",
+  "min_age",
+  "max_age",
+  "column_break_fits",
+  "min_grade",
+  "max_grade",
+  "description_section",
+  "description"
+ ],
+ "fields": [
+  {
+   "description": "Each cabin has a name of its own, such as Eagle 1.",
+   "fieldname": "room_name",
+   "fieldtype": "Data",
+   "in_global_search": 1,
+   "label": "Name",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "default": "Cabin",
+   "fieldname": "cabin_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Kind",
+   "options": "Cabin\nGroup\nTent\nRoom"
+  },
+  {
+   "description": "Where it is, such as Lake Side. A camp with two properties writes the name of the property.",
+   "fieldname": "area",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Area"
+  },
+  {
+   "fieldname": "column_break_top",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "For campers. A counselor who sleeps here takes none of them. In staff housing it counts the staff. 0 means no limit.",
+   "fieldname": "capacity",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Beds",
+   "non_negative": 1
+  },
+  {
+   "default": "Mixed",
+   "description": "Who sleeps here: everyone, only girls (Female) or only boys (Male).",
+   "fieldname": "gender",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Boys or Girls",
+   "options": "Mixed\nFemale\nMale"
+  },
+  {
+   "description": "Only staff sleep here.",
+   "fieldname": "is_staff_housing",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Staff Housing"
+  },
+  {
+   "default": "1",
+   "description": "Off: nobody new gets a place here.",
+   "fieldname": "is_active",
+   "fieldtype": "Check",
+   "in_standard_filter": 1,
+   "label": "Active"
+  },
+  {
+   "collapsible": 1,
+   "collapsible_depends_on": "eval:doc.min_age || doc.max_age || doc.min_grade || doc.max_grade",
+   "description": "Shown when you place someone. They stop nobody.",
+   "fieldname": "fits_section",
+   "fieldtype": "Section Break",
+   "label": "Ages and Grades"
+  },
+  {
+   "description": "0 means no limit.",
+   "fieldname": "min_age",
+   "fieldtype": "Int",
+   "label": "Youngest Age",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "max_age",
+   "fieldtype": "Int",
+   "label": "Oldest Age",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "column_break_fits",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "min_grade",
+   "fieldtype": "Select",
+   "label": "Lowest Grade",
+   "options": "\nKindergarten\nGrade 1\nGrade 2\nGrade 3\nGrade 4\nGrade 5\nGrade 6\nGrade 7\nGrade 8\nGrade 9\nGrade 10\nGrade 11\nGrade 12"
+  },
+  {
+   "fieldname": "max_grade",
+   "fieldtype": "Select",
+   "label": "Highest Grade",
+   "options": "\nKindergarten\nGrade 1\nGrade 2\nGrade 3\nGrade 4\nGrade 5\nGrade 6\nGrade 7\nGrade 8\nGrade 9\nGrade 10\nGrade 11\nGrade 12"
+  },
+  {
+   "fieldname": "description_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "description": "Such as the number of bunks, or that it has no stairs.",
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "label": "Description"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [
+  {
+   "link_doctype": "Cmp Registration",
+   "link_fieldname": "cabin"
+  }
+ ],
+ "modified": "2026-12-24 03:57:29.113798",
+ "modified_by": "Administrator",
+ "module": "Cmp Camp",
+ "name": "Cmp Cabin",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Camp Manager",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "Camp Health"
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "room_name",
+ "track_changes": 1
+}

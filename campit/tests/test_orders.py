@@ -326,7 +326,10 @@ class TestRetry(OrderTestCase):
 			with self.subTest(error=error.__name__), patch.object(frappe.db, "rollback") as rollback:
 				with self.assertRaises(frappe.ValidationError) as refusal:
 					always_busy()
-				self.assertIn("Please try again", str(refusal.exception))
+				# The gate and the nurse read it too.
+				self.assertEqual(
+					str(refusal.exception), "Campit is very busy right now. Please try again in a minute."
+				)
 				self.assertEqual((len(calls), rollback.call_count), (runs, runs))
 
 	def test_only_the_outer_one_of_two_starts_over(self):

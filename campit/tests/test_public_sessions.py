@@ -6,14 +6,18 @@
 from unittest.mock import patch
 
 import frappe
+from frappe import client
 from frappe.utils import add_days, nowdate
 from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
 from campit import public_sessions
+from campit.cmp_camp.cabins import get_schedule
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import make_registration
 from campit.cmp_camp.doctype.cmp_session.test_cmp_session import CAN_SEND, make_session
-from campit.tests.people import make_person
+from campit.home import get_home
+from campit.register import get_register
+from campit.tests.people import make_household, make_person, make_user
 from campit.tests.test_public_pages import PageTestCase
 
 SPOTS = "campit.public_sessions.get_spots"
@@ -104,6 +108,29 @@ class TestSessionPages(PageTestCase):
 			self.assertIn(text, html)
 		self.assertIn("Swim &lt; b&gt;daily&lt; /b&gt;", html)
 		self.assertNotIn("Secret Counselor", html)
+
+	def test_no_guest_and_no_family_reads_the_schedule(self):
+		"""Which children are where at which time is for the staff of the camp week alone."""
+		line = {"start": f"{add_days(nowdate(), 30)} 10:00:00", "audience": "Everyone"}
+		session = make_week(schedule=[{**line, "description": "Secret Canoeing"}])
+		self.assertNotIn("Secret Canoeing", self.open_week(session))
+		self.assertNotIn("Secret Canoeing", self.open_as_guest("camp/sessions")[1])
+
+		parent = make_user("Camp Family")
+		make_household("Testfamily", {make_person("Ruth", 40, user=parent).name: "Adult"})
+		with self.set_user(parent):
+			register = get_register()
+			self.assertIn(session.name, frappe.as_json(register))
+			self.assertNotIn("Secret Canoeing", frappe.as_json([register, get_home()]))
+		for user in ("Guest", parent):
+			with self.subTest(user=user), self.set_user(user):
+				for ask in (
+					lambda: client.get("Cmp Session", session.name),
+					lambda: client.get_list("Cmp Session", fields=["schedule.description"]),
+					lambda: client.get_list("Cmp Session Schedule", parent="Cmp Session"),
+					lambda: get_schedule(session.name, line["start"][:10]),
+				):
+					self.assertRaises(frappe.PermissionError, ask)
 
 	def test_the_title_and_text_for_a_shared_link_are_escaped(self):
 		session = make_week(title='Week "Fun" & Games', description="Bring a towel")

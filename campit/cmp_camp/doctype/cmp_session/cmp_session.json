@@ -19,6 +19,7 @@
   "column_break_dates",
   "end_date",
   "end_time",
+  "earlier_times",
   "capacity_section",
   "capacity",
   "column_break_capacity",
@@ -106,6 +107,7 @@
    "label": "Take Registrations"
   },
   {
+   "description": "When you change the hours of a camp without nights, medicines follow the new ones from tomorrow.",
    "fieldname": "dates_section",
    "fieldtype": "Section Break",
    "label": "Dates"
@@ -120,7 +122,7 @@
    "search_index": 1
   },
   {
-   "description": "On the first day.",
+   "description": "On the first day, and at a camp without nights on each day.",
    "fieldname": "start_time",
    "fieldtype": "Time",
    "label": "Arrive At"
@@ -137,10 +139,19 @@
    "label": "Last Day"
   },
   {
-   "description": "On the last day.",
+   "description": "On the last day, and at a camp without nights on each day. The staff app shows in red who is still here after it.",
    "fieldname": "end_time",
    "fieldtype": "Time",
    "label": "Leave At"
+  },
+  {
+   "description": "Campit fills this in: the hours that counted for medicines before, by the last day on which they did.",
+   "fieldname": "earlier_times",
+   "fieldtype": "JSON",
+   "hidden": 1,
+   "label": "Earlier Hours",
+   "no_copy": 1,
+   "read_only": 1
   },
   {
    "fieldname": "capacity_section",
@@ -411,7 +422,7 @@
    "link_fieldname": "event"
   }
  ],
- "modified": "2026-12-24 04:09:59.782508",
+ "modified": "2026-12-30 01:54:11.371757",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Session",
@@ -431,6 +442,10 @@
   {
    "read": 1,
    "role": "Camp Health"
+  },
+  {
+   "read": 1,
+   "role": "Camp Safeguarding"
   }
  ],
  "row_format": "Dynamic",

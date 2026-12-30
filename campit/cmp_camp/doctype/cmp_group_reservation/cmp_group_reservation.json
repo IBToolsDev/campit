@@ -9,6 +9,7 @@
   "organization",
   "event",
   "leader",
+  "travels_together",
   "column_break_top",
   "status",
   "join_code",
@@ -51,6 +52,13 @@
    "label": "Group Leader",
    "options": "Cmp Person",
    "search_index": 1
+  },
+  {
+   "depends_on": "leader",
+   "description": "The group comes and goes by bus. Its leader may then take each camper of the group home, and the families read it.",
+   "fieldname": "travels_together",
+   "fieldtype": "Check",
+   "label": "Travels Together"
   },
   {
    "fieldname": "column_break_top",
@@ -160,7 +168,7 @@
    "link_fieldname": "group_reservation"
   }
  ],
- "modified": "2026-12-24 01:42:00.000000",
+ "modified": "2026-12-24 08:44:00.000000",
  "modified_by": "Administrator",
  "module": "Cmp Camp",
  "name": "Cmp Group Reservation",

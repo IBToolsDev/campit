@@ -4,12 +4,13 @@
 """The photo of a person: who sees it, and what Campit keeps of the file that a family sends."""
 
 from io import BytesIO
+from unittest.mock import patch
 
 import frappe
 from frappe.utils import add_years, nowdate, set_request
 from PIL import Image
 
-from campit.photos import get_photo, remove_photo, save_photo
+from campit.photos import get_photo, remove_photo, replace_photo, save_photo
 from campit.tests.test_family import FamilyTestCase
 
 
@@ -70,6 +71,21 @@ class TestPhotos(FamilyTestCase):
 		self.call(self.parent, remove_photo, self.ben)
 		self.assertEqual(self.get_files(), [])
 		self.assertRaises(frappe.DoesNotExistError, self.call, self.parent, get_photo, self.ben)
+
+	def test_a_request_that_starts_over_reads_the_photo_again(self):
+		"""The database can stop it after it has read the upload."""
+		errors = [frappe.QueryDeadlockError, None]
+
+		def replace(doc, photo):
+			if error := errors.pop(0):
+				raise error
+			replace_photo(doc, photo)
+
+		# A rollback would take away the family of this test.
+		with patch.object(frappe.db, "rollback"), patch("campit.photos.replace_photo", replace):
+			self.send(self.parent, self.ben, get_picture())
+		self.assertEqual(errors, [])
+		self.assertTrue(frappe.db.get_value("Cmp Person", self.ben, "photo"))
 
 	def test_the_place_where_a_photo_was_taken_is_not_kept(self):
 		exif = Image.Exif()

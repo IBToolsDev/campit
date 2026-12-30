@@ -27,7 +27,7 @@ A church that brings a group has [a link of its own](groups.md#give-families-the
 
 <picture>
   <source srcset="../../campit/public/manual/camp/register-dark.webp" media="(prefers-color-scheme: dark)">
-  <img src="../../campit/public/manual/camp/register-light.webp" alt="The step Choose the camp weeks on a phone, with two camp weeks of a boy marked Registered and a third one picked">
+  <img src="../../campit/public/manual/camp/register-light.webp" alt="The step Choose the camp weeks on a phone, with two camp weeks of a boy marked Confirmed and a third one picked">
 </picture>
 
 When families pay for camp, they also see prices, and pay or say how they will pay in the step Review. [What families see and pay](../money/what-families-see.md) shows it.
@@ -61,6 +61,8 @@ After that, each registration has a status. [Registrations](registrations.md#wha
 ## Home and the pass
 
 **Home** in the camp app has one card for each camper and camp week. **Show pass** opens a page with a code to scan on the first day. The code holds no name.
+
+At a day camp, the card shows the [pickup code of the day](../staff/arrival-day.md#the-pickup-code-of-a-day-camp) while the child is at camp. A camper of a church group that [travels together](groups.md#a-group-that-travels-together) has the line **Travels home with** and the name of the church.
 
 A line such as **Forms to do: 2** on the card and on the pass opens [Forms](family-forms.md), where the parent finds what the camp still needs. When families pay for camp, **Home** also has one line for the [account of the family](../money/what-families-see.md#the-account-of-a-family), above the cards.
 

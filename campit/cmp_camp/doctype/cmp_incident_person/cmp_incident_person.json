@@ -1,0 +1,62 @@
+{
+ "actions": [],
+ "creation": "2026-12-24 03:57:29.113798",
+ "description": "Someone in an incident.",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "person",
+  "person_name",
+  "role",
+  "guardian_notified_on"
+ ],
+ "fields": [
+  {
+   "columns": 3,
+   "fieldname": "person",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Person",
+   "options": "Cmp Person",
+   "search_index": 1
+  },
+  {
+   "columns": 3,
+   "description": "For someone who is not in Campit.",
+   "fieldname": "person_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Name"
+  },
+  {
+   "columns": 2,
+   "default": "Involved",
+   "fieldname": "role",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Part",
+   "options": "Involved\nWitness\nReporter"
+  },
+  {
+   "columns": 2,
+   "fieldname": "guardian_notified_on",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "Guardian Told On"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-24 03:57:29.113798",
+ "modified_by": "Administrator",
+ "module": "Cmp Camp",
+ "name": "Cmp Incident Person",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

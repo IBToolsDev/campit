@@ -13,7 +13,9 @@ from frappe.tests import UnitTestCase
 from campit.tests.shipped import AppSource, get_app_source, get_call_name, get_decorator, get_keyword
 
 # Whitelisted functions with no check that the test can see, by dotted name, with why they need none.
-NO_CHECK_NEEDED: dict[str, str] = {}
+NO_CHECK_NEEDED: dict[str, str] = {
+	"campit.navigation.get_desktop_page": "Frappe's method of this name, which it calls, checks who reads the workspace.",
+}
 
 # Frappe checks these itself against the signed-in user, unless the code switches the check off.
 CHECKED_BY_FRAPPE = ("save", "insert", "submit", "cancel", "delete_doc", "rename_doc", "get_list")

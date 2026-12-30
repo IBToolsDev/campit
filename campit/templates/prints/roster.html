@@ -1,0 +1,93 @@
+{#- This source code is freely given for the sake of the gospel (Matthew 10:8)
+and is licensed under MIT No Attribution (MIT-0). -#}
+
+{#- One page for each cabin, for Camp Cabin Roster and the packet. It says what a counselor reads in the staff app about
+their own campers (frontend/src/pages/staff/cabin/camper.ts), and nothing else. -#}
+{%- from "campit/templates/prints/parts.html" import again, head, photo, week_line -%}
+
+{%- macro badge(label, is_red=False) -%}
+<span class="camp-badge{% if is_red %} camp-red{% endif %}">{{ label | e }}</span>
+{%- endmacro -%}
+
+{%- macro words(label, text, before=None) -%}
+	{%- if text or before -%}
+<div class="camp-words">{{ label }}: {{ (text or _("None")) | e }}
+		{%- if before %} <span class="camp-small">({{ _("Before the family changed it: {0}").format(before) | e }})</span>{% endif -%}
+</div>
+	{%- endif -%}
+{%- endmacro -%}
+
+{#- What everyone must know who gives someone food or medicine. Camp MAR Sheet has it too. -#}
+{%- macro allergies_of(flags) -%}
+	{%- set before = flags.before_change -%}
+	{%- set severity = (flags.allergy_severity, before.allergy_severity) -%}
+	{%- set named = flags.allergies or flags.food_allergies or before.allergies or before.food_allergies -%}
+	{%- if flags.needs_epinephrine or before.needs_epinephrine -%}{{ badge(_("Epinephrine"), True) }} {% endif -%}
+	{%- if flags.has_allergies or named -%}
+		{{ badge(_("Severe allergy") if "Severe" in severity else _("Allergy"), "Severe" in severity) }}
+	{%- elif not flags.is_confirmed or flags.has_allergies is none -%}
+		{{ badge(_("Allergies not known")) }}
+	{%- endif -%}
+	{{ words(_("Allergies"), flags.allergies, before.allergies) }}
+	{{ words(_("Food allergies"), flags.food_allergies, before.food_allergies) }}
+	{% if flags.has_allergies and not named %}<div>{{ _("The family did not say which.") }}</div>{% endif %}
+{%- endmacro -%}
+
+{%- macro flags_of(flags) -%}
+	{{ allergies_of(flags) }}
+	{{ words(_("Diet"), flags.diet, flags.before_change.diet) }}
+	{{ words(_("Activity limits"), flags.staff_activity_limits) }}
+	{% if flags.ask_nurse %}<div>{{ _("Ask the nurse about activity limits.") }}</div>{% endif %}
+	{{ words(_("Note from the nurse"), flags.staff_note) }}
+{%- endmacro -%}
+
+{#- *has_box* adds a box to tick for each camper, when paper takes the place of Arrive and the headcount. -#}
+{%- macro roster_pages(roster, has_box=False) -%}
+{% for cabin in roster.cabins %}
+<div{% if not loop.first %} class="camp-next-page"{% endif %}>
+	{%- set names = [] -%}
+	{%- for person in cabin.staff %}{% set _name = names.append("{0} ({1})".format(person.name, _(person.selection)) if person.selection else person.name) %}{% endfor -%}
+	{%- set title = cabin.cabin or _("Without a {0}").format(roster.cabin_label) -%}
+	{{ head(
+		title,
+		[week_line(roster.week), _("Staff: {0}").format(names | join(", ")) if names, _("Campers: {0}").format(cabin.campers | length)],
+		private=False
+	) }}
+	<table class="camp-lines">
+		<thead>
+			{{ again("{0}, {1}".format(title, roster.week.title), 5 if has_box else 4) }}
+			<tr>
+				{% if has_box %}<th style="width: 9mm">{{ _("Here") }}</th>{% endif %}
+				<th class="camp-photo"></th>
+				<th style="width: 30%">{{ _("Name") }}</th>
+				<th>{{ _("What You Need to Know") }}</th>
+				<th style="width: 28mm">{{ _("Swim Level") }}</th>
+			</tr>
+		</thead>
+		<tbody>
+			{% for camper in cabin.campers %}
+			<tr>
+				{% if has_box %}<td><div class="camp-box"></div></td>{% endif %}
+				<td class="camp-photo">{{ photo(camper.photo) }}</td>
+				<td>
+					<div class="camp-name">{{ camper.name | e }}</div>
+					{% if camper.age is not none %}<div>{{ _("Age {0}").format(camper.age) }}</div>{% endif %}
+					{% if camper.bed_label %}<div>{{ _("Bed: {0}").format(camper.bed_label) | e }}</div>{% endif %}
+				</td>
+				<td>
+					{{ flags_of(camper.flags) }}
+					{% if camper.photo_permission == "Not Allowed" %}{{ badge(_("No photos")) }}{% endif %}
+				</td>
+				<td style="white-space: nowrap">{{ _(camper.swim_level or "Not Tested") }}</td>
+			</tr>
+			{% endfor %}
+		</tbody>
+	</table>
+</div>
+{% else %}
+<div>
+	{{ head(_("Cabin Roster"), [week_line(roster.week)]) }}
+	<p>{{ _("Nobody has a confirmed place in this camp week yet.") }}</p>
+</div>
+{% endfor %}
+{%- endmacro -%}

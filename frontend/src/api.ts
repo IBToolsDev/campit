@@ -3,6 +3,7 @@
 
 import { FrappeResponseError, useCall } from "frappe-ui";
 
+import { noteConnection } from "./connection";
 import { openAgain } from "./router";
 import { __ } from "./translate";
 
@@ -23,16 +24,20 @@ export const isSignedOut = (): boolean => !/(^|; )user_id=(?!Guest)/.test(docume
 
 type Params = Record<string, string | null | undefined> | undefined;
 
-/** Read from the server at once. New data takes the place of the old, which stays when a later read fails. Each
- * reload() asks *params* anew when it is a function. */
+/** Read from the server at once. New data takes the place of the old. When a later read gets no answer, the old data
+ * stays, and when the server refuses it, the old data goes. Each reload() asks *params* anew when it is a function. */
 export function useRead<T>(method: string, params?: Params | (() => Params)) {
 	return useCall<T, Params>({
 		url: `/api/v2/method/${method}`,
 		method: "GET",
 		params,
 		staleOnError: true,
-		// The app loads again into the sign-in page, which leads back here.
-		onError: () => void (isSignedOut() && openAgain()),
+		onSuccess: () => noteConnection(true),
+		onError: (error) => {
+			noteConnection(error instanceof FrappeResponseError);
+			// The app loads again into the sign-in page, which leads back here.
+			if (isSignedOut()) openAgain();
+		},
 	});
 }
 
@@ -65,7 +70,11 @@ export async function post<T>(method: string, change: Record<string, unknown> | 
 		},
 		body: isFile ? change : JSON.stringify(change),
 		signal: AbortSignal.timeout(isFile ? LONGEST_WITH_FILE : LONGEST),
+	}).catch((error) => {
+		noteConnection(false);
+		throw error;
 	});
+	noteConnection(true);
 	// 502 to 504 come from the server in front of Campit, which may have done its work.
 	if (response.status > 500) throw new Error();
 	if (response.status === 413)

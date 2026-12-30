@@ -12,6 +12,7 @@ field, a hook, an endpoint or a page.
 | `campit/cmp_camp/`, `cmp_health/`, `cmp_staff/`, `cmp_money/` | The four modules, one for each sidebar. |
 | `campit/cmp_camp/household.py`, `derived.py` | Who is in a household and who may change it. Age, grade and life stage. |
 | `campit/cmp_camp/seats.py`, `eligibility.py` | The places of a camp week and its waitlist. Who may register. |
+| `campit/cmp_camp/cabins.py`, `campit/public/js/cabin_dialogs.js` | Who sleeps in which cabin, what the cabin board shows, and the schedule of a cabin. The dialogs of the office for them. |
 | `campit/orders.py` | Registering several campers for several camp weeks at once. |
 | `campit/office.py`, `connections.py` | Registering a camper for a family that calls, and approving several at once. What Connections counts on a person. |
 | `campit/cmp_camp/staff.py` | Placing one person of the staff in several camp weeks at once, and who is placed. |
@@ -37,9 +38,24 @@ field, a hook, an endpoint or a page.
 | `campit/form_page.py` | A form in the web app, and the only code that makes a signature. |
 | `campit/health_form.py` | The health form in the web app, step by step, and the medicines on it. |
 | `campit/cmp_health/flags.py`, `review.py` | What staff may know about someone's health. The nurse's review. |
-| `campit/cmp_health/records.py`, `reports.py` | Joining and deleting health records. The reports of the nurse and their download. |
+| `campit/cmp_health/medicines.py`, `arrivals.py` | What the nurse decides about a medicine for one camp week, and her Arrivals tab. |
+| `campit/cmp_health/passes.py`, `med_pass.py`, `as_needed.py` | Whose medicine is due and when. The doses of a pass, and those as needed. |
+| `campit/cmp_health/doses.py`, `campers.py` | The only code that writes a dose. Whom the nurse has in front of her, with the allergies. |
+| `campit/cmp_health/visits.py`, `after_camp.py` | The visits to the health center. What the nurse still has to finish after a camp week. |
+| `campit/cmp_health/records.py`, `reports.py` | Joining and deleting health records. The number cards of the nurse, and the download of her reports. |
+| `campit/cmp_camp/prints.py`, `kitchen.py`, `campit/cmp_health/sheets.py`, `campit/templates/prints/` | What the prints of a camp week and of the nurse say, and how they look. `public/js/prints.js` has their buttons. |
 | `campit/cmp_staff/clearance.py`, `expiry.py` | Who may serve in a camp week, by the staff checks that the camp has of them. The daily job and the email about a check that ends. |
 | `campit/cmp_staff/reports.py` | What the office reads about the checks: the report Camp Staff Clearance, its number, and the words of Add Staff. |
+| `campit/staff_app.py`, `frontend/src/pages/staff/` | The staff app at `/camp/staff`: the jobs of a user, their tabs, and the photo of a camper. |
+| `campit/cmp_staff/duty.py`, `gate.py` | Who may do which job in the staff app now, and whom they may see. How the office gives someone the gate. |
+| `campit/cmp_camp/on_site.py`, `campit/cmp_health/counts.py` | Who is at camp now. Numbers about medicines and visits, for screens that may not name one. |
+| `campit/cmp_camp/stays.py` | The rules of a stay: one open stay for each person, and what an undo gives back. The only code that saves a Cmp Check In. |
+| `campit/arrive.py`, `depart.py`, `campit/cmp_camp/gate_search.py`, `day_codes.py` | The tabs Arrive and Depart, and the search that they share. The pickup code of the day. |
+| `campit/cabin_life.py` | The Cabin tab: the campers of a counselor, the headcount, Report Missing and the swim levels. |
+| `campit/incidents.py`, `campit/cmp_camp/alarms.py` | Reporting an incident from the staff app. Telling every Camp Manager or Camp Safeguarding at once. |
+| `campit/today.py` | Today in the staff app: what needs a Camp Manager now, and the numbers of the camp day with their lists. The same numbers as cards on the Camp page. |
+| `campit/urgent.py` | The Message tab: an urgent message to the families of everyone at camp, whom it reached and whom to call. A message to the staff. |
+| `campit/decisions.py` | The decisions for Christ that a counselor writes down. |
 | `campit/staff_applications.py`, `references.py` | Applying to serve at camp and the Staff screen of the web app. The referees, who answer by a key without an account. |
 | `campit/cmp_camp/hiring.py` | The stages of an application, what a move does, and what the office is told before it hires someone. |
 | `campit/uploads.py` | The photos and PDFs that a family adds to a form. `save_upload` checks them and makes photos small. |
@@ -108,7 +124,8 @@ A sealed doctype has `exclude_from_linked_with = True` in its controller, or Fra
 the person how many hidden records link to them. Its files go into `sealed.SEALED_MARKS`, by which
 `empty_error_log` knows an error from them.
 
-A report leaves by scheduled email only past `sealed.CheckedReportEmail`: never one about a sealed doctype, and of the
+`sealed.QUIET_DOCTYPES` adds the check-ins and the decisions: the office exports them, and no email of Frappe has them.
+A report leaves by scheduled email only past `sealed.CheckedReportEmail`: never one about one of these, and of the
 other data of Campit only what whoever set the email up may export.
 
 `campit/tests/test_who_reads_sealed_data.py` has tables of who reads a health fact, a restriction, or what somebody
@@ -135,6 +152,40 @@ is safe.
 
 No report of Cmp Health offers a print or an export. It leaves only through `reports.download_report`, which keeps no
 file and writes an Access Log row.
+
+## Prints
+
+- Frappe prints a format for whoever reads the record, and takes any format with any record. So the function that a format
+  calls asks for the role and the doctype by itself. `campit/tests/test_who_prints.py` has a table of who prints what, and a
+  new print needs a line in it.
+- No role has the print right on a sealed doctype, because it prints whole lists too. The nurse prints with the buttons of
+  `public/js/prints.js`.
+- Each page with names on it begins with `head` of `parts.html`, which says who may read it. A roster has the flags that a
+  counselor reads, never a diagnosis or a medicine. The pickup sheet and the packet are for Camp Manager alone.
+- Photos go in with `photos.embed_photos`, which makes them small. Text of a family needs `| e`: a template of a print does
+  not escape by itself.
+
+## Medicines at camp
+
+- A Cmp Medication without a `registration` is what a family wrote down, for every camp week. One with a `registration`
+  is the camp's own copy for that camp week, and only `medicines.py` writes it. So whoever counts or shows medicines
+  says which of the two they mean.
+- `passes.get_due` is the one answer to who gets what when. The Med Pass, the job that writes Missed, the reports and
+  Today all ask it. A dose with `came_on` is from before the camper came: nobody waits for it, and the nurse can still
+  write down that she gave it at camp.
+- A new time of a meal, and new hours of a day camp, count from tomorrow. `earlier_times.py` keeps the old ones in the
+  row, and each day goes by its own times: ask `get_pass_times(medicine, day)` and `get_week_on(week, day)`, and never
+  read the times of the settings for a dose.
+- A dose is never changed or deleted. A correction is a new row with `corrects`, and the last of such a chain counts:
+  read doses with `doses.get_last`. The unique `dose_key` has the name of the pass and never its time, so that a new
+  time for breakfast allows no second dose.
+- `doses.py` moves the count of a medicine under the same lock as the dose. `count_per_dose` 0 means that nobody counts it.
+- `duty.check_duty(NURSE)` lets the nurse in while a camp week runs. `campers.check_closing` lets her finish what is left
+  after it, and only `give_back` and the outcome of a visit take it.
+- Each method that reads names of campers writes one Access Log row with `campers.note_read`: the method and the camp
+  weeks, never whom or what.
+- A refusal that is a question has `asks` in its answer. `useAsk.ts` shows it in a sheet and sends the same change again
+  with the reply.
 
 ## Staff checks
 
@@ -172,7 +223,8 @@ Nothing tells a family that there is a restriction: a refusal uses the words tha
 `pickup.tell_managers` writes about one, to the Camp Managers, and without the reason. A job about a restriction or
 someone's health gets the ID of the record and no name, because every System Manager reads what a job was given.
 Only a Camp Manager reads in Add Staff that someone of the staff would meet a child whom they must not collect.
-`pickup.report_meetings` gives the notice when the two come into the same camp week later.
+`pickup.report_meetings` gives the notice when the two come into the same camp week later, and
+`pickup.report_workers` when a restriction means someone whose role shows them the campers.
 
 ## What a family changes
 
@@ -268,6 +320,9 @@ A job that writes to families makes one Cmp Message with `delivery.send_once` an
 it is about and for when, so a second run sends nothing. A new audience is a value of Send To and its people in
 `audiences.get_subjects`.
 
+Only `urgent.send_urgent` makes an urgent message: an email and a text, two Cmp Messages with one `send_key`. Its jobs
+go before all others, and its emails leave with the job. Nobody changes or stops one, and a copy of one is a normal draft.
+
 A link in an email changes nothing when it is opened, because mail scanners open every link. The page shows a
 button, and the button sends a POST. Never write Frappe's Email Unsubscribe: it stops the emails of every app.
 
@@ -294,6 +349,15 @@ Only `approve`, `decline`, `cancel`, `reinstate`, `move` and `promote_waitlist` 
 registration, and for a place that waits for a payment `account.allocate` and `follow_camper`, which confirm it,
 and `checkout.py`. Each of them gives a freed place to the waitlist and queues the message to the family.
 
+## Cabins and the schedule
+
+- `cabins.place` is the only way into a cabin, because `cabin` is a protected field of a registration. It locks the camp
+  week, the cabin and then the registrations before it counts the beds, and they count over every camp week on the same
+  days. The controller of the registration empties `cabin` and `bed_label` when someone cancels, waits or moves away.
+- `get_misfit` can say that two people cannot share a cabin. Only a Camp Manager may read that sentence.
+- What shows the schedule to a counselor or prints it takes its lines from `cabins.get_lines`, so that all of them agree.
+- `is_rotation` marks a line of Fill Rotation. The next one replaces it, and no line that somebody typed.
+
 ## Staff in camp weeks
 
 A counselor or a volunteer has a Cmp Registration too, with `is_staff`. Only `staff.add_staff` makes one, and nothing
@@ -305,6 +369,74 @@ guardian sees that they serve. `recipients.get_subject` therefore needs `is_staf
 
 Staff pay nothing. `amounts.set_due` writes no amount on their registration, and `account.get_lines` leaves it out. So
 it is on no account and in no report, receipt or reminder about money, and the prices of a camp week say nothing of it.
+
+## The staff app
+
+- Each method asks `duty.check_duty` for the job that it is for, and reads only the camp weeks that come back. A method
+  that writes locks first and asks then, because a plain read answers from before the wait. Its test calls
+  `DutyTestCase.assert_only`: no other job, no family, no guest, and nobody whose check has ended gets an answer.
+- For the gate and a counselor, a method about one camper asks `duty.can_see` and refuses with `duty.refuse_camper`. A
+  list leaves out `duty.get_hidden_children`. Never say that someone was left out.
+- Campit keeps nothing of `duty.py` between two requests, and it reads roles from the database, because the cache of
+  Frappe can still have a role that was just taken away.
+- The phone keeps the last job and nothing else: no camper in `localStorage`, in a cache, in an address or in a page title.
+  A module of `pages/staff/` keeps no camper either, only the page that shows them, or the next user of the phone reads it.
+- A new tab goes into `JOBS` and `TABS` in `staff.ts` and into `staffPages` in `router.ts`.
+- One part does one job on every tab: `useFresh` reads a page again each minute, `DayPicker` goes from day to day,
+  `PersonPhoto` shows a face, `names.fits` finds a name and `allergies.ts` says what an allergy means.
+- Page titles, tabs and buttons are in Title Case. The heading of a section, the question of a sheet and an empty page are
+  in sentence case.
+
+## Who is at camp
+
+A Cmp Check In is one stay, and `on_site.py` alone says who is here. Never read the status of the row yourself: at a day
+camp, a row that was left open yesterday no longer counts. Only code saves one (`save_by_code`). The desk, an import and the
+API are refused, or a child could be released without the look at who takes them home.
+
+Whoever is at camp cannot be cancelled or moved: `refuse_while_on_site`.
+
+`stays.py` saves the rows. A method locks with `lock_registrations`, or with `lock_stays`, before it reads anything, and
+then calls `begin`, `end` or `undo`. Nothing is deleted: an undo keeps what the row said in a comment of the type Info.
+Frappe sends the text of a "Comment" to each browser with the row open, and the reason of a release must not go there.
+
+## With whom a child leaves
+
+When it is not known whether a child may leave, the child stays and the director comes. So each change of `depart.py` needs
+a test for each refusal that it touches.
+
+- `release` reads `pickup.get_allowed_adults` again under the lock, for each child alone. What the app sends is a key from
+  the card. A name counts only from a Camp Manager, with a reason, and each other Camp Manager gets a notice.
+- A child with a restriction never leaves with a group. A Camp Manager whom the restriction means can't release this child.
+- While the second question about one child is open, nobody of the same tap leaves.
+- The gate reads the description and the photo of a restriction, and never the name, the reason or the number. A pass and
+  a day code only find a card. They prove nothing.
+- The card names no medicine, no confidential form and no staff check. `arrive.KINDS` holds the kinds of missing items
+  that the gate may read. A new kind stays out until somebody adds it there.
+
+## Today
+
+- `get_today` answers the whole page with one request, and each number comes with its list. Count a new number there, and
+  let its card on the Camp page use the same function.
+- A Camp Manager reads who is in the health center and how many doses were missed, and never why or whose.
+
+## Incidents and decisions
+
+- `incidents.save_report` stores a report of the staff app and tells who must know. It gives nothing back: whoever reported
+  an incident can't read it.
+- An incident stays as it was reported: the reporter, the time and the first text never change. After the review, only
+  the status and the tick Confidential do.
+- Nothing may tell that a confidential incident exists: not a list, a count, a number card, a notice, a file or a realtime
+  message. `get_permission_query_conditions` and `has_permission` in its controller share one rule, and `frappe.get_all` knows
+  neither. So other code reads incidents with `frappe.get_list`, or filters `is_confidential: 0`.
+- `alarms.py` names nobody and nothing: a job gets the reader and one word of `NEWS`. The incident is stored before
+  anyone is told, and each message is a job of its own, so that a text that fails stops no email.
+- `decisions.require_decisions` comes after the guard in each method and report. A counselor reads what they wrote
+  themselves, and no family, email or export hears of a decision.
+- `orders.insert_once` stores a record once for each `send_key`, also when two taps come at the same moment. What stores
+  something else checks its key with `orders.check_key`.
+- `navigation.SWITCHED_LINKS` takes the links of a tool out of the sidebars, the workspaces and the search while its switch
+  is off, and `SWITCHED_CARDS` its number cards. Hiding protects nothing: the method or report refuses by itself, as with
+  `duty.require_health_center`.
 
 ## The payment switch
 
@@ -331,25 +463,39 @@ nothing may clear it.
 
 A payment is never changed or deleted. A mistake is put right with a refund and a new payment.
 
+At the gate only a Camp Manager reads what a household owes, and only a paid camp sends it: `arrive.get_card_accounts`.
+`arrive.record_payment` compares the balance that the card showed with the one under the lock of the account, because a
+payment has no key of a tap. So a second tap, and a second gate, store nothing.
+
 Free hides all money, so Cmp Settings refuses the switch to Free while `account.get_open_accounts` finds one. When
 the camp takes no cards any more, `account.confirm_held_places` confirms everyone who still had time to pay.
 
-What a family pays is for the office and Camp Finance. Camp Health reads registrations too, so each money field
-there has permission level 1. Frappe sends the history of a form with every field in it, so a doctype with such a
-field and `track_changes` inherits from `history.PrivateHistory`. What Camp Finance may not read either has level 2
-and is in no history: which forms are missing, why someone cancelled or is an exception, the answers, the notes and
-the friends to stay with. What nobody reads, such as `key_hash`, has level 3. Each field of a table with a level needs
-that level too. Camp Finance and Camp Health read the comments, so a reason or an answer goes into the notes with
-`add_note`. Of the family itself, only `household.get_account_readers` see the money: not an Other Adult, a child, an
-adult who is no longer the guardian of the children, or one whom a pickup restriction keeps from a child on the
-account. A total also tells who is there: ask `pickup.is_kept_from` before you show what an order or a group costs.
+What a family pays is for the office and Camp Finance. Camp Health reads registrations too, so each money
+field there has permission level 1. Frappe sends the history of a form with every field in it, so a doctype
+with such a field and `track_changes` inherits from `history.PrivateHistory`. What Camp Finance may not read
+either has level 2 and is in no history: which forms are missing, why someone cancelled or is an exception,
+the answers, the notes, the friends to stay with, and the swim test, which says that someone was at camp. What
+nobody reads, such as `key_hash`, has level 3. Each field of a table with a level needs that level too. Camp
+Finance and Camp Health read the comments, so a reason or an answer goes into the notes with `add_note`.
+
+A day at camp changes nothing that Camp Finance reads (`campit/tests/test_finance_and_camp_days.py`). So only
+who may write a form gets the email problems on it: someone whom a pickup restriction keeps away is not in
+that list. What points at a person or a registration and is not for everyone who opens these has
+`exclude_from_linked_with`.
+
+Of the family itself, only `household.get_account_readers` see the money: not an Other Adult, a child, an
+adult who is no longer the guardian of the children, or one whom a pickup restriction keeps from a child on
+the account. A total also tells who is there: ask `pickup.is_kept_from` before you show what an order or a
+group costs.
 
 ## Sample data
 
 Delete All Data must take a camp back to nothing, so a new doctype goes into `RECORD_TYPES` or `KEPT_TYPES` in
-`campit/setup/sample_data.py`, and its sample records into a function that `create_sample_data` calls. Sample
-addresses come from `get_sample_email`, because Campit sends nothing to them. Don't backdate the `creation` of
-a sample record. On a demo site (`demo.is_demo_site()`), take no real payment.
+`campit/setup/sample_data.py`, and its sample records into a function that `create_sample_data` calls. What
+happens at camp goes into `campit/setup/sample_camp_days.py`, where two camp weeks run now: each moment is counted
+from now, and none lies in the future, also a few minutes after midnight. Sample addresses come from
+`get_sample_email`, because Campit sends nothing to them. Don't backdate the `creation` of a sample record. On a
+demo site (`demo.is_demo_site()`), take no real payment.
 
 ## Endpoints
 

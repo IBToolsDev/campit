@@ -1,0 +1,297 @@
+{
+ "actions": [],
+ "autoname": "CDOS-.######",
+ "creation": "2026-12-24 03:57:29.113798",
+ "description": "One dose that the nurse gave or did not give. Nobody changes it: a correction is a new one.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "person",
+  "medication_name",
+  "dose",
+  "medication",
+  "standing_order",
+  "column_break_top",
+  "status",
+  "given_on",
+  "given_by",
+  "dose_given",
+  "count_used",
+  "when_section",
+  "dose_date",
+  "pass_time",
+  "due_on",
+  "column_break_when",
+  "event",
+  "registration",
+  "health_visit",
+  "reason_section",
+  "reason",
+  "parent_called",
+  "column_break_reason",
+  "notes",
+  "correction_section",
+  "corrects",
+  "column_break_correction",
+  "correction_reason",
+  "dose_key"
+ ],
+ "fields": [
+  {
+   "fieldname": "person",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Person",
+   "options": "Cmp Person",
+   "read_only": 1,
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "medication_name",
+   "fieldtype": "Data",
+   "label": "Medicine",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "description": "As it was written down for the camp then.",
+   "fieldname": "dose",
+   "fieldtype": "Data",
+   "label": "Dose",
+   "read_only": 1
+  },
+  {
+   "depends_on": "medication",
+   "fieldname": "medication",
+   "fieldtype": "Link",
+   "label": "From Home",
+   "options": "Cmp Medication",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "depends_on": "standing_order",
+   "fieldname": "standing_order",
+   "fieldtype": "Link",
+   "label": "Standing Order",
+   "options": "Cmp Standing Order",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_top",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Given\nMissed\nRefused\nHeld\nNot Needed",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "given_on",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "Given On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "given_by",
+   "fieldtype": "Link",
+   "label": "Recorded By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "depends_on": "dose_given",
+   "description": "When it was not the dose that is written down.",
+   "fieldname": "dose_given",
+   "fieldtype": "Data",
+   "label": "Given",
+   "read_only": 1
+  },
+  {
+   "depends_on": "count_used",
+   "description": "Taken off the count.",
+   "fieldname": "count_used",
+   "fieldtype": "Float",
+   "label": "Used Up",
+   "read_only": 1
+  },
+  {
+   "fieldname": "when_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "dose_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Day",
+   "read_only": 1,
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "description": "Breakfast, Lunch, Dinner, Bedtime or a time. Empty for a dose when needed.",
+   "fieldname": "pass_time",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Pass",
+   "read_only": 1
+  },
+  {
+   "depends_on": "due_on",
+   "fieldname": "due_on",
+   "fieldtype": "Datetime",
+   "label": "Due On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_when",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "event",
+   "fieldtype": "Link",
+   "label": "Session",
+   "options": "Cmp Session",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "registration",
+   "fieldtype": "Link",
+   "label": "Registration",
+   "options": "Cmp Registration",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "depends_on": "health_visit",
+   "fieldname": "health_visit",
+   "fieldtype": "Link",
+   "label": "Health Visit",
+   "options": "Cmp Health Visit",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "reason_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "reason",
+   "fieldtype": "Small Text",
+   "label": "Reason",
+   "read_only": 1
+  },
+  {
+   "depends_on": "parent_called",
+   "fieldname": "parent_called",
+   "fieldtype": "Check",
+   "label": "A Parent Was Called",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_reason",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Notes",
+   "read_only": 1
+  },
+  {
+   "depends_on": "corrects",
+   "fieldname": "correction_section",
+   "fieldtype": "Section Break",
+   "label": "Correction"
+  },
+  {
+   "fieldname": "corrects",
+   "fieldtype": "Link",
+   "label": "Corrects",
+   "no_copy": 1,
+   "options": "Cmp Medication Dose",
+   "read_only": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "column_break_correction",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "correction_reason",
+   "fieldtype": "Small Text",
+   "label": "Why It Was Corrected",
+   "read_only": 1
+  },
+  {
+   "description": "The medicine, the day and the pass, so that a second tap records no second dose.",
+   "fieldname": "dose_key",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Dose Key",
+   "no_copy": 1,
+   "print_hide": 1,
+   "read_only": 1,
+   "unique": 1
+  }
+ ],
+ "in_create": 1,
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-24 03:57:29.113798",
+ "modified_by": "Administrator",
+ "module": "Cmp Health",
+ "name": "Cmp Medication Dose",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "delete": 0,
+   "email": 0,
+   "export": 0,
+   "print": 0,
+   "read": 1,
+   "report": 1,
+   "role": "Camp Health",
+   "share": 0
+  }
+ ],
+ "row_format": "Dynamic",
+ "show_title_field_in_link": 1,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [
+  {
+   "color": "Green",
+   "title": "Given"
+  },
+  {
+   "color": "Red",
+   "title": "Missed"
+  },
+  {
+   "color": "Orange",
+   "title": "Refused"
+  },
+  {
+   "color": "Orange",
+   "title": "Held"
+  },
+  {
+   "color": "Gray",
+   "title": "Not Needed"
+  }
+ ],
+ "title_field": "medication_name",
+ "track_views": 1
+}

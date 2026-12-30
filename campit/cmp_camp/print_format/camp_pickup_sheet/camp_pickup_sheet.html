@@ -1,0 +1,7 @@
+{%- from "campit/templates/prints/parts.html" import styles -%}
+{%- from "campit/templates/prints/pickup_sheet.html" import pickup_pages -%}
+{%- set sheet = get_camp_pickup_sheet(doc.doctype, doc.name) -%}
+{{ styles() }}
+<div class="camp-print">
+	{{ pickup_pages(sheet) }}
+</div>

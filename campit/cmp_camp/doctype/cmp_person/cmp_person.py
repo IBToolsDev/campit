@@ -18,11 +18,14 @@ from campit.cmp_camp.pickup import (
 	keep_restricted,
 	report_clashes,
 	report_second_records,
+	report_workers,
 )
 from campit.cmp_camp.readiness import refresh_people
 from campit.cmp_camp.seats import SharedDocument
+from campit.cmp_camp.stays import join_stays
 from campit.cmp_health import records
 from campit.photos import refuse_public_photo
+from campit.roles import GATE_ROLE
 
 NAME_FIELDS = ("first_name", "middle_name", "last_name", "nickname")
 
@@ -32,6 +35,9 @@ class CmpPerson(SharedDocument):
 		if frappe.has_permission(RESTRICTION, "read"):
 			names = [row.name for row in get_active_restrictions(self.name)]
 			self.set_onload("pickup_restrictions", names)
+		if "Camp Manager" in frappe.get_roles():
+			has_gate = {"parenttype": "User", "parent": self.user, "role": GATE_ROLE}
+			self.set_onload("has_gate", bool(self.user and frappe.db.exists("Has Role", has_gate)))
 
 	def validate(self):
 		refuse_public_photo(self)
@@ -66,6 +72,8 @@ class CmpPerson(SharedDocument):
 	def on_update(self):
 		self.move_household()
 		join_households(self)
+		if self.user and self.has_value_changed("user"):
+			report_workers(user=self.user)
 		before = self.get_doc_before_save()
 		if not before or any(self.has_value_changed(field) for field in (*NAME_FIELDS, "birth_date")):
 			report_second_records(self.name)
@@ -170,6 +178,7 @@ class CmpPerson(SharedDocument):
 			household.save(ignore_permissions=True)
 			report_clashes(home, {new})
 		keep_restricted(doubled, self)
+		join_stays(new)
 		self.refresh_names()
 		# The forms, the staff checks and the applications of both are theirs now.
 		refresh_people(new)

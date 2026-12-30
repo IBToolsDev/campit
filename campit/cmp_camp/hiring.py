@@ -14,7 +14,6 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import (
 	add_to_date,
-	comma_and,
 	escape_html,
 	get_link_to_form,
 	get_url,
@@ -35,7 +34,7 @@ from campit.cmp_camp.staff import get_staff_registrations
 from campit.cmp_staff.clearance import CHECK
 from campit.cmp_staff.doctype.cmp_background_check.cmp_background_check import NOT_CLEARED
 from campit.public_pages import can_send_email
-from campit.roles import STAFF_PROFILE, grant_camp_access, take_camp_access
+from campit.roles import STAFF_PROFILE, grant_camp_access, take_camp_access, tell_of_kept_roles
 
 RESPONSE = "Cmp Form Response"
 APPLIED, INTERVIEW, OFFERED = "Applied", "Interview", "Offered"
@@ -185,13 +184,7 @@ def has_applied_or_serves(person: str, for_update: bool = True) -> bool:
 def take_access(user: str, name: str) -> None:
 	"""Take the access of the staff from *user*, or tell the office, which knows them as *name*, why it stays."""
 	if kept := take_camp_access(user, STAFF_PROFILE):
-		frappe.msgprint(
-			_(
-				"{0} still has the role {1}, because another role profile gives it. Ask a System Manager to change the role profiles of this account."
-			).format(frappe.bold(escape_html(name)), comma_and(sorted(kept), add_quotes=False)),
-			title=_("The access is not taken away"),
-			indicator="orange",
-		)
+		tell_of_kept_roles(name, kept)
 
 
 def end_access(application: Document, user: str | None) -> None:

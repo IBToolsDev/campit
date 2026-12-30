@@ -77,7 +77,7 @@ class TestPayAtCamp(OfficeMoneyTestCase):
 			with self.set_user(user):
 				document = get_stored(registration)
 				document.run_method("onload")
-				shown = document.get("__onload").get("account")
+				shown = (document.get("__onload") or {}).get("account")
 			self.assertEqual(shown and {key: shown[key] for key in ("balance", "credit")}, account)
 
 
