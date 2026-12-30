@@ -179,9 +179,12 @@ def can_see(person: str) -> bool:
 
 def get_hidden_children() -> set[str]:
 	"""The children whom no screen of a Counselor or of the Gate may show to the signed-in user."""
+	return get_own_restricted_children() if SEE_EVERYONE.isdisjoint(get_current_roles()) else set()
+
+
+def get_own_restricted_children() -> set[str]:
+	"""The children whom the signed-in user must not collect. A Camp Manager and a nurse see them all the same."""
 	user = frappe.session.user
-	if not SEE_EVERYONE.isdisjoint(get_current_roles()):
-		return set()
 	return get_restricted_children(get_person(user), get_fullname(user))
 
 

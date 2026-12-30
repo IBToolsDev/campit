@@ -5,6 +5,7 @@
 
 import frappe
 from frappe.model.document import Document
+from frappe.utils import add_years, nowdate
 
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import make_registration
 from campit.cmp_camp.test_pickup import restrict
@@ -84,6 +85,10 @@ class TestStandingOrders(AsNeededTestCase):
 		self.arrive(make_registration(self.week, counselor, selection="Counselor"))
 		self.assertEqual(self.look(counselor.name)["permission"], "Adult")
 		self.give(person=counselor.name)
+		# The office gave a child the part of an adult.
+		counselor.reload().update({"birth_date": add_years(nowdate(), -9)}).save()
+		counselor.db_set("life_stage", "Adult")
+		self.assertIsNone(self.look(counselor.name)["permission"])
 
 	def test_only_an_order_that_is_active(self):
 		self.order.db_set("is_active", 0)

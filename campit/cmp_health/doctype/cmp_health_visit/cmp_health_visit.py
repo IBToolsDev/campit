@@ -6,7 +6,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import now_datetime
 
-from campit.cmp_camp.household import speaks_for_themselves
+from campit.cmp_camp.derived import is_adult
 from campit.cmp_health.campers import get_past_moment, get_place
 
 OPEN, CLOSED = "Open", "Closed"
@@ -46,6 +46,6 @@ class CmpHealthVisit(Document):
 		if (
 			self.outcome in LEAVES_CAMP
 			and not (self.parent_contact_notes or "").strip()
-			and not speaks_for_themselves(self.person)
+			and not is_adult(*frappe.db.get_value("Cmp Person", self.person, ["life_stage", "birth_date"]))
 		):
 			frappe.throw(_("Write down what you told the parent, or that nobody answered."))

@@ -29,6 +29,7 @@ from campit.cmp_camp.gate_search import (
 	get_gate_weeks,
 	get_groups,
 	get_key,
+	get_other_manager_words,
 	get_rows,
 	goes_alone,
 	is_camp_manager,
@@ -44,7 +45,12 @@ from campit.cmp_health.counts import count_medicines
 from campit.cmp_money import account
 from campit.cmp_money.amounts import format_money, round_money
 from campit.cmp_staff.clearance import get_cleared
-from campit.cmp_staff.duty import can_see, is_health_center_on, refuse_camper
+from campit.cmp_staff.duty import (
+	can_see,
+	get_own_restricted_children,
+	is_health_center_on,
+	refuse_camper,
+)
 from campit.orders import check_key, retry_when_busy
 from campit.payment_mode import is_paid, require_paid
 from campit.sealed import sealed_request
@@ -60,8 +66,9 @@ def find_arrivals(search: str | None = None, pass_key: str | None = None) -> dic
 
 	A card is {kind, key, title, people, code}, with the day code of the household. A Camp Manager also gets the
 	`account` of a household that owes money: {household, balance}. Without a search the cards are those of the staff,
-	and `weeks` has the number of campers who are still to come today: [{name, title, starts_on, to_come}].
-	`starts_on` is there while the first day of the camp week lies ahead, and then nobody is to come yet.
+	and `weeks` has the number of campers who are still to come today: [{name, title, starts_on, to_come, to_confirm}].
+	`starts_on` is there while the first day of the camp week lies ahead, and then nobody is to come yet. `to_confirm`
+	counts the campers whom the office has not confirmed.
 	"""
 	weeks = get_arrival_weeks()
 	rows = leave_out_cancelled(get_rows(weeks))
@@ -78,6 +85,9 @@ def find_arrivals(search: str | None = None, pass_key: str | None = None) -> dic
 				"title": week.title,
 				"starts_on": week.start_date if week.start_date > getdate() else None,
 				"to_come": len(get_waiting(week, rows)),
+				"to_confirm": sum(
+					row.event == week.name and row.status == PENDING and not row.is_staff for row in rows
+				),
 			}
 			for week in weeks
 		]
@@ -228,6 +238,8 @@ def undo(check_in: str, reason: str, status: str | None = None) -> None:
 	if not rows or rows[0].event not in weeks or not can_see(rows[0].person):
 		refuse_camper()
 	[stay] = rows
+	if stay.person in get_own_restricted_children():
+		frappe.throw(get_other_manager_words(frappe.db.get_value("Cmp Person", stay.person, "full_name")))
 	if status and stay.status != status:
 		if stay.status == UNDONE or status != ON_SITE:
 			return
@@ -286,6 +298,7 @@ class Arrivals:
 		self.medicines = count_medicines([row.name for row in rows])
 		self.has_nurse = is_health_center_on()
 		self.open_stays = get_open_stays(rows)
+		self.kept = get_own_restricted_children()
 
 	def get_stop(self, row: frappe._dict) -> frappe._dict | None:
 		"""Why *row* cannot come in: {why, can_override}, where a Camp Manager can go on with a reason. None for go."""
@@ -360,7 +373,8 @@ class Arrivals:
 			"since": stay.arrived_on,
 			"other_week": stay.session_title if stay.registration != row.name else None,
 			# An open stay is always the newest one.
-			"can_undo": not stays.get_undo_refusal(stay, stay, self.is_manager),
+			"can_undo": row.attendee not in self.kept
+			and not stays.get_undo_refusal(stay, stay, self.is_manager),
 		}
 
 	def get_nurse_words(self, row: frappe._dict) -> str | None:

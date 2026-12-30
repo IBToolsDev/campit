@@ -11,8 +11,14 @@
 			<EmptyState
 				v-if="!people.length"
 				drawing="done"
-				:title="__('Everyone is here')"
-				:body="__('No camper of this camp week is still to come.')"
+				:title="__('Nobody is still to come')"
+				:body="
+					toConfirm
+						? __('Registrations that the office has not confirmed yet: {0}', [
+								toConfirm,
+						  ])
+						: __('Each camper with a confirmed place was checked in.')
+				"
 			/>
 			<template v-else>
 				<Button
@@ -71,7 +77,7 @@ import { useCheckIn } from "./gate";
 import StoppedList from "./StoppedList.vue";
 import type { Stopped, Waiting } from "./types";
 
-const props = defineProps<{ session: string; title: string }>();
+const props = defineProps<{ session: string; title: string; toConfirm: number }>();
 const emit = defineEmits<{ back: [] }>();
 
 const titleId = useId();

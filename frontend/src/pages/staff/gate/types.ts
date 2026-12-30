@@ -60,7 +60,14 @@ export interface Arrivals {
 	cards: ArrivalCard[];
 	has_more: boolean;
 	/** `starts_on` is there while the first day of the camp week lies ahead. */
-	weeks: { name: string; title: string; starts_on: string | null; to_come: number }[];
+	weeks: {
+		name: string;
+		title: string;
+		starts_on: string | null;
+		to_come: number;
+		/** Campers whom the office has not confirmed. */
+		to_confirm: number;
+	}[];
 }
 
 export interface Waiting {
@@ -78,6 +85,8 @@ export interface Departure extends Person {
 	is_late: boolean;
 	/** Nobody released them on an earlier day. */
 	is_left_open: boolean;
+	/** The last day of the camp week was before today. */
+	is_over: boolean;
 	left: { at: string; with: string | null; by: string } | null;
 	can_undo: boolean;
 	goes_alone: boolean;

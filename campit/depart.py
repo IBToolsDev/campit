@@ -35,6 +35,7 @@ from campit.cmp_camp.gate_search import (
 	get_gate_weeks,
 	get_groups,
 	get_key,
+	get_other_manager_words,
 	get_rows,
 	goes_alone,
 	is_camp_manager,
@@ -42,9 +43,9 @@ from campit.cmp_camp.gate_search import (
 	make_cards,
 	read_names,
 )
-from campit.cmp_camp.household import get_person
 from campit.cmp_camp.on_site import CHECK_IN, get_midnight, get_not_released, get_on_site
 from campit.cmp_camp.pickup import (
+	find_alike,
 	get_active_restrictions,
 	get_allowed_adults,
 	get_restrictions,
@@ -52,7 +53,12 @@ from campit.cmp_camp.pickup import (
 )
 from campit.cmp_camp.seats import CONFIRMED
 from campit.cmp_health.counts import count_medicines, get_people_in_health_center
-from campit.cmp_staff.duty import MANAGER_ROLE, is_health_center_on, refuse_camper
+from campit.cmp_staff.duty import (
+	MANAGER_ROLE,
+	get_own_restricted_children,
+	is_health_center_on,
+	refuse_camper,
+)
 from campit.orders import retry_when_busy
 from campit.photos import get_address, send_photo
 from campit.sealed import sealed_request
@@ -185,11 +191,15 @@ def end_stays(check_ins: str | list[str], reason: str) -> None:
 	weeks = get_gate_weeks()
 	if len(found) < len(names):
 		refuse_camper()
-	get_checked_rows(list({stay.registration for stay in found}), weeks)
+	rows = get_checked_rows(list({stay.registration for stay in found}), weeks)
 	check_camp_manager()
 	reason = cstr(reason).strip()
 	if not reason:
 		frappe.throw(_("Write down why."))
+	kept = get_own_restricted_children()
+	for row in rows:
+		if row.attendee in kept:
+			frappe.throw(get_other_manager_words(row.attendee_name))
 	for stay in found:
 		# A second tap, or a new arrival, has ended it already.
 		if stay.status != ON_SITE:
@@ -231,7 +241,7 @@ def get_photo_key(photo: str) -> str:
 
 def add_notices(check_ins: list[str]) -> None:
 	"""Background job: tell every other Camp Manager that someone released *check_ins* to an adult who is not on their
-	list. When that adult is one who must not take a child, whoever has the role Camp Safeguarding reads it too.
+	list. When that adult may be one who must not take a child, whoever has the role Camp Safeguarding reads it too.
 
 	Not `pickup.tell_managers`, which says the same thing only once. RQ Job shows a System Manager what a job gets.
 	"""
@@ -243,7 +253,11 @@ def add_notices(check_ins: list[str]) -> None:
 		order_by="full_name",
 	)
 	roles = [MANAGER_ROLE]
-	if any(is_restricted(stay.person, None, stay.collected_by_name, None) for stay in found):
+	if any(
+		is_restricted(stay.person, None, stay.collected_by_name, None)
+		or find_alike(stay.person, None, stay.collected_by_name)
+		for stay in found
+	):
 		roles.append(SAFEGUARDING_ROLE)
 	user, children = (
 		frappe.bold(escape_html(text))
@@ -268,6 +282,7 @@ class Departures:
 		self.is_manager = is_camp_manager()
 		self.groups = get_groups(rows)
 		self.restricted = {row.child for row in get_active_restrictions()}
+		self.kept = get_own_restricted_children()
 		sessions = list(self.weeks)
 		self.here = {row.registration: row for row in get_on_site(sessions)}
 		self.left_open = {row.registration: row for row in get_not_released(sessions)}
@@ -299,6 +314,10 @@ class Departures:
 
 	def is_here(self, row: frappe._dict) -> bool:
 		return row.name in self.here
+
+	def is_over(self, row: frappe._dict) -> bool:
+		"""True after the last day of the camp week of *row*, when nobody can be checked in any more."""
+		return self.weeks[row.event].end_date < getdate()
 
 	def leaves_alone(self, row: frappe._dict) -> bool:
 		"""True for an adult, and for a younger staff member without a pickup restriction."""
@@ -355,12 +374,16 @@ class Departures:
 		name = row.attendee_name
 		if row.name in self.left_open:
 			day = format_date(self.left_open[row.name].arrived_on, "medium")
-			raise StaysHere(_("Nobody released {0} on {1}. Check them in for today first.").format(name, day))
+			words = _("Nobody released {0} on {1}. Check them in for today first.")
+			if self.is_over(row):
+				words = _(
+					"Nobody released {0} on {1}, and the camp week is over. A Camp Manager taps They Went Home."
+				)
+			raise StaysHere(words.format(name, day))
 		if self.leaves_alone(row):
 			return {}
-		user = frappe.session.user
-		if is_restricted(row.attendee, get_person(user), get_fullname(user), None):
-			raise StaysHere(_("Another Camp Manager has to release {0}.").format(name))
+		if row.attendee in self.kept:
+			raise StaysHere(get_other_manager_words(name))
 		if adult.group_reservation:
 			return self.get_group_values(row, adult)
 		if adult.name:
@@ -396,8 +419,17 @@ class Departures:
 		return {**(driver or leader), "group_reservation": group.name}
 
 	def get_override_values(self, row: frappe._dict, adult_name: str, is_confirmed: bool) -> dict:
-		if not is_confirmed and is_restricted(row.attendee, None, adult_name, None):
+		if is_confirmed:
+			why = None
+		elif is_restricted(row.attendee, None, adult_name, None):
 			why = _("The red note of {0} means someone with this name. Do they leave with this adult?")
+		elif find_alike(row.attendee, None, adult_name):
+			why = _(
+				"The red note of {0} means someone with a name much like this one. Do they leave with this adult?"
+			)
+		else:
+			why = None
+		if why:
 			raise StaysHere(why.format(row.attendee_name), can_override=True, asks_again=True)
 		return {"collected_by_name": adult_name}
 
@@ -430,6 +462,7 @@ class Departures:
 			"since": stay.arrived_on if stay else None,
 			"is_late": bool(is_open and self.is_here(row) and self.here[row.name].is_overdue),
 			"is_left_open": row.name in self.left_open,
+			"is_over": self.is_over(row),
 			"left": None if is_open or not stay else describe_end(stay),
 			"can_undo": bool(stay) and not is_open and self.can_undo(stay),
 			"goes_alone": self.leaves_alone(row),
@@ -448,6 +481,8 @@ class Departures:
 		}
 
 	def can_undo(self, stay: frappe._dict) -> bool:
+		if stay.person in self.kept:
+			return False
 		newest = stays.get_newest_stays([stay.person]).get(stay.person)
 		return not stays.get_undo_refusal(stay, newest, self.is_manager)
 

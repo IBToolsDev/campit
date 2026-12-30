@@ -69,7 +69,8 @@ class DutyTestCase(RegistrationTestCase):
 		frappe.db.delete("Cmp Check In")
 		days = {"start_date": self.day(-400), "end_date": self.day(-395)}
 		frappe.db.set_value("Cmp Session", {"end_date": (">=", nowdate())}, days, update_modified=False)
-		frappe.db.set_value(CHECK_TYPE, {"is_active": 1}, "is_active", 0)
+		for doctype in (CHECK_TYPE, "Cmp Question Set"):
+			frappe.db.set_value(doctype, {"is_active": 1}, "is_active", 0)
 		self.set_switch("enable_health_center", 1)
 		self.check_type = make_type().name
 		self.week = self.make_running_week()

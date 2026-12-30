@@ -24,7 +24,7 @@ from frappe.utils import cstr, escape_html, format_datetime, format_time, get_fu
 from campit.cmp_camp.doctype.cmp_check_in.cmp_check_in import ON_SITE, RELEASED, UNDONE
 from campit.cmp_camp.on_site import CHECK_IN, get_midnight, is_day_session
 from campit.cmp_camp.pickup import PICKUP, RESTRICTION
-from campit.cmp_camp.seats import lock_orders
+from campit.cmp_camp.seats import CONFIRMED, lock_orders
 
 # Why a stay ended without an adult. The row keeps the English words.
 NEXT_WEEK = N_("Stayed for the next camp week")
@@ -53,6 +53,7 @@ STAY_FIELDS = (
 	"notes",
 	"security_code",
 	"client_key",
+	"registration.status as registration_status",
 	"event.title as session_title",
 	"event.session_type as session_type",
 	"event.start_date as start_date",
@@ -88,12 +89,16 @@ def lock_stays(check_ins: Iterable[str]) -> list[frappe._dict]:
 
 
 def lock_people(people: Iterable[str]) -> None:
-	"""Lock the households of *people* with everyone in them, the lists of who may collect them and who must not, their
-	registrations and their stays, in the order that campit/cmp_camp/seats.py gives.
+	"""Lock the groups of *people*, their households with everyone in them, the lists of who may collect them and who
+	must not, their registrations and their stays, in the order that campit/cmp_camp/seats.py gives.
 	"""
 	people = set(people)
 	if not people:
 		return
+	places = {"attendee": ("in", sorted(people)), "group_reservation": ("is", "set")}
+	groups = frappe.get_all("Cmp Registration", filters=places, pluck="group_reservation", distinct=True)
+	if groups:
+		lock_rows("Cmp Group Reservation", {"name": ("in", sorted(groups))})
 	member = {"parenttype": "Cmp Household", "member": ("in", sorted(people))}
 	homes = sorted(set(frappe.get_all("Cmp Household Member", filters=member, pluck="parent")))
 	if homes:
@@ -172,6 +177,19 @@ def end(stay: frappe._dict, moment: datetime, **values) -> None:
 	doc.save_by_code(status=RELEASED, collected_at=moment, released_by=frappe.session.user, **values)
 
 
+def get_beginnings(rows: Iterable[frappe._dict]) -> dict[str, datetime]:
+	"""{person: since when they are here without a break} for *rows* of `on_site.get_on_site`: an arrival in the next camp
+	week ends the stay of the one before at the same moment.
+	"""
+	began = {row.person: row.arrived_on for row in rows}
+	filters = {"person": ("in", list(began)), "status": RELEASED, "notes": NEXT_WEEK}
+	fields = ["person", "arrived_on", "collected_at"]
+	for stay in frappe.get_all(CHECK_IN, filters=filters, fields=fields, order_by="arrived_on desc"):
+		if stay.collected_at == began[stay.person]:
+			began[stay.person] = stay.arrived_on
+	return began
+
+
 def join_stays(person: str) -> None:
 	"""After a merge into *person*: end all but the newest of their stays that are open."""
 	*older, _newest = get_stays({"person": person, "status": ON_SITE}) or [None]
@@ -186,6 +204,8 @@ def get_undo_refusal(stay: frappe._dict, newest: frappe._dict | None, is_manager
 	"""Why the signed-in user cannot undo the last tap on *stay*, or None. *newest* is the last stay of this person."""
 	if not newest or stay.name != newest.name:
 		return _("Only the newest entry of this person can be undone.")
+	if stay.status == RELEASED and stay.registration_status != CONFIRMED:
+		return _("The office has to confirm this registration again first.")
 	if is_manager:
 		return None
 	is_open = stay.status == ON_SITE

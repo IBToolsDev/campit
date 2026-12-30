@@ -18,6 +18,7 @@
 				v-if="open"
 				:session="open.name"
 				:title="open.title"
+				:to-confirm="open.to_confirm"
 				@back="
 					open = null;
 					search.found.reload();

@@ -102,6 +102,13 @@ def get_life_stage(role: str | None, age: int | None) -> str | None:
 	return ADULT if age >= frappe.get_cached_doc("Cmp Settings").adult_age else CHILD
 
 
+def is_adult(life_stage: str | None, birth_date) -> bool:
+	"""Whether someone is an adult today by their age, whatever their part in the household is. Only without a birth date
+	the stored *life_stage* decides, and someone of whom nobody knows either counts as a child.
+	"""
+	return (get_life_stage(None, get_age(birth_date)) or life_stage) == ADULT
+
+
 def get_derived_values(person, role: str | None) -> dict:
 	"""The derived fields of *person*, who has the household *role*. An unknown age is stored as 0."""
 	age = get_age(person.birth_date)

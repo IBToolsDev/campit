@@ -14,7 +14,7 @@ import frappe
 from frappe import _
 from frappe.utils import get_fullname, getdate, now_datetime
 
-from campit.cmp_camp.household import speaks_for_themselves
+from campit.cmp_camp.derived import is_adult
 from campit.cmp_camp.on_site import get_on_site
 from campit.cmp_health.campers import check_camper, describe_people, get_phones, note_read
 from campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile import YES
@@ -160,7 +160,7 @@ def get_camper(person: str) -> dict:
 
 
 def get_permission(person: str) -> str | None:
-	if speaks_for_themselves(person):
+	if is_adult(*frappe.db.get_value("Cmp Person", person, ["life_stage", "birth_date"])):
 		return "Adult"
 	return frappe.db.get_value("Cmp Health Profile", {"person": person}, "otc_permission") or None
 

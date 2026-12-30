@@ -199,12 +199,22 @@ class TestSearch(GateTestCase):
 		)
 		[week] = [week for week in result["weeks"] if week["name"] == self.week.name]
 		self.assertEqual(
-			week, {"name": self.week.name, "title": "Junior Week", "starts_on": None, "to_come": 2}
+			week,
+			{
+				"name": self.week.name,
+				"title": "Junior Week",
+				"starts_on": None,
+				"to_come": 2,
+				"to_confirm": 0,
+			},
 		)
 		self.arrive(self.bens)
 		result = self.call(self.users[GATE], find_arrivals)
 		[week] = [week for week in result["weeks"] if week["name"] == self.week.name]
 		self.assertEqual(week["to_come"], 1)
+		self.mias.db_set("status", "Pending")
+		[week] = self.call(self.users[GATE], find_arrivals)["weeks"]
+		self.assertEqual((week["to_come"], week["to_confirm"]), (0, 1))
 
 
 class TestCard(GateTestCase):
@@ -490,6 +500,32 @@ class TestCheckIn(GateTestCase):
 		self.assertEqual(self.get_stays(self.ben), [(self.bens.name, UNDONE)])
 		self.assertIsNone(self.get_person(self.bens)["here"])
 		self.assert_refused(gate, NOT_FOUND, undo, "CCIN-999999", "Why")
+
+	def test_who_must_not_collect_a_child_undoes_nothing_about_them(self):
+		[row] = self.arrive(self.bens)["arrived"]
+		self.assertTrue(self.get_person(self.bens, DIRECTOR)["here"]["can_undo"])
+		restrict(self.ben.name, self.people[DIRECTOR].name)
+		self.assertFalse(self.get_person(self.bens, DIRECTOR)["here"]["can_undo"])
+		for status in (ON_SITE, RELEASED):
+			if status == RELEASED:
+				frappe.get_doc(CHECK_IN, row["check_in"]).save_by_code(
+					status=RELEASED, collected_at=now_datetime(), released_by=self.users[DIRECTOR]
+				)
+			with self.subTest(status), self.assertRaisesRegex(frappe.ValidationError, "Another Camp Manager"):
+				self.call(self.users[DIRECTOR], undo, row["check_in"], "Not Ben", status)
+			self.assertEqual(self.get_stays(self.ben), [(self.bens.name, status)])
+
+	def test_a_release_of_someone_whose_place_was_cancelled_is_not_undone(self):
+		[row] = self.arrive(self.bens)["arrived"]
+		stay = frappe.get_doc(CHECK_IN, row["check_in"])
+		stay.save_by_code(status=RELEASED, collected_at=now_datetime(), released_by=self.users[GATE])
+		self.bens.db_set("status", "Cancelled")
+		with self.assertRaisesRegex(frappe.ValidationError, "confirm this registration again"):
+			self.call(self.users[DIRECTOR], undo, stay.name, "She came back", RELEASED)
+		self.assertEqual(self.get_stays(self.ben), [(self.bens.name, RELEASED)])
+		self.bens.db_set("status", "Confirmed")
+		self.call(self.users[DIRECTOR], undo, stay.name, "She came back", RELEASED)
+		self.assertEqual(self.get_stays(self.ben), [(self.bens.name, ON_SITE)])
 
 	def test_confirm_place(self):
 		self.bens.db_set("status", "Pending")
