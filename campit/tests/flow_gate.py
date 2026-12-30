@@ -10,7 +10,7 @@ take Sam. The bus group of Flow Chapel travels together, and nobody may take Gus
 
 import frappe
 from frappe.model.document import Document
-from frappe.utils import add_days, add_to_date, now_datetime, nowdate
+from frappe.utils import add_days, add_to_date, get_datetime, now_datetime, nowdate
 
 from campit.cmp_camp import stays
 from campit.cmp_camp.derived import ADULT, CHILD
@@ -111,10 +111,10 @@ def make_family(
 
 
 def let_in(names: list[str]) -> None:
-	"""Check the campers with these first names in, an hour ago."""
+	"""Check the campers with these first names in, an hour ago, and still today."""
+	arrived_on = max(add_to_date(now_datetime(), hours=-1), get_datetime(nowdate()))
 	for row in find_rows(names):
-		stay = stays.begin(row)
-		stay.db_set("arrived_on", add_to_date(now_datetime(), hours=-1))
+		stays.begin(row).db_set("arrived_on", arrived_on)
 
 
 def forget(name: str) -> None:

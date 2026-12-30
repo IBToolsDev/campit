@@ -138,8 +138,12 @@ def test_an_urgent_message_leaves_once_and_says_whom_to_call(open_director, run_
 
 def test_a_message_to_the_staff_of_the_camp_week(open_director, run_on_site):
 	page = open_director("message/staff")
+	# It begins with the camp week that has staff.
+	staffed = page.get_by_role("radio", name="Flow Staff Week")
+	expect(staffed).to_be_checked()
+	page.get_by_role("radio", name="Flow Staff Day Camp").tap()
 	expect(page.get_by_text("Nobody serves in this camp week.").first).to_be_visible()
-	page.get_by_role("radio", name="Flow Staff Week").tap()
+	staffed.tap()
 	tap(page, "Send to 1 of the Staff")
 	expect(page.get_by_text("Write a subject.")).to_be_visible()
 	page.get_by_label("Subject").fill("We meet at 9 tonight")
