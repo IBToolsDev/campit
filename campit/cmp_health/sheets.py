@@ -231,7 +231,7 @@ def get_family_medicines(person: str) -> list[frappe._dict]:
 
 
 def get_times(medicine: frappe._dict) -> list[str]:
-	times = [get_label(name) for name in get_pass_times(medicine)]
+	times = [get_label(name) for name in get_pass_times(medicine, getdate())]
 	return [*times, _("Only When Needed")] if medicine.is_prn else times
 
 
@@ -385,5 +385,5 @@ def get_due_boxes(medicine: frappe._dict, week: frappe._dict, days: list[date]) 
 
 def get_order(name: str, medicine: frappe._dict) -> tuple:
 	"""The passes in the order of the day. One that the settings have moved away since stands last."""
-	moment = get_pass_times(medicine).get(name)
+	moment = get_pass_times(medicine, getdate()).get(name)
 	return (moment is None, moment, name)

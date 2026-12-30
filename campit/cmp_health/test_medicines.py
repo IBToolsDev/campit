@@ -11,6 +11,7 @@ from frappe.desk.form.utils import update_comment
 from frappe.model.document import Document
 from frappe.utils import add_days, get_datetime, nowdate
 
+from campit.cmp_camp import stays
 from campit.cmp_camp.doctype.cmp_check_in.cmp_check_in import RELEASED
 from campit.cmp_camp.doctype.cmp_check_in.test_cmp_check_in import make_check_in
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import make_registration
@@ -25,7 +26,7 @@ from campit.cmp_health.doctype.cmp_medication.cmp_medication import (
 	get_camp_answers,
 	get_medications,
 )
-from campit.cmp_health.med_pass import correct_dose, record_dose
+from campit.cmp_health.med_pass import correct_dose, get_pass, record_dose
 from campit.cmp_health.medicines import (
 	accept,
 	add_medicine,
@@ -35,7 +36,7 @@ from campit.cmp_health.medicines import (
 	stop,
 	take_over,
 )
-from campit.cmp_staff.duty import NURSE
+from campit.cmp_staff.duty import GATE, NURSE
 from campit.cmp_staff.test_duty import DutyTestCase
 from campit.tests.clock import at
 from campit.tests.people import make_person, make_user
@@ -52,7 +53,7 @@ class HealthTestCase(DutyTestCase):
 		# Also when the clock of a test stands on another day.
 		self.today = nowdate()
 		super().setUp()
-		for field, value in {**TIMES, "pass_times_changed_on": None}.items():
+		for field, value in {**TIMES, "earlier_times": None}.items():
 			self.set_switch(field, value)
 		self.nurse = self.users[NURSE]
 		self.anna = self.make_camper()
@@ -146,6 +147,7 @@ class TestAccept(HealthTestCase):
 
 	def test_the_first_dose_is_asked_with_the_next_pass_that_has_not_begun(self):
 		"""Most children had their morning dose at home."""
+		self.arrive()
 		with at(self.moment("09:00")):
 			answer = self.refuse("Choose the first dose at camp", self.accept, None)
 			passes = [
@@ -163,6 +165,19 @@ class TestAccept(HealthTestCase):
 			self.assertEqual(answer.asks, "first_dose")
 			self.refuse("Choose the first dose", self.accept, "12:00")
 		self.assertFalse(frappe.db.exists("Cmp Medication", {"registration": self.anna.name}))
+
+	def test_who_is_not_here_yet_gets_no_suggestion_from_before_the_camp_week(self):
+		def suggest(**hours) -> list[datetime]:
+			week = self.make_running_week("Canoe Trip", 0, 4, **hours)
+			omar = self.make_camper("Omar", week)
+			row = make_medication(omar.attendee, **MEDICINE, at_breakfast=1)
+			answer = self.refuse("Choose the first dose", self.accept, None, row=row, registration=omar.name)
+			return [dose["first_dose_on"] for dose in answer.first_doses if dose["is_next"]]
+
+		with at(self.moment("07:00")):
+			self.assertEqual(suggest(start_time="16:00"), [self.moment("18:00")])
+			self.assertEqual(suggest(start_time="10:00"), [self.moment("12:00")])
+			self.assertEqual(suggest(), [], "Nobody knows when they come")
 
 	def test_words_that_the_family_changed_meanwhile_are_not_accepted(self):
 		seen = str(self.row.reload().modified)
@@ -533,6 +548,39 @@ class TestTakeOver(HealthTestCase):
 			(ACCEPTED, 6.5, 6.5, self.moment("18:00"), row.name),
 		)
 
+	def test_a_new_time_of_a_meal_is_no_change_of_the_family(self):
+		"""They wrote breakfast and eight o'clock, and the camp took it as one dose."""
+		row = make_medication(self.person, at_breakfast=1, other_time="08:00")
+		self.release(self.arrive(days=-2), "13:00")
+		seen, first = str(row.modified), str(self.moment("18:00", -1))
+		with at(self.moment("09:00", -1)):
+			self.nurse_does(accept, self.anna.name, row.name, first, None, None, seen)
+			frappe.get_doc("Cmp Settings").update({"breakfast_time": "07:30"}).save()
+		self.arrive(self.next, "13:00")
+		with at(self.moment("13:05")):
+			card = self.get_card()
+			self.assertEqual((len(card["to_take_over"]), card["changed"]), (1, []))
+			self.assertEqual(len(self.nurse_does(take_over, self.next.name)), 1)
+
+	def test_who_goes_back_to_the_week_before_waits_for_the_nurse(self):
+		"""She took the medicine over, and then the gate undid the arrival of the next camp week."""
+		self.make_older(at_lunch=1)
+		self.arrive(days=-2)
+		with at(self.moment("13:05")):
+			stay = self.call(self.users[GATE], stays.begin, self.next)
+			self.nurse_does(take_over, self.next.name)
+			self.assertEqual(self.nurse_does(get_pass)["not_accepted"], 0)
+			[stay] = stays.get_stays({"name": stay.name})
+			self.call(self.users[GATE], stays.undo, stay, "Not yet", False)
+			answer = self.nurse_does(get_pass)
+			card = next(
+				card
+				for card in self.nurse_does(get_arrivals)["cards"]
+				if card["registration"] == self.anna.name
+			)
+		self.assertEqual((answer["not_accepted"], card["has_to_accept"]), (1, True))
+		self.assertEqual(card["decided"][0]["status"], RETURNED, "With the button Accept Again")
+
 	def test_what_the_family_changed_or_removed_at_home_is_not_taken_over(self):
 		self.make_older(medication_name="Cetirizine")
 		changed, _copy = self.make_older(medication_name="Ritalin", dose="10 mg")
@@ -581,11 +629,16 @@ class TestTakeOver(HealthTestCase):
 			self.assertEqual(
 				[(dose["first_dose_on"], dose["is_next"]) for dose in answer.first_doses][:3],
 				[
-					(self.moment("08:00"), True),
+					(self.moment("08:00"), False),
 					(self.moment("15:30"), False),
 					(self.moment("18:00"), False),
 				],
+				"Nobody knows when the camp week begins",
 			)
+			self.next_week.reload().update({"start_time": "15:00"}).save()
+			answer = self.refuse("Choose the first dose at camp", take_over, self.next.name)
+			[suggested] = [dose["first_dose_on"] for dose in answer.first_doses if dose["is_next"]]
+			self.assertEqual(suggested, self.moment("15:30"))
 			self.assertEqual({first.reload().status, second.reload().status}, {ACCEPTED})
 			new = self.nurse_does(take_over, self.next.name, str(self.moment("15:30")))
 			self.assertEqual(self.nurse_does(take_over, self.next.name), [], "The second tap")

@@ -152,11 +152,16 @@ campit.open_rotation_dialog = async function (frm) {
 				fields: [
 					{
 						fieldname: "start",
-						fieldtype: "Time",
+						fieldtype: "Camp Time",
 						label: __("Start"),
 						in_list_view: 1,
 					},
-					{ fieldname: "end", fieldtype: "Time", label: __("End"), in_list_view: 1 },
+					{
+						fieldname: "end",
+						fieldtype: "Camp Time",
+						label: __("End"),
+						in_list_view: 1,
+					},
 				],
 			},
 			{
@@ -256,10 +261,15 @@ function show_result(frm, dialog, rotation, lines) {
 const get_day_label = (day) =>
 	`${moment(day).format("dddd")}, ${frappe.datetime.str_to_user(day)}`;
 
+// A time of day without seconds, with the picker of the browser. The fieldtype Time shows them on most sites.
+frappe.ui.form.ControlCampTime = class extends frappe.ui.form.ControlData {
+	static input_type = "time";
+};
+
+const get_time = (moment) => moment.split(" ")[1].slice(0, 5);
+
 function get_time_label({ start, end }) {
-	const times = [start, end].map((time) =>
-		frappe.datetime.str_to_user(time.split(" ")[1], true)
-	);
+	const times = [start, end].map(get_time);
 	return `${get_day_label(start.split(" ")[0])}<br>${__("{0} to {1}", times)}`;
 }
 
@@ -275,14 +285,14 @@ function get_days(frm) {
 function get_last_rotation(frm) {
 	const rows = (frm.doc.schedule || []).filter((row) => row.is_rotation);
 	const get_unique = (values) => [...new Set(values)];
-	const blocks = get_unique(
-		rows.map((row) => [row.start, row.end].map((time) => time.split(" ")[1]).join())
-	).map((block) => {
-		const [start, end] = block.split(",");
-		return { start, end };
-	});
+	const blocks = get_unique(rows.map((row) => [row.start, row.end].map(get_time).join())).map(
+		(block) => {
+			const [start, end] = block.split(",");
+			return { start, end };
+		}
+	);
 	return {
-		blocks: blocks.length ? blocks : [{ start: "10:00:00", end: "11:00:00" }],
+		blocks: blocks.length ? blocks : [{ start: "10:00", end: "11:00" }],
 		activities: get_unique(rows.map((row) => row.description)),
 	};
 }

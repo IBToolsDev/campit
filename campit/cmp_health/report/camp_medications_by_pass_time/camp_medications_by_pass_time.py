@@ -9,13 +9,13 @@ What the nurse has not accepted yet stands there too, so that it is not forgotte
 
 import frappe
 from frappe import _
-from frappe.utils import format_time
+from frappe.utils import format_time, getdate
 
 from campit.cmp_camp.reports import get_registrations, get_sessions, set_link_titles
 from campit.cmp_camp.seats import CONFIRMED
 from campit.cmp_health.doctype.cmp_medication.cmp_medication import ACCEPTED
 from campit.cmp_health.doses import show
-from campit.cmp_health.passes import get_label, get_pass_times, get_weeks, is_in_hours
+from campit.cmp_health.passes import get_label, get_pass_times, get_week_on, get_weeks, is_in_hours
 from campit.cmp_health.reports import make_columns
 from campit.cmp_health.sheets import read_medicines
 from campit.cmp_staff.duty import require_health_center
@@ -65,13 +65,17 @@ def get_columns() -> list[dict]:
 
 
 def get_rows(medicine: frappe._dict, place: frappe._dict, week: frappe._dict) -> list[tuple[tuple, dict]]:
-	"""(its order, a row) for each pass of *medicine* at camp, and one for what belongs to no pass."""
+	"""(its order, a row) for each pass of *medicine* at camp, today or on the first day of a camp week that is still to
+	come, and one for what belongs to no pass.
+	"""
 	if medicine.self_carry:
 		passes = [((2,), _("Carries It Themselves"), None)]
 	else:
-		times = get_pass_times(medicine).items()
+		day = max(getdate(), week.start_date)
 		passes = [
-			((0, moment), get_label(name), moment) for name, moment in times if is_in_hours(moment, week)
+			((0, moment), get_label(name), moment)
+			for name, moment in get_pass_times(medicine, day).items()
+			if is_in_hours(moment, get_week_on(week, day))
 		]
 		if medicine.is_prn:
 			passes.append(((1,), _("Only When Needed"), None))

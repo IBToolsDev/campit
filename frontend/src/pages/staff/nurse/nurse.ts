@@ -54,6 +54,8 @@ export interface Dose extends Label {
 	pass_time: string;
 	label: string;
 	due_on: string;
+	/** When the camper came, if Campit has them here only since after this pass. */
+	came_on: string | null;
 	count_left: number | null;
 	count_per_dose: number | null;
 	last_given: string | null;
@@ -122,6 +124,8 @@ export interface Card {
 	has_left: boolean;
 	/** Whether the nurse has a question for the family. */
 	see_nurse: boolean;
+	/** Whether a medicine waits for an answer of the nurse, as Med Pass counts it. */
+	has_to_accept: boolean;
 	/** What the camp still has from the camp week before. */
 	to_take_over: Named[];
 	/** What the family changed or removed since, so that nobody can take it over. */

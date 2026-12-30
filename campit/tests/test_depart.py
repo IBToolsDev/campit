@@ -350,7 +350,7 @@ class TestTheRedStop(DepartTestCase):
 		self.assertEqual([stop["check_in"] for stop in result["stopped"]], [self.ben_in])
 		for name in (self.ben_in, self.mia_in):
 			self.assertEqual(frappe.db.get_value(CHECK_IN, name, "status"), ON_SITE)
-		self.assertEqual(frappe.db.count(NOTICE), 0)
+		self.assertEqual(frappe.db.count(NOTICE, {"document_type": CHECK_IN}), 0)
 		result = self.let_go([self.ben_in, self.mia_in], DIRECTOR, **values, confirmed=True)
 		self.assertEqual((len(result["released"]), result["stopped"]), (2, []))
 
@@ -465,7 +465,7 @@ class TestSomebodyElse(DepartTestCase):
 
 	def test_a_release_by_the_list_tells_nobody(self):
 		self.give(self.ben_in, self.rosa.name, DIRECTOR)
-		self.assertEqual(frappe.db.count(NOTICE), 0)
+		self.assertEqual(frappe.db.count(NOTICE, {"document_type": CHECK_IN}), 0)
 
 	def test_a_volunteer_who_is_a_camp_manager_by_nothing(self):
 		"""Each thing that only a Camp Manager does, with the login of the gate."""

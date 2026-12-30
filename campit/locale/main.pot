@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Campit VERSION\n"
 "Report-Msgid-Bugs-To: church@meichthys.com\n"
-"POT-Creation-Date: 2026-12-30 01:05-0504\n"
-"PO-Revision-Date: 2026-12-30 01:05-0504\n"
+"POT-Creation-Date: 2026-12-30 02:35-0504\n"
+"PO-Revision-Date: 2026-12-30 02:35-0504\n"
 "Last-Translator: church@meichthys.com\n"
 "Language-Team: church@meichthys.com\n"
 "MIME-Version: 1.0\n"
@@ -17,7 +17,7 @@ msgstr ""
 "Generated-By: Babel 2.18.0\n"
 
 #. Description of the 'Discounts' (Table) field in DocType 'Cmp Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:327
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:338
 msgid "\"Freely you have received; freely give\" (Matthew 10:8)."
 msgstr ""
 
@@ -229,7 +229,7 @@ msgstr ""
 #. Session'
 #. Description of the 'Places for Boys and Men' (Int) field in DocType 'Cmp
 #. Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:164
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:175
 msgid "0 means no separate limit."
 msgstr ""
 
@@ -332,7 +332,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual: Health Workspace
 #: campit/cmp_health/workspace/camp_manual:_health/camp_manual:_health.json:3
-msgid "1. Compare the medicine with the label.<br>2. Choose <b>Accept</b>. Count the tablets and type the number. Leave it empty for a cream or anything else that you do not count.<br>3. Ask the parent what the camper had at home today, and choose the <b>First dose at camp</b>. Campit suggests the next pass, so that nobody gets a dose twice."
+msgid "1. Compare the medicine with the label.<br>2. Choose <b>Accept</b>. Count the tablets and type the number. Leave it empty for a cream or anything else that you do not count.<br>3. Ask the parent what the camper had at home today, and choose the <b>First dose at camp</b>. Campit suggests the next pass, so that nobody gets a dose twice. For a camper who is not here yet, it is the first pass after <b>Arrive At</b>. Without a time there, Campit suggests none, and you choose it yourself."
 msgstr ""
 
 #. Paragraph text in the Camp Manual: Money Workspace
@@ -617,7 +617,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "<b>Breakfast</b>, <b>Lunch</b>, <b>Dinner</b> and <b>Bedtime</b> are the times when the nurse <a href=\"/desk/camp-manual%3A-health\">gives medicines</a>. They show while <b>Health Center</b> is on. A new time counts from the day on which you change it, and the days before stay as they were."
+msgid "<b>Breakfast</b>, <b>Lunch</b>, <b>Dinner</b> and <b>Bedtime</b> are the times when the nurse <a href=\"/desk/camp-manual%3A-health\">gives medicines</a>. They show while <b>Health Center</b> is on. A new time counts from tomorrow. Today and the days before go on by the old one."
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -767,7 +767,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/camp/cabin-board-light.webp?v=9ed4ad1a\" alt=\"The Cabin Board of a camp week on a tablet: the people without a cabin at the left, the cabins beside them, a brother and a sister chosen, and the button Put Here on each cabin\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/camp/cabin-board-dark.webp?v=423aaf9e\" alt=\"The Cabin Board of a camp week on a tablet: the people without a cabin at the left, the cabins beside them, a brother and a sister chosen, and the button Put Here on each cabin\">"
+msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/camp/cabin-board-light.webp?v=a54e0ff7\" alt=\"The Cabin Board of a camp week on a tablet: the people without a cabin at the left, the cabins beside them, a brother and a sister chosen, and the button Put Here on each cabin\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/camp/cabin-board-dark.webp?v=c8943d61\" alt=\"The Cabin Board of a camp week on a tablet: the people without a cabin at the left, the cabins beside them, a brother and a sister chosen, and the button Put Here on each cabin\">"
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -797,7 +797,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/camp/home-light.webp?v=0938580c\" alt=\"The home page of the camp app on a phone, with Home, Register and Forms at the bottom\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/camp/home-dark.webp?v=a5b150a6\" alt=\"The home page of the camp app on a phone, with Home, Register and Forms at the bottom\">"
+msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/camp/home-light.webp?v=af031673\" alt=\"The home page of the camp app on a phone, with Home, Register and Forms at the bottom\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/camp/home-dark.webp?v=b24a76e5\" alt=\"The home page of the camp app on a phone, with Home, Register and Forms at the bottom\">"
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -852,7 +852,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/camp/register-light.webp?v=ee178307\" alt=\"The step Choose the camp weeks on a phone, with two camp weeks of a boy marked Registered and a third one picked\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/camp/register-dark.webp?v=050bf6a3\" alt=\"The step Choose the camp weeks on a phone, with two camp weeks of a boy marked Registered and a third one picked\">"
+msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/camp/register-light.webp?v=ee178307\" alt=\"The step Choose the camp weeks on a phone, with two camp weeks of a boy marked Confirmed and a third one picked\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/camp/register-dark.webp?v=050bf6a3\" alt=\"The step Choose the camp weeks on a phone, with two camp weeks of a boy marked Confirmed and a third one picked\">"
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -862,7 +862,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/camp/rotation-light.webp?v=20b31114\" alt=\"The result of Fill Rotation, a table with a row for each time and a column for each cabin, and the buttons Back and Save\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/camp/rotation-dark.webp?v=e6b78299\" alt=\"The result of Fill Rotation, a table with a row for each time and a column for each cabin, and the buttons Back and Save\">"
+msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/camp/rotation-light.webp?v=ac99698a\" alt=\"The result of Fill Rotation, a table with a row for each time and a column for each cabin, and the buttons Back and Save\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/camp/rotation-dark.webp?v=86655142\" alt=\"The result of Fill Rotation, a table with a row for each time and a column for each cabin, and the buttons Back and Save\">"
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -872,7 +872,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/camp/schedule-light.webp?v=7ffce209\" alt=\"The Schedule tab of a counselor on a phone, with the times, the activities and the places of one day\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/camp/schedule-dark.webp?v=f9353360\" alt=\"The Schedule tab of a counselor on a phone, with the times, the activities and the places of one day\">"
+msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/camp/schedule-light.webp?v=59455413\" alt=\"The Schedule tab of a counselor on a phone, with the times, the activities and the places of one day\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/camp/schedule-dark.webp?v=944bbe75\" alt=\"The Schedule tab of a counselor on a phone, with the times, the activities and the places of one day\">"
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -922,12 +922,12 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual: Health Workspace
 #: campit/cmp_health/workspace/camp_manual:_health/camp_manual:_health.json:3
-msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/health/arrivals-light.webp?v=0130b37b\" alt=\"Arrivals on a phone, with a camper whose medicine waits, and the buttons Accept and Refuse\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/health/arrivals-dark.webp?v=b5b316e1\" alt=\"Arrivals on a phone, with a camper whose medicine waits, and the buttons Accept and Refuse\">"
+msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/health/arrivals-light.webp?v=33b79d61\" alt=\"Arrivals on a phone, with a camper whose medicine waits, and the buttons Accept and Refuse\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/health/arrivals-dark.webp?v=f103018d\" alt=\"Arrivals on a phone, with a camper whose medicine waits, and the buttons Accept and Refuse\">"
 msgstr ""
 
 #. Paragraph text in the Camp Manual: Health Workspace
 #: campit/cmp_health/workspace/camp_manual:_health/camp_manual:_health.json:3
-msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/health/as-needed-light.webp?v=a007ff9c\" alt=\"Give a Medicine for a camper whose family wants a call first, with the allergies, the doses of the last 24 hours and the phone numbers\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/health/as-needed-dark.webp?v=218a4187\" alt=\"Give a Medicine for a camper whose family wants a call first, with the allergies, the doses of the last 24 hours and the phone numbers\">"
+msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/health/as-needed-light.webp?v=0eae2342\" alt=\"Give a Medicine for a camper whose family wants a call first, with the allergies, the doses of the last 24 hours and the phone numbers\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/health/as-needed-dark.webp?v=96fc620a\" alt=\"Give a Medicine for a camper whose family wants a call first, with the allergies, the doses of the last 24 hours and the phone numbers\">"
 msgstr ""
 
 #. Paragraph text in the Camp Manual: Health Workspace
@@ -947,7 +947,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual: Health Workspace
 #: campit/cmp_health/workspace/camp_manual:_health/camp_manual:_health.json:3
-msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/health/med-pass-light.webp?v=8178f461\" alt=\"Med Pass on a phone, with a late dose on top and the campers of a cabin below, each with the allergies and the button Given\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/health/med-pass-dark.webp?v=dc61c0d8\" alt=\"Med Pass on a phone, with a late dose on top and the campers of a cabin below, each with the allergies and the button Given\">"
+msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/health/med-pass-light.webp?v=bab62f03\" alt=\"Med Pass on a phone, with a late dose on top and the campers of a cabin below, each with the allergies and the button Given\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/health/med-pass-dark.webp?v=9c1bcfaa\" alt=\"Med Pass on a phone, with a late dose on top and the campers of a cabin below, each with the allergies and the button Given\">"
 msgstr ""
 
 #. Paragraph text in the Camp Manual: Health Workspace
@@ -957,7 +957,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual: Health Workspace
 #: campit/cmp_health/workspace/camp_manual:_health/camp_manual:_health.json:3
-msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/health/visit-light.webp?v=6be0e0b9\" alt=\"A visit on a phone, with the allergies of the camper, the phone number of a parent and what is wrong\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/health/visit-dark.webp?v=cba501b9\" alt=\"A visit on a phone, with the allergies of the camper, the phone number of a parent and what is wrong\">"
+msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/health/visit-light.webp?v=ce43d82f\" alt=\"A visit on a phone, with the allergies of the camper, the phone number of a parent and what is wrong\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/health/visit-dark.webp?v=d2f8b2dd\" alt=\"A visit on a phone, with the allergies of the camper, the phone number of a parent and what is wrong\">"
 msgstr ""
 
 #. Paragraph text in the Camp Manual: Money Workspace
@@ -982,12 +982,12 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual: Staff Workspace
 #: campit/cmp_staff/workspace/camp_manual:_staff/camp_manual:_staff.json:3
-msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/staff/arrive-light.webp?v=f0cd444c\" alt=\"The card of a family on the Arrive tab, with three children: one can't come in because something is missing, one should go to the nurse with a medicine, and the button checks in two\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/staff/arrive-dark.webp?v=e9ec6cce\" alt=\"The card of a family on the Arrive tab, with three children: one can't come in because something is missing, one should go to the nurse with a medicine, and the button checks in two\">"
+msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/staff/arrive-light.webp?v=7799bee8\" alt=\"The card of a family on the Arrive tab, with three children: one can't come in because something is missing, one should go to the nurse with a medicine, and the button checks in two\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/staff/arrive-dark.webp?v=0ea49142\" alt=\"The card of a family on the Arrive tab, with three children: one can't come in because something is missing, one should go to the nurse with a medicine, and the button checks in two\">"
 msgstr ""
 
 #. Paragraph text in the Camp Manual: Staff Workspace
 #: campit/cmp_staff/workspace/camp_manual:_staff/camp_manual:_staff.json:3
-msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/staff/cabin-light.webp?v=9260f1ee\" alt=\"The Cabin tab on a phone, with ten campers, their age, allergies, swim levels and birthdays, and the button Headcount\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/staff/cabin-dark.webp?v=13fe0fe9\" alt=\"The Cabin tab on a phone, with ten campers, their age, allergies, swim levels and birthdays, and the button Headcount\">"
+msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/staff/cabin-light.webp?v=681a83b1\" alt=\"The Cabin tab on a phone, with ten campers, their age, allergies, swim levels and birthdays, and the button Headcount\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/staff/cabin-dark.webp?v=afe4f2bc\" alt=\"The Cabin tab on a phone, with ten campers, their age, allergies, swim levels and birthdays, and the button Headcount\">"
 msgstr ""
 
 #. Paragraph text in the Camp Manual: Staff Workspace
@@ -1002,17 +1002,17 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual: Staff Workspace
 #: campit/cmp_staff/workspace/camp_manual:_staff/camp_manual:_staff.json:3
-msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/staff/depart-light.webp?v=3b35ea53\" alt=\"The card of a family on the Depart tab, with two children, the two parents to choose from, and the button that releases both children\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/staff/depart-dark.webp?v=06b0771c\" alt=\"The card of a family on the Depart tab, with two children, the two parents to choose from, and the button that releases both children\">"
+msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/staff/depart-light.webp?v=26a4b3d2\" alt=\"The card of a family on the Depart tab, with two children, the two parents to choose from, and the button that releases both children\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/staff/depart-dark.webp?v=026da531\" alt=\"The card of a family on the Depart tab, with two children, the two parents to choose from, and the button that releases both children\">"
 msgstr ""
 
 #. Paragraph text in the Camp Manual: Staff Workspace
 #: campit/cmp_staff/workspace/camp_manual:_staff/camp_manual:_staff.json:3
-msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/staff/headcount-light.webp?v=1a555298\" alt=\"A headcount on a phone, with eight of ten campers tapped\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/staff/headcount-dark.webp?v=d29866d6\" alt=\"A headcount on a phone, with eight of ten campers tapped\">"
+msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/staff/headcount-light.webp?v=be938070\" alt=\"A headcount on a phone, with eight of ten campers tapped\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/staff/headcount-dark.webp?v=b2844ce5\" alt=\"A headcount on a phone, with eight of ten campers tapped\">"
 msgstr ""
 
 #. Paragraph text in the Camp Manual: Staff Workspace
 #: campit/cmp_staff/workspace/camp_manual:_staff/camp_manual:_staff.json:3
-msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/staff/red-stop-light.webp?v=840745ca\" alt=\"The red stop on the card of a boy: this person must not take Noah, with a description, and the line Don't show this to the adult\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/staff/red-stop-dark.webp?v=679c2e44\" alt=\"The red stop on the card of a boy: this person must not take Noah, with a description, and the line Don't show this to the adult\">"
+msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/staff/red-stop-light.webp?v=748e54de\" alt=\"The red stop on the card of a boy: this person must not take Noah, with a description, and the line Don't show this to the adult\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/staff/red-stop-dark.webp?v=e4442e54\" alt=\"The red stop on the card of a boy: this person must not take Noah, with a description, and the line Don't show this to the adult\">"
 msgstr ""
 
 #. Paragraph text in the Camp Manual: Staff Workspace
@@ -1022,12 +1022,12 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual: Staff Workspace
 #: campit/cmp_staff/workspace/camp_manual:_staff/camp_manual:_staff.json:3
-msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/staff/report-light.webp?v=fa9a1599\" alt=\"The screen Report an Incident on a phone, with the kind, how serious it is, who was there and what happened\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/staff/report-dark.webp?v=cd180cb2\" alt=\"The screen Report an Incident on a phone, with the kind, how serious it is, who was there and what happened\">"
+msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/staff/report-light.webp?v=ccaa2676\" alt=\"The screen Report an Incident on a phone, with the kind, how serious it is, who was there and what happened\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/staff/report-dark.webp?v=5ca9bb16\" alt=\"The screen Report an Incident on a phone, with the kind, how serious it is, who was there and what happened\">"
 msgstr ""
 
 #. Paragraph text in the Camp Manual: Staff Workspace
 #: campit/cmp_staff/workspace/camp_manual:_staff/camp_manual:_staff.json:3
-msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/staff/report-missing-light.webp?v=44a6ca8f\" alt=\"The window Report Missing on a phone, with one camper ticked and the button Tell the Camp Managers\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/staff/report-missing-dark.webp?v=3dffbee5\" alt=\"The window Report Missing on a phone, with one camper ticked and the button Tell the Camp Managers\">"
+msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/staff/report-missing-light.webp?v=29b9433c\" alt=\"The window Report Missing on a phone, with one camper ticked and the button Tell the Camp Managers\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/staff/report-missing-dark.webp?v=1a78e9fc\" alt=\"The window Report Missing on a phone, with one camper ticked and the button Tell the Camp Managers\">"
 msgstr ""
 
 #. Paragraph text in the Camp Manual: Staff Workspace
@@ -3589,7 +3589,7 @@ msgstr ""
 msgid "A cabin, a group, a tent or a room in which campers or staff sleep."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:120
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:112
 msgid "A camp of one day cannot end before it starts. Check Arrive At and Leave At."
 msgstr ""
 
@@ -3908,7 +3908,7 @@ msgstr ""
 msgid "A new report waits for you in Campit. Please open Incidents."
 msgstr ""
 
-#: campit/sealed.py:173
+#: campit/sealed.py:176
 msgid "A note stays as it was written. Add a new one."
 msgstr ""
 
@@ -4266,7 +4266,7 @@ msgid "About"
 msgstr ""
 
 #. Label of the about_section (Section Break) field in DocType 'Cmp Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:294
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:305
 msgid "About This Camp Week"
 msgstr ""
 
@@ -4314,7 +4314,7 @@ msgid "Account"
 msgstr ""
 
 #. Label of the gl_code (Data) field in DocType 'Cmp Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:365
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:376
 msgid "Account Number"
 msgstr ""
 
@@ -4344,7 +4344,7 @@ msgstr ""
 msgid "Active"
 msgstr ""
 
-#: campit/public/js/cabin_dialogs.js:178
+#: campit/public/js/cabin_dialogs.js:183
 msgid "Activities"
 msgstr ""
 
@@ -4583,7 +4583,7 @@ msgstr ""
 #. Option for the 'Life Stage' (Select) field in DocType 'Cmp Person'
 #: campit/cmp_camp/doctype/cmp_household_member/cmp_household_member.json:32
 #: campit/cmp_camp/doctype/cmp_person/cmp_person.json:116
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:363
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:355
 msgid "Adult"
 msgstr ""
 
@@ -4602,7 +4602,7 @@ msgstr ""
 msgid "Adult Age"
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.py:45
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.py:44
 #, python-brace-format
 msgid "Adult Age must be from {0} to {1}."
 msgstr ""
@@ -4664,7 +4664,7 @@ msgstr ""
 msgid "After <b>Sent Home</b> and <b>Sent to Doctor or Hospital</b>, write down what you told the parent, or that nobody answered. The gate still checks the camper out."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:367
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:359
 msgid "After Care"
 msgstr ""
 
@@ -4746,7 +4746,7 @@ msgstr ""
 #. Label of the fits_section (Section Break) field in DocType 'Cmp Cabin'
 #. Label of the limits_section (Section Break) field in DocType 'Cmp Session'
 #: campit/cmp_camp/doctype/cmp_cabin/cmp_cabin.json:97
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:209
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:220
 msgid "Ages and Grades"
 msgstr ""
 
@@ -4982,7 +4982,7 @@ msgstr ""
 msgid "An urgent message goes to the families of the campers who are here. Write to everybody else from the office."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.py:101
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.py:95
 #, python-brace-format
 msgid "And {0} more."
 msgstr ""
@@ -5027,7 +5027,7 @@ msgstr ""
 msgid "Another discount takes off more, so the code changes nothing."
 msgstr ""
 
-#: frontend/src/pages/staff/nurse/useAsk.ts:46
+#: frontend/src/pages/staff/nurse/useAsk.ts:47
 msgid "Another number"
 msgstr ""
 
@@ -5193,7 +5193,7 @@ msgid "Arrive"
 msgstr ""
 
 #. Label of the start_time (Time) field in DocType 'Cmp Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:126
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:128
 msgid "Arrive At"
 msgstr ""
 
@@ -5384,13 +5384,13 @@ msgstr ""
 
 #: frontend/src/pages/health/MedicineList.vue:101
 #: frontend/src/pages/health/MedicineSheet.vue:171
-#: frontend/src/pages/staff/nurse/nurse.ts:154
+#: frontend/src/pages/staff/nurse/nurse.ts:158
 msgid "At bedtime"
 msgstr ""
 
 #: frontend/src/pages/health/MedicineList.vue:98
 #: frontend/src/pages/health/MedicineSheet.vue:168
-#: frontend/src/pages/staff/nurse/nurse.ts:151
+#: frontend/src/pages/staff/nurse/nurse.ts:155
 msgid "At breakfast"
 msgstr ""
 
@@ -5407,9 +5407,14 @@ msgstr ""
 msgid "At camp now: {0}"
 msgstr ""
 
+#: frontend/src/pages/staff/nurse/DoseRow.vue:13
+#, python-brace-format
+msgid "At camp since {0}"
+msgstr ""
+
 #: frontend/src/pages/health/MedicineList.vue:100
 #: frontend/src/pages/health/MedicineSheet.vue:170
-#: frontend/src/pages/staff/nurse/nurse.ts:153
+#: frontend/src/pages/staff/nurse/nurse.ts:157
 msgid "At dinner"
 msgstr ""
 
@@ -5420,7 +5425,7 @@ msgstr ""
 
 #: frontend/src/pages/health/MedicineList.vue:99
 #: frontend/src/pages/health/MedicineSheet.vue:169
-#: frontend/src/pages/staff/nurse/nurse.ts:152
+#: frontend/src/pages/staff/nurse/nurse.ts:156
 msgid "At lunch"
 msgstr ""
 
@@ -5444,7 +5449,7 @@ msgid "At what time?"
 msgstr ""
 
 #: frontend/src/pages/health/MedicineList.vue:102
-#: frontend/src/pages/staff/nurse/nurse.ts:155
+#: frontend/src/pages/staff/nurse/nurse.ts:159
 #, python-brace-format
 msgid "At {0}"
 msgstr ""
@@ -5471,7 +5476,7 @@ msgstr ""
 msgid "August"
 msgstr ""
 
-#: campit/public/js/cabin_dialogs.js:247
+#: campit/public/js/cabin_dialogs.js:252
 #: frontend/src/components/BackLink.vue:14
 msgid "Back"
 msgstr ""
@@ -5547,7 +5552,7 @@ msgstr ""
 
 #. Label of the bedtime_time (Time) field in DocType 'Cmp Settings'
 #: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:254
-#: campit/cmp_health/passes.py:35
+#: campit/cmp_health/passes.py:37
 msgid "Bedtime"
 msgstr ""
 
@@ -5556,11 +5561,11 @@ msgstr ""
 #. Label of the before_camp_section (Section Break) field in DocType 'Cmp
 #. Session'
 #: campit/cmp_camp/doctype/cmp_registration/cmp_registration.json:181
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:281
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:292
 msgid "Before Camp"
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:367
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:359
 msgid "Before Care"
 msgstr ""
 
@@ -5577,7 +5582,12 @@ msgstr ""
 msgid "Before the family changed it: {0}"
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:294
+#: frontend/src/pages/staff/MedPass.vue:109
+#: frontend/src/pages/staff/MedPass.vue:110
+msgid "Before they came"
+msgstr ""
+
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:286
 msgid "Before you publish"
 msgstr ""
 
@@ -5669,7 +5679,7 @@ msgstr ""
 #. Label of the gender (Select) field in DocType 'Cmp Cabin'
 #. Label of the gender (Select) field in DocType 'Cmp Session'
 #: campit/cmp_camp/doctype/cmp_cabin/cmp_cabin.json:73
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:86
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:87
 msgid "Boys or Girls"
 msgstr ""
 
@@ -5680,7 +5690,7 @@ msgstr ""
 
 #. Label of the breakfast_time (Time) field in DocType 'Cmp Settings'
 #: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:229
-#: campit/cmp_health/passes.py:32
+#: campit/cmp_health/passes.py:34
 msgid "Breakfast"
 msgstr ""
 
@@ -5782,7 +5792,7 @@ msgstr ""
 
 #. Label of a Sidebar Item
 #: campit/cmp_camp/sidebar/camp/camp.json:98
-#: campit/public/js/cabin_dialogs.js:165
+#: campit/public/js/cabin_dialogs.js:170
 msgid "Cabins"
 msgstr ""
 
@@ -5959,7 +5969,7 @@ msgstr ""
 #: campit/cmp_camp/doctype/cmp_incident/cmp_incident.json:192
 #: campit/cmp_camp/doctype/cmp_person/cmp_person.json:284
 #: campit/cmp_camp/doctype/cmp_registration/cmp_registration.json:671
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:433
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:444
 #: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:320
 #: campit/cmp_health/doctype/cmp_health_profile/cmp_health_profile.json:409
 #: campit/cmp_health/doctype/cmp_health_visit/cmp_health_visit.json:203
@@ -6013,7 +6023,7 @@ msgstr ""
 #: campit/cmp_camp/doctype/cmp_question_set/cmp_question_set.json:232
 #: campit/cmp_camp/doctype/cmp_registration/cmp_registration.json:661
 #: campit/cmp_camp/doctype/cmp_relation_type/cmp_relation_type.json:43
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:428
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:439
 #: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:311
 #: campit/cmp_money/doctype/cmp_payment/cmp_payment.json:334
 #: campit/cmp_staff/doctype/cmp_background_check/cmp_background_check.json:149
@@ -6092,7 +6102,7 @@ msgstr ""
 #: campit/cmp_camp/doctype/cmp_check_in/cmp_check_in.json:250
 #: campit/cmp_camp/doctype/cmp_incident/cmp_incident.json:204
 #: campit/cmp_camp/doctype/cmp_person/cmp_person.json:288
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:437
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:448
 msgid "Camp Safeguarding"
 msgstr ""
 
@@ -6211,7 +6221,7 @@ msgstr ""
 
 #. Label of the attendee (Link) field in DocType 'Cmp Registration'
 #: campit/cmp_camp/doctype/cmp_registration/cmp_registration.json:94
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:358
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:350
 #: campit/cmp_camp/report/camp_birthdays_at_camp/camp_birthdays_at_camp.py:27
 #: campit/public/js/office_dialogs.js:45 campit/setup/sample_data.py:536
 #: campit/templates/prints/pickup_sheet.html:80
@@ -6313,15 +6323,25 @@ msgstr ""
 msgid "Campit expects {0}."
 msgstr ""
 
-#. Description of the 'Medicine Times Changed On' (Date) field in DocType 'Cmp
+#. Description of the 'Earlier Hours' (JSON) field in DocType 'Cmp Session'
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:148
+msgid "Campit fills this in: the hours that counted for medicines before, by the last day on which they did."
+msgstr ""
+
+#. Description of the 'Earlier Medicine Times' (JSON) field in DocType 'Cmp
 #. Settings'
 #: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:257
-msgid "Campit fills this in. On the days before, a new time of a pass changes nothing."
+msgid "Campit fills this in: the medicine times that counted before, by the last day on which they did."
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
 msgid "Campit has a page that shows your camp weeks to anyone, with no sign-in. Its address is your camp's site followed by <code>/camp/sessions</code>, such as <code>https://camp.example.org/camp/sessions</code>. Each camp week has its own page too: open it and copy the address from your browser."
+msgstr ""
+
+#: campit/cmp_health/med_pass.py:250
+#, python-brace-format
+msgid "Campit has this camper here since {0}. Did you give this dose at camp?"
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -6424,7 +6444,7 @@ msgstr ""
 msgid "Campit sends messages for {0}, so it stays."
 msgstr ""
 
-#: campit/sealed.py:196
+#: campit/sealed.py:199
 msgid "Campit sends no email with this report, because it can hold health, safety or other private data."
 msgstr ""
 
@@ -6495,7 +6515,7 @@ msgstr ""
 #. Label of the cancellation_fee (Currency) field in DocType 'Cmp Registration'
 #. Label of the cancellation_fee (Currency) field in DocType 'Cmp Session'
 #: campit/cmp_camp/doctype/cmp_registration/cmp_registration.json:418
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:353
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:364
 msgid "Cancellation Fee"
 msgstr ""
 
@@ -6524,7 +6544,7 @@ msgid "Cancelled On"
 msgstr ""
 
 #. Label of the capacity (Int) field in DocType 'Cmp Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:155
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:166
 msgid "Capacity"
 msgstr ""
 
@@ -6537,13 +6557,13 @@ msgid "Card Payments"
 msgstr ""
 
 #: frontend/src/pages/staff/nurse/GiveForm.vue:242
-#: frontend/src/pages/staff/nurse/nurse.ts:157
+#: frontend/src/pages/staff/nurse/nurse.ts:161
 msgid "Carried by the camper"
 msgstr ""
 
 #. Label of the self_carry (Check) field in DocType 'Cmp Medication'
 #: campit/cmp_health/doctype/cmp_medication/cmp_medication.json:207
-#: campit/cmp_health/report/camp_medications_by_pass_time/camp_medications_by_pass_time.py:70
+#: campit/cmp_health/report/camp_medications_by_pass_time/camp_medications_by_pass_time.py:72
 msgid "Carries It Themselves"
 msgstr ""
 
@@ -6735,7 +6755,7 @@ msgstr ""
 #: campit/cmp_camp/doctype/cmp_household_member/cmp_household_member.json:32
 #: campit/cmp_camp/doctype/cmp_person/cmp_person.json:116
 #: campit/cmp_camp/doctype/cmp_pickup_restriction/cmp_pickup_restriction.json:29
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:363
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:355
 msgid "Child"
 msgstr ""
 
@@ -6749,7 +6769,7 @@ msgid "Children"
 msgstr ""
 
 #. Option for the 'Health Form' (Select) field in DocType 'Cmp Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:289
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:300
 msgid "Children Only"
 msgstr ""
 
@@ -6819,7 +6839,7 @@ msgstr ""
 msgid "Choose a camp week for {0}."
 msgstr ""
 
-#: campit/cmp_camp/cabins.py:97 campit/cmp_camp/cabins.py:359
+#: campit/cmp_camp/cabins.py:93 campit/cmp_camp/cabins.py:361
 #: campit/cmp_camp/doctype/cmp_registration/cmp_registration.py:541
 #: campit/cmp_camp/staff.py:78
 msgid "Choose a camp week."
@@ -6829,7 +6849,7 @@ msgstr ""
 msgid "Choose a child of this household."
 msgstr ""
 
-#: campit/cmp_health/med_pass.py:136
+#: campit/cmp_health/med_pass.py:140
 msgid "Choose a day of the last week."
 msgstr ""
 
@@ -6879,7 +6899,7 @@ msgstr ""
 msgid "Choose another one to move this person. To put a child in a second household too, add them on the page of that household."
 msgstr ""
 
-#: campit/cmp_camp/cabins.py:405
+#: campit/cmp_camp/cabins.py:407
 msgid "Choose days of this camp week."
 msgstr ""
 
@@ -6926,16 +6946,16 @@ msgstr ""
 msgid "Choose the camp weeks"
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.py:38
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.py:37
 #, python-brace-format
 msgid "Choose the color again. {0} is not a color."
 msgstr ""
 
-#: campit/cmp_camp/cabins.py:403
+#: campit/cmp_camp/cabins.py:405
 msgid "Choose the days, the times, the cabins and the activities."
 msgstr ""
 
-#: campit/cmp_health/medicines.py:444
+#: campit/cmp_health/medicines.py:453
 msgid "Choose the first dose at camp."
 msgstr ""
 
@@ -6964,12 +6984,12 @@ msgstr ""
 msgid "Choose them if they are in Campit. They then no longer see or register the child in the camp app, and get no messages about the child."
 msgstr ""
 
-#: campit/cmp_health/records.py:62
+#: campit/cmp_health/records.py:64
 msgid "Choose two health forms."
 msgstr ""
 
-#: campit/cmp_health/med_pass.py:236 campit/cmp_health/med_pass.py:357
-#: frontend/src/pages/staff/nurse/DoseSheet.vue:107
+#: campit/cmp_health/med_pass.py:245 campit/cmp_health/med_pass.py:375
+#: frontend/src/pages/staff/nurse/DoseSheet.vue:109
 msgid "Choose what happened with this dose."
 msgstr ""
 
@@ -7220,7 +7240,7 @@ msgid "Cmp Relation Type"
 msgstr ""
 
 #. Name of a DocType
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:417
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:428
 msgid "Cmp Session"
 msgstr ""
 
@@ -7381,7 +7401,7 @@ msgid "Copied"
 msgstr ""
 
 #. Label of the copied_from (Link) field in DocType 'Cmp Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:388
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:399
 msgid "Copied From"
 msgstr ""
 
@@ -7398,7 +7418,7 @@ msgstr ""
 msgid "Copy the link"
 msgstr ""
 
-#: frontend/src/pages/staff/nurse/DoseRow.vue:36
+#: frontend/src/pages/staff/nurse/DoseRow.vue:39
 #: frontend/src/pages/staff/nurse/DoseSheet.vue:6
 #: frontend/src/pages/staff/nurse/GiveForm.vue:47
 msgid "Correct"
@@ -7428,7 +7448,7 @@ msgstr ""
 
 #. Label of the counselor (Link) field in DocType 'Cmp Decision'
 #: campit/cmp_camp/doctype/cmp_decision/cmp_decision.json:73
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:358
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:350
 #: campit/cmp_camp/report/camp_decisions/camp_decisions.py:74
 #: frontend/src/pages/staff/staff.ts:39
 msgid "Counselor"
@@ -7451,7 +7471,7 @@ msgstr ""
 
 #: frontend/src/pages/staff/Headcount.vue:21
 #: frontend/src/pages/staff/nurse/MedicineMenu.vue:45
-#: frontend/src/pages/staff/nurse/useAsk.ts:41
+#: frontend/src/pages/staff/nurse/useAsk.ts:42
 msgid "Count Again"
 msgstr ""
 
@@ -7471,7 +7491,7 @@ msgstr ""
 msgid "Count Returned"
 msgstr ""
 
-#: frontend/src/pages/staff/nurse/useAsk.ts:42
+#: frontend/src/pages/staff/nurse/useAsk.ts:43
 msgid "Count before this dose"
 msgstr ""
 
@@ -7572,7 +7592,7 @@ msgid "Date and Time"
 msgstr ""
 
 #. Label of the dates_section (Section Break) field in DocType 'Cmp Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:111
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:113
 #: campit/cmp_camp/print_format/camp_signed_form/camp_signed_form.html:65
 msgid "Dates"
 msgstr ""
@@ -7582,7 +7602,7 @@ msgstr ""
 #. Option for the 'Type' (Select) field in DocType 'Cmp Session'
 #. Label of the dose_date (Date) field in DocType 'Cmp Medication Dose'
 #: campit/cmp_camp/doctype/cmp_question_set/cmp_question_set.json:175
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:78
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:79
 #: campit/cmp_health/doctype/cmp_medication_dose/cmp_medication_dose.json:135
 #: campit/cmp_health/report/camp_missed_doses/camp_missed_doses.py:50
 msgid "Day"
@@ -7597,7 +7617,7 @@ msgstr ""
 #. Question Set'
 #. Option for the 'Type' (Select) field in DocType 'Cmp Session'
 #: campit/cmp_camp/doctype/cmp_question_set/cmp_question_set.json:175
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:78
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:79
 msgid "Day Camp Week"
 msgstr ""
 
@@ -7712,7 +7732,7 @@ msgid "Depart"
 msgstr ""
 
 #. Label of the deposit_amount (Currency) field in DocType 'Cmp Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:345
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:356
 #: campit/cmp_camp/readiness.py:58
 msgid "Deposit"
 msgstr ""
@@ -7738,7 +7758,7 @@ msgstr ""
 #: campit/cmp_camp/doctype/cmp_communication_purpose/cmp_communication_purpose.json:25
 #: campit/cmp_camp/doctype/cmp_question_set/cmp_question_set.json:98
 #: campit/cmp_camp/doctype/cmp_relation_type/cmp_relation_type.json:25
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:300
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:311
 #: campit/cmp_camp/doctype/cmp_session_item/cmp_session_item.json:74
 #: campit/cmp_camp/doctype/cmp_session_schedule/cmp_session_schedule.json:39
 #: campit/cmp_camp/doctype/cmp_session_selection/cmp_session_selection.json:54
@@ -7800,7 +7820,7 @@ msgstr ""
 
 #. Label of the dinner_time (Time) field in DocType 'Cmp Settings'
 #: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:247
-#: campit/cmp_health/passes.py:34
+#: campit/cmp_health/passes.py:36
 msgid "Dinner"
 msgstr ""
 
@@ -7823,7 +7843,7 @@ msgstr ""
 #. Label of the discounts_section (Section Break) field in DocType 'Cmp
 #. Session'
 #. Label of the discounts (Table) field in DocType 'Cmp Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:323
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:334
 #: campit/cmp_money/report/camp_revenue_by_session/camp_revenue_by_session.py:60
 msgid "Discounts"
 msgstr ""
@@ -7886,7 +7906,7 @@ msgstr ""
 #: campit/cmp_camp/required_forms.py:41
 #: frontend/src/pages/forms/StateText.vue:27
 #: frontend/src/pages/staff/MedPass.vue:47
-#: frontend/src/pages/staff/MedPass.vue:248
+#: frontend/src/pages/staff/MedPass.vue:274
 msgid "Done"
 msgstr ""
 
@@ -8070,7 +8090,7 @@ msgstr ""
 
 #. Description of the 'Registrations Need Approval' (Check) field in DocType
 #. 'Cmp Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:273
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:284
 msgid "Each one waits until the office approves it."
 msgstr ""
 
@@ -8113,7 +8133,7 @@ msgstr ""
 msgid "Each step goes to the camp on its own, so both can work on it. If the other parent or the office changed something in the meantime, the app says so and shows what is new, before anyone writes over it."
 msgstr ""
 
-#: campit/cmp_camp/cabins.py:407
+#: campit/cmp_camp/cabins.py:409
 msgid "Each time needs an end after its start."
 msgstr ""
 
@@ -8131,6 +8151,16 @@ msgstr ""
 
 #: frontend/src/pages/health/MedicineSheet.vue:179
 msgid "Ear drops"
+msgstr ""
+
+#. Label of the earlier_times (JSON) field in DocType 'Cmp Session'
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:152
+msgid "Earlier Hours"
+msgstr ""
+
+#. Label of the earlier_times (JSON) field in DocType 'Cmp Settings'
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:261
+msgid "Earlier Medicine Times"
 msgstr ""
 
 #. Option for the 'Kind' (Select) field in DocType 'Cmp Session Discount'
@@ -8180,7 +8210,7 @@ msgstr ""
 msgid "Email"
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:327
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:319
 msgid "Email Account"
 msgstr ""
 
@@ -8257,7 +8287,7 @@ msgstr ""
 
 #. Label of the end (Datetime) field in DocType 'Cmp Session Schedule'
 #: campit/cmp_camp/doctype/cmp_session_schedule/cmp_session_schedule.json:32
-#: campit/public/js/cabin_dialogs.js:159
+#: campit/public/js/cabin_dialogs.js:162
 msgid "End"
 msgstr ""
 
@@ -8412,7 +8442,7 @@ msgstr ""
 #. Option for the 'Needed For' (Select) field in DocType 'Cmp Question Set'
 #. Option for the 'Health Form' (Select) field in DocType 'Cmp Session'
 #: campit/cmp_camp/doctype/cmp_question_set/cmp_question_set.json:145
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:289
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:300
 msgid "Every Camper"
 msgstr ""
 
@@ -8574,7 +8604,7 @@ msgstr ""
 #. Label of the items_section (Section Break) field in DocType 'Cmp Session'
 #. Label of the items (Table) field in DocType 'Cmp Session'
 #: campit/cmp_camp/doctype/cmp_registration/cmp_registration.json:308
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:195
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:206
 #: campit/cmp_camp/report/camp_session_roster/camp_session_roster.py:59
 #: frontend/src/pages/Pass.vue:115
 msgid "Extras"
@@ -8621,7 +8651,7 @@ msgstr ""
 msgid "Families and staff get their news by email. Under Security on Camp Setup, see whether this site has an email account, then send yourself a test email."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:263
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:255
 msgid "Families are registered"
 msgstr ""
 
@@ -8647,7 +8677,7 @@ msgstr ""
 msgid "Families find it in the camp app once their registration is confirmed. Leave Not Required for the questions of a sign-up."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:328
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:320
 #, python-brace-format
 msgid "Families get their news by email. Add an outgoing {0}."
 msgstr ""
@@ -8696,7 +8726,7 @@ msgid "Families say in the camp app who may take their children home. The office
 msgstr ""
 
 #. Description of the 'Publish' (Check) field in DocType 'Cmp Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:95
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:96
 msgid "Families see it on the camp's pages."
 msgstr ""
 
@@ -8712,7 +8742,7 @@ msgid "Families see it when they need help."
 msgstr ""
 
 #. Description of the 'Description' (Small Text) field in DocType 'Cmp Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:297
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:308
 msgid "Families see it."
 msgstr ""
 
@@ -8756,7 +8786,7 @@ msgstr ""
 #. Option for the 'Type' (Select) field in DocType 'Cmp Session'
 #. Option for the 'Camp Type' (Select) field in DocType 'Cmp Settings'
 #: campit/cmp_camp/doctype/cmp_question_set/cmp_question_set.json:175
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:78
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:79
 #: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:71
 msgid "Family Camp"
 msgstr ""
@@ -8782,7 +8812,7 @@ msgstr ""
 #. Option for the 'Boys or Girls' (Select) field in DocType 'Cmp Session'
 #: campit/cmp_camp/doctype/cmp_cabin/cmp_cabin.json:74
 #: campit/cmp_camp/doctype/cmp_person/cmp_person.json:94
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:87
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:88
 msgid "Female"
 msgstr ""
 
@@ -8796,7 +8826,7 @@ msgid "Files that you attach go along with the email. Anyone who has the link to
 msgstr ""
 
 #: campit/cmp_camp/doctype/cmp_session/cmp_session.js:34
-#: campit/public/js/cabin_dialogs.js:124 campit/public/js/cabin_dialogs.js:228
+#: campit/public/js/cabin_dialogs.js:124 campit/public/js/cabin_dialogs.js:233
 msgid "Fill Rotation"
 msgstr ""
 
@@ -8805,7 +8835,7 @@ msgstr ""
 msgid "Fill in <b>Arrive At</b> and <b>Leave At</b>. At a camp without nights, these times count on each day: after <b>Leave At</b>, the staff app shows in red <a href=\"/desk/camp-manual%3A-staff\">who is still here</a>."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:104
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:96
 msgid "Fill in Leave At. Without it, the staff app does not show who is still here after the day."
 msgstr ""
 
@@ -8854,7 +8884,7 @@ msgid "First Contact"
 msgstr ""
 
 #. Label of the start_date (Date) field in DocType 'Cmp Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:118
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:120
 msgid "First Day"
 msgstr ""
 
@@ -8893,7 +8923,7 @@ msgid "First ask your camp's insurance company how long you must keep health rec
 msgstr ""
 
 #: frontend/src/pages/staff/nurse/AcceptForm.vue:28
-#: frontend/src/pages/staff/nurse/useAsk.ts:48
+#: frontend/src/pages/staff/nurse/useAsk.ts:49
 msgid "First dose at camp"
 msgstr ""
 
@@ -9100,7 +9130,7 @@ msgstr ""
 #: campit/cmp_camp/doctype/cmp_form_response/cmp_form_response.json:58
 #: campit/cmp_camp/doctype/cmp_form_response/cmp_form_response.json:70
 #: campit/cmp_camp/doctype/cmp_question_set/cmp_question_set.json:50
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:268
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:279
 #: frontend/src/router.ts:129
 msgid "Form"
 msgstr ""
@@ -9323,7 +9353,7 @@ msgstr ""
 msgid "Girls or Boys"
 msgstr ""
 
-#: frontend/src/pages/staff/MedPass.vue:126
+#: frontend/src/pages/staff/MedPass.vue:149
 msgid "Give Something as Needed"
 msgstr ""
 
@@ -9373,11 +9403,11 @@ msgstr ""
 #: campit/cmp_camp/doctype/cmp_communication_consent/cmp_communication_consent.json:47
 #: campit/cmp_health/doctype/cmp_medication_dose/cmp_medication_dose.json:92
 #: campit/cmp_health/doctype/cmp_medication_dose/cmp_medication_dose.json:115
-#: frontend/src/pages/staff/nurse/DoseRow.vue:46
-#: frontend/src/pages/staff/nurse/DoseRow.vue:96
-#: frontend/src/pages/staff/nurse/DoseSheet.vue:91
+#: frontend/src/pages/staff/nurse/DoseRow.vue:49
+#: frontend/src/pages/staff/nurse/DoseRow.vue:99
+#: frontend/src/pages/staff/nurse/DoseSheet.vue:93
 #: frontend/src/pages/staff/nurse/GiveForm.vue:133
-#: frontend/src/pages/staff/nurse/useAsk.ts:47
+#: frontend/src/pages/staff/nurse/useAsk.ts:48
 msgid "Given"
 msgstr ""
 
@@ -9388,6 +9418,10 @@ msgstr ""
 
 #: campit/cmp_health/print_format/camp_mar_sheet/camp_mar_sheet.html:135
 msgid "Given Outside a Pass"
+msgstr ""
+
+#: frontend/src/pages/staff/nurse/useAsk.ts:36
+msgid "Given at camp?"
 msgstr ""
 
 #. Description of the 'Send Key' (Data) field in DocType 'Cmp Medication'
@@ -9412,7 +9446,7 @@ msgstr ""
 #: frontend/src/pages/staff/message/UrgentForm.vue:83
 #: frontend/src/pages/staff/nurse/AcceptForm.vue:52
 #: frontend/src/pages/staff/nurse/AskSheet.vue:48
-#: frontend/src/pages/staff/nurse/DoseSheet.vue:44
+#: frontend/src/pages/staff/nurse/DoseSheet.vue:46
 msgid "Go back"
 msgstr ""
 
@@ -9468,7 +9502,7 @@ msgstr ""
 #. Option for the 'Lowest Grade' (Select) field in DocType 'Cmp Session'
 #. Option for the 'Highest Grade' (Select) field in DocType 'Cmp Session'
 #: campit/cmp_camp/doctype/cmp_cabin/cmp_cabin.json:120
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:232
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:243
 msgid "Grade 1"
 msgstr ""
 
@@ -9477,7 +9511,7 @@ msgstr ""
 #. Option for the 'Lowest Grade' (Select) field in DocType 'Cmp Session'
 #. Option for the 'Highest Grade' (Select) field in DocType 'Cmp Session'
 #: campit/cmp_camp/doctype/cmp_cabin/cmp_cabin.json:120
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:232
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:243
 msgid "Grade 10"
 msgstr ""
 
@@ -9486,7 +9520,7 @@ msgstr ""
 #. Option for the 'Lowest Grade' (Select) field in DocType 'Cmp Session'
 #. Option for the 'Highest Grade' (Select) field in DocType 'Cmp Session'
 #: campit/cmp_camp/doctype/cmp_cabin/cmp_cabin.json:120
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:232
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:243
 msgid "Grade 11"
 msgstr ""
 
@@ -9495,7 +9529,7 @@ msgstr ""
 #. Option for the 'Lowest Grade' (Select) field in DocType 'Cmp Session'
 #. Option for the 'Highest Grade' (Select) field in DocType 'Cmp Session'
 #: campit/cmp_camp/doctype/cmp_cabin/cmp_cabin.json:120
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:232
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:243
 msgid "Grade 12"
 msgstr ""
 
@@ -9504,7 +9538,7 @@ msgstr ""
 #. Option for the 'Lowest Grade' (Select) field in DocType 'Cmp Session'
 #. Option for the 'Highest Grade' (Select) field in DocType 'Cmp Session'
 #: campit/cmp_camp/doctype/cmp_cabin/cmp_cabin.json:120
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:232
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:243
 msgid "Grade 2"
 msgstr ""
 
@@ -9513,7 +9547,7 @@ msgstr ""
 #. Option for the 'Lowest Grade' (Select) field in DocType 'Cmp Session'
 #. Option for the 'Highest Grade' (Select) field in DocType 'Cmp Session'
 #: campit/cmp_camp/doctype/cmp_cabin/cmp_cabin.json:120
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:232
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:243
 msgid "Grade 3"
 msgstr ""
 
@@ -9522,7 +9556,7 @@ msgstr ""
 #. Option for the 'Lowest Grade' (Select) field in DocType 'Cmp Session'
 #. Option for the 'Highest Grade' (Select) field in DocType 'Cmp Session'
 #: campit/cmp_camp/doctype/cmp_cabin/cmp_cabin.json:120
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:232
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:243
 msgid "Grade 4"
 msgstr ""
 
@@ -9531,7 +9565,7 @@ msgstr ""
 #. Option for the 'Lowest Grade' (Select) field in DocType 'Cmp Session'
 #. Option for the 'Highest Grade' (Select) field in DocType 'Cmp Session'
 #: campit/cmp_camp/doctype/cmp_cabin/cmp_cabin.json:120
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:232
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:243
 msgid "Grade 5"
 msgstr ""
 
@@ -9540,7 +9574,7 @@ msgstr ""
 #. Option for the 'Lowest Grade' (Select) field in DocType 'Cmp Session'
 #. Option for the 'Highest Grade' (Select) field in DocType 'Cmp Session'
 #: campit/cmp_camp/doctype/cmp_cabin/cmp_cabin.json:120
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:232
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:243
 msgid "Grade 6"
 msgstr ""
 
@@ -9549,7 +9583,7 @@ msgstr ""
 #. Option for the 'Lowest Grade' (Select) field in DocType 'Cmp Session'
 #. Option for the 'Highest Grade' (Select) field in DocType 'Cmp Session'
 #: campit/cmp_camp/doctype/cmp_cabin/cmp_cabin.json:120
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:232
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:243
 msgid "Grade 7"
 msgstr ""
 
@@ -9558,7 +9592,7 @@ msgstr ""
 #. Option for the 'Lowest Grade' (Select) field in DocType 'Cmp Session'
 #. Option for the 'Highest Grade' (Select) field in DocType 'Cmp Session'
 #: campit/cmp_camp/doctype/cmp_cabin/cmp_cabin.json:120
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:232
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:243
 msgid "Grade 8"
 msgstr ""
 
@@ -9567,7 +9601,7 @@ msgstr ""
 #. Option for the 'Lowest Grade' (Select) field in DocType 'Cmp Session'
 #. Option for the 'Highest Grade' (Select) field in DocType 'Cmp Session'
 #: campit/cmp_camp/doctype/cmp_cabin/cmp_cabin.json:120
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:232
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:243
 msgid "Grade 9"
 msgstr ""
 
@@ -9680,7 +9714,7 @@ msgid "Health Center"
 msgstr ""
 
 #. Label of the health_form_needed (Select) field in DocType 'Cmp Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:288
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:299
 #: campit/cmp_health/report/camp_allergies_by_cabin/camp_allergies_by_cabin.py:43
 #: campit/cmp_health/report/camp_health_profiles_not_reviewed/camp_health_profiles_not_reviewed.py:20
 msgid "Health Form"
@@ -9730,8 +9764,8 @@ msgstr ""
 
 #. Option for the 'Status' (Select) field in DocType 'Cmp Medication Dose'
 #: campit/cmp_health/doctype/cmp_medication_dose/cmp_medication_dose.json:92
-#: frontend/src/pages/staff/nurse/DoseRow.vue:99
-#: frontend/src/pages/staff/nurse/DoseSheet.vue:93
+#: frontend/src/pages/staff/nurse/DoseRow.vue:102
+#: frontend/src/pages/staff/nurse/DoseSheet.vue:95
 msgid "Held"
 msgstr ""
 
@@ -9817,7 +9851,7 @@ msgstr ""
 #. Label of the max_grade (Select) field in DocType 'Cmp Cabin'
 #. Label of the max_grade (Select) field in DocType 'Cmp Session'
 #: campit/cmp_camp/doctype/cmp_cabin/cmp_cabin.json:125
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:237
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:248
 msgid "Highest Grade"
 msgstr ""
 
@@ -10276,7 +10310,7 @@ msgid "In which camp week?"
 msgstr ""
 
 #. Description of the 'Youngest Age' (Int) field in DocType 'Cmp Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:212
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:223
 msgid "In years on the first day. 0 means no limit."
 msgstr ""
 
@@ -10300,7 +10334,7 @@ msgstr ""
 msgid "Include Their Households"
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:363
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:355
 msgid "Infant"
 msgstr ""
 
@@ -10591,7 +10625,7 @@ msgstr ""
 #. Option for the 'Lowest Grade' (Select) field in DocType 'Cmp Session'
 #. Option for the 'Highest Grade' (Select) field in DocType 'Cmp Session'
 #: campit/cmp_camp/doctype/cmp_cabin/cmp_cabin.json:120
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:232
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:243
 msgid "Kindergarten"
 msgstr ""
 
@@ -10601,7 +10635,7 @@ msgid "Kitchen Sheet"
 msgstr ""
 
 #. Label of the end_date (Date) field in DocType 'Cmp Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:137
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:139
 msgid "Last Day"
 msgstr ""
 
@@ -10616,7 +10650,7 @@ msgstr ""
 msgid "Last Review"
 msgstr ""
 
-#: frontend/src/pages/staff/nurse/DoseRow.vue:13
+#: frontend/src/pages/staff/nurse/DoseRow.vue:16
 #, python-brace-format
 msgid "Last given: {0}"
 msgstr ""
@@ -10627,7 +10661,7 @@ msgid "Last name"
 msgstr ""
 
 #. Description of the 'Copied From' (Link) field in DocType 'Cmp Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:385
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:396
 msgid "Last year's camp week, when Copy Season made this one."
 msgstr ""
 
@@ -10645,7 +10679,7 @@ msgid "Leave"
 msgstr ""
 
 #. Label of the end_time (Time) field in DocType 'Cmp Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:143
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:145
 msgid "Leave At"
 msgstr ""
 
@@ -10655,19 +10689,19 @@ msgid "Leave at {0}"
 msgstr ""
 
 #. Description of the 'Last Day' (Date) field in DocType 'Cmp Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:133
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:135
 msgid "Leave empty for a camp of one day."
 msgstr ""
 
 #. Description of the 'Registration Closes' (Datetime) field in DocType 'Cmp
 #. Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:255
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:266
 msgid "Leave empty to close it when the camp week starts. To take late arrivals, type a later time."
 msgstr ""
 
 #. Description of the 'Registration Opens' (Datetime) field in DocType 'Cmp
 #. Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:249
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:260
 msgid "Leave empty to open at once."
 msgstr ""
 
@@ -10713,7 +10747,7 @@ msgstr ""
 msgid "Leave it empty when a grandparent or someone else paid, and type the name."
 msgstr ""
 
-#: frontend/src/pages/staff/nurse/DoseSheet.vue:21
+#: frontend/src/pages/staff/nurse/DoseSheet.vue:22
 #: frontend/src/pages/staff/nurse/GiveForm.vue:115
 msgid "Leave it empty when you give it now."
 msgstr ""
@@ -10773,7 +10807,7 @@ msgid "Left today"
 msgstr ""
 
 #: frontend/src/pages/staff/nurse/ArrivalCard.vue:81
-#: frontend/src/pages/staff/nurse/DoseRow.vue:16
+#: frontend/src/pages/staff/nurse/DoseRow.vue:19
 #: frontend/src/pages/staff/nurse/GiveForm.vue:245
 #, python-brace-format
 msgid "Left: {0}"
@@ -10881,13 +10915,13 @@ msgstr ""
 #. Label of the min_grade (Select) field in DocType 'Cmp Cabin'
 #. Label of the min_grade (Select) field in DocType 'Cmp Session'
 #: campit/cmp_camp/doctype/cmp_cabin/cmp_cabin.json:119
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:231
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:242
 msgid "Lowest Grade"
 msgstr ""
 
 #. Label of the lunch_time (Time) field in DocType 'Cmp Settings'
 #: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:236
-#: campit/cmp_health/passes.py:33
+#: campit/cmp_health/passes.py:35
 msgid "Lunch"
 msgstr ""
 
@@ -10923,7 +10957,7 @@ msgstr ""
 #. Option for the 'Boys or Girls' (Select) field in DocType 'Cmp Session'
 #: campit/cmp_camp/doctype/cmp_cabin/cmp_cabin.json:74
 #: campit/cmp_camp/doctype/cmp_person/cmp_person.json:94
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:87
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:88
 msgid "Male"
 msgstr ""
 
@@ -11035,11 +11069,6 @@ msgstr ""
 #. Settings'
 #: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:222
 msgid "Medicine Times"
-msgstr ""
-
-#. Label of the pass_times_changed_on (Date) field in DocType 'Cmp Settings'
-#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:261
-msgid "Medicine Times Changed On"
 msgstr ""
 
 #: campit/cmp_health/print_format/camp_health_sheet/camp_health_sheet.html:72
@@ -11176,8 +11205,8 @@ msgstr ""
 #. Option for the 'Status' (Select) field in DocType 'Cmp Medication Dose'
 #: campit/cmp_health/doctype/cmp_medication_dose/cmp_medication_dose.json:92
 #: campit/cmp_health/report/camp_missed_doses/camp_missed_doses.py:35
-#: frontend/src/pages/staff/nurse/DoseRow.vue:97
-#: frontend/src/pages/staff/nurse/DoseSheet.vue:96
+#: frontend/src/pages/staff/nurse/DoseRow.vue:100
+#: frontend/src/pages/staff/nurse/DoseSheet.vue:98
 msgid "Missed"
 msgstr ""
 
@@ -11226,7 +11255,7 @@ msgstr ""
 #. Option for the 'Boys or Girls' (Select) field in DocType 'Cmp Cabin'
 #. Option for the 'Boys or Girls' (Select) field in DocType 'Cmp Session'
 #: campit/cmp_camp/doctype/cmp_cabin/cmp_cabin.json:74
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:87
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:88
 msgid "Mixed"
 msgstr ""
 
@@ -11251,7 +11280,7 @@ msgstr ""
 #: campit/cmp_camp/doctype/cmp_household/cmp_household.json:137
 #: campit/cmp_camp/doctype/cmp_household/cmp_household.json:170
 #: campit/cmp_camp/doctype/cmp_registration/cmp_registration.json:365
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:338
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:349
 #: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:189
 #: campit/public/js/office_money.js:12
 msgid "Money"
@@ -11661,7 +11690,7 @@ msgstr ""
 msgid "No medicine waits for you, and the camp has none."
 msgstr ""
 
-#: frontend/src/pages/staff/MedPass.vue:115
+#: frontend/src/pages/staff/MedPass.vue:138
 msgid "No medicines on this day"
 msgstr ""
 
@@ -11708,7 +11737,7 @@ msgstr ""
 msgid "No, camp is free"
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.py:76
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.py:70
 #, python-brace-format
 msgid "Nobody can apply yet, because a form is not in use: {0}. Read the questions, change what does not fit, and tick Active."
 msgstr ""
@@ -11731,7 +11760,7 @@ msgstr ""
 msgid "Nobody found"
 msgstr ""
 
-#: frontend/src/pages/staff/nurse/DoseSheet.vue:96
+#: frontend/src/pages/staff/nurse/DoseSheet.vue:98
 msgid "Nobody gave it."
 msgstr ""
 
@@ -11841,7 +11870,7 @@ msgstr ""
 msgid "Nobody of this camp week is checked in, so this counts everyone in the cabin."
 msgstr ""
 
-#: frontend/src/pages/staff/MedPass.vue:110
+#: frontend/src/pages/staff/MedPass.vue:133
 msgid "Nobody of this name has a medicine at this pass."
 msgstr ""
 
@@ -11916,7 +11945,7 @@ msgstr ""
 
 #: campit/public_sessions.py:252 frontend/src/pages/register/Questions.vue:60
 #: frontend/src/pages/staff/nurse/ArrivalCard.vue:82
-#: frontend/src/pages/staff/nurse/DoseRow.vue:16
+#: frontend/src/pages/staff/nurse/DoseRow.vue:19
 msgid "None left"
 msgstr ""
 
@@ -11969,10 +11998,10 @@ msgstr ""
 
 #. Option for the 'Health Form' (Select) field in DocType 'Cmp Session'
 #. Option for the 'Status' (Select) field in DocType 'Cmp Medication Dose'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:289
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:300
 #: campit/cmp_health/doctype/cmp_medication_dose/cmp_medication_dose.json:92
-#: frontend/src/pages/staff/nurse/DoseRow.vue:100
-#: frontend/src/pages/staff/nurse/DoseSheet.vue:94
+#: frontend/src/pages/staff/nurse/DoseRow.vue:103
+#: frontend/src/pages/staff/nurse/DoseSheet.vue:96
 msgid "Not Needed"
 msgstr ""
 
@@ -12017,7 +12046,7 @@ msgstr ""
 msgid "Not Tested"
 msgstr ""
 
-#: campit/cmp_health/report/camp_medications_by_pass_time/camp_medications_by_pass_time.py:88
+#: campit/cmp_health/report/camp_medications_by_pass_time/camp_medications_by_pass_time.py:92
 msgid "Not accepted yet"
 msgstr ""
 
@@ -12026,7 +12055,7 @@ msgstr ""
 msgid "Not answered"
 msgstr ""
 
-#: frontend/src/pages/staff/nurse/DoseRow.vue:18
+#: frontend/src/pages/staff/nurse/DoseRow.vue:21
 #: frontend/src/pages/staff/nurse/GiveForm.vue:10
 msgid "Not at camp now"
 msgstr ""
@@ -12096,7 +12125,7 @@ msgstr ""
 msgid "Not required of someone who is still under age on the last day of the camp week."
 msgstr ""
 
-#: campit/cmp_health/medicines.py:279
+#: campit/cmp_health/medicines.py:287
 #, python-brace-format
 msgid "Not returned: {0}"
 msgstr ""
@@ -12140,7 +12169,7 @@ msgid "Note from the nurse"
 msgstr ""
 
 #. Label of the confirmation_text (Small Text) field in DocType 'Cmp Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:306
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:317
 msgid "Note in the Confirmation Email"
 msgstr ""
 
@@ -12179,7 +12208,7 @@ msgstr ""
 msgid "Nothing"
 msgstr ""
 
-#: campit/public/js/cabin_dialogs.js:233
+#: campit/public/js/cabin_dialogs.js:238
 msgid "Nothing is saved yet. Save writes these lines into the schedule. It replaces what Fill Rotation wrote before for these cabins on these days, and keeps every line that you typed."
 msgstr ""
 
@@ -12231,7 +12260,7 @@ msgstr ""
 msgid "Now"
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:277
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:269
 #, python-brace-format
 msgid "Now also in another camp week on these days: {0}."
 msgstr ""
@@ -12312,7 +12341,7 @@ msgstr ""
 #. Label of the max_age (Int) field in DocType 'Cmp Cabin'
 #. Label of the max_age (Int) field in DocType 'Cmp Session'
 #: campit/cmp_camp/doctype/cmp_cabin/cmp_cabin.json:109
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:221
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:232
 msgid "Oldest Age"
 msgstr ""
 
@@ -12386,7 +12415,7 @@ msgid "On the Skin"
 msgstr ""
 
 #. Description of the 'Arrive At' (Time) field in DocType 'Cmp Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:123
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:125
 msgid "On the first day, and at a camp without nights on each day."
 msgstr ""
 
@@ -12396,7 +12425,7 @@ msgid "On the last day of a camp week, <b>Arrivals</b> shows <b>Medicines that g
 msgstr ""
 
 #. Description of the 'Leave At' (Time) field in DocType 'Cmp Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:140
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:142
 msgid "On the last day, and at a camp without nights on each day. The staff app shows in red who is still here after it."
 msgstr ""
 
@@ -12404,7 +12433,7 @@ msgstr ""
 msgid "On the skin"
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:257
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:249
 #, python-brace-format
 msgid "On the staff of this camp week: {0}."
 msgstr ""
@@ -12477,7 +12506,7 @@ msgstr ""
 msgid "One line of the daily schedule of a camp week."
 msgstr ""
 
-#: frontend/src/pages/staff/nurse/useAsk.ts:45
+#: frontend/src/pages/staff/nurse/useAsk.ts:46
 msgid "One more dose?"
 msgstr ""
 
@@ -12496,7 +12525,7 @@ msgstr ""
 msgid "One of the selections of the camp week, such as Camper or Counselor."
 msgstr ""
 
-#: campit/public/js/cabin_dialogs.js:180
+#: campit/public/js/cabin_dialogs.js:185
 msgid "One on each line, as many as there are cabins or more."
 msgstr ""
 
@@ -12579,7 +12608,7 @@ msgstr ""
 
 #. Label of the is_prn (Check) field in DocType 'Cmp Medication'
 #: campit/cmp_health/doctype/cmp_medication/cmp_medication.json:177
-#: campit/cmp_health/report/camp_medications_by_pass_time/camp_medications_by_pass_time.py:77
+#: campit/cmp_health/report/camp_medications_by_pass_time/camp_medications_by_pass_time.py:81
 #: campit/cmp_health/sheets.py:235
 msgid "Only When Needed"
 msgstr ""
@@ -12686,7 +12715,7 @@ msgstr ""
 msgid "Only staff sleep here."
 msgstr ""
 
-#: campit/cmp_camp/cabins.py:146
+#: campit/cmp_camp/cabins.py:142
 #, python-brace-format
 msgid "Only staff sleep in {0}."
 msgstr ""
@@ -12770,7 +12799,7 @@ msgstr ""
 
 #: frontend/src/pages/health/MedicineList.vue:103
 #: frontend/src/pages/health/MedicineSheet.vue:64
-#: frontend/src/pages/staff/nurse/nurse.ts:156
+#: frontend/src/pages/staff/nurse/nurse.ts:160
 msgid "Only when needed"
 msgstr ""
 
@@ -13539,7 +13568,7 @@ msgstr ""
 #. Label of the image (Attach Image) field in DocType 'Cmp Organization'
 #. Label of the image (Attach Image) field in DocType 'Cmp Session'
 #: campit/cmp_camp/doctype/cmp_organization/cmp_organization.json:79
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:315
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:326
 msgid "Picture"
 msgstr ""
 
@@ -13569,7 +13598,7 @@ msgstr ""
 #. Label of the capacity_section (Section Break) field in DocType 'Cmp Session'
 #. Label of the capacity (Int) field in DocType 'Cmp Session Selection'
 #: campit/cmp_camp/doctype/cmp_group_reservation/cmp_group_reservation.json:92
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:148
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:159
 #: campit/cmp_camp/doctype/cmp_session_selection/cmp_session_selection.json:39
 #: frontend/src/pages/group/GroupDetails.vue:24
 msgid "Places"
@@ -13587,14 +13616,14 @@ msgid "Places Left"
 msgstr ""
 
 #. Label of the male_capacity (Int) field in DocType 'Cmp Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:175
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:145
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:186
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:137
 msgid "Places for Boys and Men"
 msgstr ""
 
 #. Label of the female_capacity (Int) field in DocType 'Cmp Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:167
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:144
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:178
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:136
 msgid "Places for Girls and Women"
 msgstr ""
 
@@ -13608,7 +13637,7 @@ msgstr ""
 msgid "Places of a camp week that are held for a church or another group."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:287
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:279
 #, python-brace-format
 msgid "Places taken: {0}, more than the Capacity of {1}. Nobody loses their place."
 msgstr ""
@@ -13908,7 +13937,7 @@ msgid "Provider"
 msgstr ""
 
 #. Label of the publish (Check) field in DocType 'Cmp Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:99
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:100
 msgid "Publish"
 msgstr ""
 
@@ -14240,8 +14269,8 @@ msgstr ""
 #: campit/cmp_health/doctype/cmp_medication/cmp_medication.json:107
 #: campit/cmp_health/doctype/cmp_medication_dose/cmp_medication_dose.json:92
 #: frontend/src/pages/staff/nurse/ArrivalCard.vue:195
-#: frontend/src/pages/staff/nurse/DoseRow.vue:98
-#: frontend/src/pages/staff/nurse/DoseSheet.vue:92
+#: frontend/src/pages/staff/nurse/DoseRow.vue:101
+#: frontend/src/pages/staff/nurse/DoseSheet.vue:94
 msgid "Refused"
 msgstr ""
 
@@ -14278,17 +14307,17 @@ msgstr ""
 msgid "Registered By"
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:179
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:171
 #, python-brace-format
 msgid "Registered as {0}: {1}. Cancel these registrations before you change the tick Staff."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:182
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:174
 #, python-brace-format
 msgid "Registered as {0}: {1}. Move or cancel these registrations before you remove or rename it."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:256
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:248
 #, python-brace-format
 msgid "Registered for this camp week: {0}."
 msgstr ""
@@ -14308,7 +14337,7 @@ msgstr ""
 #: campit/cmp_camp/doctype/cmp_check_in/cmp_check_in.json:49
 #: campit/cmp_camp/doctype/cmp_decision/cmp_decision.json:43
 #: campit/cmp_camp/doctype/cmp_form_response/cmp_form_response.json:139
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:246
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:257
 #: campit/cmp_camp/report/camp_missing_items/camp_missing_items.py:59
 #: campit/cmp_camp/report/camp_session_roster/camp_session_roster.py:62
 #: campit/cmp_camp/report/camp_swim_levels/camp_swim_levels.py:41
@@ -14321,16 +14350,16 @@ msgid "Registration"
 msgstr ""
 
 #. Label of the sign_ups_close_on (Datetime) field in DocType 'Cmp Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:258
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:269
 msgid "Registration Closes"
 msgstr ""
 
 #. Label of the sign_ups_open_on (Datetime) field in DocType 'Cmp Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:252
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:263
 msgid "Registration Opens"
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:126
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:118
 msgid "Registration cannot close before it opens."
 msgstr ""
 
@@ -14357,7 +14386,7 @@ msgstr ""
 
 #. Label of the sign_up_requires_approval (Check) field in DocType 'Cmp
 #. Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:276
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:287
 msgid "Registrations Need Approval"
 msgstr ""
 
@@ -14560,7 +14589,7 @@ msgstr ""
 #. Question Set'
 #. Option for the 'Type' (Select) field in DocType 'Cmp Session'
 #: campit/cmp_camp/doctype/cmp_question_set/cmp_question_set.json:175
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:78
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:79
 msgid "Resident Week"
 msgstr ""
 
@@ -14590,7 +14619,7 @@ msgstr ""
 #. Question Set'
 #. Option for the 'Type' (Select) field in DocType 'Cmp Session'
 #: campit/cmp_camp/doctype/cmp_question_set/cmp_question_set.json:175
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:78
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:79
 msgid "Retreat"
 msgstr ""
 
@@ -14676,17 +14705,17 @@ msgstr ""
 msgid "Roster"
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:228
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:220
 #, python-brace-format
 msgid "Row {0} of Discounts needs a Code for families to type."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:230
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:222
 #, python-brace-format
 msgid "Row {0} of Discounts needs its last day in Valid Until."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:233
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:225
 #, python-brace-format
 msgid "Row {0} of Discounts takes nothing off. Give it an Amount or a Percent."
 msgstr ""
@@ -14726,7 +14755,7 @@ msgstr ""
 msgid "Row {0}: type one earlier question, or its Answer Name when two read the same."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:203
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:195
 #, python-brace-format
 msgid "Rows of the Schedule that are not on a day of this camp week: {0}. Nobody sees them."
 msgstr ""
@@ -14780,7 +14809,7 @@ msgstr ""
 #: campit/cmp_health/doctype/cmp_health_profile/cmp_health_profile.js:23
 #: campit/cmp_health/doctype/cmp_medication/cmp_medication.js:43
 #: campit/cmp_health/doctype/cmp_medication/cmp_medication.js:58
-#: campit/public/js/cabin_dialogs.js:89 campit/public/js/cabin_dialogs.js:241
+#: campit/public/js/cabin_dialogs.js:89 campit/public/js/cabin_dialogs.js:246
 #: campit/public/js/office_money.js:157 campit/public/js/office_money.js:204
 #: frontend/src/pages/family/HouseholdSheet.vue:54
 #: frontend/src/pages/family/PersonSheet.vue:130
@@ -14789,7 +14818,7 @@ msgstr ""
 #: frontend/src/pages/health/MedicineSheet.vue:125
 #: frontend/src/pages/staff/cabin/DecisionSheet.vue:27
 #: frontend/src/pages/staff/nurse/AskSheet.vue:42
-#: frontend/src/pages/staff/nurse/DoseSheet.vue:38
+#: frontend/src/pages/staff/nurse/DoseSheet.vue:40
 #: frontend/src/pages/staff/nurse/VisitForm.vue:105
 msgid "Save"
 msgstr ""
@@ -14871,23 +14900,23 @@ msgstr ""
 
 #. Label of the schedule_section (Section Break) field in DocType 'Cmp Session'
 #. Label of the schedule (Table) field in DocType 'Cmp Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:371
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:382
 #: frontend/src/pages/staff/Schedule.vue:5 frontend/src/pages/staff/staff.ts:64
 #: frontend/src/router.ts:76
 msgid "Schedule"
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:193
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:185
 #, python-brace-format
 msgid "Schedule, row {0}: choose the cabin."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:195
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:187
 #, python-brace-format
 msgid "Schedule, row {0}: enter when it starts."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:197
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:189
 #, python-brace-format
 msgid "Schedule, row {0}: the end is before the start."
 msgstr ""
@@ -15018,7 +15047,7 @@ msgstr ""
 #. Label of the selections_section (Section Break) field in DocType 'Cmp
 #. Session'
 #. Label of the selections (Table) field in DocType 'Cmp Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:181
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:192
 msgid "Selections"
 msgstr ""
 
@@ -15270,7 +15299,7 @@ msgstr ""
 msgid "Set a Sponsor"
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.py:102
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.py:96
 msgid "Settle these accounts before camp is free"
 msgstr ""
 
@@ -15341,7 +15370,7 @@ msgstr ""
 msgid "Show Only After Question"
 msgstr ""
 
-#: campit/public/js/cabin_dialogs.js:188
+#: campit/public/js/cabin_dialogs.js:193
 msgid "Show Result"
 msgstr ""
 
@@ -15564,7 +15593,7 @@ msgstr ""
 msgid "Someone else"
 msgstr ""
 
-#: campit/cmp_camp/cabins.py:127
+#: campit/cmp_camp/cabins.py:123
 msgid "Someone else has just moved them."
 msgstr ""
 
@@ -15654,7 +15683,7 @@ msgstr ""
 msgid "Someone with this name has a staff check that is Not Cleared: {0}."
 msgstr ""
 
-#: frontend/src/pages/staff/nurse/DoseRow.vue:52
+#: frontend/src/pages/staff/nurse/DoseRow.vue:55
 msgid "Something Else"
 msgstr ""
 
@@ -15739,7 +15768,7 @@ msgstr ""
 #. Label of a Sidebar Item
 #. Label of a shortcut in the Camp Staff Workspace
 #: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:122
-#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.py:78
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.py:72
 #: campit/cmp_staff/sidebar/camp_staff/camp_staff.json:83
 #: campit/cmp_staff/workspace/camp_staff/camp_staff.json:57
 msgid "Staff Applications"
@@ -15783,7 +15812,7 @@ msgstr ""
 msgid "Staff Not Cleared"
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:263
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:255
 msgid "Staff are placed"
 msgstr ""
 
@@ -16214,7 +16243,7 @@ msgstr ""
 
 #. Description of the 'Note in the Confirmation Email' (Small Text) field in
 #. DocType 'Cmp Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:303
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:314
 msgid "Such as what to bring and where to arrive."
 msgstr ""
 
@@ -16294,7 +16323,7 @@ msgid "Take Over"
 msgstr ""
 
 #. Label of the allow_sign_ups (Check) field in DocType 'Cmp Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:106
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:107
 msgid "Take Registrations"
 msgstr ""
 
@@ -16404,7 +16433,7 @@ msgstr ""
 msgid "Test email from Campit"
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:303
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:295
 msgid "Test payments"
 msgstr ""
 
@@ -16579,12 +16608,12 @@ msgstr ""
 msgid "The Integration Request of the charge that paid it."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:112
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:104
 msgid "The Last Day cannot be before the First Day."
 msgstr ""
 
 #: campit/cmp_camp/doctype/cmp_cabin/cmp_cabin.py:26
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:131
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:123
 msgid "The Lowest Grade cannot be above the Highest Grade."
 msgstr ""
 
@@ -16626,7 +16655,7 @@ msgid "The Stripe or PayPal account that takes the payments. A system manager ad
 msgstr ""
 
 #: campit/cmp_camp/doctype/cmp_cabin/cmp_cabin.py:23
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:128
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:120
 msgid "The Youngest Age cannot be above the Oldest Age."
 msgstr ""
 
@@ -16967,7 +16996,7 @@ msgstr ""
 msgid "The camp week is full. Without a reason they go on the waitlist."
 msgstr ""
 
-#: campit/cmp_health/medicines.py:308
+#: campit/cmp_health/medicines.py:316
 msgid "The camp week is over, so Campit writes down nothing more about this medicine."
 msgstr ""
 
@@ -16993,11 +17022,11 @@ msgstr ""
 msgid "The camp's name and look, and the switches that turn tools on and off."
 msgstr ""
 
-#: frontend/src/pages/staff/nurse/DoseSheet.vue:92
+#: frontend/src/pages/staff/nurse/DoseSheet.vue:94
 msgid "The camper did not take it."
 msgstr ""
 
-#: campit/cmp_health/medicines.py:419
+#: campit/cmp_health/medicines.py:428
 msgid "The camper is at home at the times of this medicine, so the camp does not give it."
 msgstr ""
 
@@ -17319,7 +17348,7 @@ msgstr ""
 msgid "The family's share, without what a sponsor pays."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.py:42
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.py:41
 msgid "The file of the logo is private, so families can't see it. Add it as a public file."
 msgstr ""
 
@@ -17550,7 +17579,7 @@ msgstr ""
 msgid "The medicines of the week before stand on top, with their names and doses and the button <b>Take Over</b>. One tap accepts all of them for the new camp week, with the count that is left. When the camper is not here yet, Campit asks for the first dose at camp."
 msgstr ""
 
-#: frontend/src/pages/staff/MedPass.vue:117
+#: frontend/src/pages/staff/MedPass.vue:140
 msgid "The medicines that you accept on Arrivals show here when they are due."
 msgstr ""
 
@@ -17575,7 +17604,7 @@ msgid "The most people who can choose this. 0 means no limit."
 msgstr ""
 
 #. Description of the 'Capacity' (Int) field in DocType 'Cmp Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:151
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:162
 msgid "The most people who can register. A camp week needs it before you publish it."
 msgstr ""
 
@@ -17585,7 +17614,7 @@ msgid "The name of the adult, as it was then."
 msgstr ""
 
 #. Description of the 'Title' (Data) field in DocType 'Cmp Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:64
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:65
 msgid "The name that families see, such as Junior Week 1."
 msgstr ""
 
@@ -17977,7 +18006,7 @@ msgstr ""
 msgid "The season starts in the month that <b>Camp Settings</b> gives in <b>Season Starts In</b>."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:163
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:155
 #, python-brace-format
 msgid "The selection {0} is there twice."
 msgstr ""
@@ -18134,7 +18163,7 @@ msgstr ""
 msgid "Their day or their camp week is over."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:248
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:240
 msgid "Their registrations stay, but the public list no longer shows the camp week."
 msgstr ""
 
@@ -18181,7 +18210,7 @@ msgstr ""
 msgid "There are more. Type more of the name."
 msgstr ""
 
-#: campit/cmp_camp/cabins.py:412
+#: campit/cmp_camp/cabins.py:414
 #, python-brace-format
 msgid "There are {0} cabins and {1} activities, so two cabins would be at one activity."
 msgstr ""
@@ -18313,6 +18342,10 @@ msgstr ""
 msgid "These are filled in for each person: {{ first_name }}, {{ last_name }}, {{ full_name }} and {{ camp_name }}."
 msgstr ""
 
+#: frontend/src/pages/staff/MedPass.vue:113
+msgid "These campers came after this pass, so Campit takes it that they had the dose at home. Did you give it at camp? Then write it down."
+msgstr ""
+
 #: campit/www/camp_unsubscribe.html:28
 msgid "These emails have stopped"
 msgstr ""
@@ -18340,7 +18373,7 @@ msgstr ""
 msgid "These sheets have photos, allergies, and who must not collect a child. Give each one only to the staff who need it, don't leave it where families walk by, and shred it after camp. Campit writes down who printed what: a System Manager finds it in the <b>Access Log</b>."
 msgstr ""
 
-#: campit/cmp_camp/cabins.py:153
+#: campit/cmp_camp/cabins.py:149
 msgid "These two can't share a cabin. See the pickup restrictions."
 msgstr ""
 
@@ -18353,7 +18386,7 @@ msgstr ""
 msgid "These wait for the office as Pending:"
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:343
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:335
 #, python-brace-format
 msgid "These waivers are samples, so families do not get them: {0}. Let your camp's own lawyer or insurance company read them, and then tick Active on each. Choose Not Required for one that your camp does not need."
 msgstr ""
@@ -18372,7 +18405,7 @@ msgstr ""
 msgid "They Went Home ({0})"
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:269
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:261
 msgid "They are not told about the new days by themselves."
 msgstr ""
 
@@ -18403,7 +18436,7 @@ msgstr ""
 msgid "They go to {0}."
 msgstr ""
 
-#: campit/cmp_camp/cabins.py:125
+#: campit/cmp_camp/cabins.py:121
 msgid "They have no place in this camp week any more."
 msgstr ""
 
@@ -18417,7 +18450,7 @@ msgid "They sign in or make an account, and the application opens. Campit asks f
 msgstr ""
 
 #. Description of the 'Extras' (Table) field in DocType 'Cmp Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:198
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:209
 msgid "Things a family can add, such as before care or a shirt."
 msgstr ""
 
@@ -18486,7 +18519,7 @@ msgstr ""
 msgid "This camp week is for boys and men, so {0} cannot come."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:138
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:130
 msgid "This camp week is for boys, so leave the places for girls and women at 0."
 msgstr ""
 
@@ -18495,7 +18528,7 @@ msgstr ""
 msgid "This camp week is for girls and women, so {0} cannot come."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:136
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:128
 msgid "This camp week is for girls, so leave the places for boys and men at 0."
 msgstr ""
 
@@ -18529,15 +18562,15 @@ msgstr ""
 msgid "This camper has no place in a camp week, so there is no day for a dose."
 msgstr ""
 
-#: campit/cmp_health/medicines.py:162
+#: campit/cmp_health/medicines.py:170
 msgid "This camper has this medicine already. Add it once more?"
 msgstr ""
 
-#: campit/cmp_health/records.py:101
+#: campit/cmp_health/records.py:109
 msgid "This camper is at camp."
 msgstr ""
 
-#: campit/cmp_health/records.py:70
+#: campit/cmp_health/records.py:72
 msgid "This camper is at camp. Open their health form and join the other one into it."
 msgstr ""
 
@@ -18547,6 +18580,10 @@ msgstr ""
 
 #: frontend/src/pages/staff/Camper.vue:56
 msgid "This camper is not in your cabin"
+msgstr ""
+
+#: campit/cmp_health/records.py:76
+msgid "This camper is registered for a camp week. Open their health form and join the other one into it."
 msgstr ""
 
 #: frontend/src/pages/register/PlacedOrder.vue:183
@@ -18599,9 +18636,9 @@ msgstr ""
 msgid "This did not work. Please try again, or call the camp."
 msgstr ""
 
-#: campit/cmp_health/med_pass.py:280
+#: campit/cmp_health/med_pass.py:296
 #, python-brace-format
-msgid "This dose is from an earlier day: {0}. When did the camper get it?"
+msgid "This dose was due on {0}. When did the camper get it?"
 msgstr ""
 
 #: campit/photos.py:63
@@ -18670,7 +18707,7 @@ msgstr ""
 msgid "This is a demo with a made-up camp. Each night it starts again. Try it as:"
 msgstr ""
 
-#: campit/cmp_health/medicines.py:251
+#: campit/cmp_health/medicines.py:259
 msgid "This is another number than expected. Write down why."
 msgstr ""
 
@@ -18717,11 +18754,11 @@ msgstr ""
 msgid "This link has ended. Please open the newest email, or call the camp."
 msgstr ""
 
-#: campit/cmp_health/med_pass.py:297
+#: campit/cmp_health/med_pass.py:315
 msgid "This medicine is not due at this pass. Please load the list again."
 msgstr ""
 
-#: campit/cmp_health/med_pass.py:288
+#: campit/cmp_health/med_pass.py:304
 msgid "This medicine was stopped. Give no more of it."
 msgstr ""
 
@@ -18810,7 +18847,7 @@ msgstr ""
 msgid "This pass begins at {0}."
 msgstr ""
 
-#: campit/cmp_health/med_pass.py:266
+#: campit/cmp_health/med_pass.py:279
 msgid "This pass has not begun yet. Is this the right dose?"
 msgstr ""
 
@@ -19034,7 +19071,7 @@ msgstr ""
 #: campit/cmp_camp/doctype/cmp_group_reservation/cmp_group_reservation.json:147
 #: campit/cmp_camp/doctype/cmp_question_set/cmp_question_set.json:39
 #: campit/cmp_camp/doctype/cmp_registration/cmp_registration.json:598
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:69
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:70
 #: campit/cmp_money/doctype/cmp_payment/cmp_payment.json:308
 msgid "Title"
 msgstr ""
@@ -19265,11 +19302,11 @@ msgstr ""
 msgid "Turns"
 msgstr ""
 
-#: frontend/src/pages/staff/nurse/useAsk.ts:36
+#: frontend/src/pages/staff/nurse/useAsk.ts:37
 msgid "Twice?"
 msgstr ""
 
-#: campit/public/js/cabin_dialogs.js:185
+#: campit/public/js/cabin_dialogs.js:190
 msgid "Two cabins may be at one activity together"
 msgstr ""
 
@@ -19278,7 +19315,7 @@ msgstr ""
 msgid "Two of its camp weeks run now, so that the camp app has something to show on the same day. Adventure Week has nights and began three days ago, and Explorer Day Camp began yesterday. The dates follow the day on which you add the sample camp, and they stay as they are. After a few days, delete the sample camp and add it again."
 msgstr ""
 
-#: campit/cmp_camp/cabins.py:409
+#: campit/cmp_camp/cabins.py:411
 msgid "Two of the times overlap."
 msgstr ""
 
@@ -19294,7 +19331,7 @@ msgstr ""
 #. Label of the organization_type (Select) field in DocType 'Cmp Organization'
 #. Label of the session_type (Select) field in DocType 'Cmp Session'
 #: campit/cmp_camp/doctype/cmp_organization/cmp_organization.json:42
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:77
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:78
 msgid "Type"
 msgstr ""
 
@@ -19310,7 +19347,7 @@ msgstr ""
 msgid "Type at least one position, or choose All Staff or Not Required."
 msgstr ""
 
-#: campit/cmp_health/medicines.py:455
+#: campit/cmp_health/medicines.py:464
 msgid "Type how many the camper takes at once, such as 1 or 0.5."
 msgstr ""
 
@@ -19533,7 +19570,7 @@ msgstr ""
 msgid "Visits and Doses"
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:357
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:349
 msgid "Volunteer"
 msgstr ""
 
@@ -19590,7 +19627,7 @@ msgstr ""
 msgid "Waiver"
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:345
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:337
 msgid "Waivers are not in use yet"
 msgstr ""
 
@@ -19704,7 +19741,7 @@ msgstr ""
 #. Question Set'
 #. Option for the 'Type' (Select) field in DocType 'Cmp Session'
 #: campit/cmp_camp/doctype/cmp_question_set/cmp_question_set.json:175
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:78
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:79
 msgid "Weekend"
 msgstr ""
 
@@ -19809,7 +19846,7 @@ msgid "What a counselor must do. No diagnosis and no medicine."
 msgstr ""
 
 #. Description of the 'Deposit' (Currency) field in DocType 'Cmp Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:342
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:353
 msgid "What a family pays to hold a place."
 msgstr ""
 
@@ -19858,7 +19895,7 @@ msgid "What families and groups paid for camp."
 msgstr ""
 
 #. Description of the 'Form' (Link) field in DocType 'Cmp Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:265
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:276
 msgid "What families answer when they register. Do not ask health questions here: the health form does that, and fewer people can read it."
 msgstr ""
 
@@ -19950,7 +19987,7 @@ msgstr ""
 
 #. Description of the 'Cancellation Fee' (Currency) field in DocType 'Cmp
 #. Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:350
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:361
 msgid "What the camp keeps when a family cancels."
 msgstr ""
 
@@ -20183,6 +20220,10 @@ msgstr ""
 msgid "When both would be due on one day, the money goes first, because it has a day. The forms follow a week later."
 msgstr ""
 
+#: campit/cmp_health/med_pass.py:380
+msgid "When did the camper get it?"
+msgstr ""
+
 #: frontend/src/pages/staff/nurse/VisitForm.vue:60
 msgid "When did they come?"
 msgstr ""
@@ -20236,6 +20277,11 @@ msgstr ""
 msgid "When something is in the bag and on no list, find the camper by name and choose <b>Add a Medicine</b>. The family finds it on their health form, too."
 msgstr ""
 
+#. Paragraph text in the Camp Manual: Health Workspace
+#: campit/cmp_health/workspace/camp_manual:_health/camp_manual:_health.json:3
+msgid "When the arrival of a camper was written down after a pass, their doses of this pass stand at the end of the page under <b>Before they came</b>, and Campit waits for nobody there. If you gave such a dose at camp, tap <b>Given</b>. Campit asks whether that is right, and for the time."
+msgstr ""
+
 #: frontend/src/pages/Register.vue:14
 msgid "When the camp opens a week, you can sign up your campers here."
 msgstr ""
@@ -20273,7 +20319,7 @@ msgstr ""
 #. Description of the 'Medicine Times' (Section Break) field in DocType 'Cmp
 #. Settings'
 #: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:219
-msgid "When the nurse gives medicine."
+msgid "When the nurse gives medicine. A new time counts from tomorrow."
 msgstr ""
 
 #. Description of the 'Recorded On' (Datetime) field in DocType 'Cmp
@@ -20304,6 +20350,16 @@ msgstr ""
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
 msgid "When you change <b>Online</b> to <b>Pay at Camp</b>, everyone who still had time to pay by card gets their place, and pays at camp."
+msgstr ""
+
+#. Description of the 'Dates' (Section Break) field in DocType 'Cmp Session'
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:110
+msgid "When you change the hours of a camp without nights, medicines follow the new ones from tomorrow."
+msgstr ""
+
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "When you change the hours of such a camp while it runs, <a href=\"/desk/camp-manual%3A-health\">medicines</a> follow the new ones from tomorrow. Today and the days before go on by the old ones."
 msgstr ""
 
 #. Paragraph text in the Camp Manual: Staff Workspace
@@ -20364,8 +20420,8 @@ msgstr ""
 #: frontend/src/pages/health/MedicineSheet.vue:40
 #: frontend/src/pages/staff/nurse/DoseSheet.vue:20
 #: frontend/src/pages/staff/nurse/GiveForm.vue:114
-#: frontend/src/pages/staff/nurse/useAsk.ts:47
 #: frontend/src/pages/staff/nurse/useAsk.ts:48
+#: frontend/src/pages/staff/nurse/useAsk.ts:49
 #: frontend/src/pages/staff/report/ReportForm.vue:54
 msgid "When?"
 msgstr ""
@@ -20471,7 +20527,7 @@ msgid "Who can come"
 msgstr ""
 
 #. Description of the 'Selections' (Table) field in DocType 'Cmp Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:184
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:195
 msgid "Who can register, such as Camper and Counselor."
 msgstr ""
 
@@ -20496,7 +20552,7 @@ msgid "Who does not get it: {0}"
 msgstr ""
 
 #. Description of the 'Health Form' (Select) field in DocType 'Cmp Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:285
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:296
 msgid "Who fills in the health form before camp. Every Camper means the staff too. Each other form says for itself who needs it."
 msgstr ""
 
@@ -20518,7 +20574,7 @@ msgid "Who knows you well?"
 msgstr ""
 
 #. Description of the 'Boys or Girls' (Select) field in DocType 'Cmp Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:83
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:84
 msgid "Who may come: everyone, only girls (Female) or only boys (Male)."
 msgstr ""
 
@@ -20610,7 +20666,7 @@ msgstr ""
 msgid "Why They Were Let In"
 msgstr ""
 
-#: frontend/src/pages/staff/nurse/DoseSheet.vue:28
+#: frontend/src/pages/staff/nurse/DoseSheet.vue:30
 msgid "Why do you correct it?"
 msgstr ""
 
@@ -20620,10 +20676,10 @@ msgstr ""
 
 #: frontend/src/pages/home/CancelSheet.vue:24
 #: frontend/src/pages/staff/gate/ReasonSheet.vue:12
-#: frontend/src/pages/staff/nurse/DoseSheet.vue:28
+#: frontend/src/pages/staff/nurse/DoseSheet.vue:30
 #: frontend/src/pages/staff/nurse/MedicineMenu.vue:69
-#: frontend/src/pages/staff/nurse/useAsk.ts:45
 #: frontend/src/pages/staff/nurse/useAsk.ts:46
+#: frontend/src/pages/staff/nurse/useAsk.ts:47
 msgid "Why?"
 msgstr ""
 
@@ -20804,10 +20860,10 @@ msgstr ""
 msgid "Write down what you told the parent, or that nobody answered."
 msgstr ""
 
-#: campit/cmp_camp/stays.py:231 campit/cmp_health/medicines.py:407
+#: campit/cmp_camp/stays.py:231 campit/cmp_health/medicines.py:416
 #: campit/depart.py:155 campit/depart.py:198
 #: frontend/src/pages/staff/gate/ReasonSheet.vue:64
-#: frontend/src/pages/staff/nurse/DoseSheet.vue:109
+#: frontend/src/pages/staff/nurse/DoseSheet.vue:111
 #: frontend/src/pages/staff/nurse/GiveForm.vue:272
 msgid "Write down why."
 msgstr ""
@@ -20834,7 +20890,7 @@ msgstr ""
 msgid "Write the Text to Sign."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:256
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:248
 msgid "Write the campers a Message"
 msgstr ""
 
@@ -20842,7 +20898,7 @@ msgstr ""
 msgid "Write the name shorter."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:257
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:249
 msgid "Write the staff a Message"
 msgstr ""
 
@@ -20868,7 +20924,7 @@ msgstr ""
 msgid "Write what you learned in an interview as a comment on the application. The director and the office can read it, and the applicant can't. Don't name someone with @ in it: that sends the comment by email."
 msgstr ""
 
-#: campit/cmp_health/med_pass.py:315
+#: campit/cmp_health/med_pass.py:333
 msgid "Written down later."
 msgstr ""
 
@@ -20903,11 +20959,12 @@ msgstr ""
 msgid "Yes"
 msgstr ""
 
-#: frontend/src/pages/staff/nurse/useAsk.ts:36
+#: frontend/src/pages/staff/nurse/useAsk.ts:37
 msgid "Yes, Add It"
 msgstr ""
 
 #: frontend/src/pages/staff/nurse/useAsk.ts:35
+#: frontend/src/pages/staff/nurse/useAsk.ts:36
 msgid "Yes, Given"
 msgstr ""
 
@@ -21089,7 +21146,7 @@ msgstr ""
 msgid "You confirmed this list: {0}"
 msgstr ""
 
-#: frontend/src/pages/staff/nurse/DoseSheet.vue:93
+#: frontend/src/pages/staff/nurse/DoseSheet.vue:95
 msgid "You decided not to give it."
 msgstr ""
 
@@ -21138,7 +21195,7 @@ msgstr ""
 msgid "You have no cabin yet"
 msgstr ""
 
-#: campit/cmp_camp/cabins.py:308
+#: campit/cmp_camp/cabins.py:310
 msgid "You have no place on the staff of this camp week."
 msgstr ""
 
@@ -21174,7 +21231,7 @@ msgstr ""
 msgid "You need the Camp Manager role, and you use your own phone. Call a parent first."
 msgstr ""
 
-#: campit/sealed.py:204
+#: campit/sealed.py:207
 msgid "You need the right to export this data before Campit sends it by email."
 msgstr ""
 
@@ -21217,7 +21274,7 @@ msgstr ""
 #. Label of the min_age (Int) field in DocType 'Cmp Cabin'
 #. Label of the min_age (Int) field in DocType 'Cmp Session'
 #: campit/cmp_camp/doctype/cmp_cabin/cmp_cabin.json:103
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:215
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:226
 msgid "Youngest Age"
 msgstr ""
 
@@ -21244,7 +21301,7 @@ msgid "Your bookkeeper's number for income from registrations. It goes into the 
 msgstr ""
 
 #. Description of the 'Account Number' (Data) field in DocType 'Cmp Session'
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:362
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.json:373
 msgid "Your bookkeeper's number for this camp week, if it differs from the one in Camp Settings."
 msgstr ""
 
@@ -21394,7 +21451,7 @@ msgstr ""
 msgid "ZIP or postal code"
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.py:73
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.py:67
 #, python-brace-format
 msgid "a new form of the kind {0}"
 msgstr ""
@@ -21553,7 +21610,7 @@ msgstr ""
 msgid "{0} and {1} are on the same days. Choose one for {2}."
 msgstr ""
 
-#: campit/cmp_health/records.py:137
+#: campit/cmp_health/records.py:151
 #, python-brace-format
 msgid "{0} and {1} both have a health form, and one person can only keep one. Ask the nurse to join the two health forms first. Then merge again."
 msgstr ""
@@ -21628,7 +21685,7 @@ msgstr ""
 msgid "{0} cannot change any more."
 msgstr ""
 
-#: campit/cmp_health/medicines.py:392
+#: campit/cmp_health/medicines.py:401
 #, python-brace-format
 msgid "{0} changed this in the meantime: {1}. Please look at it again."
 msgstr ""
@@ -21714,7 +21771,7 @@ msgstr ""
 msgid "{0} has done this form already."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:317
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:309
 #, python-brace-format
 msgid "{0} has no Capacity. Enter the most people who can register."
 msgstr ""
@@ -21744,7 +21801,7 @@ msgstr ""
 msgid "{0} has the new name {1}. Look whether the pickup restriction of {2} means them."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:151
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:143
 #, python-brace-format
 msgid "{0} has {1} places, but the whole camp week has only {2}."
 msgstr ""
@@ -21809,22 +21866,22 @@ msgstr ""
 msgid "{0} is empty."
 msgstr ""
 
-#: campit/cmp_camp/cabins.py:150
+#: campit/cmp_camp/cabins.py:146
 #, python-brace-format
 msgid "{0} is for boys and men."
 msgstr ""
 
-#: campit/cmp_camp/cabins.py:150
+#: campit/cmp_camp/cabins.py:146
 #, python-brace-format
 msgid "{0} is for girls and women."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:218
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:210
 #, python-brace-format
 msgid "{0} is for staff, and staff pay nothing for camp. Put the price into a row for campers, or take out the tick Staff."
 msgstr ""
 
-#: campit/cmp_camp/cabins.py:139
+#: campit/cmp_camp/cabins.py:135
 #, python-brace-format
 msgid "{0} is full."
 msgstr ""
@@ -21954,7 +22011,7 @@ msgstr ""
 msgid "{0} is over."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:319
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:311
 #, python-brace-format
 msgid "{0} is over. Set dates that are still to come."
 msgstr ""
@@ -21999,7 +22056,7 @@ msgstr ""
 msgid "{0} is still the Email of this person, so the account links itself again when it opens the camp app. To end the access, change Email too, or ask a System Manager to turn the account off. To take away only the say over the children, untick Guardian on the page of the household."
 msgstr ""
 
-#: campit/cmp_camp/cabins.py:134
+#: campit/cmp_camp/cabins.py:130
 #, python-brace-format
 msgid "{0} is switched off."
 msgstr ""
@@ -22116,7 +22173,7 @@ msgstr ""
 msgid "{0} of {1} get it"
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:56
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:57
 #, python-brace-format
 msgid "{0} on this first day is in Campit already. Take this row out of the file."
 msgstr ""
@@ -22153,7 +22210,7 @@ msgstr ""
 msgid "{0} still has the role {1}, because another role profile gives it. Ask a System Manager to change the role profiles of this account."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:301
+#: campit/cmp_camp/doctype/cmp_session/cmp_session.py:293
 #, python-brace-format
 msgid "{0} takes test cards, so anyone can register without paying. Give it your live keys before families register."
 msgstr ""
@@ -22164,14 +22221,14 @@ msgid "{0} to do"
 msgstr ""
 
 #: frontend/src/pages/staff/MedPass.vue:47
-#: frontend/src/pages/staff/MedPass.vue:248
+#: frontend/src/pages/staff/MedPass.vue:274
 #, python-brace-format
 msgid "{0} to give"
 msgstr ""
 
 #: campit/cmp_camp/eligibility.py:107 campit/cmp_camp/eligibility.py:128
 #: campit/cmp_camp/print_format/camp_signed_form/camp_signed_form.html:65
-#: campit/public/js/cabin_dialogs.js:263 campit/public/js/office_dialogs.js:242
+#: campit/public/js/cabin_dialogs.js:273 campit/public/js/office_dialogs.js:242
 #: campit/public_sessions.py:138 campit/public_sessions.py:163
 #: campit/templates/prints/parts.html:177 frontend/src/dates.ts:31
 #: frontend/src/dates.ts:38
@@ -22275,7 +22332,7 @@ msgid "{0}, saved on {1}"
 msgstr ""
 
 #: frontend/src/dates.ts:24 frontend/src/pages/Pass.vue:97
-#: frontend/src/pages/staff/nurse/nurse.ts:76
+#: frontend/src/pages/staff/nurse/nurse.ts:78
 #, python-brace-format
 msgid "{0}, {1}"
 msgstr ""
@@ -22300,7 +22357,7 @@ msgstr ""
 msgid "{0}: Email blocked by a site-wide unsubscribe"
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.py:112
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.py:106
 #, python-brace-format
 msgid "{0}: a card payment has not come in yet"
 msgstr ""
@@ -22360,12 +22417,12 @@ msgstr ""
 msgid "{0}: your permission"
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.py:111
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.py:105
 #, python-brace-format
 msgid "{0}: {1} paid too much"
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.py:109
+#: campit/cmp_camp/doctype/cmp_settings/cmp_settings.py:103
 #: frontend/src/pages/staff/gate/PaymentSheet.vue:8
 #, python-brace-format
 msgid "{0}: {1} still to pay"

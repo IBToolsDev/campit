@@ -336,6 +336,16 @@ class TestTheBoard(CabinTestCase):
 		self.assertFalse(people[counselor.name].is_outside)
 		self.assertEqual((cabins[cabin].taken, cabins[cabin].elsewhere, cabins[cabin].min_age), (1, 0, 8))
 
+	def test_the_beds_of_another_camp_week_are_a_part_of_those_that_are_taken(self):
+		"""A counselor sleeps in the cabin of the campers and takes none of its beds."""
+		cabin = make_cabin(capacity=3).name
+		week, self.week = self.week, self.make_week(33, 36)
+		self.place(cabin, self.make_camper("Zoe"), self.make_counselor("Cora"))
+		self.week = week
+		self.place(cabin, self.make_camper("Ada"), self.make_counselor("Omar"))
+		found = self.get_board()[1][cabin]
+		self.assertEqual((found.taken, found.elsewhere), (2, 1))
+
 	def test_a_grade_outside_those_of_the_cabin(self):
 		cabin = make_cabin(min_grade="Grade 3").name
 		year = int(self.week.start_date[:4])

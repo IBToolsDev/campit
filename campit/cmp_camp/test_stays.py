@@ -7,6 +7,7 @@ from datetime import timedelta
 from unittest.mock import patch
 
 import frappe
+from frappe.desk.form.utils import update_comment
 from frappe.model.document import Document
 from frappe.model.rename_doc import update_document_title
 from frappe.utils import get_datetime
@@ -160,10 +161,12 @@ class TestUndo(StayTestCase):
 		[comment] = frappe.get_all(
 			"Comment",
 			filters={"reference_doctype": CHECK_IN, "reference_name": first},
-			fields=["content", "comment_type", "owner"],
+			fields=["name", "content", "comment_type", "owner"],
 		)
 		# Frappe sends each browser with the row open the text of a "Comment".
 		self.assertEqual((comment.comment_type, comment.owner), ("Info", self.users[GATE]))
+		with self.assertRaisesRegex(frappe.PermissionError, "stays as it was written"):
+			update_comment(comment.name, "Left with Aaron")
 		for words in (
 			"Wrong &lt;i&gt;father",
 			"with Aaron Testfamily",

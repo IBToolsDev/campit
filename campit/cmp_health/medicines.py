@@ -9,7 +9,7 @@ the camp for one registration, whose words nobody changes. What is to be accepte
 any copy for the registration.
 """
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import NoReturn
 
 import frappe
@@ -20,6 +20,7 @@ from frappe.utils import (
 	escape_html,
 	get_datetime,
 	get_fullname,
+	get_time,
 	getdate,
 	now_datetime,
 )
@@ -55,13 +56,20 @@ def get_first_doses(
 	"""The passes of today and tomorrow, of which the nurse chooses the first dose at camp: {first_dose_on, pass_time,
 	label, is_next}. The next one that has not begun is hers unless she takes another, because most children had their
 	morning dose at home. Before the first day only somebody who *has_arrived* gets one.
+
+	For whom the camp still expects, the next one is not before the camp week begins. Without an Arrive At nobody knows
+	when that is, so none is suggested.
 	"""
 	if medicine.self_carry:
 		return []
 	now = now_datetime()
 	first = getdate(now) if has_arrived else max(getdate(now), week.start_date)
 	slots = get_slots(medicine, week, get_days(first, add_days(first, 1)))
-	coming = next((slot for slot in slots if slot.due_on > now), None)
+	begins = now
+	if not has_arrived:
+		has_start = week.start_time not in (None, "")
+		begins = datetime.combine(week.start_date, get_time(week.start_time)) if has_start else datetime.max
+	coming = next((slot for slot in slots if slot.due_on > now and slot.due_on >= begins), None)
 	return [
 		{
 			"first_dose_on": slot.due_on,
@@ -336,6 +344,7 @@ def lock_rows(person: str) -> list[frappe._dict]:
 		"family_medication",
 		*MEDICATION_FIELDS,
 		"status",
+		"accepted_on",
 		"first_dose_on",
 		"count_received",
 		"count_per_dose",
@@ -367,7 +376,7 @@ def find_answer(place: frappe._dict, row: CmpMedication, *statuses: str) -> frap
 def make_copy(place: frappe._dict, row: CmpMedication, **values) -> str:
 	"""The camp's copy of *row* for one registration, in the words that it has now."""
 	copy = frappe.new_doc(MEDICATION, person=place.person)
-	copy.update(get_words(row))
+	copy.update(get_words(row, getdate()))
 	if values["status"] == ACCEPTED:
 		copy.update({"accepted_on": now_datetime(), "accepted_by": frappe.session.user})
 	copy.save_by_code(
@@ -376,12 +385,12 @@ def make_copy(place: frappe._dict, row: CmpMedication, **values) -> str:
 	return copy.name
 
 
-def get_words(row: CmpMedication | frappe._dict) -> dict:
-	"""What the camp takes over from *row*. An own time that is the time of a chosen meal belongs to the meal, or a new
-	time of this meal in the settings would make two doses out of one.
+def get_words(row: CmpMedication | frappe._dict, day: date) -> dict:
+	"""What the camp takes over from *row* on *day*. An own time that is the time of a chosen meal belongs to the meal, or
+	a new time of this meal in the settings would make two doses out of one.
 	"""
 	words = describe(row)
-	if words["other_time"] not in get_pass_times(row):
+	if words["other_time"] not in get_pass_times(row, day):
 		words["other_time"] = None
 	return words
 
@@ -412,7 +421,7 @@ def check_first_dose(
 	medicine: CmpMedication, place: frappe._dict, first_dose_on: str | None
 ) -> datetime | None:
 	"""The pass that the nurse chose, or None for a medicine that belongs to no pass."""
-	if medicine.self_carry or not get_pass_times(medicine):
+	if medicine.self_carry or not get_pass_times(medicine, getdate()):
 		return None
 	doses = get_first_doses(medicine, place.week, place.has_arrived)
 	if not doses and not medicine.is_prn:
@@ -482,11 +491,12 @@ def get_older_copies(places: list[frappe._dict], rows: list[frappe._dict]) -> di
 
 
 def is_unchanged(copy: frappe._dict, rows: list[frappe._dict]) -> bool:
-	"""Whether the family still has the medicine of the older *copy* among *rows*, in the same words. They can have
-	changed or removed it at home since, and then the camp must not go on as before.
+	"""Whether the family still has the medicine of the older *copy* among *rows*, in the words that the camp accepted.
+	They can have changed or removed it at home since, and then the camp must not go on as before. A new time of a meal
+	is no change of theirs.
 	"""
 	row = next((row for row in rows if row.name == copy.family_medication and not row.registration), None)
-	return bool(row) and get_words(row) == get_words(copy)
+	return bool(row) and get_words(row, getdate(copy.accepted_on)) == describe(copy)
 
 
 def get_first_dose_after(

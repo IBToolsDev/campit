@@ -11,7 +11,7 @@ from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import make_
 from campit.cmp_camp.test_pickup import restrict
 from campit.cmp_health.as_needed import get_as_needed, get_camper, record_as_needed
 from campit.cmp_health.doctype.cmp_health_profile.test_cmp_health_profile import make_profile
-from campit.cmp_health.doctype.cmp_medication_dose.cmp_medication_dose import MISSED
+from campit.cmp_health.doctype.cmp_medication_dose.cmp_medication_dose import GIVEN, MISSED
 from campit.cmp_health.med_pass import correct_dose, record_dose
 from campit.cmp_health.medicines import stop
 from campit.cmp_health.test_medicines import HealthTestCase
@@ -129,10 +129,14 @@ class TestOwnMedicines(AsNeededTestCase):
 		self.nurse_does(correct_dose, dose, "Missed", None, "It was her sister")
 		[row] = self.nurse_does(get_camper, self.person)["given"]
 		self.assertEqual((row["status"], row["given_on"], row["why"]), ("Missed", None, "It was her sister"))
-		self.nurse_does(correct_dose, row["dose"], "Given", None, "It was right")
-		self.assertEqual(
-			[row["status"] for row in self.nurse_does(get_camper, self.person)["given"]], ["Given"]
-		)
+
+		# The row that says Missed has no time any more, and now would seem too early for the next dose.
+		again = (correct_dose, row["dose"], GIVEN)
+		answer = self.refuse("When did the camper get it", *again, None, "It was right")
+		self.assertEqual(answer.asks, "given_on")
+		self.nurse_does(*again, str(self.moment("00:00")), "It was right")
+		[row] = self.nurse_does(get_camper, self.person)["given"]
+		self.assertEqual((row["status"], row["given_on"]), (GIVEN, self.moment("00:00")))
 
 	def test_as_needed_with_its_count(self):
 		copy = self.make_own(count=1)

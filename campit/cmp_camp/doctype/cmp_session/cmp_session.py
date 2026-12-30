@@ -15,6 +15,7 @@ from campit.cmp_camp.doctype.cmp_registration import cmp_registration
 from campit.cmp_camp.eligibility import get_double_booking, get_times
 from campit.cmp_camp.readiness import DAY_CAMPS
 from campit.cmp_camp.seats import CANCELLED, PLACES, SharedDocument, get_taken, retry_when_busy
+from campit.cmp_health.earlier_times import HOUR_FIELDS, keep_earlier_times
 from campit.cmp_money.amounts import CODE, EARLY_BIRD
 from campit.payment_mode import get_card_problem, get_test_gateways, is_online, is_paid
 from campit.public_pages import can_send_email
@@ -76,7 +77,7 @@ class CmpSession(SharedDocument):
 		self.refuse_idle_discounts()
 		if self.publish and self.has_value_changed("publish"):
 			self.check_before_opening()
-		self.close_past_days_of_medicines()
+		keep_earlier_times(self, HOUR_FIELDS)
 
 	def on_update(self):
 		if self.get_doc_before_save():
@@ -119,15 +120,6 @@ class CmpSession(SharedDocument):
 			for data in history
 			for fieldname, _before, _after in frappe.parse_json(data).get("changed") or []
 		)
-
-	def close_past_days_of_medicines(self):
-		"""The hours of a day camp decide which medicines were due. New ones count from today."""
-		if self.is_new() or not getdate(self.start_date) < getdate() <= getdate(self.end_date):
-			return
-		if self.has_value_changed("start_time") or self.has_value_changed("end_time"):
-			from campit.cmp_health.med_pass import close_past_days
-
-			close_past_days()
 
 	def warn_without_leave_at(self):
 		"""Without it a camper of a day camp whom nobody fetched is not late before midnight."""

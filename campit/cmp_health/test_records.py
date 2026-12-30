@@ -4,6 +4,7 @@
 """Making one health form out of two, and deleting one, with nothing left behind but a note of who did it."""
 
 import frappe
+from frappe.model.document import Document
 from frappe.model.rename_doc import update_document_title
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, nowdate
@@ -71,6 +72,7 @@ class TestJoin(RecordsTestCase):
 		week = make_open_session()
 		place = make_registration(week, frappe.get_doc("Cmp Person", self.ann))
 		returned = make_medication(self.ann, registration=place.name, event=week.name, status="Returned")
+		place.db_set("status", "Cancelled")
 		doubled = self.doubled.reload().version
 		self.call(self.nurse, join_profiles, self.kept.name, self.doubled.name, doubled)
 		self.assertEqual(self.kept.reload().takes_medications, "No", "The family has none")
@@ -104,6 +106,29 @@ class TestJoin(RecordsTestCase):
 		seen = self.kept.reload().version
 		self.call(self.nurse, join_profiles, self.doubled.name, self.kept.name, seen)
 		self.assert_gone("Cmp Health Profile", self.kept.name)
+
+	def test_who_comes_to_camp_keeps_the_health_form(self):
+		"""Also a day camper who is at home for the night, or who comes tomorrow and has no medicine at all."""
+		ann, anna = (frappe.get_doc("Cmp Person", person) for person in (self.ann, self.anna))
+		for first, last in ((-1, 3), (1, 5)):
+			week = make_open_session(
+				start_date=add_days(nowdate(), first), end_date=add_days(nowdate(), last)
+			)
+			place = make_registration(week, ann, override_reason="Yes")
+			with (
+				self.subTest(first),
+				self.assertRaisesRegex(frappe.ValidationError, "is registered for a camp week"),
+			):
+				self.join(self.kept, self.doubled)
+			place.db_set("status", "Cancelled")
+
+		place.db_set("status", "Confirmed")
+		make_registration(week, anna, override_reason="Yes")
+		self.join(self.kept, self.doubled)
+		self.assert_gone("Cmp Health Profile", self.doubled.name)
+
+	def join(self, keep: Document, remove: Document) -> None:
+		self.call(self.nurse, join_profiles, keep.name, remove.name, remove.reload().version)
 
 	def test_a_form_that_changed_meanwhile_is_not_deleted(self):
 		seen = self.doubled.version

@@ -180,6 +180,33 @@ def test_a_round_with_everything_that_can_happen(open_nurse, make_camp, count_do
 	check_screen(page)
 
 
+@SIZES
+def test_a_dose_from_before_the_arrival(open_nurse, make_camp, run_on_site, count_doses, color_scheme, width):
+	"""Nobody waits for it, and the nurse can say that she gave it at camp."""
+	make_camp()
+	due_on = run_on_site("campit.tests.flow_nurse.come_late")["due_on"]
+	page = open_nurse("med-pass", color_scheme, width)
+	errors = watch_errors(page)
+	expect(page.get_by_role("button", pressed=True)).to_contain_text("2 to give")
+	card = get_card(page, "Anna", "Before they came")
+	expect(card).to_contain_text("At camp since")
+	check_screen(page)
+
+	tap(card, "Given")
+	expect(get_sheet(page)).to_contain_text("Did you give this dose at camp?")
+	check_screen(page)
+	tap(page, "Yes, Given")
+	expect(get_sheet(page)).to_contain_text("When did the camper get it?")
+	get_sheet(page).get_by_label("When?").fill(due_on)
+	tap(get_sheet(page), "Save")
+	expect(card.get_by_role("status")).to_contain_text("Given")
+	assert count_doses("Anna") == {"Given": 1}
+	page.reload()
+	expect(get_card(page, "Anna", "Flow Oak").get_by_role("status")).to_contain_text("Given")
+	expect(page.get_by_role("region", name="Before they came")).to_have_count(0)
+	assert [error for error in errors if "417" not in error] == []
+
+
 def test_the_second_of_two_phones_reads_what_the_first_wrote(open_nurse, make_camp, count_doses):
 	make_camp()
 	first, second = open_nurse("med-pass"), open_nurse("med-pass")

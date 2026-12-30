@@ -169,10 +169,13 @@ def empty_notice(notice: Document, method: str | None = None) -> None:
 
 
 def keep_comment(comment: Document, method: str | None = None) -> None:
-	"""validate of a Comment. On the records of the nurse it is a part of the log: what was counted, and why."""
-	if comment.reference_doctype not in ("Cmp Medication", "Cmp Medication Dose", "Cmp Health Visit"):
+	"""validate of a Comment. What Campit notes about one of its records is a log, such as with whom a child had left
+	before somebody undid it, and so is whatever stands on a sealed record.
+	"""
+	before = comment.get_doc_before_save()
+	if not before or not (before.reference_doctype or "").startswith("Cmp "):
 		return
-	if not comment.is_new() and comment.has_value_changed("content"):
+	if before.comment_type == "Info" or before.reference_doctype in SEALED_DOCTYPES:
 		frappe.throw(_("A note stays as it was written. Add a new one."), frappe.PermissionError)
 
 

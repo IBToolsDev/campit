@@ -9,6 +9,9 @@
 				<p v-if="isLate" class="text-base-medium text-ink-red-8">
 					{{ getPassMoment(dose, dose.due_on) }}
 				</p>
+				<p v-if="!recorded && dose.came_on">
+					{{ __("At camp since {0}", [formatMoment(dose.came_on)]) }}
+				</p>
 				<p v-if="!recorded && dose.last_given">
 					{{ __("Last given: {0}", [formatMoment(dose.last_given)]) }}
 				</p>

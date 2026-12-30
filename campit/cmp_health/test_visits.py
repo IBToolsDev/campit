@@ -244,7 +244,8 @@ class TestRecords(VisitTestCase):
 		self.profile = make_profile(self.person)
 
 	def test_joining_moves_the_doses_and_the_visits_with_the_medicines(self):
-		ann = make_person("Ann", 9).name
+		"""Both forms belong to somebody who has a place in this camp week."""
+		ann = self.make_camper("Ann").attendee
 		kept = make_profile(ann, takes_medications="No")
 		self.release(self.check_in, "10:00")
 		self.copy.save_by_code(status=RETURNED)

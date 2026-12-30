@@ -14,6 +14,7 @@ EAGLE, BEAR = "Flow Eagle", "Flow Bear"
 WAITING = ".cabin-board-waiting"
 # A test site has no server for live messages.
 NO_SOCKET = re.compile("socket.io|404")
+SECONDS = re.compile(r"\d:\d\d:\d\d")
 
 
 @pytest.fixture
@@ -82,9 +83,12 @@ def test_the_keyboard_does_the_same(open_phone, week):
 	page.keyboard.press("Enter")
 	dialog = page.locator(".modal.show")
 	expect(dialog).to_contain_text("Zoe Flowcabin would like to stay with: Ada Flowcabin")
+	# A dialog that still fades in ignores that it should close.
+	page.wait_for_function("window.cur_dialog")
 	dialog.locator("select").select_option(EAGLE)
 	dialog.get_by_role("button", name="Save").press("Enter")
 	expect_campers(page, EAGLE, "Zoe")
+	expect(dialog).to_have_count(0)
 
 	page.get_by_role("checkbox", name="Zoe Flowcabin").focus()
 	page.keyboard.press("Space")
@@ -156,3 +160,31 @@ def test_a_counselor_reads_the_schedule_of_their_cabin(open_phone, week, color_s
 		page.get_by_role("button", name="The day before").tap()
 	expect(page.get_by_role("button", name="The day before")).to_be_disabled()
 	assert errors == []
+
+
+def test_the_times_of_a_rotation_have_no_seconds(open_phone, week):
+	page = open_phone("Camp Office", width=1280)
+	page.goto(f"/desk/cmp-session/{week}", wait_until="domcontentloaded")
+	page.locator(".section-head", has_text="Schedule").click(timeout=30_000)
+	errors = watch_errors(page)
+	page.get_by_role("button", name="Fill Rotation", exact=True).click()
+	dialog = page.locator(".modal.show")
+	times = dialog.locator("[data-fieldname='blocks'] .grid-body")
+	expect(times).to_contain_text("10:00")
+	expect(times).not_to_contain_text(SECONDS)
+
+	# What somebody types shows in the same way.
+	times.locator("[data-fieldname='start']").first.click()
+	start = times.locator("input[data-fieldname='start']").first
+	expect(start).to_have_value("10:00")
+	start.fill("09:15")
+	start.press("Tab")
+	expect(times.locator("[data-fieldname='start']").first).to_contain_text("09:15")
+	expect(times).not_to_contain_text(SECONDS)
+
+	dialog.locator("[data-fieldname='activities'] textarea").fill("Archery\nCrafts\nCanoeing")
+	dialog.get_by_role("button", name="Show Result", exact=True).click()
+	result = page.locator(".modal.show table.table-bordered")
+	expect(result).to_contain_text("09:15 to ")
+	expect(result).not_to_contain_text(SECONDS)
+	assert not [error for error in errors if not NO_SOCKET.search(error)]

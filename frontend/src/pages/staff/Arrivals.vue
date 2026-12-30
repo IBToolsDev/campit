@@ -99,7 +99,7 @@ const leaving = computed(() =>
 /** What is to do comes first. On the last day that is what goes home. */
 const groups = computed(() => {
 	const isOpen = (card: Card) =>
-		!!(card.to_take_over.length || (card.is_here && card.to_accept.length));
+		!!(card.to_take_over.length || (card.is_here && card.has_to_accept));
 	const goesHome = (card: Card) =>
 		(card.has_left || leaving.value.includes(card.event)) && card.decided.some(isKept);
 	const isKnown = (card: Card) => isOpen(card) || goesHome(card);

@@ -9,6 +9,8 @@ A medicine shows here after you [accept it](medicines.md#when-campers-arrive), f
 
 When a camper comes back after a night at home, the doses from before they came do not show, because they had them at home.
 
+When the arrival of a camper was written down after a pass, their doses of this pass stand at the end of the page under **Before they came**, and Campit waits for nobody there. If you gave such a dose at camp, tap **Given**. Campit asks whether that is right, and for the time.
+
 ## Give the medicines of a pass
 
 <picture>
