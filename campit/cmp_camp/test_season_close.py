@@ -364,5 +364,12 @@ class TestWhatCounts(SeasonCloseTestCase):
 		for day, rows in ((298, ["Gate"]), (299, []), (305, [])):
 			with self.subTest(day):
 				self.assertEqual([row[0] for row in self.get_rows(day)], rows)
+		# After a retreat in the new season, which has another camp week to come, they are still at the old one.
+		self.make_running_week("Retreat", 200, 202)
+		new = str(self.day_from_now(200))
+		self.assertEqual([row[0] for row in self.get_rows(210, season=str(self.week.start_date))], ["Gate"])
+		self.assertEqual(self.get_rows(210, season=new), [])
+		self.assertIn(": 1</a>", self.read(210)["message"])
+		self.assertEqual([row[0] for row in self.get_rows(310, season=new)], ["Gate"])
 		# Any day of the season names it.
 		self.assertEqual(len(self.get_rows(season=str(old.start_date))), 1)

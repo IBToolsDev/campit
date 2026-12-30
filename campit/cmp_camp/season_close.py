@@ -28,8 +28,8 @@ from campit.cmp_camp.doctype.cmp_question_set.cmp_question_set import APPLICATIO
 from campit.cmp_camp.hiring import OPEN_STAGES, RESPONSE
 from campit.cmp_camp.on_site import CHECK_IN
 from campit.cmp_camp.seasons import (
-	get_closing_season,
 	get_day_inside,
+	get_finished_season,
 	get_seasons,
 	get_starts,
 	is_camp_running,
@@ -50,7 +50,7 @@ def get_open_things(season: date) -> list[dict]:
 	"""A row for each thing of *season* that is still open, for the signed-in Camp Manager.
 
 	Applications and the gate wait until the last camp week of the season is over: before that they are at work. The gate
-	also waits while a camp week of the next season runs.
+	is in the newest season that is over, and not while a camp week of the next one runs.
 	"""
 	past, to_come = get_weeks(season)
 	if not past:
@@ -64,7 +64,7 @@ def get_open_things(season: date) -> list[dict]:
 	]
 	if not to_come:
 		rows += get_applications(max(week.end_date for week in past))
-		if season == get_closing_season() and not is_camp_running():
+		if season == get_finished_season() and not is_camp_running():
 			rows += get_gate_rows()
 	return rows
 

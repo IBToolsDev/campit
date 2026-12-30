@@ -99,6 +99,17 @@ def get_closing_season() -> date | None:
 	return get_season(start)[0] if start else None
 
 
+def get_finished_season() -> date | None:
+	"""The newest season whose camp weeks are all over. After a retreat in October it is still the one of the summer before
+	it, when the camp has its next summer already.
+	"""
+	last_days = {}
+	for week in frappe.get_all("Cmp Session", fields=["start_date", "end_date"]):
+		season = get_season(week.start_date)[0]
+		last_days[season] = max(week.end_date, last_days.get(season, week.end_date))
+	return max((season for season, last_day in last_days.items() if last_day < getdate()), default=None)
+
+
 def is_camp_running() -> bool:
 	"""True from the day before a camp week, on which the first people can arrive, to its last day."""
 	today = getdate()
