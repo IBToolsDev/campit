@@ -11,7 +11,7 @@ Forms has a card for each camper, with everything that this camper needs before 
 
 <picture>
   <source srcset="../../campit/public/manual/camp/forms-dark.webp" media="(prefers-color-scheme: dark)">
-  <img src="../../campit/public/manual/camp/forms-light.webp" alt="The Forms screen on a phone: the card of a boy, with a waiver that needs a correction and the camp's note below it">
+  <img src="../../campit/public/manual/camp/forms-light.webp" alt="The Forms screen on a phone: the card of a girl, with a waiver that needs a correction and the camp's note below it">
 </picture>
 
 | Words | Meaning |

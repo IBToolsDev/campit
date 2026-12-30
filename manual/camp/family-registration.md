@@ -27,7 +27,7 @@ A church that brings a group has [a link of its own](groups.md#give-families-the
 
 <picture>
   <source srcset="../../campit/public/manual/camp/register-dark.webp" media="(prefers-color-scheme: dark)">
-  <img src="../../campit/public/manual/camp/register-light.webp" alt="The step Choose the camp weeks on a phone, with two camp weeks of a boy marked Confirmed and a third one picked">
+  <img src="../../campit/public/manual/camp/register-light.webp" alt="The step Choose the camp weeks on a phone, with two camp weeks of a girl marked Confirmed and a third one picked">
 </picture>
 
 When families pay for camp, they also see prices, and pay or say how they will pay in the step Review. [What families see and pay](../money/what-families-see.md) shows it.

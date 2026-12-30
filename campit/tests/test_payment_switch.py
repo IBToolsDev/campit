@@ -140,9 +140,9 @@ class TestSampleCamp(SwitchTestCase):
 		return self.get_totals(frappe.get_doc(HOUSEHOLD, household))
 
 	def assert_money(self):
-		self.assertEqual(self.get_rows("Miller"), (310, 0))
-		self.assertEqual(self.get_rows("Kim"), (0, 50))
-		self.assertEqual(self.get_rows("Bennett"), (0, 0))
+		self.assertEqual(self.get_rows("Goshen"), (310, 0))
+		self.assertEqual(self.get_rows("Kadesh"), (0, 50))
+		self.assertEqual(self.get_rows("Haran"), (0, 0))
 		# The camp weeks that run now cost nothing.
 		filters = {"status": "Confirmed", "event.start_date": (">", nowdate())}
 		rows = frappe.get_all("Cmp Registration", filters, ["is_staff", "payment_status"], as_list=True)

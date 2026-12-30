@@ -56,77 +56,88 @@ ARRIVAL, DEPARTURE = time(15), time(10)
 DAYS_LATER = 10
 
 # The staff beside the logins, and the checks of everyone who is on duty: all of them current.
-STAFF = (("Esther", "Grant", "Female", 22), ("Nathan", "Cole", "Male", 25))
+STAFF = (("Esther", "Persia", "Female", 22), ("Barnabas", "Cyprus", "Male", 25))
 CHECKED = (
-	("Esther", "Grant"),
-	("Nathan", "Cole"),
-	("Walter", "Boyd"),
-	("Joanna", "Price"),
-	("Rebecca", "Hale"),
+	("Esther", "Persia"),
+	("Barnabas", "Cyprus"),
+	("Nehemiah", "Susa"),
+	("Luke", "Antioch"),
+	("Deborah", "Ephraim"),
 )
 
 # As in sample_data.HOUSEHOLDS.
 HOUSEHOLDS = (
 	(
-		"Walker",
+		"Israel",
 		"62 Hickory Street",
-		("Joel", "Walker", "Male", ADULT, None, 43),
-		("Anna", "Walker", "Female", ADULT, "Wife", 41),
-		("Chloe", "Walker", "Female", CHILD, "Daughter", 8),
-		("Samuel", "Walker", "Male", CHILD, "Son", 6),
-		("Theo", "Walker", "Male", CHILD, "Son", 1),
+		("Jacob", "Israel", "Male", ADULT, None, 43),
+		("Leah", "Israel", "Female", ADULT, "Wife", 41),
+		# All twelve sons. Joseph, Benjamin and their sister have places in these camp weeks.
+		("Reuben", "Israel", "Male", CHILD, "Son", 12),
+		("Simeon", "Israel", "Male", CHILD, "Son", 11),
+		("Levi", "Israel", "Male", CHILD, "Son", 10),
+		("Judah", "Israel", "Male", CHILD, "Son", 10),
+		("Dan", "Israel", "Male", CHILD, "Son", 9),
+		("Naphtali", "Israel", "Male", CHILD, "Son", 9),
+		("Gad", "Israel", "Male", CHILD, "Son", 8),
+		("Asher", "Israel", "Male", CHILD, "Son", 8),
+		("Issachar", "Israel", "Male", CHILD, "Son", 7),
+		("Zebulun", "Israel", "Male", CHILD, "Son", 7),
+		("Dinah", "Israel", "Female", CHILD, "Daughter", 7),
+		("Joseph", "Israel", "Male", CHILD, "Son", 6),
+		("Benjamin", "Israel", "Male", CHILD, "Son", 1),
 	),
 	(
-		"Foster",
+		"Gibeah",
 		"27 Spring Road",
-		("Laura", "Foster", "Female", ADULT, None, 40),
-		("Claire", "Foster", "Female", CHILD, "Daughter", 7),
-		("Elijah", "Foster", "Male", CHILD, "Son", 5),
-		("Ruby", "Foster", "Female", CHILD, "Daughter", 3),
+		("Ahinoam", "Gibeah", "Female", ADULT, None, 40),
+		("Merab", "Gibeah", "Female", CHILD, "Daughter", 7),
+		("Jonathan", "Gibeah", "Male", CHILD, "Son", 5),
+		("Michal", "Gibeah", "Female", CHILD, "Daughter", 3),
 	),
 	(
-		"Morales",
+		"Capernaum",
 		"90 Mill Lane",
-		("Pablo", "Morales", "Male", ADULT, None, 46),
-		("Teresa", "Morales", "Female", ADULT, "Wife", 44),
-		("Mateo", "Morales", "Male", CHILD, "Son", 8),
-		("Ana", "Morales", "Female", CHILD, "Daughter", 5),
+		("Alphaeus", "Capernaum", "Male", ADULT, None, 46),
+		("Joanna", "Capernaum", "Female", ADULT, "Wife", 44),
+		("Matthew", "Capernaum", "Male", CHILD, "Son", 8),
+		("Talitha", "Capernaum", "Female", CHILD, "Daughter", 5),
 	),
 	(
-		"Schmidt",
+		"Philippi",
 		"11 Harvest Way",
-		("Karin", "Schmidt", "Female", ADULT, None, 39),
-		("Lukas", "Schmidt", "Male", CHILD, "Son", 7),
-		("Nora", "Schmidt", "Female", CHILD, "Daughter", 4),
+		("Lydia", "Philippi", "Female", ADULT, None, 39),
+		("Clement", "Philippi", "Male", CHILD, "Son", 7),
+		("Euodia", "Philippi", "Female", CHILD, "Daughter", 4),
 	),
 	(
-		"Adeyemi",
+		"Cyrene",
 		"73 Garden Street",
-		("Samson", "Adeyemi", "Male", ADULT, None, 45),
-		("Folake", "Adeyemi", "Female", ADULT, "Wife", 42),
-		("Sade", "Adeyemi", "Female", CHILD, "Daughter", 9),
-		("Tobi", "Adeyemi", "Male", CHILD, "Son", 7),
+		("Simon", "Cyrene", "Male", ADULT, None, 45),
+		("Persis", "Cyrene", "Female", ADULT, "Wife", 42),
+		("Candace", "Cyrene", "Female", CHILD, "Daughter", 9),
+		("Rufus", "Cyrene", "Male", CHILD, "Son", 7),
 	),
 	(
-		"Patel",
+		"Rome",
 		"8 Station Road",
-		("Priya", "Patel", "Female", ADULT, None, 37),
-		("Mira", "Patel", "Female", CHILD, "Daughter", 6),
-		("Arjun", "Patel", "Male", CHILD, "Son", 4),
+		("Claudia", "Rome", "Female", ADULT, None, 37),
+		("Julia", "Rome", "Female", CHILD, "Daughter", 6),
+		("Linus", "Rome", "Male", CHILD, "Son", 4),
 	),
 	(
-		"Dawson",
+		"Galilee",
 		"150 Ridge Road",
-		("Thomas", "Dawson", "Male", ADULT, None, 41),
-		("Levi", "Dawson", "Male", CHILD, "Son", 8),
-		("Asher", "Dawson", "Male", CHILD, "Son", 5),
+		("Zebedee", "Galilee", "Male", ADULT, None, 41),
+		("James", "Galilee", "Male", CHILD, "Son", 8),
+		("John", "Galilee", "Male", CHILD, "Son", 5),
 	),
 	(
-		"Jensen",
+		"Bethsaida",
 		"35 Church Street",
-		("Ingrid", "Jensen", "Female", ADULT, None, 38),
-		("Erik", "Jensen", "Male", CHILD, "Son", 7),
-		("Maja", "Jensen", "Female", CHILD, "Daughter", 6),
+		("Chloe", "Bethsaida", "Female", ADULT, None, 38),
+		("Philip", "Bethsaida", "Male", CHILD, "Son", 7),
+		("Rhoda", "Bethsaida", "Female", CHILD, "Daughter", 6),
 	),
 )
 
@@ -137,86 +148,86 @@ CABINS = (
 	("Cedar Lodge", "Room", "Lakeside", "Mixed", 6, 1),
 	("Pathfinders", "Group", None, "Mixed", 12, 0),
 )
-# Who serves in which camp week, as what, and in which cabin. Dorothy Lane has not come, because one of her checks ended.
+# Who serves in which camp week, as what, and in which cabin. Dorcas Joppa has not come, because one of her checks ended.
 SERVING = (
-	(("Micah", "Turner"), NIGHTS, "Counselor", "Eagle"),
-	(("Esther", "Grant"), NIGHTS, "Counselor", "Robin"),
-	(("Dorothy", "Lane"), NIGHTS, "Volunteer", "Cedar Lodge"),
-	(("Nathan", "Cole"), DAYS, "Counselor", "Pathfinders"),
+	(("Timothy", "Lystra"), NIGHTS, "Counselor", "Eagle"),
+	(("Esther", "Persia"), NIGHTS, "Counselor", "Robin"),
+	(("Dorcas", "Joppa"), NIGHTS, "Volunteer", "Cedar Lodge"),
+	(("Barnabas", "Cyprus"), DAYS, "Counselor", "Pathfinders"),
 )
-NOT_ON_DUTY = ("Dorothy", "Lane")
+NOT_ON_DUTY = ("Dorcas", "Joppa")
 
 # The church that came on one bus, its leader, and who came with it.
-GROUP = ("Hope Fellowship", ("Thomas", "Dawson"))
-BY_BUS = (("Levi", "Dawson"), ("Asher", "Dawson"), ("Erik", "Jensen"), ("Maja", "Jensen"))
+GROUP = ("Hope Fellowship", ("Zebedee", "Galilee"))
+BY_BUS = (("James", "Galilee"), ("John", "Galilee"), ("Philip", "Bethsaida"), ("Rhoda", "Bethsaida"))
 # The camp week with nights: the camper, the cabin, and what they showed in the water.
 CAMPERS = (
-	(("Samuel", "Walker"), "Eagle", "Swimmer"),
-	(("Elijah", "Foster"), "Eagle", "Beginner"),
-	(("Mateo", "Morales"), "Eagle", "Swimmer"),
-	(("Lukas", "Schmidt"), "Eagle", "Swimmer"),
-	(("Tobi", "Adeyemi"), "Eagle", "Beginner"),
-	(("Arjun", "Patel"), "Eagle", "Non-Swimmer"),
-	(("Levi", "Dawson"), "Eagle", "Swimmer"),
-	(("Asher", "Dawson"), "Eagle", None),
-	(("Erik", "Jensen"), "Eagle", "Swimmer"),
-	(("Noah", "Nguyen"), "Eagle", None),
-	(("Timothy", "Kim"), "Eagle", "Beginner"),
-	(("Chloe", "Walker"), "Robin", "Swimmer"),
-	(("Claire", "Foster"), "Robin", "Swimmer"),
-	(("Ana", "Morales"), "Robin", "Beginner"),
-	(("Nora", "Schmidt"), "Robin", "Non-Swimmer"),
-	(("Sade", "Adeyemi"), "Robin", "Swimmer"),
-	(("Mira", "Patel"), "Robin", None),
-	(("Maja", "Jensen"), "Robin", "Beginner"),
-	(("Priscilla", "Kim"), "Robin", "Swimmer"),
+	(("Joseph", "Israel"), "Eagle", "Swimmer"),
+	(("Jonathan", "Gibeah"), "Eagle", "Beginner"),
+	(("Matthew", "Capernaum"), "Eagle", "Swimmer"),
+	(("Clement", "Philippi"), "Eagle", "Swimmer"),
+	(("Rufus", "Cyrene"), "Eagle", "Beginner"),
+	(("Linus", "Rome"), "Eagle", "Non-Swimmer"),
+	(("James", "Galilee"), "Eagle", "Swimmer"),
+	(("John", "Galilee"), "Eagle", None),
+	(("Philip", "Bethsaida"), "Eagle", "Swimmer"),
+	(("Mark", "Jerusalem"), "Eagle", None),
+	(("Othniel", "Kadesh"), "Eagle", "Beginner"),
+	(("Dinah", "Israel"), "Robin", "Swimmer"),
+	(("Merab", "Gibeah"), "Robin", "Swimmer"),
+	(("Talitha", "Capernaum"), "Robin", "Beginner"),
+	(("Euodia", "Philippi"), "Robin", "Non-Swimmer"),
+	(("Candace", "Cyrene"), "Robin", "Swimmer"),
+	(("Julia", "Rome"), "Robin", None),
+	(("Rhoda", "Bethsaida"), "Robin", "Beginner"),
+	(("Achsah", "Kadesh"), "Robin", "Swimmer"),
 	# This family is late, and has no cabin yet.
-	(("Josiah", "Carter"), None, None),
-	(("Naomi", "Carter"), None, None),
-	(("Micah", "Carter"), None, None),
+	(("Samuel", "Ramah"), None, None),
+	(("Jemimah", "Ramah"), None, None),
+	(("Joel", "Ramah"), None, None),
 )
-AT_THE_DENTIST = ("Tobi", "Adeyemi")
-HAS_BIRTHDAY = ("Elijah", "Foster")
+AT_THE_DENTIST = ("Rufus", "Cyrene")
+HAS_BIRTHDAY = ("Jonathan", "Gibeah")
 # She brings a medicine. Nothing but this consent was missing for the gate to let her in.
-CONSENTED = ("Naomi", "Carter")
+CONSENTED = ("Jemimah", "Ramah")
 # The day camp: the camper, and whether they came yesterday and today.
 DAY_CAMPERS = (
-	(("Lily", "Miller"), True, True),
-	(("Theo", "Walker"), True, True),
-	(("Lucia", "Reyes"), False, True),
-	(("Isabella", "Ramirez"), True, False),
-	(("Ruby", "Foster"), True, False),
-	(("Ezra", "Harper"), True, False),
+	(("Aaron", "Goshen"), True, True),
+	(("Benjamin", "Israel"), True, True),
+	(("Isaac", "Hebron"), False, True),
+	(("Mary", "Bethany"), True, False),
+	(("Michal", "Gibeah"), True, False),
+	(("John", "Judea"), True, False),
 )
 # He came yesterday, and nobody wrote down who took him home.
-NOT_RELEASED = ("Ezra", "Harper")
+NOT_RELEASED = ("John", "Judea")
 # Children of sample_data.HOUSEHOLDS who come to another camp week too, and signed the waivers for that one.
 SIGNED_BEFORE = (
-	("Noah", "Nguyen"),
-	("Timothy", "Kim"),
-	("Priscilla", "Kim"),
-	("Isabella", "Ramirez"),
-	("Josiah", "Carter"),
-	("Naomi", "Carter"),
-	("Micah", "Carter"),
+	("Mark", "Jerusalem"),
+	("Othniel", "Kadesh"),
+	("Achsah", "Kadesh"),
+	("Mary", "Bethany"),
+	("Samuel", "Ramah"),
+	("Jemimah", "Ramah"),
+	("Joel", "Ramah"),
 )
 
 # These two have no health form, and the forms of the other families that are not here say nothing.
-NO_HEALTH_FORM = (("Josiah", "Carter"), ("Lucia", "Reyes"))
+NO_HEALTH_FORM = (("Samuel", "Ramah"), ("Isaac", "Hebron"))
 NOTHING = ({}, {"staff_note": None})
 # As in sample_data.HEALTH_FORMS: what the family typed, and what the nurse wrote for staff.
 HEALTH_FORMS = {
-	("Chloe", "Walker"): ({"otc_permission": "Call Me First"}, {"staff_note": None}),
-	("Mateo", "Morales"): (
+	("Dinah", "Israel"): ({"otc_permission": "Call Me First"}, {"staff_note": None}),
+	("Matthew", "Capernaum"): (
 		{"food_allergies": "Shellfish", "allergy_severity": "Moderate", "needs_epinephrine": "No"},
 		{"staff_note": "No shrimp or crab. The kitchen knows."},
 	),
-	("Sade", "Adeyemi"): (
+	("Candace", "Cyrene"): (
 		{"allergies": "Penicillin", "allergy_severity": "Severe", "needs_epinephrine": "No"},
 		{"staff_note": None},
 	),
-	("Nora", "Schmidt"): ({"diet": "No milk"}, {"staff_note": "Soy milk is in the kitchen."}),
-	("Levi", "Dawson"): (
+	("Euodia", "Philippi"): ({"diet": "No milk"}, {"staff_note": "Soy milk is in the kitchen."}),
+	("James", "Galilee"): (
 		{"conditions": "Broke his left arm in spring", "activity_limits": "No climbing wall"},
 		{"staff_note": None, "staff_activity_limits": "No climbing wall"},
 	),
@@ -225,12 +236,12 @@ HEALTH_FORMS = {
 # has a time of its own, two hours ago, and nobody has given it yet. The last dose of the second one was missed.
 MEDICINES = (
 	(
-		("Samuel", "Walker"),
+		("Joseph", "Israel"),
 		{"medication_name": "Amoxicillin", "dose": "1 capsule, 250 mg", "reason": "Ear infection"},
 		12,
 	),
 	(
-		("Lukas", "Schmidt"),
+		("Clement", "Philippi"),
 		{
 			"medication_name": "Saline Nose Spray",
 			"dose": "1 spray on each side",
@@ -242,7 +253,7 @@ MEDICINES = (
 		None,
 	),
 	(
-		("Mira", "Patel"),
+		("Julia", "Rome"),
 		{
 			"medication_name": "Methylphenidate",
 			"dose": "1 tablet, 10 mg",
@@ -253,12 +264,12 @@ MEDICINES = (
 		14,
 	),
 	(
-		("Ana", "Morales"),
+		("Talitha", "Capernaum"),
 		{"medication_name": "Melatonin", "dose": "1 tablet, 1 mg", "reason": "Sleep", "at_bedtime": 1},
 		8,
 	),
 )
-LATE, MISSED_ONE = ("Samuel", "Walker"), ("Lukas", "Schmidt")
+LATE, MISSED_ONE = ("Joseph", "Israel"), ("Clement", "Philippi")
 LATE_SINCE = timedelta(hours=2)
 # What the camp doctor allows: the medicine, the dose, how, for what, and how often in 24 hours.
 STANDING_ORDERS = (
@@ -266,8 +277,8 @@ STANDING_ORDERS = (
 	("Antacid", "2 chewable tablets", "By Mouth", "Upset stomach", 2),
 	("Hydrocortisone Cream", "A thin layer", "On the Skin", "Itching from an insect bite", 3),
 )
-IN_THE_HEALTH_CENTER = ("Claire", "Foster")
-HURT, DECIDED = ("Elijah", "Foster"), ("Mateo", "Morales")
+IN_THE_HEALTH_CENTER = ("Merab", "Gibeah")
+HURT, DECIDED = ("Jonathan", "Gibeah"), ("Matthew", "Capernaum")
 
 # A day of the camp week with nights: start, end, what, for whom, where, and a note for the staff.
 DAY = (
@@ -655,7 +666,7 @@ def add_visit(place: Document, orders: dict[str, str]) -> None:
 
 
 def add_incident(place: Document) -> None:
-	"""What Micah Turner reported yesterday, and the office has not looked at yet."""
+	"""What Timothy Lystra reported yesterday, and the office has not looked at yet."""
 	incident = {
 		"doctype": "Cmp Incident",
 		"incident_type": "Injury",
@@ -673,7 +684,7 @@ def add_incident(place: Document) -> None:
 
 
 def add_decision(place: Document) -> None:
-	"""What Micah Turner wrote down after the campfire. He reads it on the card of the camper, as its owner."""
+	"""What Timothy Lystra wrote down after the campfire. He reads it on the card of the camper, as its owner."""
 	counselor = get_login_users()["counselor"]
 	decision = {
 		"doctype": "Cmp Decision",

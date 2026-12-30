@@ -8,13 +8,13 @@ A **Person** is each parent, child and staff member. A **Household** is one fami
 ## Add a family
 
 1. Open **People** and choose **Add Person** for each one: first name, last name, and the birth date of each child.
-2. Open **Households**, choose **Add Household** and type a **Household Name**, such as Miller.
+2. Open **Households**, choose **Add Household** and type a **Household Name**, such as Goshen.
 3. Under **People**, choose **Add row** for each person and pick their **Household Role**.
 4. Choose the **Primary Contact**, the adult whom the camp calls first. Add the address and save.
 
 <picture>
   <source srcset="../../campit/public/manual/camp/household-dark.webp" media="(prefers-color-scheme: dark)">
-  <img src="../../campit/public/manual/camp/household-light.webp" alt="The people of the Miller household, with their household role and the Guardian box">
+  <img src="../../campit/public/manual/camp/household-light.webp" alt="The people of the Goshen household, with their household role and the Guardian box">
 </picture>
 
 ## Household roles and guardians

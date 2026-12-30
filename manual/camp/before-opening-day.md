@@ -76,7 +76,7 @@ There is a second limit that cannot be raised: one internet connection, such as 
 
 <picture>
   <source srcset="../../campit/public/manual/camp/register-dark.webp" media="(prefers-color-scheme: dark)">
-  <img src="../../campit/public/manual/camp/register-light.webp" alt="The step Choose the camp weeks on a phone, with a camp week picked for a boy">
+  <img src="../../campit/public/manual/camp/register-light.webp" alt="The step Choose the camp weeks on a phone, with a camp week picked for a girl">
 </picture>
 
 Do what a parent will do. Register your own children, or those of a friend who agrees, because a person who has a registration cannot be deleted. Use a phone on mobile data, and an email address that is not a login of a camp worker.

@@ -30,12 +30,12 @@ The four others work in the [camp app for staff](../staff/staff-app.md) at `/cam
 
 | Sample login | What to try |
 |---|---|
-| Micah Turner, counselor | Count the campers of the cabin Eagle. One of the eleven is at the dentist. Open the card of Mateo Morales, who made a decision. |
-| Walter Boyd, gate volunteer | On **Arrive**, look for Carter: three children who are late, and two of them still miss something. On **Depart**, look for Kim and release both children. Then look for Nguyen, and read the red box: one person must not collect this child. Look for Hope Fellowship to find a group that came by bus. |
-| Joanna Price, nurse | On **Med Pass**, one dose is late and one was missed. One camper is in the health center, and the medicine of Noah Nguyen still waits on **Arrivals**. |
-| Rebecca Hale, director | **Today** has two red lines: a child of the day camp whom nobody released yesterday, and a staff member whose check has ended. Three campers have no cabin yet, and one incident is new. |
+| Timothy Lystra, counselor | Count the campers of the cabin Eagle. One of the eleven is at the dentist. Open the card of Matthew Capernaum, who made a decision. |
+| Nehemiah Susa, gate volunteer | On **Arrive**, look for Ramah: three children who are late, and two of them still miss something. On **Depart**, look for Kadesh and release both children. Then look for Jerusalem, and read the red box: one person must not collect this child. Look for Hope Fellowship to find a group that came by bus. |
+| Luke Antioch, nurse | On **Med Pass**, one dose is late and one was missed. One camper is in the health center, and the medicine of Mark Jerusalem still waits on **Arrivals**. |
+| Deborah Ephraim, director | **Today** has two red lines: a child of the day camp whom nobody released yesterday, and a staff member whose check has ended. Three campers have no cabin yet, and one incident is new. |
 
-The sample camp has prices and checks too. You see them when you set **Payments** in Camp Settings to **Pay at Camp**: the Miller family still has something to pay and forms to fill in, and the Kim family paid too much. The sample parent is Sarah Miller, so she finds both in the camp app. You can go back to **Free** at any time while only the sample families have open accounts.
+The sample camp has prices and checks too. You see them when you set **Payments** in Camp Settings to **Pay at Camp**: the Goshen family still has something to pay and forms to fill in, and the Kadesh family paid too much. The sample parent is Jochebed Goshen, so she finds both in the camp app. You can go back to **Free** at any time while only the sample families have open accounts.
 
 ## Delete all data
 

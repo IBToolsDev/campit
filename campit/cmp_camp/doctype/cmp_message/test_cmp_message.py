@@ -369,7 +369,7 @@ class TestSend(MessageTestCase):
 		self.assertEqual(get_queued(self.address), [])
 		self.assertEqual(message.reload().get_copies(), [])
 
-		frappe.db.set_value("User", office, "email", get_sample_email("Rebecca", "Hale"))
+		frappe.db.set_value("User", office, "email", get_sample_email("Deborah", "Ephraim"))
 		with self.set_user(office):
 			self.assertRaisesRegex(frappe.ValidationError, "sample login", message.send_test)
 

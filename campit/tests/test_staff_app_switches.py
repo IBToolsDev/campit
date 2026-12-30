@@ -106,7 +106,7 @@ class TestStaffAppSwitches(CampDayTestCase):
 		frappe.db.savepoint("campit_code")
 		with self.set_user(self.jobs[DIRECTOR]):
 			key, reason = frappe.generate_hash(length=32), "Her mother signs it now"
-			[arrival] = check_in([self.find("Isabella Ramirez")], key, reason)["arrived"]
+			[arrival] = check_in([self.find("Mary Bethany")], key, reason)["arrived"]
 		frappe.db.rollback(save_point="campit_code")
 		self.assertEqual(bool(arrival["code"]), "security_codes" not in off)
 

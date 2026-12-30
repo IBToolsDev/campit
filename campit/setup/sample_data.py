@@ -94,29 +94,29 @@ KEPT_TYPES = (
 
 # The sample logins: role profile, first name, last name, age.
 LOGINS = {
-	"director": ("Camp Director", "Rebecca", "Hale", 44),
-	"nurse": ("Camp Nurse", "Joanna", "Price", 38),
-	"counselor": ("Camp Counselor", "Micah", "Turner", 20),
-	"gate": ("Camp Gate Volunteer", "Walter", "Boyd", 67),
-	"parent": ("Camp Family", "Sarah", "Miller", 36),
+	"director": ("Camp Director", "Deborah", "Ephraim", 44),
+	"nurse": ("Camp Nurse", "Luke", "Antioch", 38),
+	"counselor": ("Camp Counselor", "Timothy", "Lystra", 20),
+	"gate": ("Camp Gate Volunteer", "Nehemiah", "Susa", 67),
+	"parent": ("Camp Family", "Jochebed", "Goshen", 36),
 }
 # Staff without a login.
-STAFF = (("Dorothy", "Lane", "Female", 58), ("Andre", "Fuller", "Male", 23))
+STAFF = (("Dorcas", "Joppa", "Female", 58), ("Titus", "Crete", "Male", 23))
 
 # Staff checks: the person, the type, the status, and how many days ago the result came.
 STAFF_CHECKS = (
-	(("Micah", "Turner"), "Background Check", CLEARED, 90),
-	(("Micah", "Turner"), "Child Protection Training", CLEARED, 60),
-	(("Dorothy", "Lane"), "Background Check", CLEARED, 710),
-	(("Dorothy", "Lane"), "Child Protection Training", CLEARED, 400),
-	(("Andre", "Fuller"), "Background Check", REQUESTED, None),
+	(("Timothy", "Lystra"), "Background Check", CLEARED, 90),
+	(("Timothy", "Lystra"), "Child Protection Training", CLEARED, 60),
+	(("Dorcas", "Joppa"), "Background Check", CLEARED, 710),
+	(("Dorcas", "Joppa"), "Child Protection Training", CLEARED, 400),
+	(("Titus", "Crete"), "Background Check", REQUESTED, None),
 )
-# Who serves in how many of the first camp weeks. The checks of Micah are current, and those of Andre are not.
-SERVING = ((("Micah", "Turner"), 2), (("Andre", "Fuller"), 1))
+# Who serves in how many of the first camp weeks. The checks of Timothy are current, and those of Titus are not.
+SERVING = ((("Timothy", "Lystra"), 2), (("Titus", "Crete"), 1))
 # Applications: the applicant, the stage, the answers, and the referees with what each one wrote, if they did.
 APPLICATIONS = (
 	(
-		("Micah", "Turner"),
+		("Timothy", "Lystra"),
 		"Hired",
 		(
 			"I was a camper for six summers, and I help with the children at my church.",
@@ -127,17 +127,17 @@ APPLICATIONS = (
 		),
 		(
 			(
-				("Paul", "Whitfield", "My pastor"),
+				("Paul", "Tarsus", "My pastor"),
 				("Ten years, from church", "He is patient, and the children trust him.", "No", None, "Yes"),
 			),
 			(
-				("Rachel", "Adams", "She leads our youth group"),
+				("Priscilla", "Ephesus", "She leads our youth group"),
 				("Four years", "He listens first. He keeps the rules of our group.", "No", None, "Yes"),
 			),
 		),
 	),
 	(
-		("Sofia", "Ortega"),
+		("Martha", "Bethany"),
 		"Interview",
 		(
 			"I teach kindergarten, and I cooked at a retreat once.",
@@ -148,100 +148,103 @@ APPLICATIONS = (
 		),
 		(
 			(
-				("Martha", "Ellis", "We teach at the same school"),
+				("Phoebe", "Corinth", "We teach at the same school"),
 				("Three years, from work", "She is calm with a loud class.", "No", None, "Yes"),
 			),
-			(("George", "Lane", "My neighbor"), None),
+			(("Philemon", "Colossae", "My neighbor"), None),
 		),
 	),
 )
 
+# People of the Bible, each with the name of their father, their people or a place for a last name. Where the Bible
+# names no wife or child, another name of the Bible stands in.
+#
 # Households: family name, street, then the people, the primary contact first. An adult is
 # (first name, last name, gender, role, relation to the contact, age) and a child has the school grade
 # instead of the age. Kindergarten is grade 0.
 HOUSEHOLDS = (
 	(
-		"Miller",
+		"Goshen",
 		"14 Maple Lane",
-		("Sarah", "Miller", "Female", ADULT, None, 36),
-		("Daniel", "Miller", "Male", ADULT, "Husband", 38),
-		("Ethan", "Miller", "Male", CHILD, "Son", 5),
-		("Lily", "Miller", "Female", CHILD, "Daughter", 2),
+		("Jochebed", "Goshen", "Female", ADULT, None, 36),
+		("Amram", "Goshen", "Male", ADULT, "Husband", 38),
+		("Miriam", "Goshen", "Female", CHILD, "Daughter", 5),
+		("Aaron", "Goshen", "Male", CHILD, "Son", 2),
 	),
 	(
-		"Carter",
+		"Ramah",
 		"208 Birch Road",
-		("Marcus", "Carter", "Male", ADULT, None, 42),
-		("Alicia", "Carter", "Female", ADULT, "Wife", 40),
-		("Josiah", "Carter", "Male", CHILD, "Son", 8),
-		("Naomi", "Carter", "Female", CHILD, "Daughter", 6),
-		("Micah", "Carter", "Male", CHILD, "Son", 3),
+		("Elkanah", "Ramah", "Male", ADULT, None, 42),
+		("Hannah", "Ramah", "Female", ADULT, "Wife", 40),
+		("Samuel", "Ramah", "Male", CHILD, "Son", 8),
+		("Jemimah", "Ramah", "Female", CHILD, "Daughter", 6),
+		("Joel", "Ramah", "Male", CHILD, "Son", 3),
 	),
 	(
-		"Nguyen",
+		"Jerusalem",
 		"5 Orchard Court",
-		("Grace", "Nguyen", "Female", ADULT, None, 39),
-		("Noah", "Nguyen", "Male", CHILD, "Son", 7),
+		("Mary", "Jerusalem", "Female", ADULT, None, 39),
+		("Mark", "Jerusalem", "Male", CHILD, "Son", 7),
 	),
 	(
-		"Ramirez",
+		"Bethany",
 		"77 Willow Street",
-		("Luis", "Ramirez", "Male", ADULT, None, 35),
-		("Elena", "Ramirez", "Female", ADULT, "Wife", 34),
-		("Sofia", "Ortega", "Female", OTHER_ADULT, "Sister", 27),
-		("Isabella", "Ramirez", "Female", CHILD, "Daughter", 4),
+		("Lazarus", "Bethany", "Male", ADULT, None, 35),
+		("Susanna", "Bethany", "Female", ADULT, "Wife", 34),
+		("Martha", "Bethany", "Female", OTHER_ADULT, "Sister", 27),
+		("Mary", "Bethany", "Female", CHILD, "Daughter", 4),
 	),
 	(
-		"Okafor",
+		"Bethlehem",
 		"31 Chapel Hill",
-		("Ruth", "Okafor", "Female", ADULT, None, 63),
-		("James", "Okafor", "Male", ADULT, "Husband", 66),
-		("Caleb", "Okafor", "Male", CHILD, "Grandson", 4),
-		("Abigail", "Okafor", "Female", CHILD, "Granddaughter", 9),
+		("Ruth", "Bethlehem", "Female", ADULT, None, 63),
+		("Boaz", "Bethlehem", "Male", ADULT, "Husband", 66),
+		("Jesse", "Bethlehem", "Male", CHILD, "Grandson", 4),
+		("Abigail", "Bethlehem", "Female", CHILD, "Granddaughter", 9),
 	),
 	(
-		"Bennett",
+		"Haran",
 		"9 Meadow View",
-		("Michael", "Bennett", "Male", ADULT, None, 47),
-		("Hannah", "Bennett", "Female", CHILD, "Daughter", 12),
-		("Jonah", "Bennett", "Male", CHILD, "Son", 8),
+		("Bethuel", "Haran", "Male", ADULT, None, 47),
+		("Rebekah", "Haran", "Female", CHILD, "Daughter", 12),
+		("Laban", "Haran", "Male", CHILD, "Son", 8),
 	),
 	(
-		"Sullivan",
+		"Beersheba",
 		"120 River Bend",
-		("Kate", "Sullivan", "Female", ADULT, None, 33),
-		("Owen", "Sullivan", "Male", CHILD, "Son", 6),
+		("Hagar", "Beersheba", "Female", ADULT, None, 33),
+		("Ishmael", "Beersheba", "Male", CHILD, "Son", 6),
 	),
 	(
-		"Reyes",
+		"Hebron",
 		"46 Cedar Avenue",
-		("Peter", "Reyes", "Male", ADULT, None, 36),
-		("Maria", "Reyes", "Female", ADULT, "Wife", 32),
-		# The child of Kate Sullivan too: the same person, in two households.
-		("Owen", "Sullivan", "Male", CHILD, "Son", 6),
-		("Lucia", "Reyes", "Female", CHILD, "Daughter", 1),
+		("Abraham", "Hebron", "Male", ADULT, None, 36),
+		("Sarah", "Hebron", "Female", ADULT, "Wife", 32),
+		# The child of Hagar Beersheba too: the same person, in two households.
+		("Ishmael", "Beersheba", "Male", CHILD, "Son", 6),
+		("Isaac", "Hebron", "Male", CHILD, "Son", 1),
 	),
 	(
-		"Kim",
+		"Kadesh",
 		"18 Lakeside Drive",
-		("David", "Kim", "Male", ADULT, None, 45),
-		("Susan", "Kim", "Female", ADULT, "Wife", 44),
-		("Priscilla", "Kim", "Female", CHILD, "Daughter", 10),
-		("Timothy", "Kim", "Male", CHILD, "Son", 7),
+		("Caleb", "Kadesh", "Male", ADULT, None, 45),
+		("Tirzah", "Kadesh", "Female", ADULT, "Wife", 44),
+		("Achsah", "Kadesh", "Female", CHILD, "Daughter", 10),
+		("Othniel", "Kadesh", "Male", CHILD, "Son", 7),
 	),
 	(
-		"Harper",
+		"Judea",
 		"3 Quarry Road",
-		("Ben", "Harper", "Male", ADULT, None, 30),
-		("Lydia", "Harper", "Female", ADULT, "Wife", 29),
-		("Ezra", "Harper", "Male", CHILD, "Son", 0),
+		("Zechariah", "Judea", "Male", ADULT, None, 30),
+		("Elizabeth", "Judea", "Female", ADULT, "Wife", 29),
+		("John", "Judea", "Male", CHILD, "Son", 0),
 	),
 )
 
 # Who else may collect the children of a household: its name, theirs, the relation, and how many days that counts.
-PICKUPS = (("Miller", "Helen Brooks", "Grandmother", None), ("Carter", "Victor Lane", "Neighbor", 60))
+PICKUPS = (("Goshen", "Shiphrah Goshen", "Family Friend", None), ("Ramah", "Eli Shiloh", "Neighbor", 60))
 # The child, and who must not collect them.
-RESTRICTION = (("Noah", "Nguyen"), "Leo Nguyen", "Tall, with a gray beard. Call the director.")
+RESTRICTION = (("Mark", "Jerusalem"), "Herod Antipas", "Tall, with a gray beard. Call the director.")
 
 # Camp weeks: title, type, days from today, nights, the first and the last grade, places, price, deposit. A free
 # camp shows no price. They show once it turns payments on, and so do the payments.
@@ -264,41 +267,41 @@ EXTRA_PRICE = 15
 SIBLING_DISCOUNT = 30
 CANCELLATION_FEE = 50
 # Each family has paid for everything, but the family of the sample parent still owes, and one paid too much.
-OWES, PAID_TOO_MUCH = "Miller", "Kim"
+OWES, PAID_TOO_MUCH = "Goshen", "Kadesh"
 FIRST_CHECK = 1041
 # The season before, 53 weeks before the first camp week of this one. Of its families these two did not come back.
 DAYS_AGO = 341
 LAST_HOUSEHOLDS = (
 	(
-		"Hughes",
+		"Troas",
 		"62 Mill Road",
-		("Paula", "Hughes", "Female", ADULT, None, 37),
-		("Oscar", "Hughes", "Male", CHILD, "Son", 4),
+		("Damaris", "Troas", "Female", ADULT, None, 37),
+		("Eutychus", "Troas", "Male", CHILD, "Son", 4),
 	),
 	(
-		"Wallace",
+		"Midian",
 		"15 Station Street",
-		("Thomas", "Wallace", "Male", ADULT, None, 48),
-		("Lucy", "Wallace", "Female", CHILD, "Daughter", 11),
+		("Jethro", "Midian", "Male", ADULT, None, 48),
+		("Zipporah", "Midian", "Female", CHILD, "Daughter", 11),
 		# He has finished school since, so no camp week fits him any more.
-		("Aaron", "Wallace", "Male", CHILD, "Son", 13),
+		("Hobab", "Midian", "Male", CHILD, "Son", 13),
 	),
 )
-# The youngest child of the sample parent is not back either, so the parent can try Register Again. Her brother and her
+# The youngest child of the sample parent is not back either, so the parent can try Register Again. His brother and his
 # sister have places in this season.
-NOT_BACK = ("Phoebe", "Miller", "Female", 1)
-# Its camp weeks: the title, the copy of it in this season, and the campers. Ethan, Isabella, Hannah and Priscilla are
+NOT_BACK = ("Moses", "Goshen", "Male", 1)
+# Its camp weeks: the title, the copy of it in this season, and the campers. Miriam, Mary, Rebekah and Achsah are
 # back.
 LAST_SESSIONS = (
 	(
 		"Day Camp",
 		"Day Camp 1",
-		(("Ethan", "Miller"), ("Phoebe", "Miller"), ("Isabella", "Ramirez"), ("Oscar", "Hughes")),
+		(("Miriam", "Goshen"), ("Moses", "Goshen"), ("Mary", "Bethany"), ("Eutychus", "Troas")),
 	),
 	(
 		"Teen Week",
 		"Teen Week",
-		(("Hannah", "Bennett"), ("Priscilla", "Kim"), ("Lucy", "Wallace"), ("Aaron", "Wallace")),
+		(("Rebekah", "Haran"), ("Achsah", "Kadesh"), ("Zipporah", "Midian"), ("Hobab", "Midian")),
 	),
 )
 # How long before it the families paid for it.
@@ -307,22 +310,22 @@ LAST_INCIDENT = {
 	"incident_type": "Injury",
 	"severity": "Minor",
 	"area": "Playground",
-	"narrative": "Oscar fell off the swing and scraped his knee. He cried a little, and then he played on.",
+	"narrative": "Eutychus fell off the swing and scraped his knee. He cried a little, and then he played on.",
 	"action_taken": "We washed his knee and put a bandage on it. His mother heard of it when she came for him.",
 }
 # As many more children than the Canoe Trip has places want to come. They are on its waitlist.
 MOST_WAITING = 2
 # Health forms: the child, what the family typed, a medicine, and what the nurse wrote for staff. Without that the
-# form waits for her.
+# form waits for the nurse.
 HEALTH_FORMS = (
 	(
-		("Micah", "Carter"),
+		("Joel", "Ramah"),
 		{"food_allergies": "Peanuts and tree nuts", "allergy_severity": "Severe", "needs_epinephrine": "Yes"},
 		None,
 		{"staff_note": "Sits at the nut-free table. Knows how to say no to a snack."},
 	),
 	(
-		("Naomi", "Carter"),
+		("Jemimah", "Ramah"),
 		{"diet": "Vegetarian"},
 		# The gate sends her family to the nurse, who has not accepted it yet.
 		{
@@ -335,7 +338,7 @@ HEALTH_FORMS = (
 		{"staff_note": None},
 	),
 	(
-		("Ethan", "Miller"),
+		("Miriam", "Goshen"),
 		{"conditions": "Asthma, mostly in cold air", "activity_limits": "No long runs in cold weather"},
 		{
 			"medication_name": "Albuterol Inhaler",
@@ -343,16 +346,16 @@ HEALTH_FORMS = (
 			"route": "Inhaled",
 			"reason": "Asthma",
 			"is_prn": 1,
-			"prn_instructions": "When he coughs or breathes fast",
+			"prn_instructions": "When she coughs or breathes fast",
 			"self_carry": 1,
 		},
 		{
-			"staff_note": "Let him rest when he coughs, and walk with him to the nurse.",
+			"staff_note": "Let her rest when she coughs, and walk with her to the nurse.",
 			"staff_activity_limits": "No long runs in cold weather",
 		},
 	),
 	(
-		("Noah", "Nguyen"),
+		("Mark", "Jerusalem"),
 		{"allergies": "Bee stings", "allergy_severity": "Mild", "needs_epinephrine": "No"},
 		{
 			"medication_name": "Cetirizine",
@@ -468,7 +471,7 @@ def add_logins() -> None:
 			grant_camp_access(users[login], profile)
 		# The parent is in a household, which adds the person.
 		if login != "parent":
-			gender = "Female" if login in ("director", "nurse") else "Male"
+			gender = "Female" if login == "director" else "Male"
 			add_person(first_name, last_name, gender, age=age, user=users[login])
 
 
@@ -626,7 +629,7 @@ def add_last_season() -> None:
 		"doctype": "Cmp Incident",
 		"event": sessions[0],
 		"occurred_on": f"{add_days(start, 2)} 14:30:00",
-		"persons": [{"person": get_newest("Cmp Person", first_name="Oscar", last_name="Hughes")}],
+		"persons": [{"person": get_newest("Cmp Person", first_name="Eutychus", last_name="Troas")}],
 		**LAST_INCIDENT,
 	}
 	frappe.get_doc(incident).insert(ignore_permissions=True)
@@ -849,7 +852,7 @@ def add_signatures(children: list[str]) -> None:
 			wrong = {}
 			if number == 0:
 				note = _("Please type your full name, not only your initials.")
-				wrong = {"signer_name": "SM", "status": NEEDS_CORRECTION, "correction_note": note}
+				wrong = {"signer_name": "JG", "status": NEEDS_CORRECTION, "correction_note": note}
 			sign_form(form, child, **wrong)
 
 

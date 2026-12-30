@@ -23,7 +23,7 @@ Keep the child with you, and call the director. It is better that a family waits
 
 Do not read the names on the list to the adult. Let them say theirs first.
 
-When only one child leaves now, take the tick away from the others. When an adult may take only some of the children, the card says **Only for Naomi**, and the others stay here.
+When only one child leaves now, take the tick away from the others. When an adult may take only some of the children, the card says **Only for Miriam**, and the others stay here.
 
 Campit looks at the list again at the moment when you tap **Release**. When the parents have just taken somebody off, the child stays, and the screen says so.
 
@@ -37,7 +37,7 @@ The adults in the household of the child, and everyone on the family's pickup li
 
 <picture>
   <source srcset="../../campit/public/manual/staff/red-stop-dark.webp" media="(prefers-color-scheme: dark)">
-  <img src="../../campit/public/manual/staff/red-stop-light.webp" alt="The red stop on the card of a boy: this person must not take Noah, with a description, and the line Don't show this to the adult">
+  <img src="../../campit/public/manual/staff/red-stop-light.webp" alt="The red stop on the card of a boy: this person must not take Mark, with a description, and the line Don't show this to the adult">
 </picture>
 
 A red box means that somebody must not take this child. It says how to know this person, and shows a photo when the office has one. It never says why.
