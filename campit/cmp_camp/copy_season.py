@@ -21,7 +21,7 @@ from frappe.model.document import Document
 from frappe.utils import escape_html, format_date, get_datetime, getdate
 
 from campit.cmp_camp.derived import get_season
-from campit.cmp_camp.seasons import get_coming_season, get_nearest_start
+from campit.cmp_camp.seasons import CAMP, get_coming_season, get_nearest_start, get_types
 from campit.cmp_camp.seats import lock_sessions, retry_when_busy
 
 YEAR = 365.25
@@ -31,10 +31,12 @@ DAY_TYPES = {"Date": getdate, "Datetime": get_datetime}
 
 @frappe.whitelist(methods=["GET"])
 def get_season_to_copy(season: str | None = None, first_day: str | None = None) -> dict:
-	"""What Copy Season offers: {season, first_day, sessions: [{session, title, new_title, start_date, end_date, copy}]}.
+	"""What Copy Season offers: {season, first_day, sessions: [{session, title, new_title, start_date, end_date, is_past,
+	copy}]}.
 
 	*first_day* is the new first day of the first camp week, and without one Campit proposes it. The dates are the new
-	ones. A camp week that has a copy already comes with the title and the dates of the copy.
+	ones, and `is_past` says that the first of them is over. A camp week that has a copy already comes with the title and
+	the dates of the copy.
 	"""
 	frappe.has_permission("Cmp Session", "create", throw=True)
 	season = get_season(season)[0] if season else get_proposed_season()
@@ -76,11 +78,31 @@ def copy_season(season: str, sessions: str | list[str], first_day: str) -> list[
 def get_proposed_season() -> date:
 	"""The newest season before the coming one, or the coming one itself in the first year of a camp.
 
-	A later season has the copies. So a second look shows what is copied already, and not the copies once more.
+	A later season has the copies. So a second look shows what is copied already, and not the copies once more. But a
+	season with a summer camp that nobody has copied goes first while its next summer is still to come. Otherwise a
+	winter camp that began since would stand there alone.
 	"""
 	coming = get_coming_season()
-	start = get_nearest_start(("<", coming), "start_date desc")
+	start = get_uncopied_start(coming) or get_nearest_start(("<", coming), "start_date desc")
 	return get_season(start)[0] if start else coming
+
+
+def get_uncopied_start(coming: date) -> date | None:
+	"""The first day of the first camp week before the season *coming* that is of the kind Camp, has no copy, and began
+	less than a year ago.
+	"""
+	weeks = frappe.get_all(
+		"Cmp Session",
+		filters=[
+			["start_date", ">", getdate() - timedelta(days=SHORT_YEAR)],
+			["start_date", "<", min(coming, getdate())],
+			["session_type", *get_types(CAMP)],
+		],
+		fields=["name", "start_date"],
+		order_by="start_date asc",
+	)
+	copies = get_copies(week.name for week in weeks)
+	return next((week.start_date for week in weeks if week.name not in copies), None)
 
 
 def get_weeks(season: date | str) -> list[frappe._dict]:
@@ -122,12 +144,14 @@ def get_origins(session: str) -> list[str]:
 
 
 def describe(week: frappe._dict, days: int, copy: frappe._dict | None) -> dict:
+	start_date = copy.start_date if copy else week.start_date + timedelta(days=days)
 	return {
 		"session": week.name,
 		"title": week.title,
 		"new_title": copy.title if copy else get_new_title(week, days),
-		"start_date": copy.start_date if copy else week.start_date + timedelta(days=days),
+		"start_date": start_date,
 		"end_date": copy.end_date if copy else week.end_date + timedelta(days=days),
+		"is_past": start_date < getdate(),
 		"copy": copy.name if copy else None,
 	}
 
@@ -143,7 +167,7 @@ def count_days(weeks: list[frappe._dict], first_day: str) -> int:
 
 def propose_days(weeks: list[frappe._dict], copies: dict[str, frappe._dict]) -> int:
 	"""How many days all of *weeks* move: as many as most of those that are copied already, or else by whole years until
-	the first camp week is still to come.
+	the last camp week is still to come. A retreat in October can be over by then, and the summer camp after it is not.
 	"""
 	if copies:
 		moved = Counter(
@@ -155,7 +179,7 @@ def propose_days(weeks: list[frappe._dict], copies: dict[str, frappe._dict]) -> 
 	first_dates = [get_first_date(week.name) for week in weeks]
 	for years in count(1):
 		days = get_nearest_days(weeks, first_dates, years)
-		if weeks[0].start_date + timedelta(days=days) > getdate():
+		if weeks[-1].start_date + timedelta(days=days) > getdate():
 			return days
 
 

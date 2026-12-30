@@ -8,7 +8,7 @@ You do not need to make each camp week again for the next season. **Copy Season*
 ## Copy the camp weeks
 
 1. In the sidebar, open **Sessions** and choose **Copy Season**. On a phone, it is in the menu with the three dots.
-2. Campit shows the camp weeks of the last season, or of this one when it is your first. To copy another one, choose it under **Season**.
+2. Campit shows the camp weeks of the last season, or of this one when it is your first. When a winter camp has begun and the summer before it has no copy yet, it shows the season with that summer. To copy another one, choose it under **Season**.
 3. Look at the new title and the new dates of each camp week.
 4. Untick each camp week that you do not want to copy.
 5. Choose **Copy Season**.
@@ -25,6 +25,8 @@ If one camp week cannot be copied, Campit copies none of them. It names the camp
 ## The new dates
 
 All camp weeks move by the same number of whole weeks. So a camp week that starts on a Sunday starts on a Sunday again, and no two camp weeks come closer together. Campit chooses the dates that are nearest to those of your first season, so that your camp does not move to an earlier day each year.
+
+A retreat or a winter camp can be over by the time you copy the season. Its new days are then in the past, so Campit does not tick it. The summer camp still gets the dates of the next summer.
 
 To choose other dates, change the **First Day of the First Camp Week**. All the others move with it. It is the first camp week of the season, even when you do not copy that one.
 

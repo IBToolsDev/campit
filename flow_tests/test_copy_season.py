@@ -92,6 +92,27 @@ def test_the_office_copies_a_season_in_two_steps(open_phone, season, width):
 	assert [error for error in errors if not NO_SOCKET.search(error)] == []
 
 
+def test_a_camp_week_whose_new_day_is_over_has_no_tick(open_phone, run_on_site):
+	run_on_site("campit.tests.flow_copy_season.make_with_a_past_day")
+	try:
+		page = open_phone("Camp Office", width=1280)
+		open_list(page, "Flow Copy Winter Camp")
+		dialog = open_dialog(page)
+		winter = dialog.get_by_role("checkbox", name="Winter Camp")
+		expect(winter).not_to_be_checked()
+		expect(dialog.locator(".checkbox", has_text="Winter Camp")).to_contain_text("Its first day is over")
+		expect(dialog.get_by_role("checkbox", name="Summer Camp")).to_be_checked()
+
+		# On another first day it is still to come.
+		page.evaluate(
+			"cur_dialog.set_value('first_day', frappe.datetime.add_days(cur_dialog.get_value('first_day'), 14))"
+		)
+		expect(winter).to_be_checked()
+		expect(dialog).not_to_contain_text("Its first day is over")
+	finally:
+		run_on_site("campit.tests.flow_copy_season.remove")
+
+
 def test_a_day_that_is_not_later_is_refused_and_a_nurse_has_no_button(open_phone, season):
 	page = open_phone("Camp Office", width=1280)
 	open_list(page)

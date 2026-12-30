@@ -315,8 +315,16 @@ campit.open_copy_season_dialog = async function () {
 	}
 
 	function show(answer) {
-		const is_same = offer?.season === answer.season;
-		const unticked = is_same ? dialog.fields_dict.sessions.get_unchecked_options() : [];
+		// Only what the user has unticked: a day that was past can be another one now.
+		const past = offer?.sessions
+			.filter(({ is_past }) => is_past)
+			.map(({ session }) => session);
+		const unticked =
+			offer?.season === answer.season
+				? dialog.fields_dict.sessions
+						.get_unchecked_options()
+						.filter((session) => !past.includes(session))
+				: [];
 		offer = answer;
 		dialog.set_values({ season: offer.season, first_day: offer.first_day });
 		dialog.set_df_property(
@@ -336,8 +344,12 @@ campit.open_copy_season_dialog = async function () {
 			"options",
 			open.map((week) => ({
 				value: week.session,
-				label: get_line(escape_html(week.new_title), week),
-				checked: !unticked.includes(week.session),
+				label: get_line(
+					escape_html(week.new_title),
+					week,
+					week.is_past && __("Its first day is over, so there is no tick.")
+				),
+				checked: !week.is_past && !unticked.includes(week.session),
 			}))
 		);
 		dialog.fields_dict.copies.$wrapper.html(
@@ -358,12 +370,13 @@ campit.open_copy_season_dialog = async function () {
 		dialog.enable_primary_action();
 	}
 
-	function get_line(title, { start_date, end_date }) {
+	function get_line(title, { start_date, end_date }, note) {
 		const days = [start_date, end_date].map(
 			(day) => `${moment(day).format("ddd")}, ${frappe.datetime.str_to_user(day)}`
 		);
 		const dates = start_date === end_date ? days[0] : __("{0} to {1}", days);
-		return `<span>${title}<br><span class="text-muted">${dates}</span></span>`;
+		const lines = [dates, note].filter(Boolean).join("<br>");
+		return `<span>${title}<br><span class="text-muted">${lines}</span></span>`;
 	}
 
 	async function copy() {
