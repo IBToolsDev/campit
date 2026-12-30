@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Campit VERSION\n"
 "Report-Msgid-Bugs-To: church@meichthys.com\n"
-"POT-Creation-Date: 2026-12-30 03:14-0504\n"
-"PO-Revision-Date: 2026-12-30 03:14-0504\n"
+"POT-Creation-Date: 2026-12-30 04:07-0504\n"
+"PO-Revision-Date: 2026-12-30 04:07-0504\n"
 "Last-Translator: church@meichthys.com\n"
 "Language-Team: church@meichthys.com\n"
 "MIME-Version: 1.0\n"
@@ -57,7 +57,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "- <b>No guardian in the household</b>: open the household and tick <b>Guardian</b> for an adult, or add one.<br>- <b>No email address</b> or <b>No phone number</b>: type one into the person.<br>- <b>Did not agree</b> or <b>Said no</b>: they turned off this purpose, or it needs a yes that they never gave. See Consent to messages.<br>- <b>No camp week fits</b>: for Returning Families, a camper who is too old now.<br>- <b>Email blocked by a site-wide unsubscribe</b>: they once turned off every email from this site.<br>- <b>Same email address as someone who gets it</b>: two people share an address, and it gets one copy.<br>- <b>The email did not go out</b>: the mail server refused it. Check the address."
+msgid "- <b>No guardian in the household</b>: open the household and tick <b>Guardian</b> for an adult, or add one.<br>- <b>No email address</b> or <b>No phone number</b>: type one into the person.<br>- <b>Did not agree</b> or <b>Said no</b>: they turned off this purpose, or it needs a yes that they never gave. For an invitation, a no of somebody with the same email address counts too. See Consent to messages.<br>- <b>No camp week fits</b>: for Returning Families, a camper who is too old now.<br>- <b>Email blocked by a site-wide unsubscribe</b>: they once turned off every email from this site.<br>- <b>Same email address as someone who gets it</b>: two people share an address, and it gets one copy.<br>- <b>The email did not go out</b>: the mail server refused it. Check the address."
 msgstr ""
 
 #. Paragraph text in the Camp Manual: Staff Workspace
@@ -147,7 +147,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "- It stops only the emails about that purpose, and only for that email address.<br>- Opening the page changes nothing, only the button does. Some mail services open every link to check it, and nobody loses their emails that way.<br>- To get the emails again, the person signs in to the camp app and turns them on under <b>Family</b>."
+msgid "- It stops only the emails about that purpose, and only for that email address. The link about Camp Updates also stops the invitation to the next season.<br>- Opening the page changes nothing, only the button does. Some mail services open every link to check it, and nobody loses their emails that way.<br>- To get the emails again, the person signs in to the camp app and turns them on under <b>Family</b>."
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -253,11 +253,11 @@ msgstr ""
 msgid "1 family"
 msgstr ""
 
-#: campit/cmp_camp/season_close.py:133
+#: campit/cmp_camp/season_close.py:139
 msgid "1 health visit is still open"
 msgstr ""
 
-#: campit/cmp_camp/season_close.py:126
+#: campit/cmp_camp/season_close.py:132
 msgid "1 medicine is still with the nurse"
 msgstr ""
 
@@ -273,11 +273,11 @@ msgstr ""
 msgid "1 person"
 msgstr ""
 
-#: campit/cmp_camp/season_close.py:182
+#: campit/cmp_camp/season_close.py:188
 msgid "1 registration gets money back"
 msgstr ""
 
-#: campit/cmp_camp/season_close.py:181
+#: campit/cmp_camp/season_close.py:187
 msgid "1 registration is not paid in full"
 msgstr ""
 
@@ -408,7 +408,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "1. In the sidebar, open <b>Sessions</b> and choose <b>Copy Season</b>. On a phone, it is in the menu with the three dots.<br>2. Campit shows the camp weeks of the last season, or of this one when it is your first. When a winter camp has begun and the summer before it has no copy yet, it shows the season with that summer. To copy another one, choose it under <b>Season</b>.<br>3. Look at the new title and the new dates of each camp week.<br>4. Untick each camp week that you do not want to copy.<br>5. Choose <b>Copy Season</b>."
+msgid "1. In the sidebar, open <b>Sessions</b> and choose <b>Copy Season</b>. On a phone, it is in the menu with the three dots.<br>2. Campit shows the camp weeks of the last season, or of this one when it is your first. When a winter camp has begun and you have copied no camp week of the last summer yet, it shows the season with that summer. To copy another one, choose it under <b>Season</b>.<br>3. Look at the new title and the new dates of each camp week.<br>4. Untick each camp week that you do not want to copy.<br>5. Choose <b>Copy Season</b>."
 msgstr ""
 
 #. Paragraph text in the Camp Manual: Health Workspace
@@ -783,7 +783,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "<b>Returning Campers</b> under <b>Reports</b> shows how many campers of a season came back in the next one. Choose <b>Camp Week</b> or <b>Grade</b> in <b>By</b>. A camper who was in two camp weeks counts once in the total. While the next season is not over, the number can still grow, and the line above the table says \"so far\". Campit compares a summer camp with the next summer camp, and a retreat with the next retreat. Before there is one, the line has no number. The report has no names."
+msgid "<b>Returning Campers</b> under <b>Reports</b> shows how many campers of a season came back in the next one. Choose <b>Camp Week</b> or <b>Grade</b> in <b>By</b>. A camper who was in two camp weeks counts once in the total. While the next season is not over, the number can still grow, and the line above the table says \"so far\". Campit compares a summer camp with the next summer camp, and a retreat with the next retreat. Before there is one, the line has no number. A line with campers of both kinds, such as the total, has no rate until each of them could come back. The report has no names."
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -1387,7 +1387,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "<span class=\"camp-manual-callout camp-manual-callout-tip\">Tip</span><br>A season starts in the month that you choose under <b>Season Starts In</b> in Camp Settings. Choose a month in which you have no camp. If a camp week starts close to the first day of a season, it can be missing in <b>Copy Season</b>. Copy it with Duplicate."
+msgid "<span class=\"camp-manual-callout camp-manual-callout-tip\">Tip</span><br>A season starts in the month that you choose under <b>Season Starts In</b> in Camp Settings. Choose a month in which you have no camp. A camp week close to the first day of a season can be copied into the same season, for example from September 1 to August 31. <b>Copy Season</b> does not offer that copy again. Once it has begun, <b>Not in This List</b> names it. Copy it with Duplicate."
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -3424,7 +3424,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "<table class=\"camp-manual-table\"><tr><th>Purpose</th><th>Emails, calls and letters</th><th>Texts</th></tr><tr><td><b>Camp Updates</b>: news about their camp weeks</td><td>Everyone who did not say no</td><td>Only those who said yes</td></tr><tr><td><b>Camp Safety</b>: urgent messages</td><td>Everyone. Nobody can turn off these emails</td><td>Only those who said yes</td></tr><tr><td><b>Camp Promotions</b>: new camp weeks and offers</td><td>Only those who said yes. The email to Returning Families goes to everyone who did not say no, to this or to Camp Updates</td><td>Only those who said yes</td></tr></table>"
+msgid "<table class=\"camp-manual-table\"><tr><th>Purpose</th><th>Emails, calls and letters</th><th>Texts</th></tr><tr><td><b>Camp Updates</b>: news about their camp weeks</td><td>Everyone who did not say no</td><td>Only those who said yes</td></tr><tr><td><b>Camp Safety</b>: urgent messages</td><td>Everyone. Nobody can turn off these emails</td><td>Only those who said yes</td></tr><tr><td><b>Camp Promotions</b>: new camp weeks and offers</td><td>Only those who said yes. The email to Returning Families also goes to those who never answered</td><td>Only those who said yes</td></tr></table>"
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -4114,7 +4114,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "A message that you never sent keeps its season too. When all camp weeks of that season have begun, Campit does not send it. Make a new one for the next season."
+msgid "A message that you never sent keeps its season too. When all camp weeks of that season have begun, Campit does not send it. Make a new one for the next season. The same is true for a message that waits for the time in <b>Send At</b>: it is a draft again then, and a comment says why."
 msgstr ""
 
 #: campit/public/js/office_money.js:144
@@ -4387,7 +4387,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "A season can have a retreat in October and camp in the summer. You can thank the people of the retreat right away. After the summer the button then makes a second message. It goes only to those who were in a camp week that began after the first thank-you."
+msgid "A season can have a retreat in October and camp in the summer. You can thank the people of the retreat right away. After the summer the button then makes a second message, for the camp weeks since the first one. Each of the two goes only to the people of its own camp weeks, also when you choose <b>Send to the Others</b>, and <b>Who Gets It</b> says which days they began on."
 msgstr ""
 
 #: frontend/src/pages/health/steps.ts:116
@@ -4503,7 +4503,7 @@ msgstr ""
 msgid "A yes is for one phone number. When a person gets a new number, Campit sends no texts there until they say yes again."
 msgstr ""
 
-#: campit/public/js/office_dialogs.js:334
+#: campit/public/js/office_dialogs.js:335
 #, python-brace-format
 msgid "A {0}. The other camp weeks move with it."
 msgstr ""
@@ -5404,7 +5404,7 @@ msgstr ""
 #: campit/cmp_camp/doctype/cmp_form_response/cmp_form_response.json:70
 #: campit/cmp_camp/doctype/cmp_form_response/cmp_form_response.json:184
 #: campit/cmp_camp/doctype/cmp_question_set/cmp_question_set.json:50
-#: campit/cmp_camp/season_close.py:212
+#: campit/cmp_camp/season_close.py:218
 msgid "Application"
 msgstr ""
 
@@ -5548,7 +5548,7 @@ msgstr ""
 msgid "Ask the director who it is."
 msgstr ""
 
-#: campit/cmp_camp/season_close.py:130 campit/cmp_camp/season_close.py:137
+#: campit/cmp_camp/season_close.py:136 campit/cmp_camp/season_close.py:143
 msgid "Ask the nurse"
 msgstr ""
 
@@ -6025,7 +6025,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "By email, the invitation goes to all of these families, unless they said no to Camp Promotions or to Camp Updates. It is the only message with the purpose Camp Promotions that needs no yes, because they know the camp. It ends with a link that stops such emails, and the camp app has the button <b>Don't Invite Me</b> on the Family screen. Campit keeps the no for the next seasons too."
+msgid "By email, the invitation goes to all of these families, unless they said no. It is the only message with the purpose Camp Promotions that needs no yes, because they know the camp. It ends with a link that stops such emails, and the camp app has the button <b>Don't Invite Me</b> on the Family screen."
 msgstr ""
 
 #: frontend/src/pages/health/MedicineSheet.vue:175
@@ -6510,7 +6510,7 @@ msgstr ""
 #: campit/cmp_money/report/camp_revenue_by_session/camp_revenue_by_session.py:57
 #: campit/cmp_staff/report/camp_staff_clearance/camp_staff_clearance.js:8
 #: campit/cmp_staff/report/camp_staff_clearance/camp_staff_clearance.py:49
-#: campit/public/js/office_dialogs.js:422
+#: campit/public/js/office_dialogs.js:436
 msgid "Camp Week"
 msgstr ""
 
@@ -6552,7 +6552,7 @@ msgstr ""
 msgid "Camp weeks at {0}"
 msgstr ""
 
-#: campit/public/js/office_dialogs.js:397
+#: campit/public/js/office_dialogs.js:411
 #, python-brace-format
 msgid "Camp weeks copied: {0}"
 msgstr ""
@@ -7218,7 +7218,7 @@ msgstr ""
 msgid "Choose a file."
 msgstr ""
 
-#: campit/cmp_camp/copy_season.py:164
+#: campit/cmp_camp/copy_season.py:179
 #, python-brace-format
 msgid "Choose a first day after {0}, the one of this season."
 msgstr ""
@@ -7265,7 +7265,7 @@ msgstr ""
 msgid "Choose another one to move this person. To put a child in a second household too, add them on the page of that household."
 msgstr ""
 
-#: campit/cmp_camp/copy_season.py:67
+#: campit/cmp_camp/copy_season.py:68
 msgid "Choose camp weeks of this season."
 msgstr ""
 
@@ -7343,7 +7343,7 @@ msgstr ""
 msgid "Choose the type of your camp."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:119
+#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:120
 #, python-brace-format
 msgid "Choose the {0} to send to."
 msgstr ""
@@ -7770,7 +7770,7 @@ msgstr ""
 msgid "Copied"
 msgstr ""
 
-#: campit/public/js/office_dialogs.js:357
+#: campit/public/js/office_dialogs.js:358
 msgid "Copied Already"
 msgstr ""
 
@@ -7785,7 +7785,7 @@ msgstr ""
 
 #: campit/cmp_camp/doctype/cmp_session/cmp_session_list.js:16
 #: campit/public/js/office_dialogs.js:256
-#: campit/public/js/office_dialogs.js:303
+#: campit/public/js/office_dialogs.js:304
 msgid "Copy Season"
 msgstr ""
 
@@ -8161,12 +8161,12 @@ msgstr ""
 msgid "Details of {0} for {1}"
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:393
+#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:397
 #, python-brace-format
 msgid "Did not agree to {0} by email"
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:393
+#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:397
 #, python-brace-format
 msgid "Did not agree to {0} by text"
 msgstr ""
@@ -8398,7 +8398,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "Each adult chooses for themselves which emails and texts they get. They cannot turn off emails about safety. Someone who never turned on Camp Promotions finds the button <b>Don't Invite Me</b> there, because after a season at camp they may get an invitation to the next one. Consent to messages says how Campit uses these answers."
+msgid "Each adult chooses for themselves which emails and texts they get. They cannot turn off emails about safety. Camp Promotions can be off, and the invitation to the next season still comes. Then the button <b>Don't Invite Me</b> is there. Consent to messages says how Campit uses these answers."
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -8628,7 +8628,7 @@ msgstr ""
 msgid "Email addresses"
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:396
+#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:400
 msgid "Email blocked by a site-wide unsubscribe"
 msgstr ""
 
@@ -8749,7 +8749,7 @@ msgstr ""
 msgid "Enter how much of it."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_person/cmp_person.py:58
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.py:60
 #, python-brace-format
 msgid "Enter the Graduation Year with four digits, such as {0}."
 msgstr ""
@@ -8902,9 +8902,9 @@ msgstr ""
 msgid "Everyone This Season"
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:195
+#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:198
 #, python-brace-format
-msgid "Everyone This Season ({0}) after the thank-you of {1}"
+msgid "Everyone This Season ({0}), camp weeks that began from {1} to {2}"
 msgstr ""
 
 #: campit/cmp_camp/print_format/camp_kitchen_sheet/camp_kitchen_sheet.html:23
@@ -9320,7 +9320,7 @@ msgstr ""
 msgid "First Name"
 msgstr ""
 
-#: campit/cmp_camp/delivery.py:265
+#: campit/cmp_camp/delivery.py:272
 msgid "First add your mobile number under My Settings."
 msgstr ""
 
@@ -9730,7 +9730,7 @@ msgstr ""
 msgid "GL Code"
 msgstr ""
 
-#: campit/cmp_camp/season_close.py:244 frontend/src/pages/staff/staff.ts:44
+#: campit/cmp_camp/season_close.py:250 frontend/src/pages/staff/staff.ts:44
 msgid "Gate"
 msgstr ""
 
@@ -10198,7 +10198,7 @@ msgstr ""
 msgid "Health insurance"
 msgstr ""
 
-#: campit/cmp_camp/season_close.py:137
+#: campit/cmp_camp/season_close.py:143
 msgid "Health visits"
 msgstr ""
 
@@ -10764,7 +10764,7 @@ msgid "In years on the first day. 0 means no limit."
 msgstr ""
 
 #. Label of the incident (Link) field in DocType 'Cmp Health Visit'
-#: campit/cmp_camp/season_close.py:163
+#: campit/cmp_camp/season_close.py:169
 #: campit/cmp_health/doctype/cmp_health_visit/cmp_health_visit.json:166
 msgid "Incident"
 msgstr ""
@@ -10980,13 +10980,17 @@ msgstr ""
 msgid "It stays as it was reported. Add a comment when the time was another one."
 msgstr ""
 
+#: campit/public/js/office_dialogs.js:365
+msgid "It was copied within one season. To make it again, open it and choose Duplicate."
+msgstr ""
+
 #: campit/cmp_camp/doctype/cmp_registration/cmp_registration.js:118
 #: campit/cmp_camp/report/camp_forms_status/camp_forms_status.py:43
 #: campit/cmp_camp/report/camp_missing_items/camp_missing_items.py:53
 msgid "Item"
 msgstr ""
 
-#: campit/public/js/office_dialogs.js:350
+#: campit/public/js/office_dialogs.js:351
 msgid "Its first day is over, so there is no tick."
 msgstr ""
 
@@ -11362,11 +11366,11 @@ msgstr ""
 msgid "Look at the Positions"
 msgstr ""
 
-#: campit/public/js/office_dialogs.js:297
+#: campit/public/js/office_dialogs.js:298
 msgid "Look at the ages and the texts of each camp week before you publish it."
 msgstr ""
 
-#: campit/public/js/office_dialogs.js:294
+#: campit/public/js/office_dialogs.js:295
 msgid "Look at the prices, the ages and the texts of each camp week before you publish it."
 msgstr ""
 
@@ -11568,7 +11572,7 @@ msgstr ""
 
 #. Label of the medication_section (Section Break) field in DocType 'Cmp Health
 #. Profile'
-#: campit/cmp_camp/season_close.py:130
+#: campit/cmp_camp/season_close.py:136
 #: campit/cmp_health/doctype/cmp_health_profile/cmp_health_profile.json:283
 #: frontend/src/pages/health/MedicineList.vue:9
 #: frontend/src/pages/health/steps.ts:270
@@ -11759,7 +11763,7 @@ msgstr ""
 #: campit/cmp_camp/doctype/cmp_registration/cmp_registration.json:365
 #: campit/cmp_camp/doctype/cmp_session/cmp_session.json:349
 #: campit/cmp_camp/doctype/cmp_settings/cmp_settings.json:189
-#: campit/cmp_camp/season_close.py:189 campit/public/js/office_money.js:12
+#: campit/cmp_camp/season_close.py:195 campit/public/js/office_money.js:12
 msgid "Money"
 msgstr ""
 
@@ -12115,7 +12119,7 @@ msgstr ""
 msgid "No cabin yet"
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:395
+#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:399
 msgid "No camp week fits"
 msgstr ""
 
@@ -12137,15 +12141,11 @@ msgstr ""
 msgid "No camp week is over yet."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:206
-msgid "No camp week of next season is open for registration yet."
-msgstr ""
-
-#: campit/cmp_camp/season_close.py:85
+#: campit/cmp_camp/season_close.py:91
 msgid "No camp week of this season is over yet."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:205
+#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:211
 #, python-brace-format
 msgid "No camp week of {0} is open for registration yet."
 msgstr ""
@@ -12176,7 +12176,7 @@ msgstr ""
 msgid "No email about your question reaches the family. Please call them."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:390
+#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:394
 msgid "No email address"
 msgstr ""
 
@@ -12189,7 +12189,7 @@ msgstr ""
 msgid "No family sees the new camp weeks, because none of them is published. Open each one:"
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:389
+#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:393
 msgid "No guardian in the household"
 msgstr ""
 
@@ -12222,7 +12222,7 @@ msgstr ""
 msgid "No open group has this code. Ask your group leader, or go on without the code."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:390
+#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:394
 msgid "No phone number"
 msgstr ""
 
@@ -12288,7 +12288,7 @@ msgid "Nobody gets this message."
 msgstr ""
 
 #: campit/cmp_camp/doctype/cmp_message/cmp_message.js:208
-#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:277
+#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:281
 msgid "Nobody gets this message. Look at Who Gets It."
 msgstr ""
 
@@ -12503,7 +12503,7 @@ msgstr ""
 msgid "Not Hired"
 msgstr ""
 
-#: campit/cmp_camp/report/camp_returning_campers/camp_returning_campers.py:107
+#: campit/cmp_camp/report/camp_returning_campers/camp_returning_campers.py:108
 msgid "Not Known"
 msgstr ""
 
@@ -12612,6 +12612,10 @@ msgstr ""
 #: frontend/src/pages/staff/gate/NotHereYet.vue:7
 #: frontend/src/pages/staff/nurse/ArrivalCard.vue:8
 msgid "Not here yet"
+msgstr ""
+
+#: campit/public/js/office_dialogs.js:363
+msgid "Not in This List"
 msgstr ""
 
 #: frontend/src/pages/family/PersonSheet.vue:268
@@ -12732,7 +12736,7 @@ msgstr ""
 msgid "Nothing"
 msgstr ""
 
-#: campit/cmp_camp/copy_season.py:246
+#: campit/cmp_camp/copy_season.py:261
 msgid "Nothing Was Copied"
 msgstr ""
 
@@ -12745,11 +12749,11 @@ msgstr ""
 msgid "Nothing here closes by itself, so you can look at any time."
 msgstr ""
 
-#: campit/cmp_camp/season_close.py:87
+#: campit/cmp_camp/season_close.py:93
 msgid "Nothing is left for you to close of the camp weeks that are over."
 msgstr ""
 
-#: campit/cmp_camp/season_close.py:88
+#: campit/cmp_camp/season_close.py:94
 msgid "Nothing is left for you to close. Thank you for this season."
 msgstr ""
 
@@ -13509,7 +13513,7 @@ msgstr ""
 msgid "Open the <b>Registration</b> of the person in that camp week."
 msgstr ""
 
-#: campit/cmp_camp/season_close.py:214
+#: campit/cmp_camp/season_close.py:220
 msgid "Open the Application"
 msgstr ""
 
@@ -13518,7 +13522,7 @@ msgstr ""
 msgid "Open the Camp Weeks"
 msgstr ""
 
-#: campit/cmp_camp/season_close.py:191
+#: campit/cmp_camp/season_close.py:197
 msgid "Open the List"
 msgstr ""
 
@@ -14625,7 +14629,7 @@ msgstr ""
 #. Label of the override_reason (Small Text) field in DocType 'Cmp
 #. Registration'
 #: campit/cmp_camp/doctype/cmp_registration/cmp_registration.json:344
-#: campit/public/js/office_dialogs.js:443
+#: campit/public/js/office_dialogs.js:457
 msgid "Reason for an Exception"
 msgstr ""
 
@@ -15042,7 +15046,7 @@ msgstr ""
 msgid "Release Group ({0})"
 msgstr ""
 
-#: campit/cmp_camp/season_close.py:112
+#: campit/cmp_camp/season_close.py:118
 msgid "Release Them in the Camp App"
 msgstr ""
 
@@ -15271,7 +15275,7 @@ msgstr ""
 msgid "Review"
 msgstr ""
 
-#: campit/cmp_camp/season_close.py:165
+#: campit/cmp_camp/season_close.py:171
 msgid "Review the Incident"
 msgstr ""
 
@@ -15381,9 +15385,8 @@ msgstr ""
 msgid "Safety"
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:391
-#, python-brace-format
-msgid "Said no to {0} by email"
+#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:395
+msgid "Said no to such emails, or somebody with the same address did"
 msgstr ""
 
 #. Option for the 'Decision' (Select) field in DocType 'Cmp Decision'
@@ -15397,11 +15400,11 @@ msgstr ""
 msgid "Same as {0}"
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:399
+#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:403
 msgid "Same email address as someone who gets it"
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:397
+#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:401
 msgid "Same phone number as someone who gets it"
 msgstr ""
 
@@ -15664,7 +15667,7 @@ msgstr ""
 #: campit/cmp_camp/report/camp_session_roster/camp_session_roster.py:50
 #: campit/cmp_health/report/camp_allergies_by_cabin/camp_allergies_by_cabin.py:37
 #: campit/cmp_health/report/camp_health_profiles_not_reviewed/camp_health_profiles_not_reviewed.py:22
-#: campit/public/js/office_dialogs.js:436
+#: campit/public/js/office_dialogs.js:450
 msgid "Selection"
 msgstr ""
 
@@ -15808,7 +15811,7 @@ msgstr ""
 msgid "Sending"
 msgstr ""
 
-#: campit/cmp_camp/delivery.py:180
+#: campit/cmp_camp/delivery.py:188
 #, python-brace-format
 msgid "Sending stopped: {0}"
 msgstr ""
@@ -16639,7 +16642,7 @@ msgstr ""
 msgid "Still Open"
 msgstr ""
 
-#: campit/cmp_camp/season_close.py:112
+#: campit/cmp_camp/season_close.py:118
 msgid "Still at camp"
 msgstr ""
 
@@ -16678,7 +16681,7 @@ msgstr ""
 msgid "Still open"
 msgstr ""
 
-#: campit/cmp_camp/season_close.py:98
+#: campit/cmp_camp/season_close.py:104
 #, python-brace-format
 msgid "Still open in {0}: {1}"
 msgstr ""
@@ -16991,7 +16994,7 @@ msgid "Take out the tick Publish, and nobody can choose it any more."
 msgstr ""
 
 #: campit/cmp_camp/doctype/cmp_person/cmp_person.js:34
-#: campit/cmp_camp/season_close.py:246
+#: campit/cmp_camp/season_close.py:252
 msgid "Take the Gate Away"
 msgstr ""
 
@@ -17097,7 +17100,7 @@ msgstr ""
 msgid "Test payments"
 msgstr ""
 
-#: campit/cmp_camp/delivery.py:272
+#: campit/cmp_camp/delivery.py:279
 #, python-brace-format
 msgid "Test: {0}"
 msgstr ""
@@ -17241,7 +17244,7 @@ msgstr ""
 msgid "The Authorities Were Told"
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_person/cmp_person.py:56
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.py:58
 msgid "The Birth Date is in the future."
 msgstr ""
 
@@ -17679,9 +17682,8 @@ msgstr ""
 msgid "The camp week that it was filled in for, or that a group asked about."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:216
-#, python-brace-format
-msgid "The camp weeks of {0} have begun or are over. Make a new message to invite the families for the next season."
+#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:213
+msgid "The camp weeks of the next season are missing. Make them first, so that families can register."
 msgstr ""
 
 #: frontend/src/pages/family/MessageChoices.vue:126
@@ -17871,7 +17873,7 @@ msgstr ""
 msgid "The email account of the camp. When it is empty, emails come from the site's default account. A system manager adds accounts."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:400
+#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:404
 msgid "The email did not go out"
 msgstr ""
 
@@ -18304,7 +18306,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "The message says for which season it is. When no family can register for that season yet, Campit tells you, and asks once more before it sends."
+msgid "The message says for which season it is. When no family can register for that season yet, Campit tells you, and asks once more before it sends. If the camp weeks of the next season are missing, make them first."
 msgstr ""
 
 #. Paragraph text in the Camp Manual: Money Workspace
@@ -18812,7 +18814,7 @@ msgstr ""
 msgid "The text as the family saw it. It never changes."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:400
+#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:404
 msgid "The text did not go out"
 msgstr ""
 
@@ -18824,7 +18826,7 @@ msgstr ""
 msgid "The text has not gone out yet"
 msgstr ""
 
-#: campit/cmp_camp/delivery.py:267
+#: campit/cmp_camp/delivery.py:274
 #, python-brace-format
 msgid "The text service does not take {0}."
 msgstr ""
@@ -19104,7 +19106,7 @@ msgstr ""
 msgid "These two can't share a cabin. See the pickup restrictions."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_person/cmp_person.py:158
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.py:160
 msgid "These two people are in different households, and an adult can only be in one. First merge the two households, and then the two people."
 msgstr ""
 
@@ -19422,6 +19424,10 @@ msgstr ""
 msgid "This incident was reviewed. Add a comment for what you learned later."
 msgstr ""
 
+#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:220
+msgid "This invitation is for an earlier season. Make a new message to invite the families for the next one."
+msgstr ""
+
 #: campit/checkout.py:118
 msgid "This is a camp to try things out. No card is charged here."
 msgstr ""
@@ -19469,7 +19475,7 @@ msgstr ""
 msgid "This is the whole list, in the order in which you do it. Tick each step of parts 1 to 8 before you tell families where to register. Part 8 is a test on your own phone. When families pay for camp, part 5 is for you too. A free camp skips it. Part 9 comes later: the rehearsal with your staff before the first camp week."
 msgstr ""
 
-#: campit/unsubscribe.py:71
+#: campit/unsubscribe.py:74
 msgid "This link has a mistake in it. Open it again from the email."
 msgstr ""
 
@@ -19494,11 +19500,11 @@ msgstr ""
 msgid "This message goes out by itself on {0}."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:286
+#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:290
 msgid "This message is not waiting for a time any more."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:271
+#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:275
 msgid "This message is on its way already."
 msgstr ""
 
@@ -19506,7 +19512,7 @@ msgstr ""
 msgid "This message is on its way."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:79
+#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:80
 msgid "This message is waiting for its time. First choose Back to Draft."
 msgstr ""
 
@@ -19514,7 +19520,7 @@ msgstr ""
 msgid "This message was sent, so nobody can change it."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:81
+#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:82
 msgid "This message was sent, so nobody can change it. You can duplicate it."
 msgstr ""
 
@@ -19688,7 +19694,7 @@ msgstr ""
 msgid "This site sends no email right now. Ask your system manager."
 msgstr ""
 
-#: campit/cmp_camp/delivery.py:279 campit/setup/security.py:49
+#: campit/cmp_camp/delivery.py:286 campit/setup/security.py:49
 msgid "This site sends no email to a demo or sample login."
 msgstr ""
 
@@ -19764,7 +19770,7 @@ msgstr ""
 msgid "Tick at least one name."
 msgstr ""
 
-#: campit/public/js/office_dialogs.js:385
+#: campit/public/js/office_dialogs.js:399
 msgid "Tick the camp weeks to copy."
 msgstr ""
 
@@ -20015,7 +20021,7 @@ msgid "Too many: {0}"
 msgstr ""
 
 #: campit/cmp_camp/report/camp_enrollment/camp_enrollment.py:39
-#: campit/cmp_camp/report/camp_returning_campers/camp_returning_campers.py:112
+#: campit/cmp_camp/report/camp_returning_campers/camp_returning_campers.py:117
 #: frontend/src/pages/group/GroupBill.vue:11
 #: frontend/src/pages/register/Total.vue:5
 #: frontend/src/pages/register/Total.vue:9
@@ -20063,6 +20069,11 @@ msgstr ""
 msgid "Twice?"
 msgstr ""
 
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "Two answers count for the invitation: the one about Camp Promotions and the one about Camp Updates. The newer one decides, but a no to Camp Promotions holds until the same person says yes to Camp Promotions again. So the link at the end of a thank-you stops the invitation too, also for somebody who once said yes to Camp Promotions. Every no holds for the next seasons too, until somebody turns the emails on again."
+msgstr ""
+
 #: campit/public/js/cabin_dialogs.js:190
 msgid "Two cabins may be at one activity together"
 msgstr ""
@@ -20083,7 +20094,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "Two parents often share one email address. When one of them said no, the other gets no invitation at that address either, unless they said yes to Camp Promotions themselves. With <b>Include Their Households</b>, somebody who only reads along, such as a grandparent, gets the invitation when they said yes to Camp Promotions."
+msgid "Two parents often share one email address. When one of them says no, the other gets no invitation at that address either. A parent who turns the emails on after that gets it again."
 msgstr ""
 
 #: campit/setup/security.py:74
@@ -20203,7 +20214,7 @@ msgstr ""
 msgid "Unsubscribe Link"
 msgstr ""
 
-#: campit/cmp_camp/delivery.py:212
+#: campit/cmp_camp/delivery.py:219
 #, python-brace-format
 msgid "Unsubscribe from {0}"
 msgstr ""
@@ -21478,6 +21489,11 @@ msgstr ""
 msgid "With <b>Fill Rotation</b>, the cabins take turns at your activities, and you do not type each line. Add your cabins first."
 msgstr ""
 
+#. Paragraph text in the Camp Manual Workspace
+#: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
+msgid "With <b>Include Their Households</b>, somebody who only reads along, such as a grandparent, gets the invitation only when they said yes to Camp Promotions."
+msgstr ""
+
 #. Paragraph text in the Camp Manual: Money Workspace
 #: campit/cmp_money/workspace/camp_manual:_money/camp_manual:_money.json:3
 msgid "With <b>Online</b>, a family pays by card while it registers. The money goes from the bank of the family straight to your camp's own account at Stripe or PayPal. Campit never sees the number of a card."
@@ -21506,7 +21522,7 @@ msgstr ""
 msgid "With this address they can make their own account and join your household. So write only an address that is theirs."
 msgstr ""
 
-#: campit/cmp_camp/consent.py:170
+#: campit/cmp_camp/consent.py:188
 #, python-brace-format
 msgid "With this on, {0} may text you about your camp weeks and in an emergency. How many texts you get depends on what happens at camp. Message and data rates may apply. You can register without this. To stop, turn it off under Family in the camp app, or tell the camp."
 msgstr ""
@@ -21696,7 +21712,7 @@ msgstr ""
 msgid "Write the staff a Message"
 msgstr ""
 
-#: campit/cmp_camp/season_close.py:266
+#: campit/cmp_camp/season_close.py:272
 msgid "Write the thank-you when the last camp week of the season has begun."
 msgstr ""
 
@@ -22315,7 +22331,7 @@ msgstr ""
 msgid "invite them and see who comes"
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:198
+#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:203
 msgid "next season"
 msgstr ""
 
@@ -22380,8 +22396,8 @@ msgstr ""
 msgid "{0} (you)"
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:198
-#: campit/cmp_camp/seasons.py:172 campit/cmp_staff/reports.py:65
+#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:203
+#: campit/cmp_camp/seasons.py:186 campit/cmp_staff/reports.py:65
 #, python-brace-format
 msgid "{0} ({1})"
 msgstr ""
@@ -22436,7 +22452,7 @@ msgstr ""
 msgid "{0} and {1} both have a health form, and one person can only keep one. Ask the nurse to join the two health forms first. Then merge again."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_person/cmp_person.py:141
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.py:143
 #, python-brace-format
 msgid "{0} and {1} both have a login, and one person can only keep one. Ask the family which one they use. Clear the field Login of the other person, and then merge again."
 msgstr ""
@@ -22481,7 +22497,7 @@ msgstr ""
 msgid "{0} can make an account with this email address now."
 msgstr ""
 
-#: campit/cmp_camp/season_close.py:245
+#: campit/cmp_camp/season_close.py:251
 #, python-brace-format
 msgid "{0} can still check campers in and out"
 msgstr ""
@@ -22642,7 +22658,7 @@ msgstr ""
 msgid "{0} has {1} places, but the whole camp week has only {2}."
 msgstr ""
 
-#: campit/cmp_camp/season_close.py:135
+#: campit/cmp_camp/season_close.py:141
 #, python-brace-format
 msgid "{0} health visits are still open"
 msgstr ""
@@ -22702,7 +22718,7 @@ msgstr ""
 msgid "{0} is due now."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:303
+#: campit/cmp_camp/doctype/cmp_message/cmp_message.py:307
 #, python-brace-format
 msgid "{0} is empty."
 msgstr ""
@@ -22902,7 +22918,7 @@ msgstr ""
 msgid "{0} is still on the staff of: {1}. If they do not serve there, cancel each registration."
 msgstr ""
 
-#: campit/cmp_camp/doctype/cmp_person/cmp_person.py:68
+#: campit/cmp_camp/doctype/cmp_person/cmp_person.py:70
 #, python-brace-format
 msgid "{0} is still the Email of this person, so the account links itself again when it opens the camp app. To end the access, change Email too, or ask a System Manager to turn the account off. To take away only the say over the children, untick Guardian on the page of the household."
 msgstr ""
@@ -22953,7 +22969,7 @@ msgstr ""
 msgid "{0} may always collect your child."
 msgstr ""
 
-#: campit/cmp_camp/season_close.py:128
+#: campit/cmp_camp/season_close.py:134
 #, python-brace-format
 msgid "{0} medicines are still with the nurse"
 msgstr ""
@@ -23034,7 +23050,7 @@ msgstr ""
 msgid "{0} on this first day is in Campit already. Take this row out of the file."
 msgstr ""
 
-#: campit/cmp_camp/season_close.py:164
+#: campit/cmp_camp/season_close.py:170
 #, python-brace-format
 msgid "{0} on {1}"
 msgstr ""
@@ -23061,12 +23077,12 @@ msgstr ""
 msgid "{0} recorded this at {1}: {2}."
 msgstr ""
 
-#: campit/cmp_camp/season_close.py:181
+#: campit/cmp_camp/season_close.py:187
 #, python-brace-format
 msgid "{0} registrations are not paid in full"
 msgstr ""
 
-#: campit/cmp_camp/season_close.py:182
+#: campit/cmp_camp/season_close.py:188
 #, python-brace-format
 msgid "{0} registrations get money back"
 msgstr ""
@@ -23099,8 +23115,8 @@ msgstr ""
 
 #: campit/cmp_camp/eligibility.py:119 campit/cmp_camp/eligibility.py:140
 #: campit/cmp_camp/print_format/camp_signed_form/camp_signed_form.html:65
-#: campit/public/js/cabin_dialogs.js:273 campit/public/js/office_dialogs.js:377
-#: campit/public/js/office_dialogs.js:409 campit/public_sessions.py:138
+#: campit/public/js/cabin_dialogs.js:273 campit/public/js/office_dialogs.js:391
+#: campit/public/js/office_dialogs.js:423 campit/public_sessions.py:138
 #: campit/public_sessions.py:163 campit/templates/prints/parts.html:177
 #: frontend/src/dates.ts:31 frontend/src/dates.ts:38
 #, python-brace-format
@@ -23293,7 +23309,7 @@ msgstr ""
 msgid "{0}: your permission"
 msgstr ""
 
-#: campit/cmp_camp/copy_season.py:246 campit/cmp_camp/season_close.py:213
+#: campit/cmp_camp/copy_season.py:261 campit/cmp_camp/season_close.py:219
 #, python-brace-format
 msgid "{0}: {1}"
 msgstr ""
