@@ -14,6 +14,7 @@ from frappe.core.doctype.access_log.access_log import make_access_log
 from frappe.utils import escape_html, nowdate
 
 from campit.cmp_camp.on_site import get_on_site
+from campit.cmp_camp.seats import CONFIRMED
 from campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile import (
 	DOCUMENTS,
 	FAMILY_FIELDS,
@@ -56,7 +57,8 @@ def join_profiles(keep: str, remove: str, modified: str) -> None:
 	"""Give the medicines, the doses and the visits of the health form *remove* to the person of *keep*, and delete
 	*remove*, which the nurse read as of *modified*. The nurse has typed into *keep* what only *remove* said.
 
-	The person of *remove* loses the medicines, so it is refused while that is the one who is at camp.
+	The person of *remove* loses the medicines and the allergies, so it is refused while that is the one who is at camp or
+	registered for it.
 	"""
 	if keep == remove:
 		frappe.throw(_("Choose two health forms."))
@@ -68,6 +70,12 @@ def join_profiles(keep: str, remove: str, modified: str) -> None:
 	removed.check_is_seen(modified, is_stored=False)
 	if is_at_camp(removed.person) or has_running_medicine(removed.person):
 		frappe.throw(_("This camper is at camp. Open their health form and join the other one into it."))
+	if is_registered(removed.person) and not is_registered(kept.person):
+		frappe.throw(
+			_(
+				"This camper is registered for a camp week. Open their health form and join the other one into it."
+			)
+		)
 
 	move_records(removed.person, kept.person)
 	delete(PROFILE, remove)
@@ -112,6 +120,12 @@ def delete_health_records(person: str) -> None:
 
 def is_at_camp(person: str) -> bool:
 	return any(row.person == person for row in get_on_site())
+
+
+def is_registered(person: str) -> bool:
+	"""Whether *person* has a confirmed place in a camp week that is not over."""
+	place = {"attendee": person, "status": CONFIRMED, "event.end_date": (">=", nowdate())}
+	return bool(frappe.get_all("Cmp Registration", filters=place, limit=1))
 
 
 def has_running_medicine(person: str) -> bool:
