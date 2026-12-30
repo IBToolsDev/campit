@@ -91,7 +91,7 @@ allow it only over HTTPS and at a `localhost` address.
 
 The flow tests in `flow_tests/` open a running site in a phone-sized browser, sign in as each Camp role and check
 the pages, also for WCAG 2.2 AA. The site is a test site that is only for them: its setup wizard is done,
-`allow_tests` is on and two-factor sign-in is off. Build `/camp` first, then run in your bench:
+it has no sample data, `allow_tests` is on and two-factor sign-in is off. Build `/camp` first, then run in your bench:
 
 ```bash
 uvx --from playwright==1.63.0 playwright install chromium    # once
