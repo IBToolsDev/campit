@@ -11,6 +11,8 @@ In the search bar, open **Session** and choose **Add Session**. Give it a title 
 
 Fill in **Arrive At** and **Leave At**. At a camp without nights, these times count on each day: after **Leave At**, the staff app shows in red [who is still here](../staff/departure.md#who-is-still-here).
 
+When you change the hours of such a camp while it runs, [medicines](../health/med-pass.md) follow the new ones from tomorrow. Today and the days before go on by the old ones.
+
 The **Type** starts as your camp's type, and it brings the selections that go with it. A selection is what someone comes as, such as Camper or Counselor. Change them, remove them or add your own before you save.
 
 | Type | Selections | Extras |

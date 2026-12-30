@@ -7,7 +7,7 @@ campit/cmp_health/medicines.py has what she can do with them.
 """
 
 import frappe
-from frappe.utils import get_datetime, now_datetime
+from frappe.utils import get_datetime, getdate, now_datetime
 
 from campit.cmp_camp.on_site import get_stays, is_day_session
 from campit.cmp_health.campers import describe_people, get_people, note_read
@@ -26,7 +26,7 @@ from campit.cmp_health.medicines import (
 	get_older_copies,
 	is_unchanged,
 )
-from campit.cmp_health.passes import get_weeks, has_hours
+from campit.cmp_health.passes import get_week_on, get_weeks, has_hours
 from campit.cmp_staff.duty import NURSE, check_duty
 from campit.health_form import MEDICATION_FIELDS, describe
 from campit.sealed import sealed_request
@@ -39,6 +39,7 @@ ROW_FIELDS = (
 	"family_medication",
 	"status",
 	*MEDICATION_FIELDS,
+	"accepted_on",
 	"first_dose_on",
 	"count_per_dose",
 	"count_left",
@@ -94,7 +95,7 @@ def get_arrivals() -> dict:
 			"has_left": bool(place.has_left),
 			"see_nurse": counts[place.registration]["see_nurse"],
 			"has_to_accept": counts[place.registration]["to_accept"] > 0,
-			"has_hours": has_hours(hours[place.event]),
+			"has_hours": has_hours(get_week_on(hours[place.event], getdate())),
 			**sort_older(place.registration),
 			**sort_medicines(
 				place.registration,

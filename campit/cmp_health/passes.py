@@ -5,7 +5,8 @@
 the reports and Today.
 
 A pass has a name, "Breakfast" or "10:30", and the times of the four meals stand in Cmp Settings. A dose belongs to the
-day and the name of its pass, never to the time, or a new time for breakfast would allow a second dose.
+day and the name of its pass, never to the time, or a new time for breakfast would allow a second dose. Each day goes
+by the times that counted on it (campit/cmp_health/earlier_times.py).
 
 These functions check nobody: the caller asks `duty.check_duty` first.
 """
@@ -26,6 +27,7 @@ from campit.cmp_health.doctype.cmp_medication.cmp_medication import (
 )
 from campit.cmp_health.doctype.cmp_medication_dose.cmp_medication_dose import MISSED
 from campit.cmp_health.doses import get_last
+from campit.cmp_health.earlier_times import get_earlier_times
 
 # {name: (its tick on a medicine, its time in Cmp Settings)}. The names stand in the keys of the doses for ever.
 PASSES = {
@@ -57,7 +59,6 @@ MEDICINE_FIELDS = (
 	"returned_on",
 	"count_per_dose",
 	"count_left",
-	"creation",
 )
 
 
@@ -71,8 +72,6 @@ def get_due(
 
 	A medicine is due from its first dose at camp until it is stopped or given back, when the camper was here at the
 	time of the pass or `is_here` says that they were expected. At a day camp only the passes within its hours are due.
-	On the days before the last change of these times only what has a row was due (`med_pass.close_past_days`), but
-	what came to the camp since then, such as the sample camp, was never closed.
 	"""
 	medicines = get_medicines(sessions, medication)
 	weeks = get_weeks({medicine.event for medicine in medicines})
@@ -88,10 +87,6 @@ def get_due(
 		if since <= slot.due_on <= until
 	]
 	add_doses(due, days)
-	changed_on = frappe.get_cached_doc("Cmp Settings").pass_times_changed_on
-	if changed_on:
-		day = getdate(changed_on)
-		due = [slot for slot in due if slot.dose or slot.day >= day or getdate(slot.medicine.creation) >= day]
 	return sorted(due, key=lambda slot: slot.due_on)
 
 
@@ -122,9 +117,14 @@ def get_medicines(sessions: list[str] | None, medication: str | None) -> list[fr
 
 
 def get_weeks(sessions: set[str]) -> dict[str, frappe._dict]:
-	fields = ["name", *(field.split(" as ")[1] for field in SESSION_FIELDS)]
+	fields = ["name", "earlier_times", *(field.split(" as ")[1] for field in SESSION_FIELDS)]
 	rows = frappe.get_all("Cmp Session", filters={"name": ("in", list(sessions))}, fields=fields)
 	return {row.name: row for row in rows}
+
+
+def get_week_on(week: frappe._dict, day: date) -> frappe._dict:
+	"""*week* with the hours that counted on *day*."""
+	return frappe._dict(week, **get_earlier_times(week, day))
 
 
 def get_due_slots(
@@ -136,7 +136,8 @@ def get_due_slots(
 	return [
 		slot
 		for slot in get_slots(medicine, week, days)
-		if first <= slot.due_on < end and is_here(slot.due_on, stays, week, is_first=slot.due_on == first)
+		if first <= slot.due_on < end
+		and is_here(slot.due_on, stays, get_week_on(week, slot.day), is_first=slot.due_on == first)
 	]
 
 
@@ -145,7 +146,6 @@ def get_slots(
 ) -> list[frappe._dict]:
 	"""The passes of *medicine* on *days* within the hours of the camp week *week*, whether the camper is here or not,
 	the first one first."""
-	times = get_pass_times(medicine)
 	slots = [
 		frappe._dict(
 			medicine=medicine,
@@ -158,24 +158,30 @@ def get_slots(
 			due_on=datetime.combine(day, moment),
 		)
 		for day in days
-		for name, moment in times.items()
-		if is_in_hours(moment, week)
+		for name, moment in get_pass_times(medicine, day).items()
+		if is_in_hours(moment, get_week_on(week, day))
 	]
 	return sorted(slots, key=lambda slot: slot.due_on)
 
 
-def get_pass_times(medicine: CmpMedication | frappe._dict) -> dict[str, time]:
-	"""{name of the pass: its time} of *medicine*. An own time that is the time of a chosen meal is the same pass."""
+def get_pass_times(medicine: CmpMedication | frappe._dict, day: date) -> dict[str, time]:
+	"""{name of the pass: its time} of *medicine* on *day*.
+
+	When a family writes the time of a chosen meal as their own time too, they mean one dose. The nurse has accepted a
+	copy of the camp with each dose that it has, so there both stay, whatever time the meal gets later.
+	"""
 	settings = frappe.get_cached_doc("Cmp Settings")
-	times = {
-		name: get_time(settings.get(field) or settings.meta.get_field(field).default)
-		for name, (tick, field) in PASSES.items()
-		if medicine.get(tick)
-	}
-	# Midnight is a time too.
+	earlier = get_earlier_times(settings, day)
+	times = {}
+	for name, (tick, field) in PASSES.items():
+		if medicine.get(tick):
+			moment = earlier.get(field, settings.get(field))
+			# Midnight is a time too, here and below.
+			is_empty = moment in (None, "")
+			times[name] = get_time(settings.meta.get_field(field).default if is_empty else moment)
 	if medicine.other_time not in (None, ""):
 		own = get_time(medicine.other_time).replace(second=0, microsecond=0)
-		if own not in times.values():
+		if medicine.registration or own not in times.values():
 			times[own.strftime("%H:%M")] = own
 	return times
 

@@ -5,11 +5,12 @@ import re
 
 import frappe
 from frappe import _
-from frappe.utils import comma_and, escape_html, get_link_to_form, nowdate, validate_url
+from frappe.utils import comma_and, escape_html, get_link_to_form, validate_url
 
 from campit.cmp_camp.doctype.cmp_question_set.cmp_question_set import get_missing_kinds
 from campit.cmp_camp.readiness import refresh_everyone
 from campit.cmp_camp.seats import SharedDocument, lock_orders
+from campit.cmp_health.earlier_times import PASS_FIELDS, keep_earlier_times
 from campit.cmp_money.account import allocate_all, confirm_held_places, get_open_accounts
 from campit.cmp_money.amounts import format_money
 from campit.payment_mode import FREE, can_pay_online, is_paid
@@ -20,8 +21,6 @@ COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 ADULT_AGES = range(10, 31)
 # What decides who is a child, in which grade, and which forms are from this season.
 AGE_FIELDS = ("adult_age", "school_year_start_month", "season_start_month")
-# When the nurse gives medicines.
-PASS_FIELDS = ("breakfast_time", "lunch_time", "dinner_time", "bedtime_time")
 # So many accounts that are still open a message names.
 MOST_NAMED = 20
 
@@ -47,12 +46,7 @@ class CmpSettings(SharedDocument):
 			validate_url(self.give_url, throw=True, valid_schemes=("https", "http"))
 		if self.payment_mode == FREE and self.has_value_changed("payment_mode"):
 			self.refuse_open_accounts()
-		if self.get_doc_before_save() and any(self.has_value_changed(field) for field in PASS_FIELDS):
-			from campit.cmp_health.med_pass import close_past_days
-
-			# While everybody still reads the old times.
-			close_past_days()
-			self.pass_times_changed_on = nowdate()
+		keep_earlier_times(self, PASS_FIELDS)
 
 	def on_update(self):
 		if any(self.has_value_changed(field) for field in AGE_FIELDS):

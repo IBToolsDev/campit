@@ -53,7 +53,7 @@ class HealthTestCase(DutyTestCase):
 		# Also when the clock of a test stands on another day.
 		self.today = nowdate()
 		super().setUp()
-		for field, value in {**TIMES, "pass_times_changed_on": None}.items():
+		for field, value in {**TIMES, "earlier_times": None}.items():
 			self.set_switch(field, value)
 		self.nurse = self.users[NURSE]
 		self.anna = self.make_camper()
@@ -533,6 +533,20 @@ class TestTakeOver(HealthTestCase):
 			(new.status, new.count_received, new.count_left, new.first_dose_on, new.family_medication),
 			(ACCEPTED, 6.5, 6.5, self.moment("18:00"), row.name),
 		)
+
+	def test_a_new_time_of_a_meal_is_no_change_of_the_family(self):
+		"""They wrote breakfast and eight o'clock, and the camp took it as one dose."""
+		row = make_medication(self.person, at_breakfast=1, other_time="08:00")
+		self.release(self.arrive(days=-2), "13:00")
+		seen, first = str(row.modified), str(self.moment("18:00", -1))
+		with at(self.moment("09:00", -1)):
+			self.nurse_does(accept, self.anna.name, row.name, first, None, None, seen)
+			frappe.get_doc("Cmp Settings").update({"breakfast_time": "07:30"}).save()
+		self.arrive(self.next, "13:00")
+		with at(self.moment("13:05")):
+			card = self.get_card()
+			self.assertEqual((len(card["to_take_over"]), card["changed"]), (1, []))
+			self.assertEqual(len(self.nurse_does(take_over, self.next.name)), 1)
 
 	def test_who_goes_back_to_the_week_before_waits_for_the_nurse(self):
 		"""She took the medicine over, and then the gate undid the arrival of the next camp week."""

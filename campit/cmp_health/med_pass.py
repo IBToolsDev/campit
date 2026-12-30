@@ -446,16 +446,3 @@ def write_missed(slot: frappe._dict) -> None:
 		status=MISSED,
 		dose_key=f"{slot.medicine.name}|{slot.day}|{slot.pass_time}",
 	)
-
-
-def close_past_days() -> None:
-	"""Before a time changes that decides when medicines are due: write Missed for what nobody recorded on the days
-	before today, by the old times. From now on `passes.get_due` leaves these days as they were.
-	"""
-	if not is_health_center_on():
-		return
-	today = datetime.combine(getdate(), time.min)
-	for slot in get_due(today - timedelta(days=DAYS_BACK), today - timedelta(microseconds=1)):
-		if not slot.dose:
-			write_missed(slot)
-	frappe.db.set_single_value("Cmp Settings", "pass_times_changed_on", today.date(), update_modified=False)
