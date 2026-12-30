@@ -182,7 +182,7 @@ def test_an_address_that_the_camp_hides_is_not_called_missing(open_phone, make_f
 	expect(page.get_by_text("Mobile phone")).to_be_visible()
 	expect(page.get_by_text("Address", exact=True)).to_have_count(0)
 
-	open_tab(page, "Family")
+	page.goto("/camp/family")
 	expect(page.get_by_role("heading", name="Flowfamily", exact=True)).to_be_visible()
 	expect(page.get_by_text("The camp has no address of you yet.")).to_have_count(0)
 
