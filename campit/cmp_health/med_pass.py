@@ -356,9 +356,13 @@ def correct_dose(
 	if status not in (*ANSWERS, MISSED):
 		frappe.throw(_("Choose what happened with this dose."))
 	reason = check_reason(correction_reason)
-	# A dose as needed belongs to no pass, and has no time any more once somebody said that nobody gave it.
-	moment = old.due_on or old.given_on or old.creation
-	given_on = get_moment(given_on or old.given_on, moment) if status == GIVEN else None
+	given_on = given_on or old.given_on
+	if status == GIVEN and not (given_on or old.due_on):
+		# As needed, and somebody had said that nobody gave it. So the row has no time any more, and now would be wrong.
+		ask("given_on", _("When did the camper get it?"))
+	# The pass, or the day of a dose as needed.
+	moment = old.due_on or datetime.combine(old.dose_date, time.min)
+	given_on = get_moment(given_on, moment) if status == GIVEN else None
 	return get_answer(copy, correct(copy, old, status, given_on, reason, new_count=new_count))
 
 

@@ -18,7 +18,9 @@
 				v-model="givenOn"
 				type="datetime-local"
 				:label="__('When?')"
-				:description="givenBefore ? undefined : __('Leave it empty when you give it now.')"
+				:description="
+					slotOf && !givenBefore ? __('Leave it empty when you give it now.') : undefined
+				"
 			/>
 			<Textarea
 				v-if="isCorrection || (status && status !== 'Given')"
