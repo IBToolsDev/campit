@@ -76,7 +76,9 @@ field, a hook, an endpoint or a page.
 ## Campit works on its own
 
 A camp needs only Frappe and Payments. Never add another app to `required_apps`, never import one and never
-name one of its functions. Connect to another IBTools app only through a hook that the other app declares.
+name one of its functions.
+
+The IBTools apps don't exchange data with each other. Sharing will come later from Orchestrate IT, outside the apps.
 
 ## Names
 
