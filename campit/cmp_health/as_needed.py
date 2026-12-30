@@ -8,11 +8,11 @@ Before each dose the nurse sees the allergies and every dose of the last 24 hour
 because the same thing has many names.
 """
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import frappe
 from frappe import _
-from frappe.utils import get_fullname, getdate, now_datetime
+from frappe.utils import get_datetime, get_fullname, getdate, now_datetime
 
 from campit.cmp_camp.derived import is_adult
 from campit.cmp_camp.on_site import get_on_site
@@ -25,6 +25,7 @@ from campit.cmp_health.doses import (
 	find_dose,
 	get_given,
 	get_given_on,
+	get_last,
 	insert_dose,
 	take_from_count,
 )
@@ -100,7 +101,8 @@ def get_medicines(filters: dict) -> list[frappe._dict]:
 @sealed_request
 def get_camper(person: str) -> dict:
 	"""What the nurse needs before she gives *person* something: describe_people, `medicines` of their own, `orders`
-	of the camp doctor, `permission` for these, `phones` of the parents, and `given`, every dose of the last 24 hours.
+	of the camp doctor, `permission` for these, `phones` of the parents, and `given`, every dose of the last 24 hours,
+	also one as needed that somebody corrected away, by its `status`, because that can be wrong too.
 
 	`permission` is "Yes", "No", "Call Me First", "Adult" for somebody who answers for themselves, or None when nobody
 	has answered.
@@ -150,13 +152,25 @@ def get_camper(person: str) -> dict:
 				"dose": row.name,
 				"medication_name": row.medication_name,
 				"amount": row.dose_given or row.dose,
+				"status": row.status,
 				"given_on": row.given_on,
-				"by": get_fullname(row.given_by),
-				"why": row.reason,
+				"recorded_on": get_datetime(row.creation),
+				"by": get_fullname(row.owner if row.status != GIVEN else row.given_by),
+				"why": row.reason if row.status == GIVEN else row.correction_reason,
 			}
-			for row in get_given([person], now_datetime() - WINDOW)
+			for row in get_written(person, now_datetime() - WINDOW)
 		],
 	}
+
+
+def get_written(person: str, since: datetime) -> list[frappe._dict]:
+	filters = {"person": person, "pass_time": ("is", "not set"), "dose_date": (">=", getdate(since))}
+	corrected_away = [row for row in get_last(filters) if row.status != GIVEN]
+	return sorted(
+		[*get_given([person], since), *corrected_away],
+		key=lambda row: row.given_on or get_datetime(row.creation),
+		reverse=True,
+	)
 
 
 def get_permission(person: str) -> str | None:

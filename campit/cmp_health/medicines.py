@@ -196,7 +196,10 @@ def take_over(registration: str, first_dose_on: str | None = None) -> list[str]:
 	since = None if place.has_arrived else check_common_start(unchanged, place, first_dose_on)
 	copies = []
 	for old in unchanged:
+		# The same moment on both, by which `get_counted` finds the new one.
+		now = now_datetime()
 		values = {
+			"accepted_on": now,
 			"first_dose_on": get_first_dose_after(old, place, since),
 			"count_per_dose": old.count_per_dose,
 			"count_received": old.count_left,
@@ -205,7 +208,7 @@ def take_over(registration: str, first_dose_on: str | None = None) -> list[str]:
 		copies.append(
 			make_copy(place, old, status=ACCEPTED, family_medication=old.family_medication, **values)
 		)
-		old.save_by_code(status=RETURNED, returned_on=now_datetime(), count_returned=old.count_left)
+		old.save_by_code(status=RETURNED, returned_on=now, count_returned=old.count_left)
 	return copies
 
 
@@ -301,7 +304,22 @@ def open_copy(medication: str) -> CmpMedication:
 		refuse_camper()
 	event = frappe.db.get_value("Cmp Registration", copy.registration, "event")
 	if event not in {week.name for week in weeks} and copy.person not in get_known_people(weeks):
+		if getdate(frappe.db.get_value("Cmp Session", event, "end_date")) < getdate():
+			frappe.throw(_("The camp week is over, so Campit writes down nothing more about this medicine."))
 		refuse_camper()
+	return copy
+
+
+def get_counted(copy: CmpMedication) -> CmpMedication:
+	"""Where the tablets of *copy* are now, under a lock: in the one that took it over for the next camp week, or in
+	itself. A dose of the evening before can be written down after that.
+	"""
+	while copy.status == RETURNED:
+		taken_over = {"person": copy.person, "registration": ("is", "set"), "accepted_on": copy.returned_on}
+		name = frappe.db.get_value(MEDICATION, taken_over, "name", for_update=True)
+		if not name:
+			break
+		copy = frappe.get_doc(MEDICATION, name, for_update=True)
 	return copy
 
 

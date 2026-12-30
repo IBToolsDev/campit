@@ -120,11 +120,20 @@ class TestStandingOrders(AsNeededTestCase):
 		order = self.make_order(medication_name="Acetaminophen", max_doses_per_day=1)
 		dose = self.give(order)["recorded"]["dose"]
 		self.nurse_does(correct_dose, dose, MISSED, None, "The other child")
-		self.assertEqual(self.look()["given"], [])
 		self.give(order)
 
 
 class TestOwnMedicines(AsNeededTestCase):
+	def test_a_dose_that_was_corrected_away_can_be_corrected_again(self):
+		dose = self.give(standing_order=self.make_order().name)["recorded"]["dose"]
+		self.nurse_does(correct_dose, dose, "Missed", None, "It was her sister")
+		[row] = self.nurse_does(get_camper, self.person)["given"]
+		self.assertEqual((row["status"], row["given_on"], row["why"]), ("Missed", None, "It was her sister"))
+		self.nurse_does(correct_dose, row["dose"], "Given", None, "It was right")
+		self.assertEqual(
+			[row["status"] for row in self.nurse_does(get_camper, self.person)["given"]], ["Given"]
+		)
+
 	def test_as_needed_with_its_count(self):
 		copy = self.make_own(count=1)
 		self.assertEqual(self.give(medication=copy.name)["count_left"], 0)

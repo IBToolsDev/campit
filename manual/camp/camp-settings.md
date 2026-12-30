@@ -60,7 +60,7 @@ When you change **Online** to **Pay at Camp**, everyone who still had time to pa
 
 ## Medicine times
 
-**Breakfast**, **Lunch**, **Dinner** and **Bedtime** are the times when the nurse [gives medicines](../health/med-pass.md). They show while **Health Center** is on.
+**Breakfast**, **Lunch**, **Dinner** and **Bedtime** are the times when the nurse [gives medicines](../health/med-pass.md). They show while **Health Center** is on. A new time counts from the day on which you change it, and the days before stay as they were.
 
 ## Messages
 

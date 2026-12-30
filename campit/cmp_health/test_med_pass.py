@@ -302,12 +302,33 @@ class TestRecord(MedPassTestCase):
 		with at(self.moment("17:30")):
 			self.refuse_dose("not due at this pass", self.copy, "Dinner")
 
+	def test_a_dose_of_an_earlier_day_needs_its_time(self):
+		"""Now would be wrong, and the next dose would seem to come too early."""
+		self.copy.db_set("first_dose_on", self.moment("08:00", -1))
+		self.release(self.arrive(days=-1), "22:00", -1)
+		with at(self.moment("07:00")):
+			answer = self.refuse_dose("When did the camper get it", self.copy, days=-1)
+			self.assertEqual(answer.asks, "given_on")
+			dose = self.record(self.copy, days=-1, given_on=str(self.moment("08:10", -1)))["recorded"]
+			self.assertEqual(dose["given_on"], self.moment("08:10", -1))
+			dose = self.nurse_does(correct_dose, dose["dose"], MISSED, None, "The other child")["recorded"]
+			again = (dose["dose"], GIVEN, None, "It was right")
+			self.assertEqual(self.refuse("When did", correct_dose, *again).asks, "given_on")
+		self.assertEqual(self.copy.reload().count_left, 5)
+
+	def test_after_the_camp_week_the_refusal_says_why(self):
+		week = self.make_running_week("Old Week", -9, -3)
+		omar = self.make_camper("Omar", week)
+		copy = self.make_copy(omar, first_dose_on=self.moment("08:00", -5), at_breakfast=1)
+		self.refuse_dose("The camp week is over", copy, days=-3)
+
 	def test_shortly_before_midnight_and_shortly_after(self):
 		"""A pass at 23:30. Its dose belongs to the day of the pass, whenever it is given."""
 		copy = self.make_copy(at_dinner=0, other_time="23:30")
 		self.arrive_yesterday(copy)
 		with at(self.moment("00:10")):
-			[dose] = [dose for dose in self.nurse_does(get_pass, self.day(-1), "23:30")["cabins"][0]["doses"]]
+			late = self.nurse_does(get_pass, self.day(-1), "23:30")["late"]
+			[dose] = [dose for dose in late if dose["medication"] == copy.name]
 			self.assertEqual((str(dose["day"]), dose["recorded"]), (self.day(-1), None))
 			self.record(copy, "23:30", -1)
 		with at(self.moment("23:50")):
@@ -524,6 +545,24 @@ class TestScreen(MedPassTestCase):
 			self.record(copy, "Lunch")
 			self.assertEqual(len(self.nurse_does(get_pass)["late"]), 1)
 
+	def test_a_dose_of_the_late_evening_stays_on_the_screen_after_midnight(self):
+		self.arrive(days=-1)
+		copy = self.make_copy(first_dose_on=self.moment("23:30", -1), at_dinner=0, other_time="23:30")
+		with at(self.moment("00:05")):
+			[late] = self.nurse_does(get_pass)["late"]
+			self.assertEqual((late["medication"], late["pass_time"]), (copy.name, "23:30"))
+			self.record(copy, "23:30", days=-1)
+			self.assertEqual(self.nurse_does(get_pass)["late"], [])
+
+	def test_it_says_how_many_have_a_medicine_that_waits_on_arrivals(self):
+		row = make_medication(self.person)
+		self.assertEqual(self.nurse_does(get_pass)["not_accepted"], 0, "Not here yet")
+		self.arrive()
+		make_medication(self.person, medication_name="Ibuprofen")
+		self.assertEqual(self.nurse_does(get_pass)["not_accepted"], 1)
+		self.make_copy(family_medication=row.name)
+		self.assertEqual(self.nurse_does(get_pass)["not_accepted"], 1)
+
 	def test_one_row_in_the_access_log_without_a_value(self):
 		self.arrive()
 		self.make_copy(at_breakfast=1)
@@ -587,6 +626,39 @@ class TestJob(MedPassTestCase):
 		days = {str(row.dose_date) for row in get_last({"medication": self.copy.name})}
 		self.assertEqual(days, {self.day(-1), self.day(0)})
 		self.assertEqual(self.get_doses(stopped), [])
+
+	def test_a_new_time_changes_nothing_on_the_days_before(self):
+		"""Breakfast was at eight and the medicine stopped at half past seven, or it was the time of a meal."""
+		self.arrive(days=-3)
+		stopped = {"stopped_on": self.moment("07:30", -1), "status": "Stopped"}
+		self.copy.db_set({**stopped, "at_dinner": 0})
+		same = self.make_copy(first_dose_on=self.moment("08:00", -3), at_breakfast=1, at_dinner=0)
+		same.db_set("other_time", "08:00")
+		with at(self.moment("08:05", -2)):
+			self.record(same, days=-2)
+		with at(self.moment("22:00")), patch.object(frappe.db, "commit"):
+			settings = frappe.get_doc("Cmp Settings")
+			settings.update({"breakfast_time": "07:00"}).save()
+			self.assertEqual(
+				self.get_doses(same), [GIVEN, MISSED, MISSED], "By the old times, until yesterday"
+			)
+			self.run_job()
+			self.assertEqual(self.due(-2, -1, medication=self.copy.name), [(-2, "Breakfast")])
+			self.assertEqual(self.due(-2, -1, medication=same.name), [(-2, "Breakfast"), (-1, "Breakfast")])
+			self.assertEqual(self.due(medication=same.name), [(0, "Breakfast"), (0, "08:00")])
+
+	def test_new_hours_of_a_day_camp_change_nothing_on_the_days_before(self):
+		hours = {"session_type": "Day Camp Week", "start_time": "08:30", "end_time": "16:00"}
+		week = self.make_running_week("Day Camp", -2, 2, **hours)
+		omar = self.make_camper("Omar", week)
+		copy = self.make_copy(omar, first_dose_on=self.moment("12:00", -2), at_lunch=1, at_breakfast=1)
+		for day in (-2, -1, 0):
+			self.release(self.arrive(omar, "07:50", day), "16:00", day)
+		week.reload().update({"start_time": "07:45"}).save()
+		self.assertEqual(
+			self.due(-2, 0, medication=copy.name),
+			[(-2, "Lunch"), (-1, "Lunch"), (0, "Breakfast"), (0, "Lunch")],
+		)
 
 	def test_nothing_while_the_health_center_is_off(self):
 		self.arrive(days=-2)

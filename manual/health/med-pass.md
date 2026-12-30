@@ -5,7 +5,9 @@ sidebar_position: 5
 ---
 A med pass is a time of the day at which you give medicines: **Breakfast**, **Lunch**, **Dinner**, **Bedtime**, and each other time that a family wrote down. The tab **Med Pass** in [the staff app](../staff/staff-app.md) shows who gets what now. The office sets the four times in [Settings](../camp/camp-settings.md#medicine-times).
 
-A medicine shows here after you [accept it](medicines.md#when-campers-arrive), from its first dose at camp on, and while the camper is at camp.
+A medicine shows here after you [accept it](medicines.md#when-campers-arrive), from its first dose at camp on, and while the camper is at camp. When a camper who is here has a medicine that you have not accepted, a line on top says so and opens **Arrivals**.
+
+When a camper comes back after a night at home, the doses from before they came do not show, because they had them at home.
 
 ## Give the medicines of a pass
 
@@ -20,7 +22,9 @@ A medicine shows here after you [accept it](medicines.md#when-campers-arrive), f
 
 Campit writes down who gave it and when. If another nurse was faster, you read what they wrote, and there is no second dose.
 
-You can begin 60 minutes before the time of the pass. If you give a dose earlier, Campit asks you first. When nobody has said what happened 60 minutes after the time, the dose goes to the top of the page, under **Late**. It stays there for 24 hours, also after midnight.
+You can begin 60 minutes before the time of the pass. If you give a dose earlier, Campit asks you first. When nobody has said what happened 60 minutes after the time, the dose goes to the top of the page, under **Late**. It stays there for 24 hours, also after midnight. A dose of the late evening goes there at midnight.
+
+When you tap **Given** for a dose of an earlier day, Campit asks for the time.
 
 ## When a dose is not given
 
@@ -37,7 +41,7 @@ After 6 hours without an answer, Campit writes **Missed**. When you gave the dos
 
 ## When something is wrong
 
-A dose is never changed or deleted. Choose **Correct**, say what really happened, and write down why. Campit keeps both, and the last one counts. **Doses** in the sidebar of the office pages lists all of them.
+A dose is never changed or deleted, and neither is a note on it. Choose **Correct**, say what really happened, and write down why. Campit keeps both, and the last one counts. **Doses** in the sidebar of the office pages lists all of them.
 
 To stop a medicine from now on, choose **Stop** in the menu of the medicine. To give it again later, choose **Accept Again** on **Arrivals**.
 
@@ -62,5 +66,5 @@ Choose **Count Again** in the menu of the medicine at any time. If your number i
 A medicine of the camp follows the answer of the family. With **Call Me First**, call a parent, tick **I called a parent** and write down what they said. With **No**, or without an answer, the medicines of the camp do not show for a child. When a dose is more than the camp doctor allows in 24 hours, Campit asks for the reason.
 
 :::caution[Without a network]
-Campit writes nothing down while there is no connection. Write the doses on the [MAR sheet](reports.md#print-the-sheets), with the time, and type them in later with **Something Else**.
+Campit writes nothing down while there is no connection. Write the doses on the [MAR sheet](reports.md#print-the-sheets), with the time, and type them in later with **Something Else**. Do it before midnight of the last day of the camp week, because Campit takes no more doses after that.
 :::

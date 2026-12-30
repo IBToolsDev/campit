@@ -7,6 +7,7 @@ from datetime import datetime
 
 import frappe
 from frappe import client
+from frappe.desk.form.utils import update_comment
 from frappe.model.document import Document
 from frappe.utils import add_days, get_datetime, nowdate
 
@@ -24,6 +25,7 @@ from campit.cmp_health.doctype.cmp_medication.cmp_medication import (
 	get_camp_answers,
 	get_medications,
 )
+from campit.cmp_health.med_pass import correct_dose, record_dose
 from campit.cmp_health.medicines import (
 	accept,
 	add_medicine,
@@ -50,7 +52,7 @@ class HealthTestCase(DutyTestCase):
 		# Also when the clock of a test stands on another day.
 		self.today = nowdate()
 		super().setUp()
-		for field, value in TIMES.items():
+		for field, value in {**TIMES, "pass_times_changed_on": None}.items():
 			self.set_switch(field, value)
 		self.nurse = self.users[NURSE]
 		self.anna = self.make_camper()
@@ -196,6 +198,15 @@ class TestAccept(HealthTestCase):
 			row = make_medication(self.person, **{"at_dinner": 0, **values})
 			copy = frappe.get_doc("Cmp Medication", self.accept(None, row=row))
 			self.assertIsNone(copy.first_dose_on)
+
+	def test_nobody_changes_what_the_camp_noted(self):
+		copy = self.make_copy(count=5)
+		self.nurse_does(count_again, copy.name, 3, "One fell down")
+		comment = frappe.get_last_doc("Comment", {"reference_name": copy.name})
+		with self.assertRaisesRegex(frappe.PermissionError, "stays as it was written"):
+			self.nurse_does(update_comment, comment.name, "Counted 5")
+		comment = copy.add_comment("Comment", "Asked the mother")
+		self.assertRaises(frappe.PermissionError, update_comment, comment.name, "Asked nobody")
 
 	def test_a_count_must_be_a_number_and_an_empty_one_is_not_counted(self):
 		with at(self.moment("09:00")):
@@ -544,6 +555,21 @@ class TestTakeOver(HealthTestCase):
 			self.assertEqual([row["dose"] for row in card["to_accept"]], ["1 tablet", "5 mg"])
 			[new] = self.nurse_does(take_over, self.next.name)
 		self.assertEqual(frappe.db.get_value(MEDICATION, new, "medication_name"), "Cetirizine")
+
+	def test_a_dose_of_the_evening_before_takes_a_tablet_from_the_new_one(self):
+		_row, old = self.make_older(3, at_breakfast=1)
+		self.stay("07:30")
+		with at(self.moment("07:35")):
+			[new] = self.nurse_does(take_over, self.next.name)
+		with at(self.moment("07:40")):
+			given = str(self.moment("18:05", -1))
+			answer = self.nurse_does(record_dose, old.name, self.day(-1), "Dinner", given_on=given)
+			self.assertEqual(answer["count_left"], 2)
+			dose = answer["recorded"]["dose"]
+			answer = self.nurse_does(correct_dose, dose, "Missed", None, "It was her sister")
+			self.assertEqual(answer["count_left"], 3)
+		self.assertEqual((old.reload().count_left, old.count_returned), (3, 3))
+		self.assertEqual(frappe.db.get_value(MEDICATION, new, "count_left"), 3)
 
 	def test_before_the_camper_is_here_it_asks_for_the_first_dose(self):
 		_row, first = self.make_older(at_breakfast=1)

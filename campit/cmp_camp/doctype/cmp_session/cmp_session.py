@@ -75,6 +75,7 @@ class CmpSession(SharedDocument):
 		self.refuse_idle_discounts()
 		if self.publish and self.has_value_changed("publish"):
 			self.check_before_opening()
+		self.close_past_days_of_medicines()
 
 	def on_update(self):
 		if self.get_doc_before_save():
@@ -83,6 +84,15 @@ class CmpSession(SharedDocument):
 		if self.get_doc_before_save() and self.has_value_changed("title"):
 			cmp_registration.refresh_titles(event=self.name)
 			cmp_group_reservation.refresh_titles(event=self.name)
+
+	def close_past_days_of_medicines(self):
+		"""The hours of a day camp decide which medicines were due. New ones count from today."""
+		if self.is_new() or not getdate(self.start_date) < getdate() <= getdate(self.end_date):
+			return
+		if self.has_value_changed("start_time") or self.has_value_changed("end_time"):
+			from campit.cmp_health.med_pass import close_past_days
+
+			close_past_days()
 
 	def warn_without_leave_at(self):
 		"""Without it a camper of a day camp whom nobody fetched is not late before midnight."""

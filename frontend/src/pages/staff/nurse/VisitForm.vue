@@ -57,7 +57,6 @@
 				v-if="isLater"
 				v-model="values.visit_on"
 				type="datetime-local"
-				:max="getNow()"
 				:label="__('When did they come?')"
 			/>
 			<Button
@@ -122,7 +121,7 @@ import AppSheet from "@/components/AppSheet.vue";
 import BottomAction from "@/components/BottomAction.vue";
 import ChoiceField from "@/components/ChoiceField.vue";
 import LoadState from "@/components/LoadState.vue";
-import { formatMoment, fromField, getNow, toField } from "@/dates";
+import { formatMoment, fromField, toField } from "@/dates";
 import { showError } from "@/forms/showError";
 import { __ } from "@/translate";
 

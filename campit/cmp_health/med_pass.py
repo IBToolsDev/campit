@@ -11,10 +11,11 @@ from datetime import date, datetime, time, timedelta
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, get_datetime, get_fullname, getdate, now_datetime
+from frappe.utils import add_days, format_datetime, get_datetime, get_fullname, getdate, now_datetime
 
 from campit.cmp_camp.on_site import get_on_site
 from campit.cmp_health.campers import check_camper, describe_people, get_known_people, note_read
+from campit.cmp_health.counts import count_medicines
 from campit.cmp_health.doctype.cmp_medication.cmp_medication import RETURNED, CmpMedication
 from campit.cmp_health.doctype.cmp_medication_dose.cmp_medication_dose import (
 	GIVEN,
@@ -33,7 +34,7 @@ from campit.cmp_health.doses import (
 	insert_dose,
 	take_from_count,
 )
-from campit.cmp_health.medicines import check_reason, get_key, open_copy
+from campit.cmp_health.medicines import check_reason, get_counted, get_key, open_copy
 from campit.cmp_health.passes import MARGIN, SHOWN_LATE, get_due, get_label, is_late
 from campit.cmp_staff.duty import NURSE, check_duty, is_health_center_on, refuse_camper
 from campit.orders import retry_when_busy
@@ -70,8 +71,10 @@ def get_pass(day: str | None = None, pass_time: str | None = None) -> dict:
 	people: {person: describe_people}}.
 
 	`passes` are those of the day: {pass_time, label, due_on, to_give, is_open}. `late` has what is red or Missed in the
-	last 24 hours, from whichever day, and it is left out of the cabins. Each dose has the medicine, what was recorded,
-	and when the camper had this medicine last, from any list.
+	last 24 hours, from whichever day, and what still waits from yesterday, and it is left out of the cabins. Each dose
+	has the medicine, what was recorded, and when the camper had this medicine last, from any list. `not_accepted` is
+	how many campers who are here have a medicine that the nurse has neither accepted nor refused, and that shows in no
+	pass.
 	"""
 	weeks = check_duty(NURSE)
 	note_read("campit.cmp_health.med_pass.get_pass", weeks)
@@ -80,7 +83,12 @@ def get_pass(day: str | None = None, pass_time: str | None = None) -> dict:
 	slots = get_shown(
 		min(now - SHOWN_LATE, datetime.combine(day, time.min)), datetime.combine(day, time.max), weeks
 	)
-	late = [slot for slot in slots if now - SHOWN_LATE <= slot.due_on <= now and is_late(slot, now)]
+	late = [
+		slot
+		for slot in slots
+		if now - SHOWN_LATE <= slot.due_on <= now
+		and (is_late(slot, now) or (slot.day < getdate(now) and is_waiting(slot)))
+	]
 	today = [slot for slot in slots if slot.day == day]
 	passes = get_passes(today, now)
 	chosen = choose_pass(passes, pass_time, now)
@@ -88,7 +96,8 @@ def get_pass(day: str | None = None, pass_time: str | None = None) -> dict:
 
 	people = {slot.person for slot in (*late, *shown)}
 	given = get_given(list(people), now - LAST_GIVEN_WITHIN)
-	here = {row.person for row in get_on_site()}
+	on_site = get_on_site()
+	here = {row.person for row in on_site}
 	people = describe_people(people)
 
 	def describe(slots: list[frappe._dict]) -> list[dict]:
@@ -109,7 +118,14 @@ def get_pass(day: str | None = None, pass_time: str | None = None) -> dict:
 			for cabin in sorted(cabins, key=lambda cabin: (not cabin, cabin or ""))
 		],
 		"people": people,
+		"not_accepted": count_not_accepted(on_site, weeks),
 	}
+
+
+def count_not_accepted(on_site: list[frappe._dict], weeks: list[frappe._dict]) -> int:
+	sessions = {week.name for week in weeks}
+	found = count_medicines([row.registration for row in on_site if row.event in sessions])
+	return sum(bool(medicines["to_accept"]) for medicines in found.values())
 
 
 def check_day(day: str | None) -> date:
@@ -212,14 +228,15 @@ def record_dose(
 
 	A second tap changes nothing. When somebody else was first, the refusal has `recorded`, what they wrote. The
 	refusal has `asks` when the nurse has to answer something first: "early", before the pass opens, which *confirmed*
-	answers, and "count", when not enough is left, which *new_count* answers. *given_on* is now, or an earlier time.
+	answers, "count", when not enough is left, which *new_count* answers, and "given_on", when the dose is from an
+	earlier day. Otherwise an empty *given_on* means now.
 	"""
 	copy = open_copy(medication)
 	if status not in ANSWERS:
 		frappe.throw(_("Choose what happened with this dose."))
 	reason = None if status == GIVEN else check_reason(reason)
 	slot = find_slot(copy, check_day(day), pass_time)
-	given_on = get_given_on(given_on, slot.due_on - timedelta(days=1)) if status == GIVEN else None
+	given_on = get_moment(given_on, slot.due_on) if status == GIVEN else None
 	check_not_stopped(copy, given_on)
 
 	key = f"{copy.name}|{slot.day}|{slot.pass_time}"
@@ -247,11 +264,22 @@ def record_dose(
 	try:
 		if slot.due_on - MARGIN > now_datetime() and not confirmed:
 			ask("early", _("This pass has not begun yet. Is this the right dose?"))
-		take_from_count(copy, used, new_count)
+		take_from_count(get_counted(copy), used, new_count)
 	except frappe.ValidationError:
 		frappe.db.rollback(save_point=SAVEPOINT)
 		raise
 	return get_answer(copy, dose)
+
+
+def get_moment(given_on: str | datetime | None, due_on: datetime) -> datetime:
+	"""When a dose of *due_on* was given. Nobody gives a dose of an earlier day now, so it asks for the time, or the
+	next dose would seem to come too early.
+	"""
+	now = now_datetime()
+	if not given_on and getdate(due_on) < getdate(now) and due_on + MARGIN < now:
+		question = _("This dose is from an earlier day: {0}. When did the camper get it?")
+		ask("given_on", question.format(format_datetime(due_on, "short")))
+	return get_given_on(given_on, due_on - timedelta(days=1))
 
 
 def check_not_stopped(copy: CmpMedication, given_on: datetime | None) -> None:
@@ -298,8 +326,9 @@ def refuse_second_dose(dose: frappe._dict) -> None:
 
 def get_answer(copy: CmpMedication | None, dose: frappe._dict) -> dict:
 	"""What the card shows after the tap, so that the list need not load again."""
-	is_counted = copy and copy.count_per_dose
-	return {"recorded": describe_dose(dose), "count_left": copy.count_left if is_counted else None}
+	counted = copy and get_counted(copy)
+	is_counted = counted and counted.count_per_dose
+	return {"recorded": describe_dose(dose), "count_left": counted.count_left if is_counted else None}
 
 
 @frappe.whitelist(methods=["POST"])
@@ -327,8 +356,9 @@ def correct_dose(
 	if status not in (*ANSWERS, MISSED):
 		frappe.throw(_("Choose what happened with this dose."))
 	reason = check_reason(correction_reason)
-	moment = old.due_on or old.given_on
-	given_on = get_given_on(given_on or old.given_on, moment - timedelta(days=1)) if status == GIVEN else None
+	# A dose as needed belongs to no pass, and has no time any more once somebody said that nobody gave it.
+	moment = old.due_on or old.given_on or old.creation
+	given_on = get_moment(given_on or old.given_on, moment) if status == GIVEN else None
 	return get_answer(copy, correct(copy, old, status, given_on, reason, new_count=new_count))
 
 
@@ -372,8 +402,8 @@ def correct(
 		return newer
 	try:
 		# What went home cannot go back into the cabinet.
-		if copy and copy.status != RETURNED:
-			take_from_count(copy, used - old.count_used, new_count)
+		if copy and (counted := get_counted(copy)).status != RETURNED:
+			take_from_count(counted, used - old.count_used, new_count)
 	except frappe.ValidationError:
 		frappe.db.rollback(save_point=SAVEPOINT)
 		raise
@@ -391,20 +421,37 @@ def write_missed_doses() -> None:
 		if slot.dose:
 			continue
 		try:
-			insert_dose(
-				medication=slot.medicine.name,
-				person=slot.person,
-				registration=slot.registration,
-				event=slot.event,
-				medication_name=slot.medicine.medication_name,
-				dose=slot.medicine.dose,
-				dose_date=slot.day,
-				pass_time=slot.pass_time,
-				due_on=slot.due_on,
-				status=MISSED,
-				dose_key=f"{slot.medicine.name}|{slot.day}|{slot.pass_time}",
-			)
+			write_missed(slot)
 			frappe.db.commit()  # nosemgrep: frappe-manual-commit (so that no nurse waits for the whole job)
 		except (frappe.QueryDeadlockError, frappe.QueryTimeoutError):
 			# The next hour writes it.
 			frappe.db.rollback()
+
+
+def write_missed(slot: frappe._dict) -> None:
+	insert_dose(
+		medication=slot.medicine.name,
+		person=slot.person,
+		registration=slot.registration,
+		event=slot.event,
+		medication_name=slot.medicine.medication_name,
+		dose=slot.medicine.dose,
+		dose_date=slot.day,
+		pass_time=slot.pass_time,
+		due_on=slot.due_on,
+		status=MISSED,
+		dose_key=f"{slot.medicine.name}|{slot.day}|{slot.pass_time}",
+	)
+
+
+def close_past_days() -> None:
+	"""Before a time changes that decides when medicines are due: write Missed for what nobody recorded on the days
+	before today, by the old times. From now on `passes.get_due` leaves these days as they were.
+	"""
+	if not is_health_center_on():
+		return
+	today = datetime.combine(getdate(), time.min)
+	for slot in get_due(today - timedelta(days=DAYS_BACK), today - timedelta(microseconds=1)):
+		if not slot.dose:
+			write_missed(slot)
+	frappe.db.set_single_value("Cmp Settings", "pass_times_changed_on", today.date(), update_modified=False)
