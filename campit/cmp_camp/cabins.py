@@ -52,7 +52,7 @@ def get_board(session: str) -> dict:
 
 	Each of `people` has a place in the camp week, with or without a cabin, and `warning` says what `place` would refuse
 	about them today. Each of `cabins` has `who` it is for, `taken`, its beds that are not free, and `elsewhere`, how many
-	of its people came with another camp week on the same days.
+	of these the people of other camp weeks on the same days take.
 	"""
 	frappe.only_for("Camp Manager")
 	week = frappe.get_doc("Cmp Session", session)
@@ -70,11 +70,7 @@ def get_board(session: str) -> dict:
 		"cabin_label": frappe.get_cached_doc("Cmp Settings").cabin_label or _("Cabin"),
 		"people": people,
 		"cabins": [
-			cabin.update(
-				who=get_who(cabin),
-				taken=count_beds(cabin, inside[cabin.name]),
-				elsewhere=sum(row.event != week.name for row in inside[cabin.name]),
-			)
+			describe_cabin(cabin, inside[cabin.name], week)
 			for cabin in cabins.values()
 			# Someone in a cabin that is switched off must not vanish from the board.
 			if cabin.is_active or inside[cabin.name]
@@ -152,6 +148,12 @@ def get_misfit(cabin: Document, row: frappe._dict, inside: list[frappe._dict]) -
 	if any(other.attendee in row.kept_from or row.attendee in other.kept_from for other in inside):
 		return _("These two can't share a cabin. See the pickup restrictions.")
 	return None
+
+
+def describe_cabin(cabin: frappe._dict, inside: list[frappe._dict], week: Document) -> frappe._dict:
+	taken = count_beds(cabin, inside)
+	own = count_beds(cabin, [row for row in inside if row.event == week.name])
+	return cabin.update(who=get_who(cabin), taken=taken, elsewhere=taken - own)
 
 
 def count_beds(cabin: Document | frappe._dict, rows: Iterable[frappe._dict]) -> int:
