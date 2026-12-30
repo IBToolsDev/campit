@@ -37,11 +37,19 @@ HAPPENED = {
 }
 
 
+def prepare_site() -> None:
+	"""The sample camp leaves the switches of the site and its nurses as they are."""
+	frappe.db.set_single_value("Cmp Settings", "enable_health_center", 1)
+	frappe.clear_document_cache("Cmp Settings")
+	frappe.db.delete("Has Role", {"role": "Camp Health", "parenttype": "User"})
+
+
 class TestAnyTime(IntegrationTestCase):
 	"""Each test makes its own sample camp."""
 
 	def setUp(self):
 		self.addCleanup(frappe.clear_document_cache, "Cmp Settings")
+		prepare_site()
 		sample_data.delete_all_data()
 
 	def make(self) -> dict[str, str]:
@@ -106,6 +114,7 @@ class TestEachJob(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
+		prepare_site()
 		sample_data.delete_all_data()
 		sample_data.create_sample_data()
 		cls.users = sample_data.get_login_users()

@@ -83,6 +83,7 @@ class TestNavigation(IntegrationTestCase):
 
 	def setUp(self):
 		super().setUp()
+		frappe.db.set_single_value("Cmp Settings", "enable_health_center", 1)
 		keep_payment_mode(self)
 		set_payment_mode("Free")
 
