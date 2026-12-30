@@ -150,6 +150,15 @@ class TestDoses(SheetsTestCase):
 		# Both nurses are "PT", and on every sheet of the camp week each has the same sign.
 		self.assertEqual(self.get_mar()["signs"], {"PT": "Phoebe Testfamily", "PT2": "Paula Testfamily"})
 
+	def test_a_registration_that_was_moved_brings_its_doses_along(self):
+		copy = self.make_copy(at_breakfast=1)
+		self.arrive()
+		with at(self.moment("08:05")):
+			self.record(copy)
+		week = self.make_running_week("Later Week", 7, 11)
+		self.anna.db_set("event", week.name)
+		self.assertEqual(self.get_mar(week)["signs"], {"PT": "Phoebe Testfamily"})
+
 	def test_nobody_wrote_the_missed_of_the_job(self):
 		self.make_copy(at_breakfast=1)
 		self.arrive()

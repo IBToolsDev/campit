@@ -256,13 +256,13 @@ def read_medicines(places: list[frappe._dict]) -> dict[str, list[frappe._dict]]:
 
 
 def get_signs(events: set[str]) -> dict[str, str]:
-	"""{user: the initials of everyone who recorded a dose in *events*}, the first one first. Two with the same ones get a
-	number, and each sheet of a camp week has the same.
+	"""{user: the initials of everyone who recorded a dose for a registration of *events*, also in a camp week from which
+	it was moved}, the first one first. Two with the same ones get a number, and each sheet of a camp week has the same.
 	"""
 	signs = {}
 	doses = frappe.get_all(
 		DOSE,
-		filters={"event": ("in", list(events))},
+		filters={"registration.event": ("in", list(events))},
 		fields=["owner", "status", "corrects"],
 		order_by="creation, name",
 	)
