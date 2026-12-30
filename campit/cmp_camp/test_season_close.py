@@ -359,5 +359,10 @@ class TestWhatCounts(SeasonCloseTestCase):
 		season = get_season(getdate(old.start_date))[0]
 		self.assertEqual([row[0] for row in self.get_rows(season=str(season))], ["Incident"])
 		self.assertEqual([row[0] for row in self.get_rows()], ["Gate"])
+		# Nobody takes the gate away from who stands there today.
+		self.make_running_week("Next Year", 300, 305)
+		for day, rows in ((298, ["Gate"]), (299, []), (305, [])):
+			with self.subTest(day):
+				self.assertEqual([row[0] for row in self.get_rows(day)], rows)
 		# Any day of the season names it.
 		self.assertEqual(len(self.get_rows(season=str(old.start_date))), 1)

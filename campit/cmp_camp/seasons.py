@@ -99,6 +99,12 @@ def get_closing_season() -> date | None:
 	return get_season(start)[0] if start else None
 
 
+def is_camp_running() -> bool:
+	"""True from the day before a camp week, on which the first people can arrive, to its last day."""
+	today = getdate()
+	return bool(get_nearest_start(("<=", add_days(today, 1)), "start_date desc", end_date=(">=", today)))
+
+
 def get_chosen_season(filters: dict | None) -> date | None:
 	"""The season in the filters of a report, or else the newest one with a camp week that is over."""
 	season = (filters or {}).get("season")

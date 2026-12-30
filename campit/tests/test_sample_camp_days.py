@@ -88,8 +88,11 @@ class TestAnyTime(IntegrationTestCase):
 	def check_moments(self):
 		"""Nothing has happened that lies in the future, and nothing before the camp week."""
 		first = getdate(frappe.db.get_value("Cmp Session", {"title": NIGHTS}, "start_date"))
+		running = {"event.title": ("in", (NIGHTS, DAYS))}
 		for doctype, fields in HAPPENED.items():
-			for row in frappe.get_all(doctype, fields=fields):
+			rows = frappe.get_all(doctype, filters=running, fields=fields)
+			self.assertTrue(rows, doctype)
+			for row in rows:
 				for field, moment in row.items():
 					if moment:
 						self.assertLessEqual(get_datetime(moment), now_datetime(), f"{doctype} {field}")

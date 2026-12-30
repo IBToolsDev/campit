@@ -16,7 +16,7 @@ A retreat in October can be the first camp week of a new season. While something
 
 <picture>
   <source srcset="../../campit/public/manual/camp/season-close-dark.webp" media="(prefers-color-scheme: dark)">
-  <img src="../../campit/public/manual/camp/season-close-light.webp" alt="The report Season Close, with an incident to review, a volunteer who still has the gate, and the button Write the Thank You">
+  <img src="../../campit/public/manual/camp/season-close-light.webp" alt="The report Season Close, with an incident to review and the button Write the Thank You">
 </picture>
 
 | Still Open | What to do |
@@ -28,7 +28,7 @@ A retreat in October can be the first camp week of a new season. While something
 | Application | Somebody who applied to serve still waits for an answer. See [Applications](../staff/applications.md) |
 | Gate | This person can still check campers in and out. Choose **Take the Gate Away**. See [Give someone the gate](../staff/staff-app.md#give-someone-the-gate) |
 
-Applications and the gate come when all camp weeks of the season are over. You see every application that was sent until the last day of the last camp week. A later one is for the next season. Somebody who has a job in the office, or who serves in a camp week to come, keeps the gate and is not in the list.
+Applications and the gate come when all camp weeks of the season are over. You see every application that was sent until the last day of the last camp week. A later one is for the next season. Somebody who has a job in the office, or who serves in a camp week to come, keeps the gate and is not in the list. While a camp week of the next season runs, the list names nobody who has the gate.
 
 Nothing here closes by itself, so you can look at any time.
 
