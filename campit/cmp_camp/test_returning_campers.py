@@ -97,6 +97,28 @@ class TestReturningCampers(SeasonTestCase):
 		self.assertEqual(self.get_rows()[-1], ("Total", 3, 2, 67))
 		self.assertEqual(self.read()["message"], "Came back in 2027 and 2029 so far.")
 
+	def test_a_row_with_somebody_who_could_not_come_back_yet_has_no_rate(self):
+		"""In October 2027: the next retreat is over, and nobody has made the next summer."""
+		dana = make_person("Dana", 10, graduation_year=2036)
+		for person, week in ((self.anna, self.retreat), (self.clara, self.retreat), (dana, self.junior)):
+			self.register(person, week)
+		self.register(self.anna, self.make_week("2027-10-08", "Retreat"))
+		self.assertEqual(
+			self.get_rows(),
+			[("Fall Retreat", 2, 1, 50), ("Junior Week", 1, None, None), ("Total", 3, 1, None)],
+		)
+		self.register(make_person("Joel", 10, graduation_year=2035), self.retreat)
+		self.assertEqual(
+			self.get_rows(by="Grade"),
+			[
+				("Grade 3", 1, 1, 100),
+				# Joel at the retreat, and Dana in the summer.
+				("Grade 4", 2, 0, None),
+				("Grade 9", 1, 0, 0),
+				("Total", 4, 1, None),
+			],
+		)
+
 	def test_by_grade_it_is_the_grade_at_that_camp_week(self):
 		self.fill()
 		self.register(self.clara, self.make_week("2028-07-09"))

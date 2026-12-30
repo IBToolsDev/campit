@@ -88,33 +88,40 @@ def get_rows(
 	sessions: dict[str, frappe._dict], places: list[frappe._dict], following: dict[str, date], by_grade: bool
 ) -> list[dict]:
 	"""A row for each camp week or grade, and the total. A camper counts once in each. A row has no number of those who
-	came back when none of its campers could."""
+	came back when none of its campers could, and no rate when some could not.
+	"""
 	people = get_people(places) if by_grade else {}
 	campers = {place.attendee for place in places}
 	back = {season: get_back(campers, season, confirmed_only=True) for season in set(following.values())}
-	came, returned = {}, {}
+	came, could, returned = {}, {}, {}
 	for place in places:
 		session = sessions[place.event]
 		row = get_camp_grade(people[place.attendee], session) if by_grade else place.event
 		came.setdefault(row, set()).add(place.attendee)
 		kind = get_kind(session.session_type)
 		if kind in following:
-			found = returned.setdefault(row, set())
+			could.setdefault(row, set()).add(place.attendee)
 			if kind in back[following[kind]][place.attendee]:
-				found.add(place.attendee)
+				returned.setdefault(row, set()).add(place.attendee)
 
 	labels = (
 		{**{grade: _(grade) for grade in GRADES}, None: _("Not Known")}
 		if by_grade
 		else {name: session.title for name, session in sessions.items()}
 	)
-	rows = [count(label, came[row], returned.get(row)) for row, label in labels.items() if row in came]
-	total = count(_("Total"), campers, set().union(*returned.values()) if returned else None)
+	rows = [
+		count(label, came[row], could.get(row, set()), returned.get(row, set()))
+		for row, label in labels.items()
+		if row in came
+	]
+	total = count(_("Total"), campers, set().union(*could.values()), set().union(*returned.values()))
 	return [*rows, {**total, "is_total": 1}]
 
 
-def count(label: str, came: set[str], returned: set[str] | None) -> dict:
-	row = {"row": label, "came": len(came), "back": None, "rate": None}
-	if returned is None:
-		return row
-	return {**row, "back": len(returned), "rate": 100 * len(returned) / len(came)}
+def count(label: str, came: set[str], could: set[str], returned: set[str]) -> dict:
+	return {
+		"row": label,
+		"came": len(came),
+		"back": len(returned) if could else None,
+		"rate": 100 * len(returned) / len(came) if could == came else None,
+	}
