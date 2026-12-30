@@ -59,7 +59,7 @@ GATE = "walter.boyd@campit.example.com"  # needs the staff checks that all staff
 MILLER_HOUSEHOLD = "/desk/cmp-household/CHH-0001"
 OWEN = "/desk/cmp-person/CPER-0028"  # a child in two households
 JUNIOR_WEEK = "/desk/cmp-session/CSES-0001"
-ADVENTURE_WEEK = "/desk/cmp-session/CSES-0007"  # runs now
+ADVENTURE_WEEK = "/desk/cmp-session/CSES-0009"  # runs now, and comes after the two of last season
 ETHANS_REGISTRATION = "/desk/cmp-registration/CREG-000001"  # must sign one waiver again
 NOAHS_HEALTH_FORM = "/desk/cmp-health-profile/CHPR-0004"  # waits for the nurse
 SOFIAS_APPLICATION = "/desk/cmp-form-response/CFRM-00004"  # one of two referees has answered
@@ -332,7 +332,8 @@ def show_section(label: str) -> Callable:
 
 def get_print_path(print_format: str) -> str:
 	"""The paper of *print_format* for the camp week that runs now."""
-	return f"/printview?doctype=Cmp%20Session&name=CSES-0007&format={print_format.replace(' ', '%20')}"
+	name = ADVENTURE_WEEK.rpartition("/")[2]
+	return f"/printview?doctype=Cmp%20Session&name={name}&format={print_format.replace(' ', '%20')}"
 
 
 def section(label: str) -> str:

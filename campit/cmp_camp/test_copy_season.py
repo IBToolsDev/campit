@@ -11,6 +11,7 @@ from frappe.utils import add_days, add_years, getdate, nowdate
 
 from campit.cmp_camp.copy_season import copy_season, get_new_title, get_season_to_copy
 from campit.cmp_camp.doctype.cmp_cabin.test_cmp_cabin import make_cabin
+from campit.cmp_camp.doctype.cmp_check_in.test_cmp_check_in import make_check_in
 from campit.cmp_camp.doctype.cmp_question_set.test_cmp_question_set import make_waiver
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import make_registration
 from campit.cmp_camp.doctype.cmp_session.test_cmp_session import make_session
@@ -273,6 +274,21 @@ class TestCopy(CopyTestCase):
 			[copy] = self.copy(week)
 		self.assertEqual(frappe.get_message_log(), [])
 		self.assertFalse(frappe.db.exists("Cmp Registration", {"event": copy.name}))
+
+	def test_a_camp_week_that_runs_is_copied_without_what_happens_there(self):
+		"""A day camp whose medicines were due by its hours, and to which the save says to fill in Leave At."""
+		frappe.db.set_single_value("Cmp Settings", "pass_times_changed_on", None)
+		week = self.make("2026-07-05", session_type="Day Camp Week", start_time="09:00:00", end_time=None)
+		anna = frappe.get_doc("Cmp Registration", self.register(make_person("Anna", 10), week))
+		stay = make_check_in(anna)
+		frappe.clear_messages()
+		with at("2026-07-07 12:00:00"):
+			[copy] = self.copy(week)
+		self.assertEqual(frappe.get_message_log(), [])
+		self.assertEqual((str(copy.start_date), copy.end_time), ("2027-07-04", None))
+		self.assertEqual(frappe.db.get_value("Cmp Check In", stay.name, "event"), week.name)
+		self.assertFalse(frappe.db.exists("Cmp Check In", {"event": copy.name}))
+		self.assertIsNone(frappe.get_doc("Cmp Settings").pass_times_changed_on)
 
 	def test_a_second_tap_finds_the_first(self):
 		weeks = [self.make("2026-06-14"), self.make("2026-07-05")]
