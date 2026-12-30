@@ -23,6 +23,7 @@ from campit.cmp_camp.household import (
 )
 from campit.cmp_camp.questions import TIME
 from campit.cmp_camp.required_forms import DONE, get_listed, get_needed_forms, get_required_forms
+from campit.cmp_camp.seats import CANCELLED
 from campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile import (
 	CONTACTS,
 	DETAILS,
@@ -335,11 +336,21 @@ def get_registrations(person: str) -> list[frappe._dict]:
 
 
 def is_due_again(profile: CmpHealthProfile) -> bool:
-	"""True for a form that was finished for an earlier season than the one of the next camp week, or of today."""
+	"""True for a form that was finished for an earlier season than the one of the next camp week, or of today.
+
+	There is one form for the child, so each guardian gets the same answer, also one who does not see the registration
+	that the other home made.
+	"""
 	finished = profile.confirmed_by_family_on
 	if not finished:
 		return False
-	days = [get_renewal_day(row.start_date) for row in get_registrations(profile.person)]
+	filters = {
+		"attendee": profile.person,
+		"status": ("!=", CANCELLED),
+		"event.end_date": (">=", nowdate()),
+	}
+	rows = frappe.get_all("Cmp Registration", filters=filters, fields=["event.start_date as start_date"])
+	days = [day for row in rows if (day := get_renewal_day(row.start_date)) <= getdate()]
 	return getdate(finished) < max(days, default=get_season(nowdate())[0])
 
 

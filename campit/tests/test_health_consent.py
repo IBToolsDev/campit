@@ -24,7 +24,8 @@ from campit.health_form import (
 	save_health_form,
 	save_medication,
 )
-from campit.tests.people import make_user
+from campit.tests.clock import at
+from campit.tests.people import make_household, make_person, make_user
 from campit.tests.test_health_form import HEALTHY
 from campit.tests.test_order_races import STRICT, RaceTestCase, run_at_once
 from campit.tests.test_orders import make_key
@@ -316,6 +317,41 @@ class TestNewSeason(ConfirmTestCase):
 		self.call(self.parent, save_health_form, self.ben, {"has_conditions": "Yes"}, self.read()["modified"])
 		self.assertTrue(self.read()["is_due_again"])
 		self.assert_missing("conditions", self.pill, self.inhaler)
+
+	def test_a_guardian_in_the_other_home_is_asked_the_same(self):
+		"""In August, for a camp week in October. The father does not see the registration of the mother."""
+		father = self.make_other_home()
+		dates = {"start_date": "2027-10-08", "end_date": "2027-10-13"}
+		frappe.db.set_value("Cmp Session", self.session.name, dates)
+		self.get_profile().db_set("confirmed_by_family_on", "2027-06-10")
+		with at("2027-08-10 12:00:00"):
+			form = self.call(father, get_health_form, self.ben)
+			self.assertEqual((form["is_due_again"], form["consents"]), (True, []))
+			with self.assertRaisesRegex(frappe.ValidationError, "not finished"):
+				self.confirm(user=father)
+			self.assertEqual(set(frappe.local.response.pop("health_errors")), {self.pill, self.inhaler})
+
+			# A step that leaves a question open takes nothing away from the home that registered.
+			values = {"has_conditions": "Yes"}
+			modified = self.call(father, save_health_form, self.ben, values, form["modified"])
+			self.assertEqual(str(self.get_profile().confirmed_by_family_on), "2027-06-10")
+			values = {"has_conditions": "No"}
+			self.call(father, save_health_form, self.ben, values, modified)
+			self.assertTrue(self.read()["is_due_again"])
+			self.confirm(user=father, still_taken=[self.pill, self.inhaler])
+			self.assertFalse(self.read()["is_due_again"])
+
+			# A place that is cancelled asks for nothing.
+			self.get_profile().db_set("confirmed_by_family_on", "2027-06-10")
+			self.registration.db_set("status", "Cancelled")
+			self.assertFalse(self.read()["is_due_again"])
+
+	def make_other_home(self) -> str:
+		"""The user of a father with whom Ben lives too."""
+		user = make_user("Camp Family")
+		father = make_person("Peter", 41, user=user)
+		make_household("Otherhome", {father.name: "Adult", self.ben: "Child"})
+		return user
 
 	def test_the_consent_of_the_new_season_is_signed_with_it(self):
 		frappe.db.set_value(
