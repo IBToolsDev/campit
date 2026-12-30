@@ -79,30 +79,29 @@ def get_proposed_season() -> date:
 	"""The newest season before the coming one, or the coming one itself in the first year of a camp.
 
 	A later season has the copies. So a second look shows what is copied already, and not the copies once more. But a
-	season with a summer camp that nobody has copied goes first while its next summer is still to come. Otherwise a
-	winter camp that began since would stand there alone.
+	season whose summer camp nobody has copied goes first while its next summer is still to come. Otherwise a winter camp
+	that began since would stand there alone.
 	"""
 	coming = get_coming_season()
-	start = get_uncopied_start(coming) or get_nearest_start(("<", coming), "start_date desc")
+	if season := get_uncopied_season(coming):
+		return season
+	start = get_nearest_start(("<", coming), "start_date desc")
 	return get_season(start)[0] if start else coming
 
 
-def get_uncopied_start(coming: date) -> date | None:
-	"""The first day of the first camp week before the season *coming* that is of the kind Camp, has no copy, and began
-	less than a year ago.
+def get_uncopied_season(coming: date) -> date | None:
+	"""The first season before *coming* in which a camp week of the kind Camp began less than a year ago, and none of them
+	has a copy. With a copy, the office has decided about the others too.
 	"""
-	weeks = frappe.get_all(
-		"Cmp Session",
-		filters=[
-			["start_date", ">", getdate() - timedelta(days=SHORT_YEAR)],
-			["start_date", "<", min(coming, getdate())],
-			["session_type", *get_types(CAMP)],
-		],
-		fields=["name", "start_date"],
-		order_by="start_date asc",
-	)
-	copies = get_copies(week.name for week in weeks)
-	return next((week.start_date for week in weeks if week.name not in copies), None)
+	is_camp = ["session_type", *get_types(CAMP)]
+	days = (getdate() - timedelta(days=SHORT_YEAR - 1), min(coming, getdate()) - timedelta(days=1))
+	filters = [["start_date", "between", days], is_camp]
+	starts = frappe.get_all("Cmp Session", filters=filters, pluck="start_date", order_by="start_date asc")
+	for season in dict.fromkeys(get_season(start) for start in starts):
+		weeks = frappe.get_all("Cmp Session", [["start_date", "between", season], is_camp], pluck="name")
+		if not get_copies(weeks):
+			return season[0]
+	return None
 
 
 def get_weeks(season: date | str) -> list[frappe._dict]:

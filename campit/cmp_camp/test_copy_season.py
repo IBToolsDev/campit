@@ -121,21 +121,37 @@ class TestNewDates(CopyTestCase):
 				)
 
 	def test_a_winter_camp_that_began_does_not_hide_the_summer(self):
-		winter = self.make("2026-12-28", 4, title="Winter Camp 2026")
+		self.make("2026-12-28", 4, title="Winter Camp 2026")
 		summer = self.make("2027-07-04", title="Summer 2027")
-		with at("2027-09-20 12:00:00"):
-			self.copy(winter)
+		self.make("2027-12-29", 4, title="Snow Camp")
 		with at("2028-01-10 12:00:00"):
 			self.assertEqual(
 				self.get_offered(),
-				[("Winter Camp 2027", "2027-12-27", True), ("Summer 2028", "2028-07-02", False)],
+				[("Winter Camp 2027", "2027-12-27", False), ("Summer 2028", "2028-07-02", False)],
 			)
 			self.copy(summer)
 			# A second look shows the copies, and not the winter camp once more.
-			self.assertEqual([is_copied for _title, _day, is_copied in self.get_offered()], [True, True])
+			self.assertEqual([is_copied for _title, _day, is_copied in self.get_offered()], [False, True])
 		# After the next summer it is that one's turn.
 		with at("2028-07-10 12:00:00"):
 			self.assertEqual(str(get_season_to_copy()["season"]), "2027-09-01")
+
+	def test_a_camp_week_that_the_office_did_not_copy_does_not_hold_the_season_back(self):
+		weeks = [
+			self.make(day, title=title)
+			for day, title in (
+				("2027-07-04", "Week 1"),
+				("2027-07-11", "Week 2"),
+				("2027-08-08", "Late Week"),
+			)
+		]
+		with at("2027-09-10 12:00:00"):
+			self.copy(*weeks[:2])
+			self.assertIn(("Late Week", "2028-08-06", False), self.get_offered())
+		with at("2028-07-20 12:00:00"):
+			self.assertEqual(
+				self.get_offered(), [("Week 1", "2029-07-01", False), ("Week 2", "2029-07-08", False)]
+			)
 
 	def test_a_camp_that_was_never_copied_opens_with_the_newest_season(self):
 		for day in ("2025-07-06", "2026-07-05", "2027-07-04"):
