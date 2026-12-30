@@ -15,11 +15,11 @@ The families who were at camp last season are the first to hear that registratio
 
 The link leads each family to [Register Again](family-registration.md#a-family-that-was-here-last-season), where most of it is filled in already. Their Home screen has the same button.
 
-The message says for which season it is. When no family can register for that season yet, Campit tells you, and asks once more before it sends.
+The message says for which season it is. When no family can register for that season yet, Campit tells you, and asks once more before it sends. If the camp weeks of the next season are missing, [make them first](copy-a-season.md).
 
 Send it again after some weeks: open the same message and choose **Send to the Others**. That is for families who got no copy. To write to everyone who has not registered yet, make a new message with **Returning Families**. The list is new each time.
 
-A message that you never sent keeps its season too. When all camp weeks of that season have begun, Campit does not send it. Make a new one for the next season.
+A message that you never sent keeps its season too. When all camp weeks of that season have begun, Campit does not send it. Make a new one for the next season. The same is true for a message that waits for the time in **Send At**: it is a draft again then, and a comment says why.
 
 To use the ready words in a message that you began in another way, choose **Camp Season Invitation** in **Template**. A text begins empty. For a text or your own website, type the address of your camp's site, and then `/camp/register/sessions?again=1`.
 

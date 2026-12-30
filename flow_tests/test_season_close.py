@@ -100,7 +100,7 @@ def test_the_office_invites_the_families_of_last_season(open_phone, last_season)
 	expect(who).to_contain_text("Returning Families (")
 	expect(who).to_contain_text("Families who were here last season, unless they said no.")
 	expect(who).to_contain_text("Lydia Flowclose")
-	too_early = re.compile("No camp week of .* is open for registration yet")
+	too_early = "The camp weeks of the next season are missing."
 	expect(page.locator(".form-message")).to_contain_text(too_early)
 
 	page.get_by_role("button", name="Send", exact=True).click()

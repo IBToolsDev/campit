@@ -206,20 +206,19 @@ class CmpMessage(Document):
 		"""Why an invitation is early: families can't register yet."""
 		if self.send_to != RETURNING or self.status == SENT or can_register(getdate(self.season_start)):
 			return None
-		if name := get_name(getdate(self.season_start)):
-			return _("No camp week of {0} is open for registration yet.").format(name)
-		return _("No camp week of next season is open for registration yet.")
+		season = getdate(self.season_start)
+		if has_week_to_come(season):
+			return _("No camp week of {0} is open for registration yet.").format(get_name(season))
+		return _(
+			"The camp weeks of the next season are missing. Make them first, so that families can register."
+		)
 
 	def get_sending_problem(self) -> str | None:
-		"""Why nobody can send this message now, in words, or None. Such as an invitation of last year to camp weeks that
-		have begun.
-		"""
-		if self.send_to == RETURNING:
-			season = getdate(self.season_start)
-			if (name := get_name(season)) and not has_week_to_come(season):
-				return _(
-					"The camp weeks of {0} have begun or are over. Make a new message to invite the families for the next season."
-				).format(name)
+		"""Why nobody can send this message now, in words, or None. Such as an invitation that was left over."""
+		if self.send_to == RETURNING and get_season(self.season_start)[0] < get_coming_season():
+			return _(
+				"This invitation is for an earlier season. Make a new message to invite the families for the next one."
+			)
 		return delivery.get_sending_problem(self.channel)
 
 	def get_copies(self) -> list[Copy]:

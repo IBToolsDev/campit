@@ -7,6 +7,7 @@ import frappe
 from frappe.utils import add_years, getdate
 
 from campit.cmp_camp.consent import record
+from campit.cmp_camp.delivery import send_due_messages
 from campit.cmp_camp.derived import get_season
 from campit.cmp_camp.doctype.cmp_communication_consent.cmp_communication_consent import (
 	CAMP_APP,
@@ -379,9 +380,7 @@ class TestTooEarly(ReturningTestCase):
 				frappe.clear_document_cache("Cmp Session", self.coming.name)
 
 		frappe.db.delete("Cmp Session", self.coming.name)
-		self.assertEqual(
-			self.get_too_early(message), "No camp week of next season is open for registration yet."
-		)
+		self.assertIn("The camp weeks of the next season are missing", self.get_too_early(message))
 		message.db_set("status", "Sent")
 		self.assertIsNone(self.get_too_early(message))
 
@@ -391,12 +390,41 @@ class TestTooEarly(ReturningTestCase):
 		with at("2028-07-01 12:00:00"):
 			self.assertIsNone(get_summary(message.name)["problem"])
 		with at("2028-07-02 12:00:00"):
-			problem = "The camp weeks of 2028 have begun or are over. Make a new message"
+			problem = "This invitation is for an earlier season. Make a new message"
 			self.assertIn(problem, get_summary(message.name)["problem"])
 			self.assertRaisesRegex(frappe.ValidationError, problem, message.send)
 			# While a camp week of the season is still to come, it goes out.
 			self.make_week("2028-07-09")
 			self.assertIsNone(get_summary(message.name)["problem"])
+
+	def test_after_the_retreat_of_october_it_asks_for_the_next_summer(self):
+		"""The season has a camp week, and none that is still to come."""
+		self.clear()
+		self.register(self.anna, self.make_week("2027-07-04"))
+		self.make_week("2027-10-08", "Retreat")
+		with at("2027-10-20 12:00:00"):
+			message = self.invite()
+			self.assertIn("The camp weeks of the next season are missing", self.get_too_early(message))
+			self.assertIsNone(get_summary(message.name)["problem"])
+			self.make_week("2028-07-02")
+			self.assertIsNone(self.get_too_early(message))
+			self.assertEqual(self.get_waiting(message), [self.mother.name])
+
+	def test_an_invitation_that_waited_for_its_time_too_long_goes_back_to_the_office(self):
+		self.register(self.anna, self.junior)
+		messages = {}
+		with at("2028-06-20 12:00:00"):
+			for day in ("2028-07-01", "2028-07-05"):
+				messages[day] = self.invite(send_after=f"{day} 09:00:00")
+				messages[day].send()
+				self.assertEqual(messages[day].status, "Scheduled")
+		for day, status in (("2028-07-01", "Sending"), ("2028-07-05", "Draft")):
+			with at(f"{day} 09:05:00"):
+				send_due_messages()
+				self.assertEqual(messages[day].reload().status, status)
+		self.assertEqual(get_queued(self.address), [])
+		comment = frappe.get_last_doc("Comment", {"reference_name": messages["2028-07-05"].name})
+		self.assertIn("This invitation is for an earlier season", comment.content)
 
 	def test_no_other_message_is_too_early(self):
 		self.coming.db_set("publish", 0)
