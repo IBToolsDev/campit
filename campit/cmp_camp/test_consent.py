@@ -80,23 +80,24 @@ class TestConsent(ConsentTestCase):
 			return people_to_invite([self.person]) == {self.person}
 
 		self.assertTrue(is_invited())
-		# The last answer counts, to whichever of the two purposes it was.
-		for purpose, status in (
+		# The last answer counts, to whichever of the two purposes it was. But only a yes to the offers undoes a no to them.
+		for purpose, status, is_expected in (
 			# The thank-you says that this no counts for the invitation too.
-			(CAMP_UPDATES, WITHDRAWN),
-			(CAMP_UPDATES, GIVEN),
-			(CAMP_PROMOTIONS, WITHDRAWN),
-			(None, GIVEN),
-			(CAMP_PROMOTIONS, WITHDRAWN),
-			(CAMP_PROMOTIONS, GIVEN),
-			(CAMP_UPDATES, WITHDRAWN),
-			(None, GIVEN),
-			(None, WITHDRAWN),
-			(CAMP_UPDATES, GIVEN),
+			(CAMP_UPDATES, WITHDRAWN, False),
+			(CAMP_UPDATES, GIVEN, True),
+			(CAMP_PROMOTIONS, WITHDRAWN, False),
+			(None, GIVEN, False),
+			(CAMP_UPDATES, GIVEN, False),
+			(CAMP_PROMOTIONS, GIVEN, True),
+			(CAMP_UPDATES, WITHDRAWN, False),
+			(None, GIVEN, True),
+			(None, WITHDRAWN, False),
+			(CAMP_UPDATES, GIVEN, False),
+			(CAMP_PROMOTIONS, GIVEN, True),
 		):
 			with self.subTest(purpose=purpose, status=status):
 				self.say(EMAIL, purpose, status)
-				self.assertEqual(is_invited(), status == GIVEN)
+				self.assertEqual(is_invited(), is_expected)
 		# A paper of last year that the office writes down today.
 		paper = {"doctype": "Cmp Communication Consent", "person": self.person, "channel": EMAIL}
 		paper |= {"purpose": CAMP_PROMOTIONS, "status": WITHDRAWN, "method": "Paper Form"}

@@ -96,12 +96,12 @@ class TestUnsubscribe(MessageTestCase, PageTestCase):
 		record(self.mother.name, EMAIL, CAMP_UPDATES, GIVEN, CAMP_APP)
 		self.assertEqual(people_to_invite([self.mother.name, child]), {self.mother.name})
 
-	def test_the_link_of_an_invitation_stops_it_after_every_older_no(self):
-		"""The news that the mother wants again brought her the invitation, although the offers are off."""
+	def test_the_link_of_the_news_stops_the_invitation_also_after_an_older_no(self):
+		"""The offers that the mother wants again brought her the invitation, although the news is off."""
 		record(self.mother.name, EMAIL, CAMP_PROMOTIONS, GIVEN, CAMP_APP)
-		query = self.get_link(purpose=CAMP_PROMOTIONS)
-		record(self.mother.name, EMAIL, CAMP_PROMOTIONS, WITHDRAWN, CAMP_APP)
-		record(self.mother.name, EMAIL, CAMP_UPDATES, GIVEN, CAMP_APP)
+		query = self.get_link(purpose=CAMP_UPDATES)
+		record(self.mother.name, EMAIL, CAMP_UPDATES, WITHDRAWN, CAMP_APP)
+		record(self.mother.name, EMAIL, CAMP_PROMOTIONS, GIVEN, CAMP_APP)
 		self.assertEqual(people_to_invite([self.mother.name]), {self.mother.name})
 		self.press(query)
 		self.assertEqual(people_to_invite([self.mother.name]), set())

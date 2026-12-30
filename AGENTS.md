@@ -333,10 +333,11 @@ sets, so it means the same people on whatever day it goes out. A record that rem
 The `send_key` of a thank-you names the last camp week that it means, and `CmpMessage.get_thanked_days` goes by it.
 
 The invitation to Returning Families is the one offer that needs no yes, only no no, and `consent.people_to_invite` alone
-decides that. The newer one of a person's last answers to Camp Updates and Camp Promotions counts. A no closes the email
-address for everyone who reads there, and a later yes opens it for who said it. So each place where somebody can say no
-must keep it from people who never said yes, as `unsubscribe.py` and `family.can_refuse` do. Its first words are the Email
-Template Camp Season Invitation, with the link to Register Again (`/camp/register/sessions?again=1`).
+decides that. The newer one of a person's last answers to Camp Updates and Camp Promotions counts, but only a yes to Camp
+Promotions undoes a no to them. A no closes the email address for everyone who reads there, and a later yes opens it for
+who said it. So each place where somebody can say no must keep it from people who never said yes, as `unsubscribe.py` and
+`family.can_refuse` do. Its first words are the Email Template Camp Season Invitation, with the link to Register Again
+(`/camp/register/sessions?again=1`).
 
 Only `urgent.send_urgent` makes an urgent message: an email and a text, two Cmp Messages with one `send_key`. Its jobs
 go before all others, and its emails leave with the job. Nobody changes or stops one, and a copy of one is a normal draft.

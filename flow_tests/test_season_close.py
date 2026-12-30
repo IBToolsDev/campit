@@ -128,13 +128,12 @@ def test_a_parent_says_no_to_the_invitation(open_phone):
 	expect(offers).not_to_be_checked()
 	expect(button).to_have_count(0)
 
-	# The invitation goes by the last answer, also by one about the news.
+	# News that is off and on again does not bring the invitation back.
 	news = page.get_by_role("switch", name="Email: Camp Updates")
 	news.tap()
 	expect(news).not_to_be_checked()
 	news.tap()
-	expect(button).to_be_visible()
-	news.tap()
+	expect(news).to_be_checked()
 	expect(button).to_have_count(0)
 
 	# What did not save goes back.

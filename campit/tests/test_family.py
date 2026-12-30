@@ -347,13 +347,10 @@ class TestSavePreferences(FamilyTestCase):
 		self.call(self.parent, save_preferences, emails={"Camp Promotions": False})
 		self.assertEqual(self.count_answers(), 3)
 
-		# News that is off and on again brings the invitation back, and the screen says so.
+		# News that is off and on again does not bring the invitation back.
 		for is_on in (False, True):
 			messages = self.call(self.parent, save_preferences, emails={"Camp Updates": is_on})
-			self.assertEqual(get_refusable(messages), ["Camp Promotions"] if is_on else [])
-			self.assertEqual(people_to_invite([self.anna]), {self.anna} if is_on else set())
-		messages = self.call(self.parent, save_preferences, emails={"Camp Promotions": False})
-		self.assertEqual((get_refusable(messages), people_to_invite([self.anna])), ([], set()))
+			self.assertEqual((get_refusable(messages), people_to_invite([self.anna])), ([], set()))
 
 	def test_what_an_unsubscribe_link_turned_off_can_be_turned_on_again(self):
 		record(self.anna, "Email", "Camp Updates", "Withdrawn", "Unsubscribe Link")

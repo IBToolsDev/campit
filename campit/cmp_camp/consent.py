@@ -75,7 +75,8 @@ def people_to_invite(people: Iterable[str]) -> set[str]:
 	one by email. That needs no yes, only no no.
 
 	Of somebody's own last answers to Camp Updates, which had the thank-you of last season, and to Camp Promotions, the
-	newer one counts. A no closes the address for everyone who reads there, and a later yes opens it for who said it.
+	newer one counts, but only a yes to Camp Promotions undoes a no to them. A no closes the address for everyone who
+	reads there, and a later yes opens it for who said it.
 	"""
 	people = set(people)
 	has_address = ["primary_email", "is", "set"]
@@ -88,10 +89,11 @@ def people_to_invite(people: Iterable[str]) -> set[str]:
 		mailboxes[person] = readers.setdefault(address.lower(), set())
 		mailboxes[person].add(person)
 
-	last = {}
-	for purpose in ABOUT_INVITATIONS:
-		for person, answer in get_last_answers(set(mailboxes), EMAIL, purpose).items():
-			last[person] = max(answer, last.get(person, answer), key=get_moment)
+	last = get_last_answers(set(mailboxes), EMAIL, CAMP_PROMOTIONS)
+	for person, answer in get_last_answers(set(mailboxes), EMAIL, CAMP_UPDATES).items():
+		offers = last.get(person)
+		if not offers or (offers.status != WITHDRAWN and get_moment(answer) > get_moment(offers)):
+			last[person] = answer
 
 	invited = set(mailboxes)
 	for person in sorted(last, key=lambda person: get_moment(last[person])):

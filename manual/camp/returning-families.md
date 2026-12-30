@@ -50,7 +50,7 @@ When your camp skipped a year, Campit goes back to the season before that. Someo
 
 By email, the invitation goes to all of these families, unless they said no. It is the only message with the purpose Camp Promotions that needs no yes, because they know the camp. It ends with a link that stops such emails, and the camp app has the button **Don't Invite Me** on the [Family screen](family-screen.md#messages-from-the-camp).
 
-Two answers count for the invitation: the one about Camp Promotions and the one about Camp Updates. The newer one decides. So the link at the end of a thank-you stops the invitation too, also for somebody who once said yes to Camp Promotions. Whoever turns one of the two on again is invited again. Until then, the no holds for the next seasons too.
+Two answers count for the invitation: the one about Camp Promotions and the one about Camp Updates. The newer one decides, but a no to Camp Promotions holds until the same person says yes to Camp Promotions again. So the link at the end of a thank-you stops the invitation too, also for somebody who once said yes to Camp Promotions. Every no holds for the next seasons too, until somebody turns the emails on again.
 
 Two parents often share one email address. When one of them says no, the other gets no invitation at that address either. A parent who turns the emails on after that gets it again.
 
