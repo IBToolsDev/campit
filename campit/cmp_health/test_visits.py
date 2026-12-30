@@ -144,7 +144,7 @@ class TestVisits(VisitTestCase):
 		self.assertEqual([row["visit"] for row in found["closed"]], [closed.name])
 		self.assertEqual(found["people"][self.person]["food_allergies"], "Peanuts")
 		self.assertEqual([row["person"] for row in found["campers"]], [self.person, other])
-		with at(self.moment("23:59", 1)):
+		with at(self.moment("00:00", 2)):
 			self.assertEqual(self.nurse_does(get_visits)["closed"], [])
 
 	def test_only_the_nurse(self):

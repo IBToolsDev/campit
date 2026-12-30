@@ -27,7 +27,7 @@ from frappe.utils import comma_and, escape_html, get_fullname, getdate, nowdate
 from frappe.utils.user import get_users_with_role
 
 from campit.cmp_camp.derived import ADULT, CHILD, get_renewal_day
-from campit.cmp_camp.seats import CANCELLED
+from campit.cmp_camp.seats import CANCELLED, retry_when_busy
 
 RESTRICTION, PICKUP = "Cmp Pickup Restriction", "Cmp Authorized Pickup"
 # A shorter number reaches nobody, and says too little about whose it is.
@@ -140,6 +140,7 @@ def is_confirmed(household: str, start_date) -> bool:
 
 
 @frappe.whitelist(methods=["POST"])
+@retry_when_busy
 def receive_on_paper(household: str, received_on: str) -> None:
 	"""Note that a guardian confirmed the pickup list of *household* on paper. An older paper changes nothing."""
 	frappe.only_for("Camp Manager")

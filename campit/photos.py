@@ -20,6 +20,7 @@ from frappe.model.document import Document
 from PIL import Image, ImageOps
 
 from campit.cmp_camp.household import check_can_edit, check_can_see
+from campit.cmp_camp.seats import retry_when_busy
 
 # Their files are never public.
 PRIVATE_DOCTYPES = (
@@ -115,6 +116,7 @@ def get_photo(person: str) -> None:
 
 
 @frappe.whitelist(methods=["POST"])
+@retry_when_busy
 def save_photo(person: str) -> str:
 	"""Take the uploaded file as the photo of *person*, instead of the one before. Returns its address."""
 	check_can_edit(person, for_update=True)
@@ -124,6 +126,7 @@ def save_photo(person: str) -> str:
 
 
 @frappe.whitelist(methods=["POST"])
+@retry_when_busy
 def remove_photo(person: str) -> None:
 	check_can_edit(person, for_update=True)
 	replace_photo(frappe.get_doc("Cmp Person", person), None)
@@ -149,6 +152,9 @@ def send_photo(photo: str | None) -> None:
 def take_photo(doc: Document) -> None:
 	"""Give *doc* the uploaded file as its photo, instead of the one before."""
 	upload = frappe.request.files.get("file")
+	if upload:
+		# `retry_when_busy` has read it before when it starts over.
+		upload.stream.seek(0)
 	content = get_small_photo(upload.stream.read() if upload else b"")
 	file = frappe.get_doc(
 		{

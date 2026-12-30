@@ -119,8 +119,8 @@ def lock_rows(doctype: str, filters: dict) -> None:
 	a plain read answers from before the wait, and an adult who was just taken off a list would still stand on it.
 	"""
 	fields = ["name", "modified"]
-	stored = frappe.db.get_values(doctype, filters, fields, order_by="name", for_update=True)
-	if stored != frappe.db.get_values(doctype, filters, fields, order_by="name"):
+	stored = frappe.db.get_values(doctype, filters, fields, order_by="name asc", for_update=True)
+	if stored != frappe.db.get_values(doctype, filters, fields, order_by="name asc"):
 		raise frappe.QueryDeadlockError
 
 
