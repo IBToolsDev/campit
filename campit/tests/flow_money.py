@@ -11,7 +11,7 @@ gateway keeps after it.
 import calendar
 
 import frappe
-from frappe.utils import getdate
+from frappe.utils import add_years, getdate, now_datetime
 
 from campit.checkout import confirm_payment
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import make_registration
@@ -76,11 +76,19 @@ def make_gateway() -> str:
 	return f"Stripe-{GATEWAY}"
 
 
-def register_in_the_office() -> dict[str, str]:
-	"""The office registers Ethan for the week with a deposit, and nobody has paid it. Returns {registration}."""
-	week = frappe.get_doc("Cmp Session", {"title": FAMILY_WEEK})
+def register_in_the_office(title: str = FAMILY_WEEK) -> dict[str, str]:
+	"""The office registers Ethan, for the week with a deposit, and nobody has paid it. Returns {registration}."""
+	week = frappe.get_doc("Cmp Session", {"title": title})
 	ethan = frappe.get_doc("Cmp Person", {"last_name": flow_camp.FAMILY, "first_name": "Ethan"})
 	return {"registration": make_registration(week, ethan, by_code=False).name}
+
+
+def register_in_two_years() -> None:
+	"""A year ago for the week with a deposit, and today for the other one."""
+	old = register_in_the_office()["registration"]
+	frappe.db.set_value("Cmp Registration", old, "creation", add_years(now_datetime(), -1))
+	set_price(FREE_WEEK, 80)
+	register_in_the_office(FREE_WEEK)
 
 
 def charge() -> None:
