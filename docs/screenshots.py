@@ -178,7 +178,11 @@ def choose_people(page) -> None:
 def open_copy_season(page) -> None:
 	"""Show what the copies of the camp weeks would be, without making them."""
 	page.get_by_role("button", name="Copy Season", exact=True).click()
-	page.locator(".modal.show").get_by_text("Look at the").wait_for()
+	dialog = page.locator(".modal.show")
+	dialog.get_by_text("Copied Already").wait_for()
+	# The dialog opens with last season, which the sample camp has copied. The newest season is the first one.
+	dialog.locator("[data-fieldname='season'] select").select_option(index=0)
+	dialog.get_by_text("Look at the").wait_for()
 
 
 def show_rotation(page) -> None:
@@ -353,7 +357,15 @@ MANUAL_SHOTS = [
 	),
 	ManualShot("camp/pass", "/camp", ("body",), prepare=show_pass, user=PARENT, width=PHONE, height=700),
 	ManualShot("camp/pickup-list", "/camp/family", ("#pickup",), user=PARENT, width=PHONE, height=1600),
-	ManualShot("camp/forms", "/camp/forms", ("body",), user=PARENT, width=PHONE, height=560),
+	# Ethan's card alone: the card of Lily, who is at camp, comes first.
+	ManualShot(
+		"camp/forms",
+		"/camp/forms",
+		("section:has(h2:text-is('Ethan'))",),
+		user=PARENT,
+		width=PHONE,
+		height=1400,
+	),
 	ManualShot(
 		"camp/group",
 		"/camp/group",
@@ -370,7 +382,7 @@ MANUAL_SHOTS = [
 		prepare=go_to_review,
 		user=PARENT,
 		width=PHONE,
-		height=760,
+		height=800,
 	),
 	ManualShot("money/account", "/camp/account", ("body",), user=PARENT, width=PHONE, height=700),
 	ManualShot("camp/inquire", "/camp/inquire", ("body",), user="Guest", width=PHONE, height=700),
@@ -409,7 +421,7 @@ MANUAL_SHOTS = [
 		prepare=open_copy_season,
 		user=DIRECTOR,
 		width=1024,
-		height=820,
+		height=940,
 	),
 	ManualShot(
 		"camp/rotation",
@@ -549,7 +561,7 @@ MANUAL_SHOTS = [
 		(".form-section:has([data-fieldname='positions'])",),
 		user=DIRECTOR,
 	),
-	ManualShot("staff/screen", "/camp/serve", ("body",), user=COUNSELOR, width=PHONE, height=680),
+	ManualShot("staff/screen", "/camp/serve", ("body",), user=COUNSELOR, width=PHONE, height=780),
 	ManualShot(
 		"staff/clearance",
 		"/desk/query-report/Camp%20Staff%20Clearance",

@@ -16,7 +16,7 @@ The **Camp Health** page on your computer shows how the day stands. Choose a num
 
 <picture>
   <source srcset="../../campit/public/manual/health/day-dark.webp" media="(prefers-color-scheme: dark)">
-  <img src="../../campit/public/manual/health/day-light.webp" alt="The Camp Health page of the nurse, with one camper in the health center, two missed doses, one open visit, one health form to review, two medicines that wait and four that the nurse has">
+  <img src="../../campit/public/manual/health/day-light.webp" alt="The Camp Health page of the nurse, with one camper in the health center, two missed doses, one open visit, one health form to review, three medicines that wait and four that the nurse has">
 </picture>
 
 ## The reports
