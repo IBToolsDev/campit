@@ -17,6 +17,7 @@ from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation im
 	make_organization,
 )
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import make_registration
+from campit.cmp_camp.test_pickup import restrict
 from campit.form_page import submit_form
 from campit.health_form import confirm_health_form, get_health_form, save_health_form, save_medication
 from campit.orders import place_order
@@ -36,7 +37,7 @@ from campit.tests.test_orders import make_key
 LAST_WEEK, COMING_WEEK = f"{WEEK} Before", flow_money.FAMILY_WEEK
 SIZES = {"Anna": "Youth Medium", "Ethan": "Youth Small"}
 MEDICINES = ("Flow Inhaler", "Flow Cetirizine")
-NAME = f"Ruth {FAMILY}"
+NAME, ADDRESS = f"Ruth {FAMILY}", "12 Lake Road"
 
 
 def make(mode: str = FREE) -> dict[str, str]:
@@ -128,6 +129,17 @@ def come_back() -> None:
 		make_registration(week, child, answers=answers, by_code=False)
 
 
+def keep_ruth_away() -> None:
+	"""Ruth may not collect Anna any more, so the camp hides the address of the household from her."""
+	household = frappe.get_doc("Cmp Household", {"family_name": FAMILY})
+	household.update({"address_line1": ADDRESS}).save()
+	names = ("Ruth", "Anna")
+	ruth, anna = (
+		frappe.db.get_value("Cmp Person", {"first_name": name, "last_name": FAMILY}) for name in names
+	)
+	restrict(anna, ruth)
+
+
 def change_sizes() -> None:
 	"""The shirt that Ethan had last time is no longer made."""
 	form = frappe.get_doc("Cmp Question Set", {"title": "Flow Questions"})
@@ -147,6 +159,7 @@ def read_medicines(person: str) -> dict[str, list[str]]:
 def remove() -> None:
 	"""Remove it, and make camp free again."""
 	own = {"person.last_name": FAMILY}
+	delete_where("Cmp Pickup Restriction", {"child.last_name": FAMILY})
 	delete_where("Cmp Form Response", {"subject.last_name": FAMILY})
 	delete_where("Cmp Medication", own)
 	delete_where("Cmp Health Profile", own)

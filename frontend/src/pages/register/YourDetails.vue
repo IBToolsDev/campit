@@ -65,13 +65,12 @@ const rows = computed(() => {
 		text: you.value?.primary_phone || __("The camp has none"),
 		change: () => (isPersonOpen.value = true),
 	};
-	return [
-		{
-			label: __("Address"),
-			text: address || __("The camp has none"),
-			change: can_edit ? () => (isHouseholdOpen.value = true) : undefined,
-		},
-		...(you.value ? [phone] : []),
-	];
+	const home = {
+		label: __("Address"),
+		text: address || __("The camp has none"),
+		change: can_edit ? () => (isHouseholdOpen.value = true) : undefined,
+	};
+	// The camp may hide the address from someone who can't change it.
+	return [...(address || can_edit ? [home] : []), ...(you.value ? [phone] : [])];
 });
 </script>

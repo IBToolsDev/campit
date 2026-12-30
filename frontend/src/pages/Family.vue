@@ -17,7 +17,11 @@
 							>
 								{{ line }}
 							</p>
-							<p v-if="!address.length" class="text-p-lg text-ink-gray-6">
+							<!-- The camp may hide it from someone who can't change it. -->
+							<p
+								v-if="!address.length && family.data.can_edit"
+								class="text-p-lg text-ink-gray-6"
+							>
 								{{ __("The camp has no address of you yet.") }}
 							</p>
 							<p
