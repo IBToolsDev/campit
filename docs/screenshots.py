@@ -170,8 +170,8 @@ def open_prints(page) -> None:
 
 
 def choose_people(page) -> None:
-	"""Choose two people who have no cabin, without moving them."""
-	for number in (1, 2):
+	"""Choose a sister and a brother who have no cabin, without moving them."""
+	for number in (0, 1):
 		page.locator(".cabin-board-waiting li label").nth(number).click()
 
 

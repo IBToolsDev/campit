@@ -23,7 +23,7 @@ A child with [two homes](people-and-households.md#a-child-with-two-homes) has th
 
 <picture>
   <source srcset="../../campit/public/manual/camp/pickup-list-dark.webp" media="(prefers-color-scheme: dark)">
-  <img src="../../campit/public/manual/camp/pickup-list-light.webp" alt="The pickup list of a parent on a phone, with a grandmother on it and the button These adults may collect my child">
+  <img src="../../campit/public/manual/camp/pickup-list-light.webp" alt="The pickup list of a parent on a phone, with a family friend on it and the button These adults may collect my child">
 </picture>
 
 The adults of your household need no entry. To change someone or take them off the list, tap their name.

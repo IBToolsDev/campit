@@ -493,7 +493,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "1. Open <b>People</b> and choose <b>Add Person</b> for each one: first name, last name, and the birth date of each child.<br>2. Open <b>Households</b>, choose <b>Add Household</b> and type a <b>Household Name</b>, such as Miller.<br>3. Under <b>People</b>, choose <b>Add row</b> for each person and pick their <b>Household Role</b>.<br>4. Choose the <b>Primary Contact</b>, the adult whom the camp calls first. Add the address and save."
+msgid "1. Open <b>People</b> and choose <b>Add Person</b> for each one: first name, last name, and the birth date of each child.<br>2. Open <b>Households</b>, choose <b>Add Household</b> and type a <b>Household Name</b>, such as Goshen.<br>3. Under <b>People</b>, choose <b>Add row</b> for each person and pick their <b>Household Role</b>.<br>4. Choose the <b>Primary Contact</b>, the adult whom the camp calls first. Add the address and save."
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -858,7 +858,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/camp/forms-light.webp?v=1bc52641\" alt=\"The Forms screen on a phone: the card of a boy, with a waiver that needs a correction and the camp's note below it\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/camp/forms-dark.webp?v=331b38fc\" alt=\"The Forms screen on a phone: the card of a boy, with a waiver that needs a correction and the camp's note below it\">"
+msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/camp/forms-light.webp?v=1bc52641\" alt=\"The Forms screen on a phone: the card of a girl, with a waiver that needs a correction and the camp's note below it\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/camp/forms-dark.webp?v=331b38fc\" alt=\"The Forms screen on a phone: the card of a girl, with a waiver that needs a correction and the camp's note below it\">"
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -878,7 +878,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/camp/household-light.webp?v=cd0fd50b\" alt=\"The people of the Miller household, with their household role and the Guardian box\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/camp/household-dark.webp?v=59901f28\" alt=\"The people of the Miller household, with their household role and the Guardian box\">"
+msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/camp/household-light.webp?v=cd0fd50b\" alt=\"The people of the Goshen household, with their household role and the Guardian box\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/camp/household-dark.webp?v=59901f28\" alt=\"The people of the Goshen household, with their household role and the Guardian box\">"
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -913,7 +913,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/camp/pickup-list-light.webp?v=10ad57d9\" alt=\"The pickup list of a parent on a phone, with a grandmother on it and the button These adults may collect my child\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/camp/pickup-list-dark.webp?v=7a9a5ef6\" alt=\"The pickup list of a parent on a phone, with a grandmother on it and the button These adults may collect my child\">"
+msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/camp/pickup-list-light.webp?v=10ad57d9\" alt=\"The pickup list of a parent on a phone, with a family friend on it and the button These adults may collect my child\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/camp/pickup-list-dark.webp?v=7a9a5ef6\" alt=\"The pickup list of a parent on a phone, with a family friend on it and the button These adults may collect my child\">"
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -923,12 +923,12 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/camp/register-light.webp?v=ee178307\" alt=\"The step Choose the camp weeks on a phone, with a camp week picked for a boy\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/camp/register-dark.webp?v=050bf6a3\" alt=\"The step Choose the camp weeks on a phone, with a camp week picked for a boy\">"
+msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/camp/register-light.webp?v=ee178307\" alt=\"The step Choose the camp weeks on a phone, with a camp week picked for a girl\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/camp/register-dark.webp?v=050bf6a3\" alt=\"The step Choose the camp weeks on a phone, with a camp week picked for a girl\">"
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
 #: campit/cmp_camp/workspace/camp_manual/camp_manual.json:3
-msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/camp/register-light.webp?v=ee178307\" alt=\"The step Choose the camp weeks on a phone, with two camp weeks of a boy marked Confirmed and a third one picked\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/camp/register-dark.webp?v=050bf6a3\" alt=\"The step Choose the camp weeks on a phone, with two camp weeks of a boy marked Confirmed and a third one picked\">"
+msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/camp/register-light.webp?v=ee178307\" alt=\"The step Choose the camp weeks on a phone, with two camp weeks of a girl marked Confirmed and a third one picked\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/camp/register-dark.webp?v=050bf6a3\" alt=\"The step Choose the camp weeks on a phone, with two camp weeks of a girl marked Confirmed and a third one picked\">"
 msgstr ""
 
 #. Paragraph text in the Camp Manual Workspace
@@ -1098,7 +1098,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual: Staff Workspace
 #: campit/cmp_staff/workspace/camp_manual:_staff/camp_manual:_staff.json:3
-msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/staff/red-stop-light.webp?v=748e54de\" alt=\"The red stop on the card of a boy: this person must not take Noah, with a description, and the line Don't show this to the adult\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/staff/red-stop-dark.webp?v=e4442e54\" alt=\"The red stop on the card of a boy: this person must not take Noah, with a description, and the line Don't show this to the adult\">"
+msgid "<img class=\"camp-manual-image camp-manual-image-light\" src=\"/assets/campit/manual/staff/red-stop-light.webp?v=748e54de\" alt=\"The red stop on the card of a boy: this person must not take Mark, with a description, and the line Don't show this to the adult\"><img class=\"camp-manual-image camp-manual-image-dark\" src=\"/assets/campit/manual/staff/red-stop-dark.webp?v=e4442e54\" alt=\"The red stop on the card of a boy: this person must not take Mark, with a description, and the line Don't show this to the adult\">"
 msgstr ""
 
 #. Paragraph text in the Camp Manual: Staff Workspace
@@ -21056,7 +21056,7 @@ msgstr ""
 
 #. Paragraph text in the Camp Manual: Staff Workspace
 #: campit/cmp_staff/workspace/camp_manual:_staff/camp_manual:_staff.json:3
-msgid "When only one child leaves now, take the tick away from the others. When an adult may take only some of the children, the card says <b>Only for Naomi</b>, and the others stay here."
+msgid "When only one child leaves now, take the tick away from the others. When an adult may take only some of the children, the card says <b>Only for Miriam</b>, and the others stay here."
 msgstr ""
 
 #. Paragraph text in the Camp Manual: Health Workspace
