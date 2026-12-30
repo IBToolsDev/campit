@@ -124,6 +124,8 @@ export interface Card {
 	see_nurse: boolean;
 	/** What the camp still has from the camp week before. */
 	to_take_over: Named[];
+	/** Whether a medicine waits for an answer of the nurse, as Med Pass counts it. */
+	has_to_accept: boolean;
 	/** What the family changed or removed since, so that nobody can take it over. */
 	changed: Named[];
 	/** Not at a day camp without a start time, where a dose shows only when the camper is here at its time. */

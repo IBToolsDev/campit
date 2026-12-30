@@ -40,7 +40,16 @@ def count_medicines(registrations: list[str]) -> dict[str, dict]:
 	medicines = frappe.get_all(
 		MEDICATION,
 		filters={"person": ("in", list(people.values()))},
-		fields=["name", "person", "registration", "family_medication", "status", "self_carry", "returned_on"],
+		fields=[
+			"name",
+			"person",
+			"registration",
+			"family_medication",
+			"status",
+			"self_carry",
+			"accepted_on",
+			"returned_on",
+		],
 	)
 	questions = frappe.get_all(
 		"Cmp Health Profile",
@@ -57,8 +66,21 @@ def count_medicines(registrations: list[str]) -> dict[str, dict]:
 
 
 def count(registration: str, medicines: list[frappe._dict]) -> dict[str, int]:
-	"""Of one camper. A row of the family has no registration, and the nurse makes a copy of it for each camp week."""
-	answered = {row.family_medication for row in medicines if row.registration == registration}
+	"""Of one camper. A row of the family has no registration, and the nurse makes a copy of it for each camp week.
+
+	What went on into another camp week with Take Over has no copy here any more. It matters when the arrival there is
+	undone, because then the camper is back with this registration.
+	"""
+	went_on = {
+		(row.family_medication, row.accepted_on)
+		for row in medicines
+		if row.accepted_on and row.registration != registration
+	}
+	answered = {
+		row.family_medication
+		for row in medicines
+		if row.registration == registration and (row.family_medication, row.returned_on) not in went_on
+	}
 	return {
 		"to_accept": sum(not row.registration and row.name not in answered for row in medicines),
 		"with_nurse": sum(

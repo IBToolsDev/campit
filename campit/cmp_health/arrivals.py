@@ -56,8 +56,9 @@ def get_arrivals() -> dict:
 	camp still has a medicine of theirs.
 
 	`to_take_over` has the name and the dose of each medicine that the camp still has from the camp week before, and
-	`changed` of those that the family changed or removed since, which nobody can take over. `has_hours` is False at a
-	day camp without a start time, where a dose shows only when the camper is here at its time.
+	`changed` of those that the family changed or removed since, which nobody can take over. `has_to_accept` says that the
+	nurse has to accept or refuse one, as the Med Pass counts it. `has_hours` is False at a day camp without a start time,
+	where a dose shows only when the camper is here at its time.
 
 	Those without a medicine are in the list too, because the nurse finds a camper by name when a bag has a medicine
 	that nobody wrote down.
@@ -76,7 +77,7 @@ def get_arrivals() -> dict:
 	for row in rows:
 		by_person.setdefault(row.person, []).append(row)
 	hours = get_weeks({week.name for week in weeks})
-	questions = count_medicines([place.registration for place in places])
+	counts = count_medicines([place.registration for place in places])
 	older = get_older_copies(places, rows)
 
 	def sort_older(registration: str) -> dict[str, list[dict]]:
@@ -91,7 +92,8 @@ def get_arrivals() -> dict:
 			**{key: place[key] for key in ("registration", "person", "event", "cabin", "is_staff")},
 			"is_here": bool(place.arrived_on),
 			"has_left": bool(place.has_left),
-			"see_nurse": questions[place.registration]["see_nurse"],
+			"see_nurse": counts[place.registration]["see_nurse"],
+			"has_to_accept": counts[place.registration]["to_accept"] > 0,
 			"has_hours": has_hours(hours[place.event]),
 			**sort_older(place.registration),
 			**sort_medicines(

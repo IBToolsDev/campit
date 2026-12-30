@@ -11,6 +11,7 @@ from frappe.desk.form.utils import update_comment
 from frappe.model.document import Document
 from frappe.utils import add_days, get_datetime, nowdate
 
+from campit.cmp_camp import stays
 from campit.cmp_camp.doctype.cmp_check_in.cmp_check_in import RELEASED
 from campit.cmp_camp.doctype.cmp_check_in.test_cmp_check_in import make_check_in
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import make_registration
@@ -25,7 +26,7 @@ from campit.cmp_health.doctype.cmp_medication.cmp_medication import (
 	get_camp_answers,
 	get_medications,
 )
-from campit.cmp_health.med_pass import correct_dose, record_dose
+from campit.cmp_health.med_pass import correct_dose, get_pass, record_dose
 from campit.cmp_health.medicines import (
 	accept,
 	add_medicine,
@@ -35,7 +36,7 @@ from campit.cmp_health.medicines import (
 	stop,
 	take_over,
 )
-from campit.cmp_staff.duty import NURSE
+from campit.cmp_staff.duty import GATE, NURSE
 from campit.cmp_staff.test_duty import DutyTestCase
 from campit.tests.clock import at
 from campit.tests.people import make_person, make_user
@@ -532,6 +533,25 @@ class TestTakeOver(HealthTestCase):
 			(new.status, new.count_received, new.count_left, new.first_dose_on, new.family_medication),
 			(ACCEPTED, 6.5, 6.5, self.moment("18:00"), row.name),
 		)
+
+	def test_who_goes_back_to_the_week_before_waits_for_the_nurse(self):
+		"""She took the medicine over, and then the gate undid the arrival of the next camp week."""
+		self.make_older(at_lunch=1)
+		self.arrive(days=-2)
+		with at(self.moment("13:05")):
+			stay = self.call(self.users[GATE], stays.begin, self.next)
+			self.nurse_does(take_over, self.next.name)
+			self.assertEqual(self.nurse_does(get_pass)["not_accepted"], 0)
+			[stay] = stays.get_stays({"name": stay.name})
+			self.call(self.users[GATE], stays.undo, stay, "Not yet", False)
+			answer = self.nurse_does(get_pass)
+			card = next(
+				card
+				for card in self.nurse_does(get_arrivals)["cards"]
+				if card["registration"] == self.anna.name
+			)
+		self.assertEqual((answer["not_accepted"], card["has_to_accept"]), (1, True))
+		self.assertEqual(card["decided"][0]["status"], RETURNED, "With the button Accept Again")
 
 	def test_what_the_family_changed_or_removed_at_home_is_not_taken_over(self):
 		self.make_older(medication_name="Cetirizine")
