@@ -63,15 +63,22 @@ MEDICINE_FIELDS = (
 
 
 def get_due(
-	since: datetime, until: datetime, sessions: list[str] | None = None, medication: str | None = None
+	since: datetime,
+	until: datetime,
+	sessions: list[str] | None = None,
+	medication: str | None = None,
+	before_arrival: bool = False,
 ) -> list[frappe._dict]:
 	"""Each dose that was or will be due from *since* to *until*, in *sessions* or in all camp weeks, or of *medication*
-	alone, the first one first: {medicine, person, registration, event, cabin, day, pass_time, due_on, dose}.
+	alone, the first one first: {medicine, person, registration, event, cabin, day, pass_time, due_on, dose, came_on}.
 
 	`medicine` has MEDICINE_FIELDS, and `dose` is the row that counts for this pass, or None while nobody recorded one.
 
 	A medicine is due from its first dose at camp until it is stopped or given back, when the camper was here at the
 	time of the pass or `is_here` says that they were expected. At a day camp only the passes within its hours are due.
+
+	`came_on` is None, or when the camper came for whom the dose was one for their home. Such a dose is left out while it
+	has no row. With *before_arrival* it is there too, because the gate can have written down the arrival too late.
 	"""
 	medicines = get_medicines(sessions, medication)
 	weeks = get_weeks({medicine.event for medicine in medicines})
@@ -87,6 +94,7 @@ def get_due(
 		if since <= slot.due_on <= until
 	]
 	add_doses(due, days)
+	due = [slot for slot in due if before_arrival or slot.dose or not slot.came_on]
 	return sorted(due, key=lambda slot: slot.due_on)
 
 
@@ -133,12 +141,17 @@ def get_due_slots(
 	first = get_first_due(medicine, week)
 	ends = [moment for moment in (medicine.stopped_on, medicine.returned_on) if moment]
 	end = min(ends, default=datetime.max)
-	return [
-		slot
-		for slot in get_slots(medicine, week, days)
-		if first <= slot.due_on < end
-		and is_here(slot.due_on, stays, get_week_on(week, slot.day), is_first=slot.due_on == first)
-	]
+	due = []
+	for slot in get_slots(medicine, week, days):
+		if not first <= slot.due_on < end:
+			continue
+		is_due = is_here(slot.due_on, stays, get_week_on(week, slot.day), slot.day == first.date())
+		slot.came_on = (
+			None if is_due else next((stay.start for stay in stays if stay.start > slot.due_on), None)
+		)
+		if is_due or slot.came_on:
+			due.append(slot)
+	return due
 
 
 def get_slots(
@@ -211,10 +224,10 @@ def has_hours(week: frappe._dict) -> bool:
 	return not is_day_session(week) or week.start_time not in (None, "")
 
 
-def is_here(due_on: datetime, stays: list[frappe._dict], week: frappe._dict, is_first: bool) -> bool:
+def is_here(due_on: datetime, stays: list[frappe._dict], week: frappe._dict, is_first_day: bool) -> bool:
 	"""Whether somebody with *stays* should have the dose of *due_on* here: they were here then, or they came later on
-	that day, and it is the first dose that the nurse chose, they had been here before on that day, or the day camp had
-	begun. Any other dose from before they came was one for their home.
+	that day, and the nurse chose this dose or one before it on that day as their first one at camp, they had been here
+	before on that day, or the day camp had begun. Any other dose from before they came was one for their home.
 	"""
 	if any(stay.start <= due_on and (not stay.until or stay.until > due_on) for stay in stays):
 		return True
@@ -222,7 +235,7 @@ def is_here(due_on: datetime, stays: list[frappe._dict], week: frappe._dict, is_
 		return False
 	has_begun = is_day_session(week) and has_hours(week)
 	morning = datetime.combine(due_on, time.min)
-	return is_first or has_begun or any(stay.start <= due_on and stay.until > morning for stay in stays)
+	return is_first_day or has_begun or any(stay.start <= due_on and stay.until > morning for stay in stays)
 
 
 def add_doses(slots: list[frappe._dict], days: list[date]) -> None:
@@ -240,11 +253,11 @@ def add_doses(slots: list[frappe._dict], days: list[date]) -> None:
 
 def is_late(slot: frappe._dict, now: datetime | None = None) -> bool:
 	"""True for a dose that is an hour late, also when the job has written it as Missed since. One that the nurse
-	corrected is settled, whatever she wrote.
+	corrected is settled, whatever she wrote, and one for the home of the camper is never late.
 	"""
 	if slot.dose:
 		return slot.dose.status == MISSED and not slot.dose.corrects
-	return slot.due_on + MARGIN < (now or now_datetime())
+	return not slot.came_on and slot.due_on + MARGIN < (now or now_datetime())
 
 
 def get_days(first: date, last: date) -> list[date]:

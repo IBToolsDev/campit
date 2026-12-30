@@ -109,8 +109,9 @@ class TestDue(MedPassTestCase):
 		self.assertEqual(frappe.db.count(DOSE, {"registration": self.anna.name, "dose_date": self.day(0)}), 0)
 
 	def test_the_dose_that_the_nurse_chose_waits_for_who_comes_later(self):
+		"""And so does every pass after it, however late somebody writes down the arrival."""
 		self.make_copy(first="12:00", **MEALS)
-		self.arrive(time="13:00")
+		self.arrive(time="18:30")
 		self.assertEqual(self.due(), [(0, "Lunch"), (0, "Dinner"), (0, "Bedtime")])
 
 	def test_until_it_is_stopped_or_goes_home(self):
@@ -465,6 +466,48 @@ class TestCorrect(MedPassTestCase):
 			dose = self.record(self.copy)["recorded"]["dose"]
 			self.nurse_does(correct_dose, dose, MISSED, None, "The other child")
 			self.refuse_dose("recorded this at .*: Missed", self.copy)
+
+
+class TestBeforeTheArrival(MedPassTestCase):
+	"""Anna came at five in the afternoon, and somebody wrote it down on the next morning."""
+
+	def setUp(self):
+		super().setUp()
+		self.copy = self.make_copy(
+			count=5, first_dose_on=self.moment("18:00", -1), at_breakfast=1, at_bedtime=1
+		)
+		self.arrived = self.arrive(time="07:30")
+
+	def test_nobody_waits_for_a_dose_from_before(self):
+		self.assertEqual(self.due(-1, 0), [(0, "Breakfast"), (0, "Dinner"), (0, "Bedtime")])
+		with at(self.moment("07:45")):
+			self.run_job()
+			answer = self.nurse_does(get_pass, self.day(-1), "Bedtime")
+		self.assertEqual((self.get_doses(self.copy), answer["late"], answer["cabins"]), ([], [], []))
+		self.assertEqual([found["to_give"] for found in answer["passes"]], [0, 0])
+		[dose] = answer["before_arrival"]
+		self.assertEqual((dose["pass_time"], dose["came_on"]), ("Bedtime", self.moment("07:30")))
+
+	def test_the_nurse_writes_down_that_she_gave_it(self):
+		with at(self.moment("07:45")):
+			answer = self.refuse_dose("here since .* at camp", self.copy, "Bedtime", -1)
+			self.assertEqual(answer.asks, "before_arrival")
+			answer = self.refuse_dose("When did the camper get it", self.copy, "Bedtime", -1, confirmed=True)
+			self.assertEqual((answer.asks, self.get_doses(self.copy)), ("given_on", []))
+			given = {"given_on": str(self.moment("21:05", -1)), "confirmed": True}
+			answer = self.record(self.copy, "Bedtime", -1, **given)
+			self.assertEqual(
+				(answer["recorded"]["given_on"], answer["count_left"]), (self.moment("21:05", -1), 4)
+			)
+			answer = self.nurse_does(get_pass, self.day(-1), "Bedtime")
+		self.assertEqual((len(answer["cabins"]), answer["before_arrival"]), (1, []))
+		self.assertEqual(self.due(-1, -1), [(-1, "Bedtime")], "In the reports too")
+
+	def test_on_the_day_of_the_arrival_now_is_not_the_time_either(self):
+		self.arrived.db_set("arrived_on", self.moment("18:30"))
+		with at(self.moment("19:00")):
+			self.assertEqual(self.refuse_dose("at camp", self.copy, "Dinner").asks, "before_arrival")
+			self.assertEqual(self.refuse_dose("When", self.copy, "Dinner", confirmed=True).asks, "given_on")
 
 
 class TestScreen(MedPassTestCase):

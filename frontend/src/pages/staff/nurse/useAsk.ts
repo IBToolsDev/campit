@@ -33,6 +33,7 @@ export interface Asked extends Question {
  * try, and the question around the sentence of the camp. */
 const QUESTIONS: Record<string, [string, Question]> = {
 	early: ["confirmed", { kind: "yes", title: __("Too early?"), action: __("Yes, Given") }],
+	before_arrival: ["confirmed", { kind: "yes", title: __("Given at camp?"), action: __("Yes, Given") }],
 	same: ["confirmed", { kind: "yes", title: __("Twice?"), action: __("Yes, Add It") }],
 	count: [
 		"new_count",

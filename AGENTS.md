@@ -171,7 +171,8 @@ file and writes an Access Log row.
   is the camp's own copy for that camp week, and only `medicines.py` writes it. So whoever counts or shows medicines
   says which of the two they mean.
 - `passes.get_due` is the one answer to who gets what when. The Med Pass, the job that writes Missed, the reports and
-  Today all ask it.
+  Today all ask it. A dose with `came_on` is from before the camper came: nobody waits for it, and the nurse can still
+  write down that she gave it at camp.
 - A new time of a meal, and new hours of a day camp, count from tomorrow. `earlier_times.py` keeps the old ones in the
   row, and each day goes by its own times: ask `get_pass_times(medicine, day)` and `get_week_on(week, day)`, and never
   read the times of the settings for a dose.

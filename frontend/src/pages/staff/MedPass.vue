@@ -106,7 +106,30 @@
 					@changed="pass.reload()"
 				/>
 			</section>
-			<p v-if="search && !cabins.length" class="mt-6 text-p-lg text-ink-gray-7">
+			<section v-if="beforeArrival.length" class="mt-6" :aria-label="__('Before they came')">
+				<h2 class="text-xl-semibold text-ink-gray-9">{{ __("Before they came") }}</h2>
+				<p class="text-p-base text-ink-gray-7">
+					{{
+						__(
+							"These campers came after this pass, so Campit takes it that they had the dose at home. Did you give it at camp? Then write it down."
+						)
+					}}
+				</p>
+				<PassCard
+					v-for="group in beforeArrival"
+					:key="group.person"
+					class="border-outline-gray-3"
+					:camper="pass.data!.people[group.person]"
+					:doses="group.doses"
+					:get-answer="getAnswer"
+					@answered="keep"
+					@changed="pass.reload()"
+				/>
+			</section>
+			<p
+				v-if="search && !cabins.length && !beforeArrival.length"
+				class="mt-6 text-p-lg text-ink-gray-7"
+			>
 				{{ __("Nobody of this name has a medicine at this pass.") }}
 			</p>
 			<EmptyState
@@ -168,6 +191,8 @@ interface Pass {
 	}[];
 	late: Dose[];
 	cabins: { cabin: string | null; doses: Dose[] }[];
+	/** The doses of this pass for campers who came after it. Nobody waits for them. */
+	before_arrival: Dose[];
 	people: Record<string, Camper>;
 	/** How many campers who are here have a medicine that waits on Arrivals and shows in no pass. */
 	not_accepted: number;
@@ -205,6 +230,7 @@ const isOpen = (dose: Dose) => isWaiting(getAnswer(dose)?.recorded ?? dose.recor
 
 const search = ref("");
 const late = computed(() => toGroups(pass.data!.late));
+const beforeArrival = computed(() => toGroups(pass.data!.before_arrival.filter(isWanted)));
 const cabins = computed(() =>
 	pass
 		.data!.cabins.map(({ cabin, doses }) => ({

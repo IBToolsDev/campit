@@ -112,6 +112,18 @@ def make(count: int = 3) -> dict[str, str]:
 	return {"late_on": late.strftime("%Y-%m-%dT%H:%M")}
 
 
+def come_late() -> dict[str, str]:
+	"""The nurse expected Anna two days ago, and the gate wrote down only now that she is here. Returns when her dose was
+	due, as a field for a time wants it."""
+	now = now_datetime()
+	anna = {"person.first_name": "Anna", "person.last_name": FAMILY}
+	for name in frappe.get_all("Cmp Medication", {**anna, "first_dose_on": ("is", "set")}, pluck="name"):
+		frappe.db.set_value("Cmp Medication", name, "first_dose_on", now - timedelta(days=2))
+	for name in frappe.get_all("Cmp Check In", anna, pluck="name"):
+		frappe.db.set_value("Cmp Check In", name, "arrived_on", now - timedelta(minutes=1))
+	return {"due_on": (now - timedelta(minutes=10)).strftime("%Y-%m-%dT%H:%M")}
+
+
 def set_pass(moment: datetime, label: str | None = None) -> tuple[str, str]:
 	"""Let the pass *label*, or the one of this part of the day, begin at *moment*. Returns the field of a medicine for
 	it, and its label.
