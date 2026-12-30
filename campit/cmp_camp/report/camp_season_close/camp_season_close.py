@@ -19,7 +19,7 @@ def execute(filters: dict | None = None) -> tuple:
 	data = get_open_things(season)
 	set_link_titles(columns, data)
 	notes = [None if data else get_note(season), get_link_to_older(season)]
-	return columns, data, " ".join(filter(None, notes)) or None
+	return columns, data, " ".join([note for note in notes if note]) or None
 
 
 def get_columns() -> list[dict]:
