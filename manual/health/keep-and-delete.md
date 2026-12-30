@@ -16,6 +16,8 @@ This happens when a child is in Campit twice. The office cannot make one out of 
 
 The medicines, doses and visits of the other form move to yours. The rest of it is deleted for good, with its files.
 
+While the child is at camp, keep the health form of the one who is registered. Campit does not join it into another one then, because the Med Pass would lose the medicines.
+
 ## Download a report
 
 Open **Not Reviewed** or [another report](reports.md) and choose **Download**. You get a spreadsheet for Excel or LibreOffice.

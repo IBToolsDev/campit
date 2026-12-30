@@ -11,7 +11,7 @@ too, and never from the data request of the site.
 import frappe
 from frappe import _
 from frappe.core.doctype.access_log.access_log import make_access_log
-from frappe.utils import escape_html
+from frappe.utils import escape_html, nowdate
 
 from campit.cmp_camp.on_site import get_on_site
 from campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile import (
@@ -19,7 +19,7 @@ from campit.cmp_health.doctype.cmp_health_profile.cmp_health_profile import (
 	FAMILY_FIELDS,
 	YES,
 )
-from campit.cmp_health.doctype.cmp_medication.cmp_medication import get_medications
+from campit.cmp_health.doctype.cmp_medication.cmp_medication import ACCEPTED, get_medications
 from campit.orders import retry_when_busy
 from campit.sealed import sealed_request
 
@@ -55,6 +55,8 @@ def compare_profiles(profile: str, other: str) -> dict:
 def join_profiles(keep: str, remove: str, modified: str) -> None:
 	"""Give the medicines, the doses and the visits of the health form *remove* to the person of *keep*, and delete
 	*remove*, which the nurse read as of *modified*. The nurse has typed into *keep* what only *remove* said.
+
+	The person of *remove* loses the medicines, so it is refused while that is the one who is at camp.
 	"""
 	if keep == remove:
 		frappe.throw(_("Choose two health forms."))
@@ -64,6 +66,8 @@ def join_profiles(keep: str, remove: str, modified: str) -> None:
 		doc.check_permission("write")
 	kept, removed = docs[keep], docs[remove]
 	removed.check_is_seen(modified, is_stored=False)
+	if is_at_camp(removed.person) or has_running_medicine(removed.person):
+		frappe.throw(_("This camper is at camp. Open their health form and join the other one into it."))
 
 	move_records(removed.person, kept.person)
 	delete(PROFILE, remove)
@@ -93,7 +97,7 @@ def delete_health_records(person: str) -> None:
 	Not while they are at camp, because their medicines would vanish from the Med Pass.
 	"""
 	frappe.only_for("Camp Health")
-	if any(row.person == person for row in get_on_site()):
+	if is_at_camp(person):
 		frappe.throw(_("This camper is at camp."))
 	found = [
 		(doctype, name)
@@ -104,6 +108,18 @@ def delete_health_records(person: str) -> None:
 		delete(doctype, name)
 	if found:
 		make_access_log(doctype=PROFILE, method="Delete Health Records", filters={"person": person})
+
+
+def is_at_camp(person: str) -> bool:
+	return any(row.person == person for row in get_on_site())
+
+
+def has_running_medicine(person: str) -> bool:
+	"""Whether the nurse has accepted a medicine of *person* for a camp week that is not over."""
+	filters = {"person": person, "status": ACCEPTED, "registration": ("is", "set")}
+	registrations = frappe.get_all(MEDICATION, filters=filters, pluck="registration")
+	running = {"name": ("in", registrations), "event.end_date": (">=", nowdate())}
+	return bool(registrations and frappe.get_all("Cmp Registration", filters=running, limit=1))
 
 
 def delete(doctype: str, name: str) -> None:
