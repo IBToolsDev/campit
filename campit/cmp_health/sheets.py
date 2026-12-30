@@ -13,8 +13,9 @@ from datetime import date, datetime
 
 import frappe
 from frappe import _
-from frappe.utils import format_date, get_fullname, now_datetime, nowdate
+from frappe.utils import add_days, format_date, get_fullname, getdate, now_datetime, nowdate
 
+from campit.cmp_camp.on_site import get_on_site, is_day_session
 from campit.cmp_camp.seats import CONFIRMED
 from campit.cmp_health.as_needed import get_permission
 from campit.cmp_health.campers import get_phones
@@ -125,6 +126,7 @@ def get_camp_mar_sheets(doctype: str, name: str) -> dict:
 	places = [place for place in places if place.person in medicines or place.person in doses]
 	people = describe(places)
 	weeks = get_weeks({place.event for place in places})
+	here = {row.registration for row in get_on_site()}
 	places.sort(key=lambda place: (not place.cabin, place.cabin or "", people[place.person].full_name))
 	return {
 		"at": now_datetime(),
@@ -134,7 +136,7 @@ def get_camp_mar_sheets(doctype: str, name: str) -> dict:
 				"person": people[place.person],
 				"permission": get_permission(place.person),
 				**make_mar(
-					weeks[place.event],
+					get_days_here(weeks[place.event], place.registration in here),
 					medicines.get(place.person, []),
 					doses.get(place.person, []),
 					signs,
@@ -273,6 +275,15 @@ def get_signs(events: set[str]) -> dict[str, str]:
 	return signs
 
 
+def get_days_here(week: frappe._dict, is_here: bool) -> frappe._dict:
+	"""*week* until tomorrow for somebody whom nobody has fetched after its last day, because they still need their
+	medicine.
+	"""
+	if not is_here or is_day_session(week) or week.end_date >= getdate():
+		return week
+	return frappe._dict(week, end_date=add_days(getdate(), 1))
+
+
 def is_from_job(dose: frappe._dict) -> bool:
 	"""True for a Missed that the hourly job wrote and nobody else."""
 	return dose.status == MISSED and not dose.corrects
@@ -331,14 +342,18 @@ def add_notes(chain: list[frappe._dict], notes: list[str]) -> None:
 
 def make_grid(medicine: frappe._dict, week: frappe._dict, doses: list[list[frappe._dict]]) -> dict | None:
 	"""{medicine, tables: [{days, passes: [{label, cells}]}]} with a row for each pass and a column for each day, or
-	None for a medicine that belongs to no pass.
+	None for a medicine that belongs to no pass. The days begin before the camp week for somebody who came on the evening
+	before and gets a dose.
 
 	A cell is {is_due, dose}. It is not due before the first dose at camp, after the last one, and at a day camp outside its
 	hours: a box there would ask for a dose that nobody should give.
 	"""
 	recorded = {(chain[0].dose_date, chain[0].pass_time): chain for chain in doses if chain[0].pass_time}
-	days = get_days(week.start_date, max([week.end_date, *(day for day, _pass in recorded)]))
-	due = get_due_boxes(medicine, week, days)
+	first, last = week.start_date, max([week.end_date, *(day for day, _pass in recorded)])
+	if medicine.first_dose_on and getdate(medicine.first_dose_on) == add_days(first, -1):
+		first = add_days(first, -1)
+	days = get_days(min([first, *(day for day, _pass in recorded)]), last)
+	due = get_due_boxes(medicine, week, get_days(first, last))
 	names = sorted({name for _day, name in [*due, *recorded]}, key=lambda name: get_order(name, medicine))
 	if not names:
 		return None

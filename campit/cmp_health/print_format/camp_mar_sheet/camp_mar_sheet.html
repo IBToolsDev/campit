@@ -108,12 +108,17 @@
 
 	{% if sheet.notes %}
 	<h2>{{ _("Notes") }}</h2>
-	{% for note in sheet.notes %}<div>{{ loop.index }}. {{ note | e }}</div>{% endfor %}
+	<table class="camp-lines">
+		<thead>{{ who(person, 1) }}</thead>
+		<tbody>{% for note in sheet.notes %}<tr><td>{{ loop.index }}. {{ note | e }}</td></tr>{% endfor %}</tbody>
+	</table>
 	{% endif %}
 
 	{% if sheet.as_needed %}
 	<h2>{{ _("Only When Needed, or Carried by the Camper") }}</h2>
 	<table class="camp-lines">
+		<thead>{{ who(person, 1) }}</thead>
+		<tbody>
 		{% for medicine in sheet.as_needed %}
 		<tr>
 			<td>
@@ -123,6 +128,7 @@
 			</td>
 		</tr>
 		{% endfor %}
+		</tbody>
 	</table>
 	{% endif %}
 
@@ -156,7 +162,10 @@
 
 	{% if sheet.refused %}
 	<h2>{{ _("The Camp Does Not Give This") }}</h2>
-	{% for medicine in sheet.refused %}<div class="camp-words">{{ medicine.medication_name | e }}: {{ (medicine.refusal_reason or "") | e }}</div>{% endfor %}
+	<table class="camp-lines">
+		<thead>{{ who(person, 1) }}</thead>
+		<tbody>{% for medicine in sheet.refused %}<tr><td class="camp-words">{{ medicine.medication_name | e }}: {{ (medicine.refusal_reason or "") | e }}</td></tr>{% endfor %}</tbody>
+	</table>
 	{% endif %}
 
 	<table class="camp-lines" style="margin-top: 6mm">
