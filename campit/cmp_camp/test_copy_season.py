@@ -276,8 +276,8 @@ class TestCopy(CopyTestCase):
 		self.assertFalse(frappe.db.exists("Cmp Registration", {"event": copy.name}))
 
 	def test_a_camp_week_that_runs_is_copied_without_what_happens_there(self):
-		"""A day camp whose medicines were due by its hours, and to which the save says to fill in Leave At."""
-		frappe.db.set_single_value("Cmp Settings", "pass_times_changed_on", None)
+		"""A day camp whose hours say which medicines are due, and whose save says to fill in Leave At."""
+		settings = frappe.get_doc("Cmp Settings").as_dict()
 		week = self.make("2026-07-05", session_type="Day Camp Week", start_time="09:00:00", end_time=None)
 		anna = frappe.get_doc("Cmp Registration", self.register(make_person("Anna", 10), week))
 		stay = make_check_in(anna)
@@ -288,7 +288,14 @@ class TestCopy(CopyTestCase):
 		self.assertEqual((str(copy.start_date), copy.end_time), ("2027-07-04", None))
 		self.assertEqual(frappe.db.get_value("Cmp Check In", stay.name, "event"), week.name)
 		self.assertFalse(frappe.db.exists("Cmp Check In", {"event": copy.name}))
-		self.assertIsNone(frappe.get_doc("Cmp Settings").pass_times_changed_on)
+		self.assertEqual(frappe.get_doc("Cmp Settings").as_dict(), settings)
+		own = [
+			field.fieldname
+			for field in copy.meta.fields
+			if field.no_copy and field.fieldname != "copied_from"
+		]
+		self.assertIn("publish", own)
+		self.assertFalse([field for field in own if copy.get(field)])
 
 	def test_a_second_tap_finds_the_first(self):
 		weeks = [self.make("2026-06-14"), self.make("2026-07-05")]
