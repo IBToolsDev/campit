@@ -10,10 +10,21 @@ nobody. The rules of a stay are in campit/cmp_camp/stays.py.
 """
 
 from collections.abc import Collection
+from datetime import datetime
 
 import frappe
 from frappe import _
-from frappe.utils import cstr, escape_html, format_date, format_datetime, format_time, getdate
+from frappe.utils import (
+	add_to_date,
+	cstr,
+	escape_html,
+	format_date,
+	format_datetime,
+	format_time,
+	get_datetime,
+	getdate,
+	now_datetime,
+)
 
 from campit.cmp_camp import day_codes, stays
 from campit.cmp_camp.doctype.cmp_check_in.cmp_check_in import ON_SITE, UNDONE
@@ -29,6 +40,7 @@ from campit.cmp_camp.gate_search import (
 	get_gate_weeks,
 	get_groups,
 	get_key,
+	get_other_manager_words,
 	get_rows,
 	goes_alone,
 	is_camp_manager,
@@ -43,8 +55,14 @@ from campit.cmp_camp.seats import CONFIRMED, PENDING, WAITLISTED
 from campit.cmp_health.counts import count_medicines
 from campit.cmp_money import account
 from campit.cmp_money.amounts import format_money, round_money
+from campit.cmp_money.doctype.cmp_payment.cmp_payment import ONLINE
 from campit.cmp_staff.clearance import get_cleared
-from campit.cmp_staff.duty import can_see, is_health_center_on, refuse_camper
+from campit.cmp_staff.duty import (
+	can_see,
+	get_own_restricted_children,
+	is_health_center_on,
+	refuse_camper,
+)
 from campit.orders import check_key, retry_when_busy
 from campit.payment_mode import is_paid, require_paid
 from campit.sealed import sealed_request
@@ -60,8 +78,9 @@ def find_arrivals(search: str | None = None, pass_key: str | None = None) -> dic
 
 	A card is {kind, key, title, people, code}, with the day code of the household. A Camp Manager also gets the
 	`account` of a household that owes money: {household, balance}. Without a search the cards are those of the staff,
-	and `weeks` has the number of campers who are still to come today: [{name, title, starts_on, to_come}].
-	`starts_on` is there while the first day of the camp week lies ahead, and then nobody is to come yet.
+	and `weeks` has the number of campers who are still to come today: [{name, title, starts_on, to_come, to_confirm}].
+	`starts_on` is there while the first day of the camp week lies ahead, and then nobody is to come yet. `to_confirm`
+	counts the campers whom the office has not confirmed.
 	"""
 	weeks = get_arrival_weeks()
 	rows = leave_out_cancelled(get_rows(weeks))
@@ -78,6 +97,9 @@ def find_arrivals(search: str | None = None, pass_key: str | None = None) -> dic
 				"title": week.title,
 				"starts_on": week.start_date if week.start_date > getdate() else None,
 				"to_come": len(get_waiting(week, rows)),
+				"to_confirm": sum(
+					row.event == week.name and row.status == PENDING and not row.is_staff for row in rows
+				),
 			}
 			for week in weeks
 		]
@@ -171,11 +193,15 @@ def check_in(registrations: str | list[str], client_key: str, override_reason: s
 @retry_when_busy
 @sealed_request
 def confirm_place(registration: str) -> None:
-	"""Say yes to a registration that waits for the office, while the family stands at the gate. Sends messages."""
+	"""Say yes to a registration that waits for the office, while the family stands at the gate. Sends messages.
+
+	A second tap, or a yes that came from the office in the meantime, changes nothing.
+	"""
 	stays.lock_registrations([registration])
-	get_checked_rows([registration], get_arrival_weeks())
+	(row,) = get_checked_rows([registration], get_arrival_weeks())
 	check_camp_manager()
-	frappe.get_doc("Cmp Registration", registration).approve()
+	if row.status != CONFIRMED:
+		frappe.get_doc("Cmp Registration", registration).approve()
 
 
 @frappe.whitelist(methods=["POST"])
@@ -224,6 +250,8 @@ def undo(check_in: str, reason: str, status: str | None = None) -> None:
 	if not rows or rows[0].event not in weeks or not can_see(rows[0].person):
 		refuse_camper()
 	[stay] = rows
+	if stay.person in get_own_restricted_children():
+		frappe.throw(get_other_manager_words(frappe.db.get_value("Cmp Person", stay.person, "full_name")))
 	if status and stay.status != status:
 		if stay.status == UNDONE or status != ON_SITE:
 			return
@@ -238,15 +266,31 @@ def get_arrival_weeks() -> list[frappe._dict]:
 
 
 def get_card_accounts(households: Collection[str]) -> dict[str, dict]:
-	"""{household: {"account": {household, balance}}} of those that owe money. Nothing for a gate volunteer."""
+	"""{household: {"account": {household, balance, card_since}}} of those that owe money. Nothing for a gate volunteer.
+	`card_since` is when the family began to pay by card in the last hour, when that money has not come yet.
+	"""
 	if not (is_paid() and is_camp_manager()):
 		return {}
 	balances = account.get_balances(account.HOUSEHOLD, names=households)
+	card_since = get_card_payments(households)
 	return {
-		name: {"account": {"household": name, "balance": money.balance}}
+		name: {"account": {"household": name, "balance": money.balance, "card_since": card_since.get(name)}}
 		for name, money in balances.items()
 		if money.balance
 	}
+
+
+def get_card_payments(households: Collection[str]) -> dict[str, datetime]:
+	filters = {
+		"household": ("in", list(households)),
+		"payment_method": ONLINE,
+		"status": PENDING,
+		"creation": (">=", add_to_date(now_datetime(), hours=-1)),
+	}
+	rows = frappe.get_all(
+		"Cmp Payment", filters=filters, fields=["household", "creation"], order_by="creation asc"
+	)
+	return {row.household: get_datetime(row.creation) for row in rows}
 
 
 def get_waiting(week: frappe._dict, rows: list[frappe._dict]) -> list[frappe._dict]:
@@ -282,6 +326,7 @@ class Arrivals:
 		self.medicines = count_medicines([row.name for row in rows])
 		self.has_nurse = is_health_center_on()
 		self.open_stays = get_open_stays(rows)
+		self.kept = get_own_restricted_children()
 
 	def get_stop(self, row: frappe._dict) -> frappe._dict | None:
 		"""Why *row* cannot come in: {why, can_override}, where a Camp Manager can go on with a reason. None for go."""
@@ -356,7 +401,8 @@ class Arrivals:
 			"since": stay.arrived_on,
 			"other_week": stay.session_title if stay.registration != row.name else None,
 			# An open stay is always the newest one.
-			"can_undo": not stays.get_undo_refusal(stay, stay, self.is_manager),
+			"can_undo": row.attendee not in self.kept
+			and not stays.get_undo_refusal(stay, stay, self.is_manager),
 		}
 
 	def get_nurse_words(self, row: frappe._dict) -> str | None:

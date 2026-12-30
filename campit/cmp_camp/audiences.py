@@ -20,6 +20,7 @@ from campit.cmp_camp.readiness import get_all_items, get_rows, is_to_fill_in
 from campit.cmp_camp.recipients import Subject, get_children, get_grown_children, get_subject
 from campit.cmp_camp.seasons import get_back, get_campers, get_kind, get_last_season
 from campit.cmp_camp.seats import CONFIRMED
+from campit.cmp_camp.stays import get_beginnings
 from campit.cmp_money.account import HOUSEHOLD as HOUSEHOLD_DOCTYPE
 from campit.cmp_money.account import get_balance, get_balances
 from campit.payment_mode import is_paid
@@ -107,10 +108,13 @@ def get_thank_yous(season: date) -> list[frappe._dict]:
 
 
 def get_at_camp(before: datetime | None = None) -> list[Subject]:
-	"""Everyone who is at camp now, and with *before* only who came before that moment. Without a household, so that the
-	guardians in each home of a child read it. The adult staff are there and hear it themselves.
+	"""Everyone who is at camp now, and with *before* only who is here since that moment or longer. Without a household,
+	so that the guardians in each home of a child read it. The adult staff are there and hear it themselves.
 	"""
-	rows = [row for row in get_on_site() if not before or row.arrived_on <= before]
+	rows = get_on_site()
+	if before:
+		began = get_beginnings(rows)
+		rows = [row for row in rows if began[row.person] <= before]
 	staff = {row.person for row in rows if row.is_staff}
 	children = get_children(list(staff))
 	adults = (staff - children) | set(get_grown_children(children))

@@ -14,7 +14,7 @@ import frappe
 from frappe import _
 from frappe.query_builder import DocType
 
-from campit.cmp_camp.derived import ADULT, CHILD, get_age, get_life_stage
+from campit.cmp_camp.derived import CHILD, is_adult
 from campit.cmp_camp.pickup import get_digits, get_name_key, get_names
 from campit.cmp_camp.seats import CANCELLED
 from campit.cmp_staff.duty import (
@@ -94,10 +94,8 @@ def get_rows(weeks: Iterable[frappe._dict], filters: dict | None = None) -> list
 
 
 def goes_alone(row: frappe._dict) -> bool:
-	"""True for an adult, who comes and goes without a list. Someone of whom Campit knows neither the household role nor
-	the age counts as a child.
-	"""
-	return ADULT in (row.life_stage, get_life_stage(None, get_age(row.birth_date)))
+	"""True for an adult, who comes and goes without a list."""
+	return is_adult(row.life_stage, row.birth_date)
 
 
 class Search:
@@ -284,6 +282,11 @@ def count_words(number: int, one: str, many: str) -> str | None:
 	if not number:
 		return None
 	return one if number == 1 else many.format(number)
+
+
+def get_other_manager_words(name: str) -> str:
+	"""The refusal for a Camp Manager who must not collect the child *name*: they neither release them nor undo it."""
+	return _("Another Camp Manager has to release {0}.").format(name)
 
 
 def get_changed_words() -> str:

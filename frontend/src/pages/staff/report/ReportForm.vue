@@ -51,7 +51,6 @@
 		<TextInput
 			v-model="values.occurred_on"
 			type="datetime-local"
-			:max="getNow()"
 			:label="__('When?')"
 			:description="__('Leave it empty if it was just now.')"
 		/>
@@ -100,7 +99,7 @@ import { onBeforeRouteLeave } from "vue-router";
 
 import { getErrorText, post, useKey } from "@/api";
 import ChoiceField from "@/components/ChoiceField.vue";
-import { fromField, getNow } from "@/dates";
+import { fromField } from "@/dates";
 import { showError } from "@/forms/showError";
 import { __ } from "@/translate";
 

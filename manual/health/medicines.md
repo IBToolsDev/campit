@@ -18,6 +18,8 @@ Open the tab **Arrivals** in [the staff app](../staff/staff-app.md). Under **Wai
 2. Choose **Accept**. Count the tablets and type the number. Leave it empty for a cream or anything else that you do not count.
 3. Ask the parent what the camper had at home today, and choose the **First dose at camp**. Campit suggests the next pass, so that nobody gets a dose twice.
 
+Is it a day camp without a time under **Arrive At**? Then Campit shows a medicine after its first dose only when the camper is here at its time.
+
 Choose **Refuse** when the camp does not take a medicine, and write down why. When the parent comes back with the right bottle, choose **Accept After All**.
 
 When something is in the bag and on no list, find the camper by name and choose **Add a Medicine**. The family finds it on their health form, too.
@@ -34,11 +36,15 @@ A family can change a medicine until you accept it. Then their health form says 
 
 ## A camper stays for the next camp week
 
-The medicines of the week before stand on top, with the button **Take Over**. One tap accepts all of them for the new camp week, with the count that is left.
+The medicines of the week before stand on top, with their names and doses and the button **Take Over**. One tap accepts all of them for the new camp week, with the count that is left. When the camper is not here yet, Campit asks for the first dose at camp.
+
+When the family changed a medicine at home since, it is not taken over. The card says so, and the new words wait under **Accept**. When the family removed it, do not give it any more. The old medicine goes home as described below.
 
 ## When medicines go home
 
-On the last day of a camp week, **Arrivals** shows **Medicines that go home**. Give the bag to the parent and choose **Everything Went Home**. For one medicine alone, choose **Returned** in its menu, or **Not Returned** when it does not go home, and write down where it is.
+On the last day of a camp week, **Arrivals** shows **Medicines that go home**. Give the bag to the parent and choose **Everything Went Home**. When the camper is still here, Campit asks once more. If you chose it too early, choose **Accept Again**.
+
+For one medicine alone, choose **Returned** in its menu, or **Not Returned** when it does not go home, and write down where it is.
 
 What you forgot shows as **Still open** on the tab **Me** [after the camp week](visits.md#after-the-camp-week). On the office pages, open **Medications**, tick several and choose **Actions**, then **Returned**.
 

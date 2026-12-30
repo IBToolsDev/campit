@@ -158,6 +158,7 @@ def answer_reference(key: str, answers: dict) -> None:
 
 
 @frappe.whitelist(methods=["POST"])
+@retry_when_busy
 @sealed_request
 def ask_again(reference: str, email: str | None = None) -> None:
 	"""Send the request to a referee again, also to another address. The key of the earlier email ends."""

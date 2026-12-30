@@ -27,10 +27,8 @@ MEDICINES = (
 
 @pytest.fixture
 def make_camp(password, run_on_site):
-	"""Make the campers in campit/tests/flow_nurse.py, new for each test. Returns the name of the pass that began ten
-	minutes ago.
-	"""
-	yield lambda count=3: run_on_site("campit.tests.flow_nurse.make", count=count)["label"]
+	"""Make the campers in campit/tests/flow_nurse.py, new for each test. Returns when Clara's late dose was due."""
+	yield lambda count=3: run_on_site("campit.tests.flow_nurse.make", count=count)["late_on"]
 	run_on_site("campit.tests.flow_nurse.remove")
 
 
@@ -86,8 +84,8 @@ def close_visit(page: Page, outcome: str):
 
 
 def test_thirty_doses_with_thirty_taps(open_nurse, make_camp, count_doses):
-	"""And one question, because the camp has none left of Ben's medicine."""
-	make_camp(count=30)
+	"""And one question, because the camp has none left of Ben's medicine. The nurse says when Clara got the late one."""
+	late_on = make_camp(count=30)
 	page = open_nurse("med-pass")
 	errors = watch_errors(page)
 	given = page.get_by_role("button", name="Given", exact=True)
@@ -96,7 +94,12 @@ def test_thirty_doses_with_thirty_taps(open_nurse, make_camp, count_doses):
 	tap(get_card(page, "Ben"), "Given")
 	page.get_by_label("Count before this dose").fill("5")
 	tap(page, "Save")
-	for left in range(30, -1, -1):
+	expect(given).to_have_count(30)
+	tap(get_card(page, "Clara", "Late"), "Something Else")
+	page.get_by_role("radio", name="Given").check()
+	page.get_by_label("When?").fill(late_on)
+	tap(page, "Save")
+	for left in range(29, -1, -1):
 		expect(given).to_have_count(left)
 		if left:
 			given.first.tap()
@@ -133,7 +136,7 @@ def test_an_answer_that_is_lost_on_the_way(open_nurse, make_camp, count_doses):
 
 @SIZES
 def test_a_round_with_everything_that_can_happen(open_nurse, make_camp, count_doses, color_scheme, width):
-	make_camp()
+	late_on = make_camp()
 	page = open_nurse("med-pass", color_scheme, width)
 	expect(page.locator("main h2").nth(1)).to_have_text("Late")
 	check_screen(page)
@@ -151,6 +154,7 @@ def test_a_round_with_everything_that_can_happen(open_nurse, make_camp, count_do
 
 	tap(late, "Correct")
 	page.get_by_role("radio", name="Given").check()
+	page.get_by_label("When?").fill(late_on)
 	page.get_by_label("Why do you correct it?").fill("She took it after all")
 	tap(page, "Save")
 	expect(late.get_by_role("status")).to_contain_text("Given")
@@ -335,7 +339,7 @@ def test_a_camper_stays_for_the_next_camp_week(open_nurse, make_camp, count_dose
 	run_on_site("campit.tests.flow_nurse.stay_on")
 	page = open_nurse("arrivals")
 	anna = get_card(page, "Anna", "Waiting for you")
-	expect(anna.get_by_text("The camp still has the medicines: 2")).to_be_visible()
+	expect(anna.get_by_text("Cetirizine, 1 tablet; Salbutamol, 1 puff")).to_be_visible()
 	check_screen(page)
 	tap(anna, "Take Over")
 	expect(get_card(page, "Anna").get_by_text("Accepted")).to_have_count(2)

@@ -13,6 +13,7 @@ from campit.cmp_camp.audiences import SESSION, STAFF
 from campit.cmp_camp.doctype.cmp_group_reservation import cmp_group_reservation
 from campit.cmp_camp.doctype.cmp_registration import cmp_registration
 from campit.cmp_camp.eligibility import get_double_booking, get_times
+from campit.cmp_camp.readiness import DAY_CAMPS
 from campit.cmp_camp.seats import CANCELLED, PLACES, SharedDocument, get_taken, retry_when_busy
 from campit.cmp_money.amounts import CODE, EARLY_BIRD
 from campit.payment_mode import get_card_problem, get_test_gateways, is_online, is_paid
@@ -75,10 +76,12 @@ class CmpSession(SharedDocument):
 		self.refuse_idle_discounts()
 		if self.publish and self.has_value_changed("publish"):
 			self.check_before_opening()
+		self.close_past_days_of_medicines()
 
 	def on_update(self):
 		if self.get_doc_before_save():
 			self.tell_whom_the_change_touches()
+		self.warn_without_leave_at()
 		if self.get_doc_before_save() and self.has_value_changed("title"):
 			cmp_registration.refresh_titles(event=self.name)
 			cmp_group_reservation.refresh_titles(event=self.name)
@@ -116,6 +119,27 @@ class CmpSession(SharedDocument):
 			for data in history
 			for fieldname, _before, _after in frappe.parse_json(data).get("changed") or []
 		)
+
+	def close_past_days_of_medicines(self):
+		"""The hours of a day camp decide which medicines were due. New ones count from today."""
+		if self.is_new() or not getdate(self.start_date) < getdate() <= getdate(self.end_date):
+			return
+		if self.has_value_changed("start_time") or self.has_value_changed("end_time"):
+			from campit.cmp_health.med_pass import close_past_days
+
+			close_past_days()
+
+	def warn_without_leave_at(self):
+		"""Without it a camper of a day camp whom nobody fetched is not late before midnight."""
+		fields = ("end_time", "session_type", "start_date", "end_date")
+		is_day = self.session_type in DAY_CAMPS or getdate(self.start_date) == getdate(self.end_date)
+		if is_day and not self.end_time and any(self.has_value_changed(field) for field in fields):
+			frappe.msgprint(
+				_(
+					"Fill in Leave At. Without it, the staff app does not show who is still here after the day."
+				),
+				indicator="orange",
+			)
 
 	def refuse_backward_pairs(self):
 		"""Refuse an end before its start, and a minimum above its maximum."""

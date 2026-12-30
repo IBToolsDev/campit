@@ -13,6 +13,8 @@ from campit.tests.shipped import APP_DIR, get_doctypes, get_shipped
 
 # The Health Sheet and the MAR Sheet need no right to print: it would print a whole list too.
 REFUSED_RIGHTS = ("share", "export", "import", "print", "email", "delete")
+# More people read them, but nothing else tells of them either.
+QUIET_DOCTYPES = ("Cmp Check In", "Cmp Decision")
 
 
 def get_row_problems(name: str, row: dict) -> list[str]:
@@ -73,6 +75,18 @@ class TestSealedDoctypes(UnitTestCase):
 			and not getattr(load_doctype_module(name), "exclude_from_linked_with", False)
 		]
 		self.assertEqual(counted, [], "Write exclude_from_linked_with = True into the module of the doctype")
+
+	def test_who_was_at_camp_and_what_somebody_decided_is_as_quiet(self):
+		doctypes = get_doctypes()
+		for name in QUIET_DOCTYPES:
+			with self.subTest(name):
+				rules = {**doctypes[name], "permissions": [], "track_views": 1}
+				self.assertEqual(get_problems(name, rules), [])
+				self.assertTrue(load_doctype_module(name).exclude_from_linked_with)
+
+		dashboards = [path.read_text() for path in APP_DIR.glob("*/doctype/*/*_dashboard.py")]
+		dashboards += [str(data.get("links", [])) for data in doctypes.values()]
+		self.assertEqual([text for text in dashboards if "Cmp Decision" in text], [])
 
 	def test_a_breach_is_found(self):
 		data = {

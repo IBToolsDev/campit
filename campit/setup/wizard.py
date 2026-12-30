@@ -11,6 +11,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint
 
+from campit.cmp_camp.seats import retry_when_busy
 from campit.payment_mode import FREE, ONLINE
 from campit.roles import grant_camp_access
 from campit.setup.sample_data import start_job
@@ -104,6 +105,7 @@ def save_setup(answers: str | dict) -> None:
 
 
 @frappe.whitelist(methods=["POST"])
+@retry_when_busy
 def become_camp_manager() -> None:
 	"""Give a System Manager the role of the camp office, beside the roles that they have."""
 	frappe.only_for("System Manager")

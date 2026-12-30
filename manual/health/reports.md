@@ -14,6 +14,11 @@ The **Camp Health** page on your computer shows how the day stands. Choose a num
 | Medications Pending | The medicines of families that nobody [accepted](medicines.md#when-campers-arrive) or refused yet |
 | Medicines With the Nurse | The medicines that you keep now. After the last day each one goes [back to the family](medicines.md#when-medicines-go-home) |
 
+<picture>
+  <source srcset="../../campit/public/manual/health/day-dark.webp" media="(prefers-color-scheme: dark)">
+  <img src="../../campit/public/manual/health/day-light.webp" alt="The Camp Health page of the nurse, with one camper in the health center, two missed doses, one open visit, one health form to review and two medicines that wait">
+</picture>
+
 ## The reports
 
 They are under **Reports** in the sidebar. Only someone with the Camp Health role opens them, not even the office.
@@ -38,6 +43,11 @@ To keep a report, choose [Download](keep-and-delete.md#download-a-report). Campi
 2. For everyone, open the camp week and choose **Health Sheets** or **MAR Sheets** under **Print**.
 
 On the **MAR Sheet**, a dose that is recorded has its time and the initials of who gave it. The other boxes are empty. A correction stands beside what was there before, and the reasons stand below under a number.
+
+<picture>
+  <source srcset="../../campit/public/manual/health/mar-sheet-dark.webp" media="(prefers-color-scheme: dark)">
+  <img src="../../campit/public/manual/health/mar-sheet-light.webp" alt="The MAR Sheet of a camper: a table with the days of the camp week, the time and the initials in each box where the nurse gave the dose, one missed dose, and empty boxes for the days to come">
+</picture>
 
 :::caution[When the network fails]
 Print the **MAR Sheets** on the first evening, after you accepted the medicines, and again when a medicine changes. Without a network, write the time and your initials into the empty boxes. When the network is back, type each dose into [Med Pass](med-pass.md) with **Something Else**, or the next nurse gives it again.

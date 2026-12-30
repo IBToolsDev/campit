@@ -28,6 +28,7 @@ from campit.form_page import get_form
 from campit.home import get_own_registrations
 from campit.register import get_register
 from campit.setup import demo, sample_data
+from campit.setup.sample_camp_days import DAYS, NIGHTS
 from campit.staff_applications import get_staff_page
 from campit.tests.clock import at
 from campit.tests.logs import SEPARATE_LOGS, get_rows
@@ -135,9 +136,8 @@ class TestSampleData(IntegrationTestCase):
 
 	def test_the_sample_nurse_has_one_health_form_to_review(self):
 		sample_data.create_sample_data()
-		statuses = frappe.get_all("Cmp Health Profile", pluck="review_status", order_by="review_status")
-		self.assertEqual(statuses, ["Not Reviewed", "Reviewed", "Reviewed", "Reviewed"])
-		self.assertEqual(frappe.db.count("Cmp Medication", {"status": "Pending"}), 2)
+		waiting = frappe.get_all("Cmp Health Profile", {"review_status": "Not Reviewed"}, pluck="person_name")
+		self.assertEqual(waiting, ["Noah Nguyen"])
 
 		micah = frappe.db.get_value("Cmp Person", {"first_name": "Micah", "last_name": "Carter"})
 		flags = get_flags([micah])[micah]
@@ -149,8 +149,8 @@ class TestSampleData(IntegrationTestCase):
 
 	def test_the_sample_staff_have_checks_in_several_states(self):
 		sample_data.create_sample_data()
-		statuses = frappe.get_all("Cmp Background Check", pluck="status")
-		self.assertEqual(sorted(statuses), ["Cleared", "Cleared", "Cleared", "Expired", "Requested"])
+		statuses = set(frappe.get_all("Cmp Background Check", pluck="status"))
+		self.assertEqual(statuses, {"Cleared", "Expired", "Requested"})
 		sample_data.delete_all_data()
 		self.assertTrue(
 			frappe.db.exists("Cmp Background Check Type", "Background Check"), "The camp's own list"
@@ -160,6 +160,8 @@ class TestSampleData(IntegrationTestCase):
 		sample_data.create_sample_data()
 		weeks = dict(frappe.get_all("Cmp Session", fields=["name", "title"], as_list=True))
 		places = {(place.attendee_name, weeks[place.event]): place for place in get_clearance()}
+		# test_sample_camp_days.py looks at those who serve now.
+		places = {key: place for key, place in places.items() if key[1] not in (NIGHTS, DAYS)}
 		self.assertEqual(
 			{key: (bool(place.is_cleared), place.missing) for key, place in places.items()},
 			{
@@ -177,7 +179,7 @@ class TestSampleData(IntegrationTestCase):
 			page = get_staff_page()
 		self.assertEqual(page["application"]["stage"], "Hired")
 		self.assertEqual(
-			(len(page["weeks"]), [item["label"] for item in page["items"]]), (2, ["Health form"])
+			(len(page["weeks"]), [item["label"] for item in page["items"]]), (3, ["Health form"])
 		)
 
 	def test_half_of_the_campers_of_last_season_are_back(self):
@@ -193,14 +195,14 @@ class TestSampleData(IntegrationTestCase):
 			summary = get_summary(message.insert().name)
 			self.assertIsNone(summary["too_early"])
 			invited = [person["label"] for person in summary["people"]]
-			self.assertCountEqual(invited, ["Claire Foster", "Daniel Miller", "Thomas Wallace"])
+			self.assertCountEqual(invited, ["Daniel Miller", "Paula Hughes", "Thomas Wallace"])
 			left_out = {
 				row["reason"]: [person["label"] for person in row["people"]] for row in summary["left_out"]
 			}
 			self.assertEqual(
 				left_out,
 				{
-					# The father of Lily is invited.
+					# The father of Phoebe is invited.
 					"Said no to Camp Promotions by email": ["Sarah Miller"],
 					"No camp week fits": ["Aaron Wallace"],
 				},
@@ -260,8 +262,10 @@ class TestSampleData(IntegrationTestCase):
 		set_value.assert_not_called()
 
 		with self.set_user(sample_data.get_login_users()["parent"]):
-			ethan = get_own_registrations(coming)[0]
-			self.assertEqual(get_form(forms[1].name, ethan.name)["people"][0]["state"], "Needs Correction")
+			ethan = get_own_registrations({"status": "Confirmed", "attendee_name": "Ethan Miller"})[0]
+			people = get_form(forms[1].name, ethan.name)["people"]
+		states = {person["first_name"]: person["state"] for person in people}
+		self.assertEqual(states, {"Ethan": "Needs Correction", "Lily": "Done"})
 
 	def test_a_waiver_that_the_camp_uses_gets_no_sample_signature(self):
 		waiver = make_waiver(title="Release Waiver")

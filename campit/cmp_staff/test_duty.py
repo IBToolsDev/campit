@@ -67,7 +67,10 @@ class DutyTestCase(RegistrationTestCase):
 		# Only what the test makes counts, whatever the site has.
 		frappe.db.delete("Cmp Pickup Restriction")
 		frappe.db.delete("Cmp Check In")
-		frappe.db.set_value(CHECK_TYPE, {"is_active": 1}, "is_active", 0)
+		days = {"start_date": self.day(-400), "end_date": self.day(-395)}
+		frappe.db.set_value("Cmp Session", {"end_date": (">=", nowdate())}, days, update_modified=False)
+		for doctype in (CHECK_TYPE, "Cmp Question Set"):
+			frappe.db.set_value(doctype, {"is_active": 1}, "is_active", 0)
 		self.set_switch("enable_health_center", 1)
 		self.check_type = make_type().name
 		self.week = self.make_running_week()

@@ -14,7 +14,7 @@ from frappe.model.document import Document
 from frappe.utils import add_to_date, now_datetime
 from requests.exceptions import HTTPError
 
-from campit.cmp_camp import delivery
+from campit.cmp_camp import delivery, stays
 from campit.cmp_camp.consent import record
 from campit.cmp_camp.delivery import EMAIL_CHANNEL, TEXT_CHANNEL, deliver, send_due_messages
 from campit.cmp_camp.doctype.cmp_check_in.cmp_check_in import RELEASED
@@ -230,6 +230,17 @@ class TestWhoGetsIt(UrgentTestCase):
 		self.call(self.director, deliver, name)
 		self.assertNotIn(late.primary_email, self.get_emailed())
 		self.assertEqual(self.get_result(name)["families"], 1)
+
+	def test_a_child_who_stays_for_the_next_camp_week_was_here_all_the_time(self):
+		week = self.make_running_week("Senior Week", 4, 9)
+		again = make_registration(week, self.anna, override_reason="Yes")
+		with at(f"{self.day(4)} 10:00"):
+			name = self.send()
+		with at(f"{self.day(4)} 14:00"):
+			self.call(self.director, stays.begin, again)
+		with at(f"{self.day(4)} 14:05"):
+			subjects = frappe.get_doc("Cmp Message", name).get_subjects()
+			self.assertEqual([subject.person for subject in subjects], [self.anna.name])
 
 
 class TestReachAndResult(UrgentTestCase):
@@ -561,6 +572,12 @@ class TestStaff(UrgentTestCase):
 		self.assertEqual(
 			frappe.db.get_value(MESSAGE, name, "text_message"), "{{ camp_name }}: The meeting begins now."
 		)
+
+	def test_it_begins_with_the_first_camp_week_that_has_staff(self):
+		empty = self.make_running_week("Canoe Trip", -4, 5)
+		make_registration(self.week, make_person("Lena", 25), selection="Lifeguard", override_reason="Late")
+		self.assertEqual(self.call(self.director, get_staff_reach)["session"], self.week.name)
+		self.assertEqual(self.call(self.director, get_staff_reach, empty.name)["staff"], 0)
 
 	def test_only_a_camp_week_that_runs(self):
 		later = self.make_running_week("Canoe Trip", 20, 25)

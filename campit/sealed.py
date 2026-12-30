@@ -168,6 +168,14 @@ def empty_notice(notice: Document, method: str | None = None) -> None:
 	notice.description = notice.email_content = None
 
 
+def keep_comment(comment: Document, method: str | None = None) -> None:
+	"""validate of a Comment. On the records of the nurse it is a part of the log: what was counted, and why."""
+	if comment.reference_doctype not in ("Cmp Medication", "Cmp Medication Dose", "Cmp Health Visit"):
+		return
+	if not comment.is_new() and comment.has_value_changed("content"):
+		frappe.throw(_("A note stays as it was written. Add a new one."), frappe.PermissionError)
+
+
 class CheckedReportEmail:
 	"""Added to Auto Email Report, which sends a report on a schedule to any address. Of the data of Campit it takes only
 	what whoever set it up may export, and nothing of NEVER_EMAILED. Reports of other apps stay as they are.

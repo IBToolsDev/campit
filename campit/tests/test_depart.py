@@ -325,6 +325,24 @@ class TestTheRedStop(DepartTestCase):
 			override_reason="The court changed it",
 		)
 
+	def test_a_name_much_like_it_asks_too_and_tells_who_is_for_child_safety(self):
+		self.restriction.restricted_person = None
+		self.restriction.update({"restricted_name": "Dan Smith"}).save()
+		safety = make_user("Camp Treasurer")
+		frappe.get_doc("User", safety).add_roles("Camp Safeguarding")
+		for name in ("Smith Dan", "Smith, Dan", "Daniel Smith", "Mr. Dan J. Smith", "Dan Smith Jr."):
+			with self.subTest(name):
+				values = {"user": DIRECTOR, "adult": {"name": name}, "override_reason": "The mother called"}
+				[answer] = self.let_go(self.ben_in, **values)["stopped"]
+				self.assertTrue(answer["asks_again"])
+				self.assertIn("a name much like this one", answer["why"])
+				frappe.db.delete(NOTICE, {"for_user": safety})
+				self.assertEqual(len(self.let_go(self.ben_in, confirmed=True, **values)["released"]), 1)
+				self.assertEqual(frappe.db.count(NOTICE, {"for_user": safety}), 1)
+				self.call(self.users[DIRECTOR], undo, self.ben_in, "For the next one", RELEASED)
+		values["adult"] = {"name": "Daniel Baker"}
+		self.assertEqual(len(self.let_go(self.ben_in, **values)["released"]), 1)
+
 	def test_the_question_about_one_child_keeps_the_others_here_too(self):
 		values = {"adult": {"name": WANTED}, "override_reason": "The court changed it"}
 		result = self.let_go([self.ben_in, self.mia_in], DIRECTOR, **values)
@@ -492,6 +510,18 @@ class TestWhoGoesAlone(DepartTestCase):
 		who.db_set("life_stage", None)
 		name = self.bring(self.register(who))
 		self.assertEqual(self.let_go(name)["stopped"][0]["why"], "Choose who takes Unknown Testfamily home.")
+
+	def test_a_child_whom_the_office_gave_the_part_of_an_adult_is_a_child(self):
+		junia = make_person("Junia", 9)
+		home = make_household("Firwood", {self.make_parent(): ADULT, junia.name: "Other Adult"}).name
+		name = self.bring(self.register(junia, household=home))
+		restrict(junia.name, restricted_name=WANTED)
+		self.assertEqual(self.let_go(name)["stopped"][0]["why"], "Choose who takes Junia Testfamily home.")
+		[card] = self.call(self.users[GATE], find_departures, "Junia")["cards"]
+		[person] = card["people"]
+		self.assertEqual((person["goes_alone"], len(person["stops"]), len(card["adults"])), (False, 1, 1))
+		junia.db_set("birth_date", None)
+		self.assertEqual(len(self.let_go(name)["released"]), 1)
 
 	def test_a_son_of_adult_age_goes_by_himself(self):
 		grown = make_person("Joash", 19)
@@ -696,6 +726,20 @@ class TestNotReleased(DepartTestCase):
 		day = frappe.utils.format_date(self.day(-1), "medium")
 		why = f"Nobody released Abigail Testfamily on {day}. Check them in for today first."
 		self.assert_stays(why, self.anna_in, adult={"key": "x"})
+
+	def test_after_the_last_day_it_names_what_can_still_be_done(self):
+		with at(f"{self.day(5)} 09:00"):
+			[card] = self.call(self.users[GATE], find_departures, "Abigail")["cards"]
+			self.assertTrue(card["people"][0]["is_over"])
+			[answer] = self.let_go(self.anna_in, adult={"key": "x"})["stopped"]
+			self.assertIn("A Camp Manager taps They Went Home.", answer["why"])
+			self.assertNotIn("Check them in", answer["why"])
+
+	def test_who_must_not_collect_a_child_does_not_end_their_day(self):
+		restrict(self.anna.attendee, self.people[DIRECTOR].name)
+		with self.assertRaisesRegex(frappe.ValidationError, "Another Camp Manager"):
+			self.call(self.users[DIRECTOR], end_stays, [self.anna_in], "Forgotten")
+		self.assertEqual(frappe.db.get_value(CHECK_IN, self.anna_in, "status"), ON_SITE)
 
 	def test_the_day_code_finds_the_card_and_proves_nothing(self):
 		person = make_person("Bezalel", 9)

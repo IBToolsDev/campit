@@ -9,9 +9,10 @@ from unittest.mock import patch
 
 import frappe
 from frappe.model.document import Document
-from frappe.utils import add_to_date, getdate, now_datetime
+from frappe.utils import add_to_date, get_datetime, getdate, now_datetime
 
 from campit.arrive import find_arrivals, record_payment
+from campit.checkout import make_payment
 from campit.cmp_money.account import HOUSEHOLD, get_balance
 from campit.cmp_staff.duty import COUNSELOR, DIRECTOR, GATE, NURSE
 from campit.payment_mode import FREE, ONLINE, PAY_AT_CAMP
@@ -60,7 +61,9 @@ class TestMoneyAtTheGate(GateTestCase):
 			with self.subTest(mode):
 				take_payments(mode)
 				card = self.get_card("Ben", DIRECTOR)
-				self.assertEqual(card["account"], {"household": self.home, "balance": 237.5})
+				self.assertEqual(
+					card["account"], {"household": self.home, "balance": 237.5, "card_since": None}
+				)
 				self.assertEqual(card.keys(), {*CARD, "account"})
 
 				for values in ({"search": "Ben"}, {"pass_key": self.bens.pass_key}, {}):
@@ -111,6 +114,18 @@ class TestMoneyAtTheGate(GateTestCase):
 				self.assertEqual([call.kwargs["payment"] for call in receipts], [payment.name])
 				self.assertEqual(self.get_card("Ben", DIRECTOR).keys(), CARD)
 				frappe.db.rollback(save_point="campit_pay")
+
+	def test_a_card_payment_that_has_not_come_yet(self):
+		take_payments(ONLINE)
+
+		def read():
+			return self.get_card("Ben", DIRECTOR)["account"]["card_since"]
+
+		self.assertIsNone(read())
+		payment = frappe.get_doc("Cmp Payment", make_payment((HOUSEHOLD, self.home), 100, None))
+		self.assertEqual(read(), get_datetime(payment.creation))
+		payment.db_set("creation", add_to_date(now_datetime(), hours=-2))
+		self.assertIsNone(read(), "They gave it up long ago")
 
 	def test_a_second_tap_stores_nothing(self):
 		self.pay(100)

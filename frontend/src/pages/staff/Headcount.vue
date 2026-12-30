@@ -9,11 +9,11 @@
 		</template>
 		<LoadState :resource="cabin">
 			<EmptyState
-				v-if="countedAt"
+				v-if="counted"
 				role="status"
 				drawing="done"
 				:title="__('Everyone is here')"
-				:body="__('{0} of {0}, at {1}', [expected.length, countedAt])"
+				:body="__('{0} of {0}, at {1}', [counted.number, counted.at])"
 			>
 				<Button
 					size="lg"
@@ -108,7 +108,7 @@
 
 <script setup lang="ts">
 import { Button } from "frappe-ui";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 
 import BackLink from "@/components/BackLink.vue";
 import BottomAction from "@/components/BottomAction.vue";
@@ -140,15 +140,21 @@ const notSeen = computed(() => expected.value.filter((camper) => !isTicked(campe
 const isComplete = computed(() => !!expected.value.length && !notSeen.value.length);
 
 const isReporting = ref(false);
-/** When everyone was there, such as "9:41 PM". */
-const countedAt = ref("");
+/** How many were there when everyone was, and when that was, such as "9:41 PM". */
+const counted = ref<{ number: number; at: string } | null>(null);
 
 function finish() {
-	countedAt.value = formatTime(new Date().toTimeString().slice(0, 5));
+	const at = formatTime(new Date().toTimeString().slice(0, 5));
+	counted.value = { number: expected.value.length, at };
 }
 
+// Someone arrived after the count, and nobody has seen them.
+watch(notSeen, (campers) => {
+	if (campers.length) counted.value = null;
+});
+
 function countAgain() {
-	countedAt.value = "";
+	counted.value = null;
 	ticked.value = [];
 	cabin.reload();
 }

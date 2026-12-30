@@ -177,7 +177,6 @@ class TestQuestion(ReviewTestCase):
 		self.assertEqual(get_queued(self.anna.primary_email), [])
 
 	def test_an_address_that_a_restricted_person_reads_too_gets_nothing(self):
-		"""The office sees on the form that no email reaches the mother, and calls her."""
 		father = make_person("Peter", 41, primary_email=self.address.upper())
 		aunt = make_person("Carol", 39, primary_email=self.other_address)
 		make_household("Otherfamily", {father.name: "Adult", aunt.name: "Adult", self.anna.name: "Child"})
@@ -187,8 +186,7 @@ class TestQuestion(ReviewTestCase):
 		self.assertEqual(get_queued(self.address), [])
 		self.assertEqual(len(get_queued(self.other_address)), 1)
 		self.profile.run_method("onload")
-		[problem] = self.profile.get_onload("email_problems")
-		self.assertIn("no email address of their own", problem)
+		self.assertEqual(self.profile.get_onload("email_problems"), [], "It reaches the aunt")
 
 	def test_an_adult_without_a_household_gets_their_own(self):
 		address = make_address()
@@ -204,11 +202,14 @@ class TestQuestion(ReviewTestCase):
 		send_question(self.profile.name)
 		self.assertEqual(get_queued(self.address), [])
 
-	def test_the_form_names_whom_no_email_reaches(self):
+	def test_the_form_says_that_no_email_reaches_the_family_and_names_nobody(self):
 		self.change_mother(primary_email=None)
 		self.review(FOLLOW_UP, question="How often?")
 		self.profile.run_method("onload")
-		self.assertIn("no email address", self.profile.get_onload("email_problems")[0])
+		self.assertEqual(
+			self.profile.get_onload("email_problems"),
+			["No email about your question reaches the family. Please call them."],
+		)
 
 	def test_every_shown_flag_is_a_fact(self):
 		self.assertLessEqual(set(SHOWN), set(FACTS))

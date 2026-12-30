@@ -64,13 +64,9 @@ def get_last(filters: dict | list, for_update: bool = False) -> list[frappe._dic
 	*filters* go by what a correction takes over from the row before it: the person, the medicine, the visit, the day
 	and the pass, and never the status or a time. *for_update* is for a request that waited for another nurse.
 	"""
-	order = "creation, name"
-	if for_update:
-		rows = frappe.db.get_values(
-			DOSE, filters, list(FIELDS), as_dict=True, order_by=order, for_update=True
-		)
-	else:
-		rows = frappe.get_all(DOSE, filters=filters, fields=list(FIELDS), order_by=order)
+	rows = frappe.db.get_values(
+		DOSE, filters, list(FIELDS), as_dict=True, order_by="creation asc, name asc", for_update=for_update
+	)
 	corrected = {row.corrects for row in rows if row.corrects}
 	return [row for row in rows if row.name not in corrected]
 

@@ -10,9 +10,14 @@
 				<NoteLine v-if="person.left" icon="lucide-log-out">{{ getEnd(person) }}</NoteLine>
 				<NoteLine v-else-if="person.is_left_open" icon="lucide-octagon-alert" tone="red">
 					{{
-						__("Nobody released them on {0}. Check them in for today first.", [
-							formatDay(person.since!.split(" ")[0]),
-						])
+						person.is_over
+							? __(
+									"Nobody released them on {0}, and the camp week is over. A Camp Manager taps They Went Home.",
+									[formatDay(person.since!.split(" ")[0])]
+							  )
+							: __("Nobody released them on {0}. Check them in for today first.", [
+									formatDay(person.since!.split(" ")[0]),
+							  ])
 					}}
 				</NoteLine>
 				<NoteLine v-else-if="!person.check_in" icon="lucide-circle-dashed">

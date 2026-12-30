@@ -57,7 +57,8 @@ PASSES = ((10, "Breakfast"), (15, "Lunch"), (20, "Dinner"), (24, "Bedtime"))
 
 
 def make(count: int = 3) -> dict[str, str]:
-	"""*count* campers, each with one medicine at the pass of now. Returns the label of that pass.
+	"""*count* campers, each with one medicine at the pass of now. Returns when Clara's late dose was
+	due, as a field for a time wants it.
 
 	Anna's medicine is counted, the camp has none left of Ben's, and Clara also has one that is three hours late. Anna
 	has one as needed, and the family of Ben has written down one more.
@@ -66,7 +67,7 @@ def make(count: int = 3) -> dict[str, str]:
 	week = frappe.get_doc("Cmp Session", flow_staff_app.make()[WEEK])
 	week.db_set("capacity", 60)
 	now = now_datetime().replace(second=0, microsecond=0)
-	field, label = set_pass(now - timedelta(minutes=10))
+	field, _label = set_pass(now - timedelta(minutes=10))
 	for name in CABINS:
 		frappe.get_doc({"doctype": "Cmp Cabin", "room_name": name}).insert()
 
@@ -87,8 +88,9 @@ def make(count: int = 3) -> dict[str, str]:
 		counts = {0: 10, 1: 0}.get(index)
 		give(registration, now, counts, **MEDICINES[index % len(MEDICINES)], **{field: 1})
 
-	late = (now - timedelta(hours=3)).strftime("%H:%M")
-	give(places["Clara"], now, None, medication_name="Amoxicillin", dose="5 ml", other_time=late)
+	late = now - timedelta(hours=3)
+	times = {"other_time": late.strftime("%H:%M")}
+	give(places["Clara"], now, None, medication_name="Amoxicillin", dose="5 ml", **times)
 	inhaler = {
 		"medication_name": "Salbutamol",
 		"dose": "1 puff",
@@ -107,7 +109,7 @@ def make(count: int = 3) -> dict[str, str]:
 			"max_doses_per_day": 1,
 		}
 	).insert()
-	return {"label": label}
+	return {"late_on": late.strftime("%Y-%m-%dT%H:%M")}
 
 
 def set_pass(moment: datetime, label: str | None = None) -> tuple[str, str]:

@@ -13,6 +13,7 @@ from frappe.utils import get_datetime
 
 from campit.cmp_camp import stays
 from campit.cmp_camp.doctype.cmp_check_in.cmp_check_in import ON_SITE, RELEASED, UNDONE
+from campit.cmp_camp.doctype.cmp_group_reservation.test_cmp_group_reservation import make_group
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import make_registration
 from campit.cmp_camp.on_site import CHECK_IN, get_midnight
 from campit.cmp_camp.test_on_site import OnSiteTestCase
@@ -113,6 +114,15 @@ class TestOneStay(StayTestCase):
 
 		with patch.object(frappe.db, "get_values", read_from_before):
 			self.assertRaises(frappe.QueryDeadlockError, stays.lock_registrations, [self.anna.name])
+
+	def test_the_group_keeps_its_leader_while_a_child_leaves(self):
+		group = make_group(self.week, status="Closed")
+		self.anna.db_set("group_reservation", group.name)
+		with patch.object(stays, "lock_rows", wraps=stays.lock_rows) as lock_rows:
+			stays.lock_registrations([self.anna.name])
+		locked = [call.args[0] for call in lock_rows.call_args_list]
+		self.assertEqual(locked[0], "Cmp Group Reservation")
+		self.assertEqual(lock_rows.call_args_list[0].args[1], {"name": ("in", [group.name])})
 
 
 class TestUndo(StayTestCase):

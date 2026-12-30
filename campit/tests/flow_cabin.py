@@ -110,8 +110,8 @@ def forbid_decisions() -> None:
 
 
 def get_incident() -> dict:
-	"""The one incident of the camp week, with the names of its people."""
-	[name] = frappe.get_all(INCIDENT, filters={"event.title": WEEK}, pluck="name")
+	"""The one incident that a flow user reported, with the names of its people."""
+	[name] = frappe.get_all(INCIDENT, filters={"reported_by": ("in", get_users())}, pluck="name")
 	incident = frappe.get_doc(INCIDENT, name)
 	fields = ("incident_type", "severity", "narrative", "action_taken", "area", "is_confidential")
 	names = [

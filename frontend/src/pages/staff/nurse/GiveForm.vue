@@ -22,13 +22,21 @@
 						class="flex items-center gap-3 py-2 text-p-base text-ink-gray-7"
 					>
 						<span class="min-w-0 flex-1 break-words">
-							<span class="block text-base-medium text-ink-gray-9">
+							<component
+								:is="dose.status === 'Given' ? 'span' : 's'"
+								class="block text-base-medium text-ink-gray-9"
+							>
 								{{
 									[dose.medication_name, dose.amount].filter(Boolean).join(", ")
 								}}
-							</span>
+							</component>
 							{{
-								[formatMoment(dose.given_on), dose.by, dose.why]
+								[
+									dose.status !== "Given" && __(dose.status),
+									formatMoment(dose.given_on ?? dose.recorded_on),
+									dose.by,
+									dose.why,
+								]
 									.filter(Boolean)
 									.join(" · ")
 							}}
@@ -103,7 +111,6 @@
 					<TextInput
 						v-model="values.given_on"
 						type="datetime-local"
-						:max="getNow()"
 						:label="__('When?')"
 						:description="__('Leave it empty when you give it now.')"
 					/>
@@ -144,14 +151,14 @@ import { computed, reactive, ref, useId, useTemplateRef } from "vue";
 import { getErrorText, useKey, useRead } from "@/api";
 import ChoiceField from "@/components/ChoiceField.vue";
 import LoadState from "@/components/LoadState.vue";
-import { formatMoment, fromField, getNow } from "@/dates";
+import { formatMoment, fromField } from "@/dates";
 import { showError } from "@/forms/showError";
 import { __ } from "@/translate";
 
 import AskSheet from "./AskSheet.vue";
 import CamperHead from "./CamperHead.vue";
 import DoseSheet from "./DoseSheet.vue";
-import type { Answer, Camper, Label, Phone, Recorded } from "./nurse";
+import type { Answer, Camper, Label, Phone, Recorded, Status } from "./nurse";
 import PhoneList from "./PhoneList.vue";
 import { useAsk } from "./useAsk";
 
@@ -176,9 +183,12 @@ interface CamperNow extends Camper {
 
 interface Given {
 	dose: string;
+	/** Not "Given" when somebody corrected it since. */
+	status: Status;
 	medication_name: string;
 	amount: string | null;
-	given_on: string;
+	given_on: string | null;
+	recorded_on: string;
 	by: string;
 	why: string | null;
 }
@@ -296,16 +306,11 @@ const isCorrecting = ref(false);
 const wrong = ref<Recorded>();
 const about = ref("");
 
-function correct({ dose, medication_name, given_on, by, why }: Given) {
+function correct({ medication_name, ...recorded }: Given) {
 	about.value = [camper.data!.name, medication_name].join(", ");
 	wrong.value = {
-		dose,
-		status: "Given",
-		given_on,
-		recorded_on: given_on,
-		by,
-		why,
-		is_corrected: false,
+		...recorded,
+		is_corrected: recorded.status !== "Given",
 	};
 	isCorrecting.value = true;
 }

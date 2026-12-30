@@ -109,6 +109,8 @@ export interface Copy extends Written {
 	row: Row | null;
 }
 
+type Named = Pick<Label, "medication_name" | "dose">;
+
 /** One camper on Arrivals (get_arrivals in campit/cmp_health/arrivals.py). */
 export interface Card {
 	registration: string;
@@ -120,8 +122,12 @@ export interface Card {
 	has_left: boolean;
 	/** Whether the nurse has a question for the family. */
 	see_nurse: boolean;
-	/** How many medicines the camp still has from the camp week before. */
-	to_take_over: number;
+	/** What the camp still has from the camp week before. */
+	to_take_over: Named[];
+	/** What the family changed or removed since, so that nobody can take it over. */
+	changed: Named[];
+	/** Not at a day camp without a start time, where a dose shows only when the camper is here at its time. */
+	has_hours: boolean;
 	to_accept: Row[];
 	decided: Copy[];
 }
@@ -134,6 +140,10 @@ export interface Phone {
 /** The camp has it until it goes home. */
 export const isKept = ({ status, self_carry }: Copy): boolean =>
 	["Accepted", "Stopped"].includes(status) && !self_carry;
+
+/** "Cetirizine, 1 tablet; Ibuprofen, 200 mg". */
+export const listNames = (medicines: Named[]): string =>
+	medicines.map(({ medication_name, dose }) => [medication_name, dose].filter(Boolean).join(", ")).join("; ");
 
 /** When the family wants it given. */
 export const getTimes = (medicine: Written): string =>

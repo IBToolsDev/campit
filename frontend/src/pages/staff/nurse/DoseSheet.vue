@@ -17,8 +17,8 @@
 				v-if="status === 'Given'"
 				v-model="givenOn"
 				type="datetime-local"
-				:max="getNow()"
 				:label="__('When?')"
+				:description="givenBefore ? undefined : __('Leave it empty when you give it now.')"
 			/>
 			<Textarea
 				v-if="isCorrection || (status && status !== 'Given')"
@@ -56,7 +56,7 @@ import { computed, reactive, ref, useTemplateRef, watch } from "vue";
 import { getErrorText, Refusal } from "@/api";
 import AppSheet from "@/components/AppSheet.vue";
 import ChoiceField from "@/components/ChoiceField.vue";
-import { fromField, getNow, toField } from "@/dates";
+import { fromField, toField } from "@/dates";
 import { showError } from "@/forms/showError";
 import { __ } from "@/translate";
 
@@ -85,6 +85,8 @@ const problem = ref("");
 
 /** Campit writes Missed by itself, and then the nurse still says what happened. */
 const isCorrection = computed(() => !!props.recorded?.by || status.value === "Missed");
+/** The time that stands there now, for a correction. */
+const givenBefore = computed(() => props.recorded?.given_on);
 const choices = computed(() => [
 	{ value: "Given", label: __("Given") },
 	{ value: "Refused", label: __("Refused"), description: __("The camper did not take it.") },
@@ -98,8 +100,7 @@ const choices = computed(() => [
 watch(isOpen, () => {
 	if (!isOpen.value) return;
 	status.value = reason.value = problem.value = errors.status = errors.reason = "";
-	const given = props.recorded?.given_on;
-	givenOn.value = given ? toField(given) : getNow();
+	givenOn.value = givenBefore.value ? toField(givenBefore.value) : "";
 });
 
 async function save() {
@@ -121,7 +122,7 @@ async function save() {
 }
 
 function sendStatus(status: Status): Promise<Answer | false> {
-	const given_on = status === "Given" ? fromField(givenOn.value) : null;
+	const given_on = status === "Given" ? fromField(givenOn.value) || null : null;
 	if (isCorrection.value)
 		return send("campit.cmp_health.med_pass.correct_dose", {
 			dose: props.recorded!.dose,

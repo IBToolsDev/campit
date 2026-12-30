@@ -505,9 +505,11 @@ group costs.
 ## Sample data
 
 Delete All Data must take a camp back to nothing, so a new doctype goes into `RECORD_TYPES` or `KEPT_TYPES` in
-`campit/setup/sample_data.py`, and its sample records into a function that `create_sample_data` calls. Sample
-addresses come from `get_sample_email`, because Campit sends nothing to them. Don't backdate the `creation` of
-a sample record. On a demo site (`demo.is_demo_site()`), take no real payment.
+`campit/setup/sample_data.py`, and its sample records into a function that `create_sample_data` calls. What
+happens at camp goes into `campit/setup/sample_camp_days.py`, where two camp weeks run now: each moment is counted
+from now, and none lies in the future, also a few minutes after midnight. Sample addresses come from
+`get_sample_email`, because Campit sends nothing to them. Don't backdate the `creation` of a sample record. On a
+demo site (`demo.is_demo_site()`), take no real payment.
 
 ## Endpoints
 

@@ -9,6 +9,7 @@ records that the camp added.
 """
 
 from collections import Counter
+from collections.abc import Iterable
 from datetime import date
 
 import frappe
@@ -265,14 +266,14 @@ CANCELLATION_FEE = 50
 # Each family has paid for everything, but the family of the sample parent still owes, and one paid too much.
 OWES, PAID_TOO_MUCH = "Miller", "Kim"
 FIRST_CHECK = 1041
-# The season before, 53 weeks before the first camp week of this one. Of its families only these two did not come back.
+# The season before, 53 weeks before the first camp week of this one. Of its families these two did not come back.
 DAYS_AGO = 341
 LAST_HOUSEHOLDS = (
 	(
-		"Foster",
+		"Hughes",
 		"62 Mill Road",
-		("Claire", "Foster", "Female", ADULT, None, 37),
-		("Samuel", "Foster", "Male", CHILD, "Son", 4),
+		("Paula", "Hughes", "Female", ADULT, None, 37),
+		("Oscar", "Hughes", "Male", CHILD, "Son", 4),
 	),
 	(
 		"Wallace",
@@ -283,13 +284,16 @@ LAST_HOUSEHOLDS = (
 		("Aaron", "Wallace", "Male", CHILD, "Son", 13),
 	),
 )
+# The youngest child of the sample parent is not back either, so the parent can try Register Again. Her brother and her
+# sister have places in this season.
+NOT_BACK = ("Phoebe", "Miller", "Female", 1)
 # Its camp weeks: the title, the copy of it in this season, and the campers. Ethan, Isabella, Hannah and Priscilla are
-# back, and Lily is not.
+# back.
 LAST_SESSIONS = (
 	(
 		"Day Camp",
 		"Day Camp 1",
-		(("Ethan", "Miller"), ("Lily", "Miller"), ("Isabella", "Ramirez"), ("Samuel", "Foster")),
+		(("Ethan", "Miller"), ("Phoebe", "Miller"), ("Isabella", "Ramirez"), ("Oscar", "Hughes")),
 	),
 	(
 		"Teen Week",
@@ -303,7 +307,7 @@ LAST_INCIDENT = {
 	"incident_type": "Injury",
 	"severity": "Minor",
 	"area": "Playground",
-	"narrative": "Samuel fell off the swing and scraped his knee. He cried a little, and then he played on.",
+	"narrative": "Oscar fell off the swing and scraped his knee. He cried a little, and then he played on.",
 	"action_taken": "We washed his knee and put a bandage on it. His mother heard of it when she came for him.",
 }
 # As many more children than the Canoe Trip has places want to come. They are on its waitlist.
@@ -408,13 +412,16 @@ def create_sample_data() -> None:
 
 
 def add_records() -> None:
+	# Imported late, because it makes its records with the functions of this module.
+	from campit.setup.sample_camp_days import add_camp_days
+
 	add_logins()
 	show_progress(40, _("Adding the sample camp"))
-	children = add_households()
+	children = add_households(HOUSEHOLDS)
 	add_pickups()
 	add_consents()
 	add_staff()
-	add_staff_checks()
+	add_staff_checks(STAFF_CHECKS)
 	add_applications()
 	sessions = add_sessions()
 	group = add_group(sessions[GROUP[0]])
@@ -422,12 +429,13 @@ def add_records() -> None:
 	places = add_places(sessions)
 	add_last_season()
 	add_payments(children)
-	add_health_forms()
+	add_health_forms(HEALTH_FORMS)
 	add_signatures(children)
 	add_staff_agreement(places[0])
 	# The sample forms came into use after the registrations.
 	save_summaries({"event": ("in", sessions)})
 	add_message(sessions[0])
+	add_camp_days()
 
 
 def add_logins() -> None:
@@ -457,8 +465,8 @@ def add_staff() -> None:
 		add_person(first_name, last_name, gender, age=age)
 
 
-def add_households(households: tuple = HOUSEHOLDS) -> list[str]:
-	"""Make *households* with their people. Returns the children."""
+def add_households(households: Iterable[tuple]) -> list[str]:
+	"""Make *households*, each as in HOUSEHOLDS, with their people. Returns the children."""
 	people, children = {}, []
 	parent = get_login_users()["parent"]
 	relations = set(frappe.get_all("Cmp Relation Type", pluck="name"))
@@ -523,9 +531,9 @@ def get_newest(doctype: str, **filters: str) -> str:
 	return frappe.db.get_value(doctype, filters, order_by="creation desc")
 
 
-def add_staff_checks() -> None:
-	"""The checks of three people on the staff. A type that the camp has deleted is left out."""
-	for (first_name, last_name), check_type, status, days in STAFF_CHECKS:
+def add_staff_checks(checks: Iterable[tuple]) -> None:
+	"""*checks* of people on the staff, each as in STAFF_CHECKS. A type that the camp has deleted is left out."""
+	for (first_name, last_name), check_type, status, days in checks:
 		if frappe.db.exists("Cmp Background Check Type", check_type):
 			check = {
 				"doctype": "Cmp Background Check",
@@ -584,6 +592,12 @@ def add_sessions() -> list[str]:
 def add_last_season() -> None:
 	"""Two camp weeks of last season, for which each family has paid, with an incident that nobody has reviewed."""
 	add_households(LAST_HOUSEHOLDS)
+	first_name, last_name, gender, grade = NOT_BACK
+	household = frappe.get_doc("Cmp Household", get_newest("Cmp Household", family_name=last_name))
+	child = add_person(first_name, last_name, gender, grade=grade)
+	household.append("members", {"member": child, "household_role": CHILD})
+	household.save(ignore_permissions=True)
+
 	start = add_days(getdate(), -DAYS_AGO)
 	sessions = [
 		add_past_session(f"{title} {start.year}", copy_title, start, campers)
@@ -600,7 +614,7 @@ def add_last_season() -> None:
 		"doctype": "Cmp Incident",
 		"event": sessions[0],
 		"occurred_on": f"{add_days(start, 2)} 14:30:00",
-		"persons": [{"person": get_newest("Cmp Person", first_name="Samuel", last_name="Foster")}],
+		"persons": [{"person": get_newest("Cmp Person", first_name="Oscar", last_name="Hughes")}],
 		**LAST_INCIDENT,
 	}
 	frappe.get_doc(incident).insert(ignore_permissions=True)
@@ -784,10 +798,11 @@ def take_into_use(form: Document) -> None:
 	form.db_set("is_active", 1, update_modified=False)
 
 
-def add_health_forms() -> None:
+def add_health_forms(forms: Iterable[tuple]) -> None:
+	"""*forms*, each as in HEALTH_FORMS."""
 	nurse = get_login_users()["nurse"]
-	for (first_name, last_name), answers, medicine, notes in HEALTH_FORMS:
-		person = frappe.db.get_value("Cmp Person", {"first_name": first_name, "last_name": last_name})
+	for (first_name, last_name), answers, medicine, notes in forms:
+		person = get_newest("Cmp Person", first_name=first_name, last_name=last_name)
 		if medicine:
 			medicine = {"doctype": "Cmp Medication", "person": person, **medicine}
 			frappe.get_doc(medicine).insert(ignore_permissions=True)
@@ -795,10 +810,10 @@ def add_health_forms() -> None:
 			"doctype": "Cmp Health Profile",
 			"person": person,
 			**{question: NO for question, details in DETAILS.items() if not answers.keys() & set(details)},
-			**answers,
 			"takes_medications": "Yes" if medicine else NO,
 			"otc_permission": "Yes",
 			"immunizations_up_to_date": "Yes",
+			**answers,
 			"emergency_contact_name": f"Grandmother {last_name}",
 			"emergency_contact_phone": "555-0190",
 			"confirmed_by_family_on": getdate(),
@@ -819,16 +834,22 @@ def add_signatures(children: list[str]) -> None:
 		for number, child in enumerate(children):
 			if form.title == MEDICAL_CONSENT and number % 3 == 0:
 				continue
-			filters = {"attendee": child, "status": CONFIRMED, "event.end_date": (">=", getdate())}
-			if not (names := frappe.get_all("Cmp Registration", filters=filters, pluck="name", limit=1)):
-				continue
-			household = frappe.db.get_value("Cmp Household Member", {"member": child}, "parent")
-			signer = frappe.db.get_value("Cmp Household", household, "primary_contact")
-			signature = get_signature(form, signer)
+			wrong = {}
 			if number == 0:
 				note = _("Please type your full name, not only your initials.")
-				signature.update({"signer_name": "SM", "status": NEEDS_CORRECTION, "correction_note": note})
-			add_response(form, frappe.get_doc("Cmp Registration", names[0]), **signature)
+				wrong = {"signer_name": "SM", "status": NEEDS_CORRECTION, "correction_note": note}
+			sign_form(form, child, **wrong)
+
+
+def sign_form(form: Document, child: str, **values) -> None:
+	"""The first adult of the household signs *form* for a *child* who has a place."""
+	filters = {"attendee": child, "status": CONFIRMED, "event.end_date": (">=", getdate())}
+	if not (names := frappe.get_all("Cmp Registration", filters=filters, pluck="name", limit=1)):
+		return
+	household = frappe.db.get_value("Cmp Household Member", {"member": child}, "parent")
+	signer = frappe.db.get_value("Cmp Household", household, "primary_contact")
+	registration = frappe.get_doc("Cmp Registration", names[0])
+	add_response(form, registration, **{**get_signature(form, signer), **values})
 
 
 def add_staff_agreement(place: Document) -> None:

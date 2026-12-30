@@ -68,7 +68,7 @@ This is only for a camp that [takes payments](../money/README.md), and only for 
 
 The card of a family that owes something says **Still to pay** and the amount. That stops nobody: the family can check in and pay later.
 
-1. Tap **Record Payment**.
+1. Tap **Record Payment**. When the family began to pay by card in the last hour and that money has not come yet, Campit says so. Ask them first.
 2. Check the **Amount**, which is filled in with what is still to pay.
 3. Choose the **Method**. For a check, type its number, too.
 4. Tap **Record Payment**.
@@ -81,7 +81,7 @@ A payment is never changed or deleted. For a wrong amount, see [Take a payment](
 
 A church group that comes by bus has one card: search for the name of the group and tap **Check In Group**. See [A group that travels together](../camp/groups.md#a-group-that-travels-together).
 
-Before you search, **Not here yet** shows how many campers of each camp week still have to come. Tap it for their names. There you can tick many at once and tap **Check In**, for example when you call the names in a bus, or after the network came back and you type in your paper list.
+Before you search, **Not here yet** shows how many campers of each camp week still have to come. Tap it for their names. There you can tick many at once and tap **Check In**, for example when you call the names in a bus, or after the network came back and you type in your paper list. When nobody is left on the list, it says how many registrations the office has not confirmed yet.
 
 At a day camp, check the campers in again on each day. When someone is still not here in the evening of the first day, the office calls the family.
 

@@ -114,16 +114,33 @@ def get_desktop_page(page: str) -> dict:
 	"""What a workspace shows its reader, without the tools whose switch is off.
 
 	It replaces Frappe's `get_desktop_page` (override_whitelisted_methods), which shows a number card and a report to
-	everyone who may read their records.
+	everyone who may read their records, and each number card and chart to a System Manager, whom Campit's refuse.
 	"""
 	found = desktop.get_desktop_page(page)
 	# Frappe answers {} for a workspace that is gone.
 	if found:
 		links, cards = get_switched_off(SWITCHED_LINKS), get_switched_off(SWITCHED_CARDS)
-		shortcuts, numbers = found["shortcuts"], found["number_cards"]
+		shortcuts, numbers, charts = found["shortcuts"], found["number_cards"], found["charts"]
 		shortcuts["items"] = [row for row in shortcuts["items"] if row.get("link_to") not in links]
-		numbers["items"] = [row for row in numbers["items"] if row.get("number_card_name") not in cards]
+		numbers["items"] = [
+			row
+			for row in numbers["items"]
+			if row.get("number_card_name") not in cards and can_count(row.get("number_card_name"))
+		]
+		charts["items"] = [row for row in charts["items"] if can_draw(row.get("chart_name"))]
 	return found
+
+
+def can_count(card: str) -> bool:
+	"""Whether the user may read what the number card counts."""
+	doctype = frappe.get_cached_value("Number Card", card, "document_type")
+	return not (doctype or "").startswith("Cmp ") or frappe.has_permission(doctype, "read")
+
+
+def can_draw(chart: str) -> bool:
+	"""Whether the user may read the report that the chart draws."""
+	report = frappe.get_cached_value("Dashboard Chart", chart, "report_name")
+	return not report or frappe.get_cached_doc("Report", report).is_permitted()
 
 
 def add_english_names(messages: dict) -> None:

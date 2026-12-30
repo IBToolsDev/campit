@@ -4,13 +4,14 @@
 import { ref, shallowRef } from "vue";
 
 import { post, Refusal } from "@/api";
+import { fromField } from "@/dates";
 import { __ } from "@/translate";
 
 import { getPassMoment, type FirstDose } from "./nurse";
 
 /** One question to the nurse, with one field for the answer. */
 export interface Question {
-	kind: "yes" | "number" | "text" | "choice";
+	kind: "yes" | "number" | "text" | "moment" | "choice";
 	/** The heading of the sheet. */
 	title: string;
 	/** What helps to answer. */
@@ -43,6 +44,7 @@ const QUESTIONS: Record<string, [string, Question]> = {
 	],
 	most: ["why_more", { kind: "text", title: __("One more dose?"), label: __("Why?") }],
 	reason: ["reason", { kind: "text", title: __("Another number"), label: __("Why?") }],
+	given_on: ["given_on", { kind: "moment", title: __("Given"), label: __("When?") }],
 	first_dose: ["first_dose_on", { kind: "choice", title: __("First dose at camp"), label: __("When?") }],
 };
 
@@ -89,7 +91,8 @@ export function useAsk() {
 					value: doses.find((dose) => dose.is_next)?.first_dose_on,
 				});
 				if (value === undefined) return false;
-				change = { ...change, [field]: question.kind === "yes" || value };
+				const given = question.kind === "moment" ? fromField(value) : value;
+				change = { ...change, [field]: question.kind === "yes" || given };
 			} finally {
 				isSending.value = false;
 			}

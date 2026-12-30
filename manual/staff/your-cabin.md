@@ -40,7 +40,7 @@ The card never shows a diagnosis, a medicine, an address or a phone number. When
   <img src="../../campit/public/manual/staff/headcount-light.webp" alt="A headcount on a phone, with eight of ten campers tapped">
 </picture>
 
-Campers who are in the health center, who have left or who are not here yet stand below, under **Not in the Count**. A camper comes into the count as soon as someone checks them in at arrival. Campit does not store a headcount.
+Campers who are in the health center, who have left or who are not here yet stand below, under **Not in the Count**. A camper comes into the count as soon as someone checks them in at arrival. When a camper comes after you have counted everyone, the headcount asks you to look again. Campit does not store a headcount.
 
 When nobody of the camp week is checked in, the headcount counts everyone in the cabin, and says so. This is always the case at a camp that does not use **Arrive**.
 

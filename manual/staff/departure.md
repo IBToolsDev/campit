@@ -58,9 +58,9 @@ You need the Camp Manager role, and you use your own phone. Call a parent first.
 3. Type the first and last name of the adult, and why you allow it.
 4. Tap **Release**.
 
-When a red note means somebody with this name, Campit asks once more, and nobody of the family leaves before you tick the answer. Each other Camp Manager gets a notice that you released the child to somebody who is not on the list. When a red note meant this adult, whoever looks after child safety (the Camp Safeguarding role) gets one, too.
+When a red note means somebody with this name, or with a name much like it, Campit asks once more, and nobody of the family leaves before you tick the answer. Each other Camp Manager gets a notice that you released the child to somebody who is not on the list. When a red note may mean this adult, whoever looks after child safety (the Camp Safeguarding role) gets one, too.
 
-You can't do this for a child whom you yourself must not collect. Another Camp Manager has to do it.
+You can't release a child whom you yourself must not collect, and you can't undo a tap about them. Another Camp Manager has to do it.
 
 ## A group by bus
 
@@ -78,7 +78,9 @@ They go alone. Tap **Check Out** beside the name, or **Check Out All** on the ca
 
 Before you search, **Depart** shows how many campers are here. When the day or the camp week is over, everyone who has not left stands under **Still here** in red, until somebody releases them. Campit never closes this by itself, because a child without a release can still be somewhere on the grounds.
 
-**Not released on an earlier day** shows campers of a day camp whom nobody released. The director calls the parents, taps **They Went Home**, and writes down what the parents said.
+At a camp without nights the day is over at **Leave At** of [the camp week](../camp/camp-weeks.md#make-a-camp-week). While this field is empty, nobody stands there in red on the same day.
+
+**Not released on an earlier day** shows campers of a day camp whom nobody released. The director calls the parents, taps **They Went Home**, and writes down what the parents said. After the last day of the camp week this is the only way, because nobody can be checked in any more.
 
 ## Leaving for a few hours
 
@@ -86,7 +88,7 @@ A camper who goes to the dentist leaves as at the end of camp: release them with
 
 ## A wrong tap
 
-Search for the child again and tap **Undo**. The child is then here again. You can do this for your own taps in the first 15 minutes, and the director always. Campit asks why, and keeps your answer and what stood there before.
+Search for the child again and tap **Undo**. The child is then here again. You can do this for your own taps in the first 15 minutes, and the director always. Campit asks why, and keeps your answer and what stood there before. When the office has cancelled the registration since then, it has to confirm it again first.
 
 ## When there is no network
 

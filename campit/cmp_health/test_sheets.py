@@ -100,6 +100,29 @@ class TestGrid(SheetsTestCase):
 		[sheet] = self.nurse_does(get_camp_mar_sheets, SESSION, week.name)["sheets"]
 		self.assertEqual([len(table["days"]) for table in sheet["grids"][0]["tables"]], [7, 7])
 
+	def test_the_evening_before_and_the_day_after_the_camp_week(self):
+		self.make_copy(first_dose_on=self.moment("18:00", -3))
+		check_in = self.arrive(days=-3)
+		self.assertEqual(self.read_grid(self.get_mar()["grids"][0]), {"Dinner": "________"})
+		with at(self.moment("09:00", 5)):
+			self.assertEqual(self.read_grid(self.get_mar()["grids"][0]), {"Dinner": "__________"})
+			self.release(check_in, "08:00", 5)
+			self.assertEqual(self.read_grid(self.get_mar()["grids"][0]), {"Dinner": "________"})
+
+	def test_every_part_has_the_name_of_the_camper(self):
+		"""So that no page of it is without one."""
+		copy = self.make_copy(at_breakfast=1)
+		self.make_copy(at_dinner=0, is_prn=1, prn_instructions="Hives", first_dose_on=None)
+		self.make_copy(status="Refused", refusal_reason="Out of date")
+		self.arrive()
+		with at(self.moment("08:05")):
+			self.record(copy, status="Held", reason="Upset stomach")
+		page = self.print(MAR)
+		parts = [part for part in page.split("<h2>")[1:] if "<table" in part]
+		self.assertEqual(len(parts), 4)
+		for part in parts:
+			self.assertRegex(part, r"(?s)^[^<]*</h2>\s*<table[^>]*>\s*<thead>.*?Anna Testfamily")
+
 	def test_at_a_day_camp_only_within_its_hours(self):
 		hours = {"session_type": "Day Camp Week", "start_time": "08:30", "end_time": "16:00"}
 		week = self.make_running_week("Day Camp", 0, 4, **hours)
@@ -149,6 +172,15 @@ class TestDoses(SheetsTestCase):
 			self.nurse = nurse
 		# Both nurses are "PT", and on every sheet of the camp week each has the same sign.
 		self.assertEqual(self.get_mar()["signs"], {"PT": "Phoebe Testfamily", "PT2": "Paula Testfamily"})
+
+	def test_a_registration_that_was_moved_brings_its_doses_along(self):
+		copy = self.make_copy(at_breakfast=1)
+		self.arrive()
+		with at(self.moment("08:05")):
+			self.record(copy)
+		week = self.make_running_week("Later Week", 7, 11)
+		self.anna.db_set("event", week.name)
+		self.assertEqual(self.get_mar(week)["signs"], {"PT": "Phoebe Testfamily"})
 
 	def test_nobody_wrote_the_missed_of_the_job(self):
 		self.make_copy(at_breakfast=1)

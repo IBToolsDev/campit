@@ -6,8 +6,10 @@
 import frappe
 from frappe.model.rename_doc import update_document_title
 from frappe.tests import IntegrationTestCase
+from frappe.utils import add_days, nowdate
 
 from campit import hooks
+from campit.cmp_camp.doctype.cmp_check_in.test_cmp_check_in import make_check_in
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import (
 	make_open_session,
 	make_registration,
@@ -78,6 +80,30 @@ class TestJoin(RecordsTestCase):
 		make_medication(third.person)
 		self.call(self.nurse, join_profiles, self.kept.name, third.name, third.reload().version)
 		self.assertEqual(self.kept.reload().takes_medications, "Yes")
+
+	def test_the_child_at_camp_keeps_the_medicines(self):
+		week = make_open_session(start_date=add_days(nowdate(), -1), end_date=add_days(nowdate(), 3))
+		place = make_registration(week, frappe.get_doc("Cmp Person", self.ann), override_reason="Yes")
+
+		def refuse() -> None:
+			with self.assertRaisesRegex(frappe.ValidationError, "This camper is at camp"):
+				self.call(
+					self.nurse,
+					join_profiles,
+					self.kept.name,
+					self.doubled.name,
+					self.doubled.reload().version,
+				)
+
+		copy = make_medication(self.ann, registration=place.name, event=week.name, status="Accepted")
+		refuse()
+		copy.save_by_code(status="Returned")
+		make_check_in(place)
+		refuse()
+
+		seen = self.kept.reload().version
+		self.call(self.nurse, join_profiles, self.doubled.name, self.kept.name, seen)
+		self.assert_gone("Cmp Health Profile", self.kept.name)
 
 	def test_a_form_that_changed_meanwhile_is_not_deleted(self):
 		seen = self.doubled.version

@@ -13,21 +13,33 @@
 			{{ __("You have a question about the health form of this camper.") }}
 		</p>
 
-		<div v-if="card.to_take_over" class="mt-3 rounded-5 bg-surface-gray-2 p-3">
-			<p class="text-p-base text-ink-gray-8">
+		<div
+			v-if="card.to_take_over.length || card.changed.length"
+			class="mt-3 rounded-5 bg-surface-gray-2 p-3"
+		>
+			<p v-if="card.to_take_over.length" class="text-p-base text-ink-gray-8">
 				{{
-					__("Stays for the next camp week. The camp still has the medicines: {0}", [
-						card.to_take_over,
+					__("The camp still has these from the camp week before: {0}", [
+						listNames(card.to_take_over),
 					])
 				}}
 			</p>
+			<p v-if="card.changed.length" class="text-p-base text-ink-amber-8">
+				{{
+					__(
+						"The family changed or removed these since: {0}. Do not go on with the old ones.",
+						[listNames(card.changed)]
+					)
+				}}
+			</p>
 			<Button
+				v-if="card.to_take_over.length"
 				variant="solid"
 				size="lg"
 				class="main-action mt-3 min-h-12 w-full"
-				:loading="isSaving"
+				:loading="isSending"
 				:label="__('Take Over')"
-				@click="change('take_over', { registration: card.registration })"
+				@click="takeOver"
 			/>
 		</div>
 
@@ -43,10 +55,10 @@
 				</MedicineLabel>
 				<div class="mt-3 grid grid-cols-2 gap-3">
 					<Button
-						:variant="card.to_take_over ? 'subtle' : 'solid'"
+						:variant="card.to_take_over.length ? 'subtle' : 'solid'"
 						size="lg"
 						class="min-h-12"
-						:class="{ 'main-action': !card.to_take_over }"
+						:class="{ 'main-action': !card.to_take_over.length }"
 						:label="__('Accept')"
 						@click="open(row)"
 					/>
@@ -87,7 +99,7 @@
 					/>
 				</div>
 				<Button
-					v-if="copy.row"
+					v-if="copy.row && !(card.has_left && copy.status === 'Returned')"
 					size="lg"
 					class="mt-3 min-h-11"
 					:label="
@@ -130,6 +142,7 @@
 				:medicine="medicine!"
 				:times="getTimes(medicine!)"
 				:first-doses="medicine!.first_doses"
+				:has-hours="card.has_hours"
 				:accept="accept"
 				:is-sending="isSending"
 				@back="isAccepting = false"
@@ -158,6 +171,7 @@ import MedicineMenu from "./MedicineMenu.vue";
 import {
 	getTimes,
 	isKept,
+	listNames,
 	type Camper,
 	type Card,
 	type Copy,
@@ -201,6 +215,18 @@ async function change(method: string, values: Record<string, unknown>) {
 	emit("changed");
 }
 
+/** Before the camper is here, the camp asks for the first dose. */
+async function takeOver() {
+	problem.value = "";
+	try {
+		const { registration } = props.card;
+		if (!(await send("campit.cmp_health.medicines.take_over", { registration }))) return;
+	} catch (error) {
+		problem.value = getErrorText(error);
+	}
+	emit("changed");
+}
+
 async function refuse({ medication, medication_name, modified }: Row) {
 	const reason = await ask({
 		kind: "text",
@@ -213,6 +239,17 @@ async function refuse({ medication, medication_name, modified }: Row) {
 }
 
 async function giveAllBack() {
+	if (props.card.is_here) {
+		const answer = await ask({
+			kind: "yes",
+			title: __("Everything Went Home"),
+			text: __("{0} is still at camp, and gets no more doses after this.", [
+				props.camper.name,
+			]),
+			action: __("Everything Went Home"),
+		});
+		if (answer === undefined) return;
+	}
 	for (const { medication } of kept.value) {
 		await change("give_back", { medication });
 		if (problem.value) return;

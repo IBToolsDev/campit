@@ -13,6 +13,7 @@ from campit.cmp_health.as_needed import record_as_needed
 from campit.cmp_health.counts import get_people_in_health_center
 from campit.cmp_health.doctype.cmp_health_profile.test_cmp_health_profile import make_profile
 from campit.cmp_health.doctype.cmp_health_visit.cmp_health_visit import CLOSED, OPEN
+from campit.cmp_health.doctype.cmp_medication.cmp_medication import RETURNED
 from campit.cmp_health.doses import get_last
 from campit.cmp_health.med_pass import get_pass, record_dose
 from campit.cmp_health.medicines import give_back
@@ -143,7 +144,7 @@ class TestVisits(VisitTestCase):
 		self.assertEqual([row["visit"] for row in found["closed"]], [closed.name])
 		self.assertEqual(found["people"][self.person]["food_allergies"], "Peanuts")
 		self.assertEqual([row["person"] for row in found["campers"]], [self.person, other])
-		with at(self.moment("23:59", 1)):
+		with at(self.moment("00:00", 2)):
 			self.assertEqual(self.nurse_does(get_visits)["closed"], [])
 
 	def test_only_the_nurse(self):
@@ -245,13 +246,13 @@ class TestRecords(VisitTestCase):
 	def test_joining_moves_the_doses_and_the_visits_with_the_medicines(self):
 		ann = make_person("Ann", 9).name
 		kept = make_profile(ann, takes_medications="No")
+		self.release(self.check_in, "10:00")
+		self.copy.save_by_code(status=RETURNED)
 		self.nurse_does(join_profiles, kept.name, self.profile.name, self.profile.version)
 		self.assertEqual({self.copy.reload().person, self.visit.reload().person}, {ann})
 		self.assertEqual(self.copy.person_name, "Ann Testfamily")
 		self.assertEqual([row.medication for row in get_last({"person": ann})], [self.copy.name])
 		self.assertEqual(self.copy.dose, "1 tablet")
-		with at(self.moment("18:05")):
-			self.nurse_does(record_dose, self.copy.name, self.day(0), "Dinner")
 
 	def test_nothing_is_deleted_while_the_camper_is_here(self):
 		with self.assertRaisesRegex(frappe.ValidationError, "This camper is at camp"):

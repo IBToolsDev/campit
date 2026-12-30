@@ -11,6 +11,18 @@
 				:last="addDays(getToday(), 1)"
 				@update:model-value="open"
 			/>
+			<RouterLink
+				v-if="pass.data!.not_accepted"
+				to="/staff/arrivals"
+				class="mt-3 flex min-h-11 items-center gap-2 text-p-base text-ink-amber-8 underline"
+			>
+				<span class="lucide-circle-alert size-5 shrink-0" aria-hidden="true" />
+				{{
+					__("Campers with a medicine that you have not accepted: {0}", [
+						pass.data!.not_accepted,
+					])
+				}}
+			</RouterLink>
 			<div v-if="passes.length" class="mt-2 flex flex-wrap gap-2">
 				<button
 					v-for="one in passes"
@@ -157,6 +169,8 @@ interface Pass {
 	late: Dose[];
 	cabins: { cabin: string | null; doses: Dose[] }[];
 	people: Record<string, Camper>;
+	/** How many campers who are here have a medicine that waits on Arrivals and shows in no pass. */
+	not_accepted: number;
 }
 
 /** So far back the camp still takes a dose. */

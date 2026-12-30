@@ -168,9 +168,11 @@ class TestTwoNurses(RaceTestCase):
 		self.run_in_each_mode(race)
 
 	def test_two_taps_on_take_over(self):
-		self.make_copy()
+		row = make_medication(self.anna.name, at_breakfast=1)
+		self.make_copy().db_set("family_medication", row.name)
 		following = self.make_session(start_date=add_days(self.today, 3), end_date=add_days(self.today, 6))
 		following = make_registration(following, self.anna, override_reason="Yes")
 		following.db_set("event", self.week.name)
-		results = self.run_as_nurses(*[partial(take_over, following.name)] * 2, is_strict=True)
+		take = partial(take_over, following.name, f"{add_days(self.today, 1)} 18:00")
+		results = self.run_as_nurses(take, take, is_strict=True)
 		self.assertEqual(sorted(len(result) for result in results), [0, 1], results)

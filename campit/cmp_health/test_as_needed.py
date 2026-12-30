@@ -5,6 +5,7 @@
 
 import frappe
 from frappe.model.document import Document
+from frappe.utils import add_years, nowdate
 
 from campit.cmp_camp.doctype.cmp_registration.test_cmp_registration import make_registration
 from campit.cmp_camp.test_pickup import restrict
@@ -84,6 +85,10 @@ class TestStandingOrders(AsNeededTestCase):
 		self.arrive(make_registration(self.week, counselor, selection="Counselor"))
 		self.assertEqual(self.look(counselor.name)["permission"], "Adult")
 		self.give(person=counselor.name)
+		# The office gave a child the part of an adult.
+		counselor.reload().update({"birth_date": add_years(nowdate(), -9)}).save()
+		counselor.db_set("life_stage", "Adult")
+		self.assertIsNone(self.look(counselor.name)["permission"])
 
 	def test_only_an_order_that_is_active(self):
 		self.order.db_set("is_active", 0)
@@ -115,11 +120,20 @@ class TestStandingOrders(AsNeededTestCase):
 		order = self.make_order(medication_name="Acetaminophen", max_doses_per_day=1)
 		dose = self.give(order)["recorded"]["dose"]
 		self.nurse_does(correct_dose, dose, MISSED, None, "The other child")
-		self.assertEqual(self.look()["given"], [])
 		self.give(order)
 
 
 class TestOwnMedicines(AsNeededTestCase):
+	def test_a_dose_that_was_corrected_away_can_be_corrected_again(self):
+		dose = self.give(standing_order=self.make_order().name)["recorded"]["dose"]
+		self.nurse_does(correct_dose, dose, "Missed", None, "It was her sister")
+		[row] = self.nurse_does(get_camper, self.person)["given"]
+		self.assertEqual((row["status"], row["given_on"], row["why"]), ("Missed", None, "It was her sister"))
+		self.nurse_does(correct_dose, row["dose"], "Given", None, "It was right")
+		self.assertEqual(
+			[row["status"] for row in self.nurse_does(get_camper, self.person)["given"]], ["Given"]
+		)
+
 	def test_as_needed_with_its_count(self):
 		copy = self.make_own(count=1)
 		self.assertEqual(self.give(medication=copy.name)["count_left"], 0)

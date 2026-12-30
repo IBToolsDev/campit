@@ -55,7 +55,6 @@ def end_checks() -> None:
 def remove() -> None:
 	"""Remove it, and make its users the people again whom the other flow tests know."""
 	remove_all()
-	frappe.db.set_single_value("Cmp Settings", "enable_health_center", 0)
 	for name in (COUNSELOR, GATE):
 		add_person(name, get_user(name))
 

@@ -20,6 +20,13 @@
 				:label="shown.label"
 				:error="error"
 			/>
+			<TextInput
+				v-else-if="shown.kind === 'moment'"
+				v-model="value"
+				type="datetime-local"
+				:label="shown.label"
+				:error="error"
+			/>
 			<ChoiceField
 				v-else-if="shown.kind === 'choice'"
 				v-model="value"

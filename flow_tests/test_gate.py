@@ -380,8 +380,12 @@ def test_the_camera_reads_the_pass_of_the_family(open_phone, camp):
 	picture = home.get_by_role("img", name="The pass of Leo Flowday").get_attribute("src")
 	gate = open_gate(page, "arrive")
 	page.evaluate(CAMERA, picture)
+	sent = []
+	page.on("request", lambda request: sent.append(request.method))
 	gate.tap("Scan")
 	expect(gate.person("Leo Flowday")).to_be_visible()
+	# No picture leaves the phone.
+	assert set(sent) == {"GET"}
 	expect(page.get_by_role("dialog")).to_have_count(0)
 
 

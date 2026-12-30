@@ -24,7 +24,7 @@ from campit.payment_mode import PAY_AT_CAMP
 from campit.tests.clock import at
 from campit.tests.money import keep_currency, take_payments
 from campit.tests.people import make_household, make_person
-from campit.tests.test_navigation import keep_payment_mode
+from campit.tests.test_navigation import keep_payment_mode, set_payment_mode
 from campit.today import HEALTH_CARDS, INCIDENT, REGISTRATION, get_today
 
 # The cards that lead to a list, and the number of Today that each one shows.
@@ -47,6 +47,8 @@ class TodayTestCase(HealthTestCase):
 		for doctype in (REGISTRATION, INCIDENT, "Cmp Medication"):
 			frappe.db.delete(doctype)
 		super().setUp()
+		keep_payment_mode(self)
+		set_payment_mode("Free")
 		self.director = self.users[DIRECTOR]
 		others = {"role": HEALTH_ROLE, "parent": ("!=", self.users[NURSE])}
 		frappe.db.delete("Has Role", others)
@@ -263,7 +265,6 @@ class TestFormsAndMoney(TodayTestCase):
 
 	def test_the_families_at_camp_who_owe_money(self):
 		keep_currency(type(self))
-		keep_payment_mode(self)
 		annas, bens = make_household("Reed", {self.person: "Child"}), make_household("Cole", {})
 		self.anna.db_set("household", annas.name)
 		at_home = self.make_camper("Ben", household=bens.name)
