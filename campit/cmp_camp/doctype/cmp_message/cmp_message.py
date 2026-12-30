@@ -11,12 +11,13 @@ later (campit/cmp_camp/delivery.py).
 
 import re
 import textwrap
+from datetime import date
 from html import unescape
 
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import get_datetime, getdate, now_datetime, strip_html
+from frappe.utils import format_date, get_datetime, getdate, now_datetime, strip_html
 
 from campit.cmp_camp import delivery, recipients
 from campit.cmp_camp.audiences import (
@@ -25,21 +26,24 @@ from campit.cmp_camp.audiences import (
 	MAY_BE_EVERY,
 	RETURNING,
 	SEASON,
+	THANKS_KEY,
 	UNPAID,
 	can_register,
 	get_at_camp,
+	get_everyone,
 	get_owing,
 	get_returning,
 	get_subjects,
+	get_thank_yous,
 )
 from campit.cmp_camp.delivery import DRAFT, SCHEDULED, SENDING, SENT, TEXT_CHANNEL
-from campit.cmp_camp.derived import ADULT, get_season
+from campit.cmp_camp.derived import ADULT
 from campit.cmp_camp.doctype.cmp_communication_consent.cmp_communication_consent import EMAIL, SMS
 from campit.cmp_camp.doctype.cmp_communication_purpose.cmp_communication_purpose import CAMP_PROMOTIONS
 from campit.cmp_camp.household import OTHER_ADULT
 from campit.cmp_camp.placeholders import check_placeholders
 from campit.cmp_camp.recipients import Copy, Reach, Subject
-from campit.cmp_camp.seasons import get_coming_season, get_name
+from campit.cmp_camp.seasons import get_coming_season, get_day_inside, get_name, has_week_to_come
 from campit.cmp_camp.sending import show_amount
 from campit.payment_mode import require_paid
 
@@ -80,7 +84,8 @@ class CmpMessage(Document):
 
 	def set_season(self):
 		"""Keep the season that the audience means, whatever day it is when the message goes out: this one for Everyone This
-		Season, and for Returning Families the coming one. What the browser sends does not count.
+		Season, and for Returning Families the coming one. `season_start` is a day in it. What the browser sends does not
+		count.
 		"""
 		before = self.get_doc_before_save()
 		if before:
@@ -89,11 +94,11 @@ class CmpMessage(Document):
 			self.season_start = None
 
 		if self.send_to == SEASON and not self.season_start:
-			self.season_start = get_season(getdate())[0]
+			self.season_start = get_day_inside(getdate())
 		if self.send_to == RETURNING:
 			# A draft that is older than the first camp week of its season asks again.
 			if not self.season_start or (self.status == DRAFT and not get_name(getdate(self.season_start))):
-				self.season_start = get_coming_season()
+				self.season_start = get_day_inside(get_coming_season())
 			self.purpose = CAMP_PROMOTIONS
 
 	def check_audience(self):
@@ -141,9 +146,25 @@ class CmpMessage(Document):
 		"""Whom it means now. An urgent one is about what happened, so it never means who came to camp afterwards."""
 		if self.is_urgent:
 			return get_at_camp(before=self.creation and get_datetime(self.creation))
+		if self.send_to == SEASON and self.thanked_on:
+			return get_everyone(getdate(self.season_start), after=self.thanked_on)
 		return get_subjects(
 			self.send_to, *(self.get(field) for field in AUDIENCE_FIELDS.get(self.send_to, ()))
 		)
+
+	@property
+	def thanked_on(self) -> date | None:
+		"""For a second thank-you of one season, the day on which the one before it went out: who was at camp until then has
+		that one. Such as after a retreat in October, and after the summer camp.
+		"""
+		if not (self.send_key or "").startswith(THANKS_KEY):
+			return None
+		days = [
+			getdate(other.sent_on)
+			for other in get_thank_yous(getdate(self.season_start))
+			if other.sent_on and other.creation < get_datetime(self.creation)
+		]
+		return max(days, default=None)
 
 	def get_reach(self) -> Reach:
 		"""Who gets it now, who has it, and who is left out."""
@@ -170,6 +191,8 @@ class CmpMessage(Document):
 		if not self.season_start or self.send_to not in (SEASON, RETURNING):
 			return None
 		name = get_name(getdate(self.season_start))
+		if self.send_to == SEASON and (day := self.thanked_on):
+			return _("Everyone This Season ({0}) after the thank-you of {1}").format(name, format_date(day))
 		if not name and self.send_to == SEASON:
 			return _(SEASON)
 		return _("{0} ({1})").format(_(self.send_to), name or _("next season"))
@@ -181,6 +204,18 @@ class CmpMessage(Document):
 		if name := get_name(getdate(self.season_start)):
 			return _("No camp week of {0} is open for registration yet.").format(name)
 		return _("No camp week of next season is open for registration yet.")
+
+	def get_sending_problem(self) -> str | None:
+		"""Why nobody can send this message now, in words, or None. Such as an invitation of last year to camp weeks that
+		have begun.
+		"""
+		if self.send_to == RETURNING:
+			season = getdate(self.season_start)
+			if (name := get_name(season)) and not has_week_to_come(season):
+				return _(
+					"The camp weeks of {0} have begun or are over. Make a new message to invite the families for the next season."
+				).format(name)
+		return delivery.get_sending_problem(self.channel)
 
 	def get_copies(self) -> list[Copy]:
 		"""What each person was sent."""
@@ -266,7 +301,7 @@ class CmpMessage(Document):
 			text = self.get(field) or ""
 			if not unescape(strip_html(text)).strip() and "<img" not in text:
 				frappe.throw(_("{0} is empty.").format(self.meta.get_translated_label(field)))
-		if problem := delivery.get_sending_problem(self.channel):
+		if problem := self.get_sending_problem():
 			frappe.throw(problem)
 		if not self.is_text:
 			self.publish_pictures()
@@ -325,7 +360,7 @@ def get_summary(message: str) -> dict:
 			}
 			for reason, who in reach.left_out.items()
 		],
-		"problem": delivery.get_sending_problem(message.channel),
+		"problem": message.get_sending_problem(),
 	}
 
 

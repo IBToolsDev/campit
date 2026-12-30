@@ -7,6 +7,7 @@ import frappe
 from frappe.utils import add_years, getdate
 
 from campit.cmp_camp.consent import record
+from campit.cmp_camp.derived import get_season
 from campit.cmp_camp.doctype.cmp_communication_consent.cmp_communication_consent import (
 	CAMP_APP,
 	EMAIL,
@@ -293,9 +294,9 @@ class TestSeasonOfAMessage(ReturningTestCase):
 
 	def test_the_server_sets_it(self):
 		message = self.invite(season_start="2001-09-01")
-		self.assertEqual(getdate(message.season_start), getdate("2027-09-01"))
+		self.assertEqual(get_season(message.season_start)[0], getdate("2027-09-01"))
 		message.update({"season_start": "2001-09-01"}).save()
-		self.assertEqual(getdate(message.season_start), getdate("2027-09-01"))
+		self.assertEqual(get_season(message.season_start)[0], getdate("2027-09-01"))
 		other = self.make_message(
 			send_to="Staff of a Session", event=self.junior.name, season_start="2001-09-01"
 		)
@@ -304,9 +305,9 @@ class TestSeasonOfAMessage(ReturningTestCase):
 	def test_it_follows_send_to(self):
 		with at("2027-07-10 08:00:00"):
 			message = self.make_message(send_to=EVERYONE)
-			self.assertEqual(getdate(message.season_start), getdate("2026-09-01"))
+			self.assertEqual(get_season(message.season_start)[0], getdate("2026-09-01"))
 			message.update({"send_to": RETURNING}).save()
-			self.assertEqual(getdate(message.season_start), getdate("2027-09-01"))
+			self.assertEqual(get_season(message.season_start)[0], getdate("2027-09-01"))
 			self.assertEqual(message.purpose, CAMP_PROMOTIONS)
 			message.update({"send_to": "One Household", "household": self.household.name}).save()
 			self.assertIsNone(message.season_start)
@@ -316,23 +317,23 @@ class TestSeasonOfAMessage(ReturningTestCase):
 		self.register(self.anna, self.make_week("2027-07-04"))
 		with at("2027-07-10 08:00:00"):
 			message = self.invite()
-			self.assertEqual(getdate(message.season_start), getdate("2027-09-01"))
+			self.assertEqual(get_season(message.season_start)[0], getdate("2027-09-01"))
 			# The camp skips a year.
 			self.make_week("2029-07-01")
 			message.save()
-			self.assertEqual(getdate(message.season_start), getdate("2028-09-01"))
+			self.assertEqual(get_season(message.season_start)[0], getdate("2028-09-01"))
 			self.assertEqual(self.get_waiting(message), [self.mother.name])
 			# From now on it keeps its season.
 			self.make_week("2028-07-02")
 			message.save()
-			self.assertEqual(getdate(message.season_start), getdate("2028-09-01"))
+			self.assertEqual(get_season(message.season_start)[0], getdate("2028-09-01"))
 
 	def test_a_duplicate_means_the_season_of_its_own_day(self):
 		self.register(self.anna, self.junior)
 		with at("2027-07-10 08:00:00"):
 			message = self.make_message(send_to=EVERYONE)
 		copy = frappe.copy_doc(message).insert()
-		self.assertEqual(getdate(copy.season_start), getdate("2027-09-01"))
+		self.assertEqual(get_season(copy.season_start)[0], getdate("2027-09-01"))
 		self.assertEqual(self.get_waiting(copy), [])
 
 	def test_a_message_of_before_means_the_season_of_today(self):
@@ -378,6 +379,19 @@ class TestTooEarly(ReturningTestCase):
 		)
 		message.db_set("status", "Sent")
 		self.assertIsNone(self.get_too_early(message))
+
+	def test_an_invitation_that_was_left_over_does_not_go_out(self):
+		self.register(self.anna, self.junior)
+		message = self.invite()
+		with at("2028-07-01 12:00:00"):
+			self.assertIsNone(get_summary(message.name)["problem"])
+		with at("2028-07-02 12:00:00"):
+			problem = "The camp weeks of 2028 have begun or are over. Make a new message"
+			self.assertIn(problem, get_summary(message.name)["problem"])
+			self.assertRaisesRegex(frappe.ValidationError, problem, message.send)
+			# While a camp week of the season is still to come, it goes out.
+			self.make_week("2028-07-09")
+			self.assertIsNone(get_summary(message.name)["problem"])
 
 	def test_no_other_message_is_too_early(self):
 		self.coming.db_set("publish", 0)

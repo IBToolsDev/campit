@@ -21,6 +21,7 @@ from campit.cmp_camp.seasons import (
 	get_campers,
 	get_closing_season,
 	get_coming_season,
+	get_day_inside,
 	get_kind,
 	get_last_season,
 	get_name,
@@ -233,6 +234,20 @@ class TestSeasons(SeasonTestCase):
 		self.assertEqual(get_name(season), "2026")
 		self.make_weeks("2027-07-04", "2027-08-31", "2027-09-01")
 		self.assertEqual(get_name(season), "2026/2027")
+
+	def test_a_season_is_remembered_by_a_day_that_stays_in_it(self):
+		season = getdate("2026-09-01")
+		for week, day in (
+			(None, "2027-03-01"),
+			(("2026-09-18", "Retreat"), "2026-09-18"),
+			(("2027-08-27", "Retreat"), "2027-08-27"),
+			("2027-06-20", "2027-06-20"),
+			("2027-07-04", "2027-07-04"),
+		):
+			with self.subTest(week):
+				if week:
+					self.make_weeks(week)
+				self.assertEqual(get_day_inside(season), getdate(day))
 
 	def test_no_season_is_not_the_one_of_today(self):
 		anna = make_person("Anna", 10)

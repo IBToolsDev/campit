@@ -324,7 +324,8 @@ it is about and for when, so a second run sends nothing. A new audience is a val
 `audiences.get_subjects`.
 
 A message to Everyone This Season or Returning Families keeps its season in `season_start`, which only the server
-sets, so it means the same people on whatever day it goes out. The invitation to Returning Families is the one offer
+sets, so it means the same people on whatever day it goes out. A record that remembers a season stores a day inside it
+(`seasons.get_day_inside`), never its first day: that one is in another season when the camp changes Season Starts In. The invitation to Returning Families is the one offer
 that needs no yes: `consent.people_to_invite` asks only for a no, also from somebody else with the same email address.
 So each place where somebody can say no must keep it from people who never said yes, as `unsubscribe.py` and
 `family.can_refuse` do. Its first words are the Email Template Camp Season Invitation, with the link to Register Again

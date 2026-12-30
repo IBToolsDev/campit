@@ -19,6 +19,8 @@ The message says for which season it is. When no family can register for that se
 
 Send it again after some weeks: open the same message and choose **Send to the Others**. That is for families who got no copy. To write to everyone who has not registered yet, make a new message with **Returning Families**. The list is new each time.
 
+A message that you never sent keeps its season too. When all camp weeks of that season have begun, Campit does not send it. Make a new one for the next season.
+
 To use the ready words in a message that you began in another way, choose **Camp Season Invitation** in **Template**. A text begins empty. For a text or your own website, type the address of your camp's site, and then `/camp/register/sessions?again=1`.
 
 To change the words with which it starts, a System Manager opens **Email Template** and then **Camp Season Invitation**.

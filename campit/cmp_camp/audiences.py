@@ -26,15 +26,15 @@ from campit.payment_mode import is_paid
 
 SESSION, STAFF, CABIN, GROUP = "Session", "Staff of a Session", "Cabin", "Group Reservation"
 HOUSEHOLD, SEASON = "One Household", "Everyone This Season"
-# Those who were at camp in the season before `season_start`, and are not back in it.
+# Those who were at camp in the season before the one of `season_start`, and are not back in it.
 RETURNING = "Returning Families"
 MISSING_FORMS = "Missing Forms"
 # Everyone at camp now, whatever their camp week, but the adult staff.
 AT_CAMP = "On Site"
 # Who sees the account of each household that has something to pay, or of one of them.
 UNPAID = "Unpaid Balance"
-# How the `send_key` of a reminder about money begins.
-BALANCE_KEY = "balance-"
+# How the `send_key` of a reminder about money begins, and of the thank-you that Season Close makes.
+BALANCE_KEY, THANKS_KEY = "balance-", "thanks-"
 # Less than this is not worth an email.
 LEAST_OWED = 1
 # The fields that say which one.
@@ -86,9 +86,24 @@ def get_subjects(send_to: str, name: str | None = None, cabin: str | None = None
 		return get_returning(getdate(name))[0]
 	if send_to != SEASON:
 		raise NotImplementedError(send_to)
-	season = ("between", get_season(getdate(name)))
-	sessions = frappe.get_all("Cmp Session", filters={"start_date": season}, pluck="name")
+	return get_everyone(getdate(name))
+
+
+def get_everyone(season: date, after: date | None = None) -> list[Subject]:
+	"""Those who were or are at camp in *season*, and with *after* only in the camp weeks that began later than that day."""
+	first_day, last_day = get_season(season)
+	if after:
+		first_day = max(first_day, add_days(after, 1))
+	filters = {"start_date": ("between", (first_day, last_day))}
+	sessions = frappe.get_all("Cmp Session", filters=filters, pluck="name")
 	return get_registered({"event": ("in", sessions)})
+
+
+def get_thank_yous(season: date) -> list[frappe._dict]:
+	"""Each thank-you that Season Close made for *season*, the newest first: {name, status, sent_on, creation}."""
+	filters = {"send_key": ("like", f"{THANKS_KEY}%"), "season_start": ("between", get_season(season))}
+	fields = ["name", "status", "sent_on", "creation"]
+	return frappe.get_all("Cmp Message", filters=filters, fields=fields, order_by="creation desc, name desc")
 
 
 def get_at_camp(before: datetime | None = None) -> list[Subject]:

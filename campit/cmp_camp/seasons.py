@@ -15,8 +15,9 @@ from collections.abc import Iterable
 from datetime import date, timedelta
 
 import frappe
+from dateutil.relativedelta import relativedelta
 from frappe import _
-from frappe.utils import format_date, getdate
+from frappe.utils import add_days, format_date, getdate
 
 from campit.cmp_camp.derived import get_season
 from campit.cmp_camp.seats import CANCELLED, CONFIRMED, DECLINED
@@ -102,6 +103,26 @@ def get_chosen_season(filters: dict | None) -> date | None:
 	"""The season in the filters of a report, or else the newest one with a camp week that is over."""
 	season = (filters or {}).get("season")
 	return get_season(getdate(season))[0] if season else get_closing_season()
+
+
+def get_day_inside(season: date) -> date:
+	"""A day by which a record remembers *season*: the first day of its last week of the kind Camp, or of its last one, or
+	else its middle. The first day of the season would mean another one as soon as the camp changes Season Starts In.
+	"""
+	first_day, last_day = get_season(season)
+	inside = ("between", (first_day, last_day))
+	return (
+		get_nearest_start(inside, "start_date desc", session_type=get_types(CAMP))
+		or get_nearest_start(inside, "start_date desc")
+		or first_day + relativedelta(months=6)
+	)
+
+
+def has_week_to_come(season: date) -> bool:
+	"""True while a camp week of *season* has not begun."""
+	return bool(
+		get_nearest_start(("between", (add_days(getdate(), 1), get_season(season)[1])), "start_date asc")
+	)
 
 
 def get_nearest_start(days: tuple, order_by: str, **filters: tuple) -> date | None:
