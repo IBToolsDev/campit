@@ -7,7 +7,7 @@ out."""
 from functools import partial
 
 import frappe
-from frappe.utils import get_url, strip_html
+from frappe.utils import format_date, get_url, strip_html
 
 from campit.cmp_camp.consent import record
 from campit.cmp_camp.doctype.cmp_communication_consent.cmp_communication_consent import (
@@ -147,9 +147,8 @@ class TestThankYou(ThankYouTestCase):
 			self.assertEqual(self.write("2027-09-01").name, second.name)
 			# Whoever was only at the retreat has a thank-you.
 			self.assertCountEqual(self.get_waiting(second), [ruth.name, lydia.name])
-			name = "Everyone This Season (2027/2028) after the thank-you of 10-20-2027"
-			with self.change_settings("System Settings", date_format="mm-dd-yyyy"):
-				self.assertEqual(get_summary(second.name)["audience"], name)
+			name = f"Everyone This Season (2027/2028) after the thank-you of {format_date('2027-10-20')}"
+			self.assertEqual(get_summary(second.name)["audience"], name)
 			# The first one still means everyone, as before.
 			self.assertCountEqual(self.get_waiting(first.reload()), [lydia.name])
 
